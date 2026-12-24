@@ -38,7 +38,6 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/lib/resource_widget_inlines.h"
 #include "overlays/lib/list_indicator_inlines.h"
-#include "overlays/lib/message_window_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
 #include "main/sound.h"
 #include "overlays/lib/character_record.h"
@@ -135,12 +134,22 @@
 #include "overlays/1067-00/map_object_inlines.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/1067-00/retained_resource_loader.h"
-
-void func_43ACC0(void* object);
+#include "overlays/1070-00/debug_build.h"
 
 extern void* D_001B6620;
 
 void func_121E80(void* owner, void* object);
+
+extern const char D_334610[];
+
+/** Bits of FieldTreasureChest::unk5ac; the top byte is the message's sound type. */
+enum
+{
+    CHEST_FLAG_NO_MESSAGE = 0x2,
+    CHEST_FLAG_RUN_SCRIPT = 0x8,
+    CHEST_FLAG_OPENED = 0x10,
+    CHEST_FLAG_FOL = 0x20
+};
 
 /** FieldTreasureChest::state values while the chest opens. */
 enum FieldChestState
@@ -157,21 +166,22 @@ enum FieldChestState
     CHEST_STATE_CLOSE_LID = 9
 };
 
-/** Partial target whose state byte is set before deletion. */
-struct FieldDeleteTarget5F4
-{
-    u8 unk00[0x5F4];
-    u8 state;
-};
+#define CHEST_LID_OPEN_ANGLE 1.6493361f
 
-/** Partial owner containing the target pointer at offset four. */
-struct FieldDeleteOwner04
+/** @brief Destroy the window base; its members are destroyed by out-of-line calls. */
+inline LibMessageWindow::~LibMessageWindow()
 {
-    u32 unk00;
-    FieldDeleteTarget5F4* target;
-};
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_00200FE0);
+// TODO: The game calls the member destructors here instead of inlining them, which only an inline depth of one
+// reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the window. */
+FieldNotifyingMessageWindow::~FieldNotifyingMessageWindow()
+{
+}
+#pragma pop
 
 void func_002010C0(void* object)
 {
@@ -199,9 +209,14 @@ void FieldNotifyingMessageWindow::update_state()
     LibMessageWindow::update_state();
 }
 
-void func_00201180(void* object)
+/**
+ * @brief Build the transform's packet.
+ * @param matrix Packet matrix.
+ * @param context Packet context.
+ */
+void FieldNotifyingMessageWindow::build_packet(const void* matrix, void* context)
 {
-    func_43ACC0((u8*)object + 0x20);
+    LibCallbackTransform::build_packet(matrix, context);
 }
 
 /** @brief Destroy the window, then tell the receiver it closed. */
@@ -254,9 +269,14 @@ void FieldRisingMessageWindow::update_state()
     LibMessageWindow::update_state();
 }
 
-void func_00201320(void* object)
+/**
+ * @brief Build the transform's packet.
+ * @param matrix Packet matrix.
+ * @param context Packet context.
+ */
+void FieldRisingMessageWindow::build_packet(const void* matrix, void* context)
 {
-    func_43ACC0((u8*)object + 0x20);
+    LibCallbackTransform::build_packet(matrix, context);
 }
 
 /**
@@ -402,11 +422,14 @@ void FieldChestMessageCallback::on_notify(void* arg)
     }
 }
 
-void func_00201760(void* object)
+/**
+ * @brief Tell the chest the player's motion is done, then delete this callback.
+ * @param arg Unused.
+ */
+void FieldChestMotionCallback::on_notify(void* arg)
 {
-    FieldDeleteTarget5F4* target = ((FieldDeleteOwner04*)object)->target;
-    target->state = 5;
-    operator delete(object);
+    owner->state = CHEST_STATE_PLAYER_DONE;
+    delete this;
 }
 
 /**
@@ -505,21 +528,407 @@ void FieldTreasureChest::on_impact(const FieldVec4A* position, const FieldVec4A*
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_00201A20);
+/** @brief Create the channel, then bind its resource and scene. */
+void FieldTreasureChest::bind_shape_channel()
+{
+    if (allocate_shape_channel())
+    {
+        FieldShapeChannel* channel = shape_channel;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_00201A90);
+        if (static_cast<FieldBlobShapeChannel*>(channel)->bind_blob(static_cast<u8*>(shape_data)))
+        {
+            bind_shape_transforms(channel, scene);
+            channel->bound_transform = transform;
+        }
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_00201B50);
+/**
+ * @brief Allocate the resource channel.
+ * @return One, or zero when there is no memory for it.
+ */
+s32 FieldTreasureChest::allocate_shape_channel()
+{
+    shape_channel = new (300, D_334610) FieldBlobShapeChannel;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_002027C0);
+    if (!shape_channel)
+    {
+        func_115C20(303, D_334610, 0xA0A6, 0, 0, 0, 0);
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_002028B0);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_00202980);
+/**
+ * @brief Load the script's text resource slot unless it is already loaded.
+ * @param script Script that owns the slot.
+ */
+static inline void load_text_slot(FieldDisplayScript* script)
+{
+    if ((s32)script->resource_slot > 0)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_00202B70);
+    u32* data = static_cast<u32*>(script->script_data);
 
-void func_001FCE00(void);
+    if (data[1])
+    {
+        script->resource_slot = func_00460B50(g_field_runtime, reinterpret_cast<u8*>(data) + data[1]);
+    }
+}
+
+/**
+ * @brief Return the field script's text resource slot, loading it first when it isn't loaded yet.
+ * @return Resource slot.
+ */
+static inline u32 field_script_text_source()
+{
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+
+    if ((s32)script->resource_slot <= 0 && script->script_data)
+    {
+        load_text_slot(script);
+    }
+
+    return script->resource_slot;
+}
+
+/**
+ * @brief Bind a message window to its receiver and load its text.
+ * @param window Window to set up.
+ * @param receiver Receiver told when the window closes.
+ * @param source Resource source word.
+ * @param key Text resource key.
+ */
+static inline void init_window(FieldNotifyingMessageWindow* window, FieldCallback* receiver, u32 source, s32 key)
+{
+    window->receiver = receiver;
+    window->text.pad_index = 0;
+    window->setup(source, key, 0, 150.0f, 152.0f, 318.0f, 138.0f, false);
+}
+
+/**
+ * @brief Scale every component of a vector.
+ * @param v Vector to scale.
+ * @param s Scale factor.
+ * @return The scaled copy.
+ */
+static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
+{
+    FieldVec4B result;
+    result.x = v.x * s;
+    result.y = v.y * s;
+    result.z = v.z * s;
+    result.w = v.w * s;
+    return result;
+}
+
+/**
+ * @brief Return the field context's player.
+ * @param context Field context.
+ * @return The player.
+ */
+static inline FieldAnimatedActor* field_player(const ResidentContext* context)
+{
+    return context->player;
+}
+
+/** @brief Run the opening: lift the lid, show the messages, play the player's motion and let the field go. */
+void FieldTreasureChest::update()
+{
+    FieldActor::update();
+    FieldRigidBody::update();
+
+    if (!opening)
+    {
+        return;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+    FieldAnimatedActor* player = field_player(context);
+
+    switch (state)
+    {
+    case CHEST_STATE_START:
+        open_timer -= g_frame_ticks;
+
+        if (open_timer <= 0.0f)
+        {
+            state = CHEST_STATE_LIFT_LID;
+            held = 1;
+        }
+
+        break;
+    case CHEST_STATE_LIFT_LID:
+    {
+        lid_progress += g_frame_ticks / 15.0f;
+
+        if (!(lid_progress <= 1.0f))
+        {
+            lid_progress = 1.0f;
+
+            if (message_key < 0 || (chest_flags & (CHEST_FLAG_NO_MESSAGE | CHEST_FLAG_RUN_SCRIPT | CHEST_FLAG_OPENED)))
+            {
+                state = CHEST_STATE_PLAYER_MOTION;
+            }
+            else
+            {
+                state = CHEST_STATE_MESSAGE;
+                message_window = new (164, D_334610) FieldRisingMessageWindow;
+
+                if (!message_window)
+                {
+                    func_115C20(167, D_334610, 0xA113, 0, 0, 0, 0);
+                    return;
+                }
+
+                s8 sound_type = (reward & 0x80000000) ? 0x7F : (s8)(chest_flags >> 24);
+                message_window->init(&finish, field_script_text_source(), message_key, 1, sound_type, 0);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(message_window), -1);
+            }
+        }
+
+        FieldVec4B turn;
+        FieldVec4B orientation;
+
+        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, CHEST_LID_OPEN_ANGLE)));
+        turn = scale_vector(multiply_rotations(turn, lid_closed_orientation), 0.5f);
+        lib_quaternion_slerp_async(&orientation, &lid_closed_orientation, &turn, lid_progress);
+        lid->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        break;
+    }
+    case CHEST_STATE_CLOSE_LID:
+    {
+        lid_progress -= g_frame_ticks / 15.0f;
+
+        if (lid_progress <= 0.0f)
+        {
+            lid_progress = 0.0f;
+            state = CHEST_STATE_PLAYER_MOTION;
+            resident_sound_play(g_sound, 0x159, 0, 0, 0x7F, 0x40, 0);
+        }
+
+        FieldVec4B turn;
+        FieldVec4B orientation;
+
+        lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, CHEST_LID_OPEN_ANGLE)));
+        turn = scale_vector(multiply_rotations(turn, lid_closed_orientation), 0.5f);
+        lib_quaternion_slerp_async(&orientation, &lid_closed_orientation, &turn, lid_progress);
+        lid->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+        break;
+    }
+    case CHEST_STATE_CHECK_REWARD:
+        if (reward_result < 0)
+        {
+            void* data = context->archives->find_entry_data('SYS', 0, 0);
+
+            if (data)
+            {
+                notice_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+                notice_window = new (209, D_334610) FieldNotifyingMessageWindow;
+                init_window(notice_window, &finish, notice_slot, 0x23);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(notice_window), -1);
+                state = CHEST_STATE_MESSAGE;
+            }
+            else
+            {
+                state = CHEST_STATE_PLAYER_MOTION;
+            }
+
+            break;
+        }
+
+        state = CHEST_STATE_PLAYER_MOTION;
+        // fall through
+    case CHEST_STATE_PLAYER_MOTION:
+        if (player_animates)
+        {
+            player->motion_list->set_parameters(player->motion_set | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+            FieldChestMotionCallback* callback = new (225, D_334610) FieldChestMotionCallback;
+
+            if (!callback)
+            {
+                func_115C20(228, D_334610, 0xA114, 0, 0, 0, 0);
+                return;
+            }
+
+            callback->owner = this;
+            field_set_finish(player->motion_list, callback, 1);
+            state = CHEST_STATE_WAIT_PLAYER;
+        }
+        else
+        {
+            state = CHEST_STATE_PLAYER_DONE;
+        }
+
+        if (chest_flags & CHEST_FLAG_RUN_SCRIPT)
+        {
+            g_field_context_ref->context->script->select_packet(message_key, (script_argument << 8) | 2);
+            script_started = 1;
+        }
+        else
+        {
+            script_started = 0;
+        }
+
+        message_window = 0;
+        break;
+    case CHEST_STATE_PLAYER_DONE:
+        if (player_animates)
+        {
+            player->play_idle_motion();
+            player->set_move_state(0);
+            FieldSoundObject* sound = new FieldSoundObject;
+            setup_object_sound(sound, -1, player, 0, 0x119, 0x7F, 0, 0);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
+        }
+
+        release_timer = 5.0f;
+        state = CHEST_STATE_RELEASE_DELAY;
+        break;
+    case CHEST_STATE_RELEASE_DELAY:
+        if (!(release_timer <= 0.0f))
+        {
+            release_timer -= g_frame_ticks;
+            break;
+        }
+
+        if (!script_started)
+        {
+            context->script->event_active = 0;
+        }
+
+        state = CHEST_STATE_FINISHED;
+        held = 0;
+        break;
+    case CHEST_STATE_FINISHED:
+        message_window = 0;
+        notice_window = 0;
+
+        if (reward_result < 0)
+        {
+            if (notice_slot >= 0)
+            {
+                lib_release_resource_slot(g_field_runtime, notice_slot);
+                notice_slot = -1;
+            }
+
+            lid_progress = 0.0f;
+
+            FieldVec4B turn;
+            FieldVec4B orientation;
+
+            lib_quaternion_from_axis_angle(&turn, reinterpret_cast<const LibVector4*>(&FieldVec4A(-1.0f, 0.0f, 0.0f, CHEST_LID_OPEN_ANGLE)));
+            turn = scale_vector(multiply_rotations(turn, lid_closed_orientation), 0.5f);
+            lib_quaternion_slerp_async(&orientation, &lid_closed_orientation, &turn, lid_progress);
+            lid->set_orientation(reinterpret_cast<const LibVector4*>(&orientation));
+            state = CHEST_STATE_START;
+            opening = 0;
+            lid_shown_open = 0;
+        }
+
+        break;
+    }
+}
+
+/** @brief Initialize the panel. */
+inline LibAggregateFrame::LibAggregateFrame()
+{
+    kind = 2;
+}
+
+/** @brief Initialize the widget. */
+inline LibPageWaitIcon::LibPageWaitIcon()
+{
+    kind = 8;
+}
+
+/** @brief Construct the multiline text. */
+inline LibMessageWindowText::LibMessageWindowText()
+{
+}
+
+// TODO: Defined after FieldTreasureChest::update because the game calls this copy there instead of inlining it.
+/** @brief Construct the window's widgets. */
+inline LibMessageWindow::LibMessageWindow()
+{
+}
+
+/**
+ * @brief Open the chest: hold the field, start its countdown and sound, then pay out its Fol or run its reward command,
+ * and set its opened flag.
+ * @param player_opens Nonzero when the player plays the opening motion; the lid then waits 20 ticks.
+ */
+void FieldTreasureChest::open_chest(u8 player_opens)
+{
+    g_field_context_ref->context->script->event_active = 1;
+    lid_progress = 0.0f;
+    opening = 1;
+    lid_shown_open = 1;
+    player_animates = player_opens;
+    state = CHEST_STATE_START;
+
+    if (player_animates)
+    {
+        open_timer = 20.0f;
+    }
+    else
+    {
+        open_timer = 0.0f;
+    }
+
+    FieldSoundObject* sound = new FieldSoundObject;
+    setup_object_sound(sound, -1, this, 0,
+                  0x223, 0x7F, 0, 0);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    FieldScript* script = g_field_context_ref->context->script;
+    reward_result = 0;
+
+    if (chest_flags & CHEST_FLAG_FOL)
+    {
+        LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(
+            resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        u16 checksum = record->checksum;
+        u32 fol;
+
+        if (checksum != lib_compute_checksum(record->key, &record->checksum_start,
+                                             (u8*)&record->checksum - &record->checksum_start))
+        {
+            fol = 0;
+        }
+        else
+        {
+            fol = record->encoded_fol ^ LIB_RECORD_XOR_WORD;
+        }
+
+        set_checked_fol(record, reward + fol);
+    }
+    else if (reward)
+    {
+        if (g_field_context_ref->context->input->held[0] & 0x100)
+        {
+            reward_result = -1;
+        }
+        else
+        {
+            reward_result = script->game_flag_command(reward, 1);
+        }
+    }
+
+    if (reward_result >= 0 && opened_flag >= 0)
+    {
+        FieldRuntimeValues* section =
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        s32 index = opened_flag;
+
+        if (index < 0x800)
+        {
+            section->event_flags[index / 8] |= static_cast<u8>(1 << (index % 8));
+        }
+    }
+}
 
 void func_121E80(void* owner, void* object);
 
@@ -533,15 +942,6 @@ typedef struct FieldFloatPredicate180
     float unk184;
     float unk188;
 } FieldFloatPredicate180;
-
-/** Bits of FieldTreasureChest::unk5ac; the top byte is the message's sound type. */
-enum
-{
-    CHEST_FLAG_NO_MESSAGE = 0x2,
-    CHEST_FLAG_RUN_SCRIPT = 0x8,
-    CHEST_FLAG_OPENED = 0x10,
-    CHEST_FLAG_FOL = 0x20
-};
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
@@ -612,24 +1012,6 @@ void FieldTreasureChest::restore_visibility()
     saved_shape_mask_0 = shape_root->shape_masks[0];
     saved_shape_mask_1 = shape_root->shape_masks[1];
 }
-
-/**
- * @brief Scale every component of a vector.
- * @param v Vector to scale.
- * @param s Scale factor.
- * @return The scaled copy.
- */
-static inline FieldVec4B scale_vector(const FieldVec4B& v, float s)
-{
-    FieldVec4B result;
-    result.x = v.x * s;
-    result.y = v.y * s;
-    result.z = v.z * s;
-    result.w = v.w * s;
-    return result;
-}
-
-#define CHEST_LID_OPEN_ANGLE 1.6493361f
 
 /** @brief Once the chest has been opened, show its lid open. */
 void FieldTreasureChest::show_lid_open()
@@ -708,7 +1090,15 @@ s32 FieldTreasureChest::load_resource(s32 key)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_002034D0);
+// TODO: The game calls the member destructors here instead of inlining them, which only an inline depth of one
+// reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+/** @brief Destroy the window. */
+FieldRisingMessageWindow::~FieldRisingMessageWindow()
+{
+}
+#pragma pop
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
@@ -775,9 +1165,14 @@ bool FieldTreasureChest::is_active()
     return lid != 0;
 }
 
-void func_00203750(void)
+/**
+ * @brief Run the base handler.
+ * @param enable Passed to the base handler.
+ * @param update Passed to the base handler.
+ */
+void FieldTreasureChest::set_visible(u8 enable, s32 update)
 {
-    func_001FCE00();
+    FieldObject::set_visible(enable, update);
 }
 
 /** @brief Run the base handler, then clear the break, blink and fade state. */
@@ -860,11 +1255,3 @@ bool func_00203950(const void* object)
     const FieldFloatPredicate180* state = (const FieldFloatPredicate180*)object;
     return state->unk180 != 0.0f || state->unk184 != 0.0f || state->unk188 != 0.0f;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_002039C0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_002039D0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_002039E0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_actor", func_002039F0);

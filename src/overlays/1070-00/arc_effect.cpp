@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_002B4F20.h"
 #include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/boot/title_menu.h"
@@ -80,6 +81,9 @@
 #include "overlays/1067-00/buffer_slots.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
+
+extern const char D_335A08[];
+extern const char D_3359F0[];
 
 /** A stream cell's secondary element: the far end of its line and the cell's velocity. */
 struct FieldStreamTrail
@@ -608,8 +612,6 @@ void FieldStreamEffect::setup_model(LibImageModel* target)
     target->bounds_padding = 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/arc_effect", func_002B9F20);
-
 /** @brief Destroy the object. */
 FieldStreamEffect::~FieldStreamEffect()
 {
@@ -619,7 +621,40 @@ void func_002B9FF0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/arc_effect", func_002BA000);
+/**
+ * @brief Store how far a grid's cells travel and the direction they flow in.
+ * @param grid Grid to set up.
+ * @param length Distance a cell travels before it fades.
+ * @param direction_z Flow direction's z component.
+ * @param direction_x Flow direction's x component.
+ */
+static inline void set_grid_placement(FieldStreamParticles* grid, float length, float direction_z, float direction_x)
+{
+    grid->length = length;
+    grid->direction_z = direction_z;
+    grid->direction_x = direction_x;
+}
+
+/** @brief Create a 3000-cell, two-column grid in the resident heap with the stream's length, direction and colour. */
+void FieldStreamEffect::create_grid()
+{
+    FieldStreamParticles* grid = new (120, D_335A08) FieldStreamParticles;
+
+    if (grid)
+    {
+        void* heap = resident_exchange_allocation_heap(0);
+        grid->resize(3000, 2);
+        resident_exchange_allocation_heap(heap);
+
+        u32 color = this->color;
+
+        set_grid_placement(grid, length, direction_z, direction_x);
+        grid->red_scale = (float)(color & 0xFF) / 256.0f;
+        grid->green_scale = (float)((color >> 8) & 0xFF) / 256.0f;
+        grid->blue_scale = (float)((color >> 16) & 0xFF) / 256.0f;
+        particle_grid = grid;
+    }
+}
 
 s32 func_002BA1F0(void* object)
 {
@@ -804,15 +839,18 @@ void func_002BA4A0(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/arc_effect", func_002BA4E0);
-
-void* func_002BAA50(void* receiver)
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldStreamParticleArray::resize(s32 rows, s32 columns)
 {
-    *(void**)receiver = &__vt__7LibLink;
-    *(void**)receiver = D_16CF78;
-    *(void**)receiver = D_16D0B0;
-    *(void**)receiver = D_174660;
-    return receiver;
+    resize_particle_grid<FieldStreamParticle>(this, rows, columns, D_3359F0);
+}
+
+FieldStreamParticle::FieldStreamParticle()
+{
 }
 
 /** @brief Destroy the object. */

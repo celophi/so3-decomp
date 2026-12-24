@@ -1,58 +1,17 @@
-#include "include_asm.h"
-#include "overlays/1070-00/text_00315E30.h"
-#include "overlays/1067-00/window_model.h"
-#include "overlays/1067-00/object_slots.h"
-#include "overlays/lib/object_registry.h"
 #include "overlays/1067-00/credits.h"
 #include "main/resident_data.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "main/archive.h"
-#include "main/decode.h"
-#include "main/resource_queue.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/workshop.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/field_script.h"
-#include "overlays/1067-00/shop.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/lib/code_widgets.h"
-#include "overlays/lib/game_state.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/status_window.h"
-#include "overlays/1067-00/battle_start.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/script_sound_commands.h"
 #include "main/dma_queue.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/label_widgets.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/transform_owner_inlines.h"
-#include "overlays/lib/transitions.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/camera.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/field_runtime.h"
 
-void func_4EABF0(void);
+extern const char D_337870[];
 
-/** Partial callback interface with a method at offset 0x10. */
-class FieldCallbackDispatch10
+/** @brief Draw in bucket 2. */
+void FieldPanelTransform::set_default_draw_bucket()
 {
-public:
-    virtual void slot00();
-
-    virtual void slot04();
-
-    virtual void callback();
-};
-
-void func_003169A0(FieldByteState60* object)
-{
-    object->draw_bucket = 2;
+    draw_bucket = 2;
 }
 
 /**
@@ -68,9 +27,13 @@ void FieldPanelTransform::submit_dma(u32 channel)
     *D1_CHCR = DMA_CHCR_START | DMA_CHCR_DIR_FROM_MEMORY;
 }
 
-void func_00316A00(void)
+/**
+ * @brief Finish the object's packet.
+ * @param channel DMA channel; unused.
+ */
+void FieldPanelTransform::complete_dma(u32 channel)
 {
-    func_4EABF0();
+    lib_finish_packet(this);
 }
 
 /** @brief Queue the object's DMA submission. */
@@ -138,21 +101,49 @@ void FieldPanelTransform::build_packet(const void* matrix, void* context)
     }
 }
 
-/**
- * @brief Invoke the receiver's callback while its fourth mark byte is clear.
- * @param object Receiver containing the mark bytes and callback vtable.
- */
-void func_00316BF0(FieldMarkedObjectSlots* object)
+/** @brief Destroy the transform once the panel has let go of it. */
+void FieldPanelTransform::update()
 {
-    if (*(u32*)((u8*)object + 0x9C) == 0)
+    if (panel == 0)
     {
-        ((FieldCallbackDispatch10*)object)->callback();
+        destroy();
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/credits_panel_transform", func_00316C30);
+/**
+ * @brief Attach the panel and allocate the transform's packet.
+ * @param object Transform to set up.
+ * @param panel Owning panel.
+ * @return 1 when the packet was allocated, else 0.
+ */
+s32 attach_panel(FieldPanelTransform* object, LibPanel* panel)
+{
+    object->panel = panel;
+    object->packet = new (60, D_337870) FieldGsPacket(0x100);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/credits_panel_transform", func_00316CF0);
+    if (object->packet == 0)
+    {
+        return 0;
+    }
+
+    if (object->packet == 0)
+    {
+        func_115C20(64, D_337870, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    return 1;
+}
+
+/** @brief Free the packet buffer. */
+FieldPanelTransform::~FieldPanelTransform()
+{
+    if (packet != 0)
+    {
+        delete packet;
+        packet = 0;
+    }
+}
 
 /** @brief Set up the transform with draw flag 0x400 and type 0x6FF9, with no packet and no panel. */
 FieldPanelTransform::FieldPanelTransform()
@@ -164,7 +155,3 @@ FieldPanelTransform::FieldPanelTransform()
     panel = 0;
     draws_panel = 0;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/credits_panel_transform", func_00316E50);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/credits_panel_transform", func_00316E60);

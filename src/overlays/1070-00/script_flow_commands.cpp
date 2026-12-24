@@ -90,6 +90,8 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
 
+extern const char D_335608[];
+
 extern void* D_001B661C;
 
 u32 func_120ED0(void* object);
@@ -588,7 +590,30 @@ s32 func_0028F880(FieldWordSource540* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_flow_commands", func_0028F8B0);
+/**
+ * @brief Return from a script call: pop the delay, the active packet and the instruction index that select_packet
+ *        pushed.
+ * @param count Number of command operand words.
+ * @return Always 0.
+ */
+s32 FieldScript::pop_call_frame(u32 count)
+{
+    if (!stack_depth)
+    {
+        func_115C20(32, D_335608, 0xA02E, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 0;
+    }
+
+    FieldScriptStackWord* top = &stack[256];
+    delay = (top - stack_depth)->number;
+    stack_depth--;
+    active_packet = stack[256 - stack_depth].word;
+    stack_depth--;
+    instruction_index = stack[256 - stack_depth].word;
+    stack_depth--;
+    return 0;
+}
 
 s32 func_0028F980(FieldUnsignedFloatSource540* object)
 {

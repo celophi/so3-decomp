@@ -234,6 +234,12 @@ public:
     /** @brief Delete every node, then the head node. */
     virtual ~LibTrophyRecordList();
 };
+#ifdef SO3_FIELD_1070
+extern const char D_336C60[];
+
+void* operator new[](u32 size, s32 line, const char* file);
+#endif
+
 /** Bit array whose bytes come before the vptr (vtable D_1721D0 in main data). */
 class LibBitArray
 {
@@ -272,7 +278,11 @@ public:
 
         count = bits;
         size = (bits + 7) >> 3;
+#ifdef SO3_FIELD_1070
+        bytes = new (52, D_336C60) u8[size];
+#else
         bytes = new (0) u8[size];
+#endif
         borrowed = 0;
     }
 

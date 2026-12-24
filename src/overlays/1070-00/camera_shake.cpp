@@ -135,7 +135,56 @@
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/camera_shake", apply_offset__16FieldCameraShakeFv);
+/**
+ * @brief Divide all four components of a vector by a scalar.
+ * @param left Vector to scale.
+ * @param right Divisor.
+ * @return The scaled vector.
+ */
+static inline FieldVec4B operator/(const FieldVec4B& left, float right)
+{
+    FieldVec4B result(left);
+    float inverse = 1.0f / right;
+    result.x *= inverse;
+    result.y *= inverse;
+    result.z *= inverse;
+    result.w *= inverse;
+    return result;
+}
+
+/** @brief Move the field camera, its follow target and the scene lights by the current offset. */
+void FieldCameraShake::apply_offset()
+{
+    ResidentContext*& root = g_field_context_ref->context;
+    FieldCamera* camera = static_cast<FieldCamera*>(root->camera);
+    FieldFollowMotion* follow = &camera->focus;
+    FieldVec4B value;
+    FieldVec4B light;
+    value = reinterpret_cast<const FieldVec4B&>(offset) * 0.2f;
+    camera->motion.shake_offset = reinterpret_cast<FieldVec4A&>(value);
+    const FieldVec4B& follow_position = reinterpret_cast<const FieldVec4B&>(follow->target_position);
+    value = reinterpret_cast<const FieldVec4B&>(camera->motion.target_position) - follow_position;
+    value = reinterpret_cast<const FieldVec4B&>(offset) * 0.4f *
+            (40.0f + field_vector_length(reinterpret_cast<const FieldVec4A&>(value))) / 40.0f;
+    follow->shake_offset = reinterpret_cast<FieldVec4A&>(value);
+    light = reinterpret_cast<const FieldVec4B&>(offset) * -0.2f;
+    ResidentContext*& context = g_field_context_ref->context;
+
+    if (context->loader && context->loader->current_object)
+    {
+        static_cast<LibTransform*>(context->loader->current_object->transform)
+            ->set_translation_vector(reinterpret_cast<LibVector4*>(&light));
+    }
+
+    FieldObjectManager* scene = g_field_context_ref->context->object_manager;
+
+    if (scene)
+    {
+        scene->root_transform.set_translation_vector(reinterpret_cast<LibVector4*>(&light));
+    }
+
+    light_offset_y = light.y;
+}
 
 /**
  * @brief Set the update byte to one and copy an aligned 16-byte value.

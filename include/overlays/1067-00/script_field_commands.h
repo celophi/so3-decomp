@@ -157,6 +157,14 @@ void set_shape_record_flag(FieldShapedObject* object, s32 id, u32 enabled);
  */
 s32 has_shape_entry_with_id(FieldMapShapeChannel* channel, u16 id);
 
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Append the shape entry, bind its optional animation attachment and add the shape's lines when there are lines.
+ * @param object Shape resource receiving the entry.
+ * @param entry Entry supplying the descriptor and attachment back-pointer.
+ */
+void add_shape_entry(struct FieldMapShapeChannel* object, struct FieldShapeEntry* entry);
+#else
 /**
  * @brief Append the shape entry and bind an optional animation attachment.
  * @param object Shape list owner.
@@ -164,6 +172,7 @@ s32 has_shape_entry_with_id(FieldMapShapeChannel* channel, u16 id);
  * @return Created attachment, or null.
  */
 struct FieldTransformAttachment* add_shape_entry(struct FieldMapShapeChannel* object, struct FieldShapeEntry* entry);
+#endif
 
 /**
  * @brief Start the script's pad vibration, attaching a vibration object first if it has none.
@@ -427,6 +436,9 @@ public:
         request_done = 0;
         unload_player = 0;
         keep_resources = 0;
+#ifdef SO3_FIELD_1070
+        wait_time = 0.0f;
+#endif
     }
 
     /**
@@ -467,14 +479,20 @@ public:
     float start_heading;
     FieldContextResourceLoader* loader;
     u32 mode;
+#ifndef SO3_FIELD_1070
     FieldChangeRequest* change_request;
     s32 stall_frames;
+#endif
     u8 step;
     u8 request_done : 1;
     u8 unload_player : 1;
     u8 keep_resources : 1;
     u8 unk49_3_7 : 5;
+#ifdef SO3_FIELD_1070
+    float wait_time;
+#else
     u8 unk4a[6];
+#endif
 };
 
 /** Fading script label whose destructor clears the script's pointer to it; vtable D_150C40 in main data. */

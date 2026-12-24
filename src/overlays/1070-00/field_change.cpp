@@ -91,6 +91,19 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 
+/**
+ * @brief Ask every listed context loader to remove itself.
+ * @return True when every context loader was queued for removal.
+ */
+bool remove_context_loaders();
+
+/**
+ * @brief Test whether a movie holds the field.
+ * @param ref Context reference.
+ * @return True while one does.
+ */
+bool func_0028E350(const ResidentContextRef* ref);
+
 extern void* D_001B6620;
 
 void func_4D7EB0(void* object);
@@ -149,6 +162,174 @@ void func_00243C40(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_change", func_00243C70);
+/**
+ * @brief Wait for the queued deletes and releases, the start delay and the sound list; then hand over to the loader
+ * of the resource (or wait until no scene loader is running), clear the other loaders, wait for the screen transition
+ * when asked, notify the owner and delete this object.
+ */
+void FieldChangeRequest::update()
+{
+    if (rings_have_entries(g_field_context_ref->context->release_rings))
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_change", __ct__18FieldChangeRequestFii);
+    if (start_delay > 0)
+    {
+        start_delay--;
+        return;
+    }
+
+    if (!keep_resources)
+    {
+        if (g_field_context_ref->context->archives)
+        {
+            g_field_context_ref->context->archives->destroy_listed(keep_flagged_archives);
+        }
+    }
+
+    if (g_field_context_ref->context->loader_list)
+    {
+        g_field_context_ref->context->loader_list->request_loader_removal(FIELD_LOAD_KIND_SCRIPT);
+    }
+
+    if (release_loader_nodes)
+    {
+        g_field_context_ref->context->loader_manager->release_nodes();
+    }
+
+    if (loader)
+    {
+        if (!g_field_context_ref->context->is_suspended && !g_field_context_ref->context->unkde_2 && !func_0028E350(g_field_context_ref))
+        {
+            lib_object_detach_owner(this);
+            release();
+            return;
+        }
+
+        if (loader->request_state != FIELD_REQUEST_COMPLETE)
+        {
+            return;
+        }
+
+        FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
+        FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
+
+        for (;;)
+        {
+            node = static_cast<FieldResourceLoadTask*>(node->next);
+
+            if (static_cast<void*>(&loaders->sentinel) == node)
+            {
+                break;
+            }
+
+            if (node->get_load_kind() != FIELD_LOAD_KIND_MUSIC && node != loader)
+            {
+                return;
+            }
+        }
+    }
+    else
+    {
+        FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
+        FieldResourceLoadTask* node = reinterpret_cast<FieldResourceLoadTask*>(&loaders->sentinel);
+
+        for (;;)
+        {
+            node = static_cast<FieldResourceLoadTask*>(node->next);
+
+            if (static_cast<void*>(&loaders->sentinel) == node)
+            {
+                break;
+            }
+
+            if (node->get_load_kind() == FIELD_LOAD_KIND_CONTEXT)
+            {
+                return;
+            }
+        }
+    }
+
+    if (battle_preloader && static_cast<FieldResourceLoadTask*>(battle_preloader)->request_state != FIELD_REQUEST_COMPLETE)
+    {
+        return;
+    }
+
+    if (!keep_menu && g_field_context_ref->context->state_flags.menu_active)
+    {
+        FieldColorTransition* transition = g_field_context_ref->context->script->effects.transitions[0];
+
+        if (!transition)
+        {
+            return;
+        }
+
+        if (is_transition_running(transition))
+        {
+            return;
+        }
+
+        FieldMenuCamera* camera = g_field_context_ref->context->menu_camera;
+
+        if (camera->menu)
+        {
+            camera->menu->release();
+        }
+
+        camera->on_notify(0);
+    }
+
+    if (done_callback)
+    {
+        done_callback->on_notify(loader);
+    }
+
+    lib_object_detach_owner(this);
+    release();
+}
+
+/**
+ * @brief Start the context loader for the next scene (unless asked to keep the resources), then ask the loader list
+ * to drop the loaders it no longer needs.
+ * @param resource_index Scene resource to load, or negative for none.
+ * @param flags FieldChangeFlags.
+ */
+FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
+{
+    this->resource_index = resource_index;
+    done_callback = 0;
+    loader = 0;
+    battle_preloader = 0;
+    start_delay = 4;
+    keep_battle_preloader = (flags & FIELD_CHANGE_KEEP_BATTLE_PRELOADER) != 0;
+    release_loader_nodes = (flags & FIELD_CHANGE_RELEASE_LOADER_NODES) != 0;
+    keep_flagged_archives = (flags & FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES) != 0;
+    keep_resources = (flags & FIELD_CHANGE_KEEP_RESOURCES) != 0;
+    keep_menu = (flags & FIELD_CHANGE_KEEP_MENU) != 0;
+    skip_auxiliary = (flags & FIELD_CHANGE_SKIP_AUXILIARY) != 0;
+
+    FieldLoader* field_loader = g_field_context_ref->context->loader;
+
+    if (resource_index < 0 || keep_resources)
+    {
+        remove_context_loaders();
+    }
+    else
+    {
+        loader = field_loader->acquire_context_loader(resource_index, skip_auxiliary ? (u8)2 : (u8)(s32)!keep_flagged_archives);
+    }
+
+    FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;
+
+    if (!keep_battle_preloader)
+    {
+        loaders->request_loader_removal(FIELD_LOAD_KIND_BATTLE);
+        g_field_context_ref->context->battle_preloader = 0;
+    }
+    else
+    {
+        loaders->request_loader_removal(FIELD_LOAD_KIND_MUSIC);
+        battle_preloader = g_field_context_ref->context->battle_preloader;
+    }
+}

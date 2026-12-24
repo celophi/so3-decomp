@@ -1,167 +1,20 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/1067-00/shape_channel.h"
-#include "types.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/bounds_sphere_vu0.h"
-#include "vu0.h"
-#include "overlays/1067-00/field_duration.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/menu_windows.h"
-#include "overlays/1067-00/menu_manager.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/named_actor.h"
-#include "overlays/1067-00/field_save.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/string_label.h"
-#include "overlays/1067-00/grid_marker.h"
-#include "main/system.h"
-#include "main/object.h"
-#include "overlays/lib/field_runtime.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/1067-00/text_marker.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/lib/save_data.h"
-#include "overlays/lib/draw_widget.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/lib/resource_widget_inlines.h"
-#include "overlays/lib/list_indicator_inlines.h"
-#include "overlays/lib/message_window_inlines.h"
-#include "overlays/lib/movement_widget_inlines.h"
-#include "main/sound.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/experience_table.h"
-#include "overlays/1067-00/hp_mp_gauge.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/1067-00/selection_widgets.h"
-#include "overlays/lib/character.h"
-#include "overlays/lib/marker.h"
-#include "overlays/1067-00/camera_shake.h"
-#include "overlays/1067-00/field_camera.h"
-#include "overlays/lib/transform.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/animation_entries.h"
-#include "overlays/1067-00/height_map_object.h"
-#include "overlays/1067-00/menu_controller.h"
-#include "overlays/1067-00/window_base.h"
-#include "overlays/1067-00/map_object.h"
-#include "overlays/1067-00/release_rings.h"
-#include "main/release_queue.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/1067-00/character_actor.h"
-#include "overlays/lib/texture_scroll_channel.h"
-#include "overlays/lib/palette_blend_channel.h"
-#include "angle.h"
-#include "overlays/lib/scene.h"
-#include "overlays/lib/model_entries.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/actor_face.h"
-#include "overlays/1067-00/scene_particles.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/1067-00/foot_placement.h"
-#include "overlays/1067-00/idle_command_list.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/map_effects.h"
-#include "overlays/1067-00/shadow_object.h"
-#include "ee.h"
-#include "overlays/lib/transitions.h"
-#include "overlays/lib/shape.h"
-#include "overlays/lib/shape_vu0.h"
-#include "overlays/lib/transform_inlines.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/heap_probe.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "sdk/main/libc_0013CA60.h"
-#include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
-#include "overlays/1067-00/script_actor_commands.h"
-#include "overlays/lib/light.h"
-#include "overlays/1067-00/attached_actor.h"
-#include "overlays/1067-00/enemy_actor.h"
-#include "overlays/1067-00/resource_loader_list.h"
-#include "overlays/1067-00/track_actor.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/1067-00/field_light.h"
-#include "overlays/1067-00/script_field_commands_inlines.h"
-#include "overlays/1067-00/field_loader_storage.h"
-#include "overlays/1067-00/retained_field.h"
 #include "overlays/1067-00/map_shapes.h"
+#include "overlays/1067-00/text_marker.h"
+#include "overlays/1067-00/grid_marker.h"
+#include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/lib/moving_widget_inlines.h"
-#include "overlays/1067-00/object_lists.h"
-#include "overlays/1067-00/battle_resource_preloader.h"
-#include "clamp.h"
-#include "overlays/lib/tracks.h"
-#include "overlays/lib/quaternion_track.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/rigid_body.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/transform_list.h"
-#include "main/decode.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/lib/vector.h"
-#include "overlays/lib/model.h"
-#include "overlays/lib/scene_objects.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "overlays/lib/matrix.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/input_state.h"
-#include "overlays/1067-00/resource_buffer_loader.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "overlays/lib/glow.h"
-#include "overlays/lib/color_fade.h"
-#include "main/entry_table.h"
-#include "main/utility.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/camera.h"
-#include "overlays/lib/depth_of_field.h"
-#include "overlays/1067-00/resource_widgets.h"
-#include "overlays/lib/indicators.h"
-#include "overlays/lib/render_channels.h"
-#include "overlays/lib/tooltip_frame.h"
-#include "gs.h"
-#include "main/decode_stream.h"
-#include "overlays/1067-00/field_archive.h"
-#include "main/heap.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/door_state.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/1067-00/selection_widgets.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/lib/marker.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/1070-00/debug_build.h"
 
-static const float UNDERLINE_HEIGHT = 2.2f;
-
-static const float GLYPH_HEIGHT = 24.0f;
-
-/**
- * @brief Move the marker over its target text.
- * @param marker Marker to move.
- */
-static inline void follow_target(FieldTextUnderline* marker)
-{
-    LibTextWidget* text = static_cast<LibTextWidget*>(marker->target);
-
-    if (text != 0)
-    {
-        marker->set_rect(text->rect.x, text->draw_scale_y + (text->rect.y + GLYPH_HEIGHT * text->draw_scale_y), text->extent.width, UNDERLINE_HEIGHT);
-    }
-}
-
-extern FieldMenuRuntime* g_menu_runtime;
+extern const char D_334468[];
 
 extern u8 D_51E050[];
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-void func_43AC90(void* object);
 
 /** Minimal observed prefix containing the byte fields accessed here. */
 struct FieldByteClear60
@@ -179,31 +32,65 @@ struct FieldByteCopyA8
     u8 unka8;
 };
 
-/** Observed signed input halfwords and the stored result bits. */
-struct FieldHalfwordUpdate114
-{
-    u8 unk00[0xF0];
-    u8 unkf0;
-    u8 unkf1[0x1F];
-    s16 unk110;
-    s16 unk112;
-    u16 unk114;
-};
+extern FieldMenuRuntime* g_menu_runtime;
+
+void lib_set_move_target(void* point, float x, float y, float scale);
+
+static const float CURSOR_GLIDE_SECONDS = 0.05f;
+
+static const float UNDERLINE_HEIGHT = 2.2f;
+
+static const float GLYPH_HEIGHT = 24.0f;
 
 void func_001EB5E0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", set_selection__20FieldSelectionWidgetFUs);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EB690);
-
-u16 func_001EB720(const FieldHalfwordState94* object)
+/**
+ * @brief Select an entry and jump the selection widget onto it.
+ * @param index Entry to select.
+ */
+void FieldSelectionWidget::set_selection(u16 index)
 {
-    return object->unk94;
+    u16 current;
+    float x;
+    float y;
+    selected = index;
+    current = selected;
+    y = y_origin + (float)current * y_step;
+    x = x_origin + x_step * (float)(current % columns);
+    position.x = x;
+    position.y = y;
+    arrived = 1;
+    needs_redraw = 1;
 }
 
-static const float CURSOR_GLIDE_SECONDS = 0.05f;
+/**
+ * @brief Select the first entry and jump onto it.
+ */
+void FieldSelectionWidget::reset_selection()
+{
+    u16 current;
+    float x;
+    float y;
+    selected = 0;
+    current = selected;
+    y = y_origin + (float)current * y_step;
+    x = x_origin + x_step * (float)(current % columns);
+    position.x = x;
+    position.y = y;
+    arrived = 1;
+    needs_redraw = 1;
+}
+
+/**
+ * @brief Read the selection widget's selected entry.
+ * @return Selected entry.
+ */
+u16 FieldSelectionWidget::get_selection()
+{
+    return selected;
+}
 
 /**
  * @brief Move the selector in the requested direction.
@@ -267,7 +154,50 @@ u8 FieldSelectionWidget::move_selection(u16 direction)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", setup_selection_grid__20FieldSelectionWidgetFUcUcUcUsUcffff);
+/**
+ * @brief Configure the selector's grid and place it on an entry.
+ * @param columns Column count.
+ * @param rows Row count.
+ * @param snap One to jump straight to the entry instead of gliding.
+ * @param value Selected entry.
+ * @param wrap Nonzero to wrap around at either end.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ * @param x_step Horizontal spacing.
+ * @param y_step Vertical spacing.
+ * @return One when the position was set up.
+ */
+s32 FieldSelectionWidget::setup_selection_grid(u8 columns, u8 rows, u8 snap, u16 value, u8 wrap, float x, float y,
+                                               float x_step, float y_step)
+{
+    float px;
+    float py;
+    x_origin = x;
+    y_origin = y;
+    this->columns = columns;
+    this->rows = rows;
+    this->x_step = x_step;
+    this->y_step = y_step;
+    selected = value;
+    this->wrap = wrap;
+    this->snap = snap;
+    last_index = columns * rows - 1;
+    u32 current = selected;
+    px = x_origin + this->x_step * (float)((s32)current % this->columns);
+    py = y_origin + (float)current * this->y_step;
+
+    switch (this->snap)
+    {
+    case 1:
+        position.x = px;
+        position.y = py;
+        arrived = 1;
+        needs_redraw = 1;
+        break;
+    }
+
+    return lib_moving_widget_init_position(this, px, py) != 0;
+}
 
 /** @brief Destroy the selector. */
 FieldSelectionWidget::~FieldSelectionWidget()
@@ -287,6 +217,20 @@ FieldSelectionWidget::FieldSelectionWidget()
     wrap = 0;
     snap = 0;
     last_index = 0;
+}
+
+/**
+ * @brief Move the marker over its target text.
+ * @param marker Marker to move.
+ */
+static inline void follow_target(FieldTextUnderline* marker)
+{
+    LibTextWidget* text = static_cast<LibTextWidget*>(marker->target);
+
+    if (text != 0)
+    {
+        marker->set_rect(text->rect.x, text->draw_scale_y + (text->rect.y + GLYPH_HEIGHT * text->draw_scale_y), text->extent.width, UNDERLINE_HEIGHT);
+    }
 }
 
 /**
@@ -333,13 +277,84 @@ void FieldTextUnderline::init_text_underline(LibTextWidget* target, u32 color)
     set_bright_color(color);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", __dt__24FieldImageResourceWidgetFv);
+/** @brief Destroy the item. */
+inline LibMarker::~LibMarker()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", __ct__18FieldTextUnderlineFv);
+/** @brief Destroy the Field target marker. */
+FieldTextUnderline::~FieldTextUnderline()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EBE20);
+/** @brief Start the item with its list kind set to 6. */
+inline LibMarker::LibMarker()
+{
+    kind = 6;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EBE90);
+/** @brief Start the marker with no target and tracking off. */
+FieldTextUnderline::FieldTextUnderline()
+    : target(0), tracking(0)
+{
+}
+
+/**
+ * @brief Save the grid's column and row counts.
+ * @param grid Grid to update.
+ * @param columns Column count.
+ * @param rows Row count.
+ */
+static inline void save_cells(FieldGridSelector* grid, s16 columns, s16 rows)
+{
+    grid->saved_columns = columns;
+    grid->saved_rows = rows;
+}
+
+/**
+ * @brief Save the grid's cell spacing.
+ * @param grid Grid to update.
+ * @param x Horizontal spacing.
+ * @param y Vertical spacing.
+ */
+static inline const float* save_spacing(FieldGridSelector* grid, float x, float y)
+{
+    grid->saved_x_spacing = x;
+    grid->saved_y_spacing = y;
+    return &grid->saved_x_spacing;
+}
+
+/**
+ * @brief Save the grid layout and move the marker over a grid entry.
+ * @param index Entry index; negative leaves the marker alone.
+ * @param size Positive entry width.
+ * @return One when moved, zero for no grid, a nonpositive size or a negative index.
+ */
+s32 FieldGridUnderline::move_grid_underline(s16 index, float size)
+{
+    FieldGridSelector* cells;
+
+    if (grid == 0)
+    {
+        return 0;
+    }
+
+    if (size <= 0.0f || index < 0)
+    {
+        return 0;
+    }
+
+    entry_width = size;
+    cells = grid;
+    save_cells(cells, cells->width, cells->height);
+    FieldGridSelector* source = grid;
+    // TODO: The cast looks redundant, but it's what gives spacing its own register here.
+    const float* spacing = (const float*)save_spacing(source, source->x_spacing, source->y_spacing);
+    s32 columns = cells->saved_columns;
+    float y = vertical_scale + (origin_y + spacing[1] * (float)(index / columns) + GLYPH_HEIGHT * vertical_scale);
+    set_rect(origin_x + spacing[0] * (float)(index % columns), y, entry_width, UNDERLINE_HEIGHT);
+    return 1;
+}
 
 /**
  * @brief Place the underline at a position with a width, when it has a grid.
@@ -365,15 +380,83 @@ s32 FieldGridUnderline::place_underline(float x, float y, float width)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EC010);
+#pragma push
+#pragma auto_inline on
+/** @brief Clear the saved layout and set the grid up at the origin. */
+FieldGridSelector::FieldGridSelector()
+{
+    saved_rows = 0;
+    saved_columns = 0;
+    saved_y_spacing = 0;
+    saved_x_spacing = 0;
+    init_grid_selector(0.0f, 0.0f);
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EC1B0);
+/**
+ * @brief Set the marker's grid, origin, size and color.
+ * @param target Grid to follow, or null to make a new one.
+ * @param color Packed marker color.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ * @param width Positive marker width.
+ * @param scale Vertical scale.
+ * @return Zero for a nonpositive width, otherwise one.
+ */
+s32 FieldGridUnderline::init_grid_underline(FieldGridSelector* target, u32 color, float x, float y, float width, float scale)
+{
+    if (width <= 0.0f)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EC280);
+    if (target == 0)
+    {
+        grid = new (618, D_334468) FieldGridSelector;
+    }
+    else
+    {
+        grid = target;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EC300);
+    origin_x = x;
+    origin_y = y;
+    vertical_scale = scale;
+    lib_marker_init_rectangle(this, origin_x, scale + (origin_y + GLYPH_HEIGHT * scale), width, UNDERLINE_HEIGHT);
+    set_bright_color(color);
+    entry_width = width;
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", __ct__18FieldGridUnderlineFv);
+/** @brief Destroy the transform base. */
+inline LibCallbackTransform::~LibCallbackTransform()
+{
+}
+
+#pragma push
+#pragma auto_inline on
+/** @brief Destroy the cursor. */
+LibSelectionCursor::~LibSelectionCursor()
+{
+}
+#pragma pop
+
+/** @brief Destroy the grid marker. */
+FieldGridUnderline::~FieldGridUnderline()
+{
+}
+
+// TODO: The game clears the origin and grid, then the whole rectangle again; I don't know what the original wrote.
+/** @brief Construct the marker with no grid and unit vertical scale. */
+FieldGridUnderline::FieldGridUnderline()
+{
+    origin_x = origin_y = 0.0f;
+    grid = 0;
+    origin_x = 0.0f;
+    origin_y = 0.0f;
+    entry_width = 0.0f;
+    vertical_scale = 1.0f;
+}
 
 /**
  * @brief Set the stepped value and its limit, then move the grid to an entry.
@@ -413,18 +496,6 @@ s32 FieldSteppedGridSelector::configure_stepper(s16 value, s8 limit, float x, fl
     return 1;
 }
 
-void func_001EC4D0(void* object)
-{
-    func_43AC90(object);
-    func_121E80(D_001B6620, object);
-}
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", process_direction__24FieldSteppedGridSelectorFs);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EC700);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EC820);
-
 /** @brief Run the cursor owner's states. */
 void FieldCursorParker::update()
 {
@@ -457,7 +528,26 @@ void FieldCursorParker::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EC980);
+/**
+ * @brief Create the cursor.
+ * @return Zero when it could not be created.
+ */
+s32 FieldCursorParker::create_cursor()
+{
+    cursor = new (461, D_334468) LibSelectionCursor;
+
+    if (cursor == 0)
+    {
+        func_115C20(463, D_334468, 0xEA98, 0, 0, 0, 0);
+        return 0;
+    }
+
+    lib_queue_display_object(g_field_runtime, cursor);
+    cursor->init(1, 0, 0, CURSOR_PARK_POSITION, CURSOR_PARK_POSITION, 0.0f);
+    cursor->draws_enabled = 0;
+    state = CURSOR_PARKER_READY;
+    return 1;
+}
 
 /** @brief Destroy the cursor owner. */
 FieldCursorParker::~FieldCursorParker()
@@ -470,7 +560,70 @@ FieldCursorParker::FieldCursorParker()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ECB90);
+/**
+ * @brief Select a grid entry and move the cursor onto it.
+ * @param object Grid to update.
+ * @param value Entry index.
+ */
+void select_grid_cell(FieldGridSelector* object, u8 value)
+{
+    s32 index;
+    s32 width;
+    float y;
+    float x;
+    object->selected = value;
+    object->row_count = 0;
+    object->index = value;
+
+    switch (object->layout)
+    {
+    case GRID_LAYOUT_LIST:
+        index = object->index;
+        y = object->origin_y + (float)index * object->y_spacing;
+        x = object->origin_x + object->x_spacing * (float)(index % object->width);
+        object->position.x = x;
+        object->position.y = y;
+        object->arrived = 1;
+        object->geometry_dirty = 1;
+        break;
+    case GRID_LAYOUT_TWO_ROWS:
+        width = object->width;
+        index = object->index;
+
+        if (index < width)
+        {
+            y = object->origin_y;
+            x = object->origin_x + (float)index * object->x_spacing;
+            object->position.x = x;
+            object->position.y = y;
+            object->arrived = 1;
+            object->geometry_dirty = 1;
+        }
+        else
+        {
+            y = object->origin_y + object->y_spacing;
+            x = object->origin_x + object->x_spacing * (float)(index - width);
+            object->position.x = x;
+            object->position.y = y;
+            object->arrived = 1;
+            object->geometry_dirty = 1;
+        }
+
+        object->selected = object->index + object->row_count * object->width;
+        break;
+    case GRID_LAYOUT_GRID:
+        s32 columns = object->width;
+        index = object->index;
+        y = object->origin_y + object->y_spacing * (float)(index / columns);
+        x = object->origin_x + object->x_spacing * (float)(index % columns);
+        object->position.x = x;
+        object->position.y = y;
+        object->arrived = 1;
+        object->geometry_dirty = 1;
+        object->selected = object->index + object->row_count * object->width;
+        break;
+    }
+}
 
 /**
  * @brief Select the first grid entry and move the cursor onto it.
@@ -499,18 +652,270 @@ void reset_grid_selection(FieldGridSelector* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ECE10);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ECEA0);
-
-void func_001ED200(void* object)
+/**
+ * @brief Glide the cursor to the selected grid entry.
+ * @param object Grid to update.
+ */
+void glide_to_grid_cell(FieldGridSelector* object)
 {
-    FieldHalfwordUpdate114* state = (FieldHalfwordUpdate114*)object;
-
-    state->unk114 = state->unk110 * state->unkf0 + state->unk112;
+    s32 width = object->width;
+    s32 index = object->index;
+    object->set_move_target(object->origin_x + object->x_spacing * (float)(index % width),
+                object->origin_y + object->y_spacing * (float)(index / width), CURSOR_GLIDE_SECONDS);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ED220);
+/**
+ * @brief Store a grid's current cell number.
+ * @param grid Grid to update.
+ */
+static inline void store_selection(FieldGridSelector* grid)
+{
+    s32 row_count = grid->row_count;
+    s32 width = grid->width;
+    s32 index = grid->index;
+    grid->selected = index + row_count * width;
+}
+
+/**
+ * @brief Move the grid selection one step in a direction, scrolling or wrapping at the edges.
+ * @param direction Zero up, one down, two right, three left.
+ * @return The grid's scroll code: zero, two after scrolling back, three after scrolling forward.
+ */
+u8 FieldGridSelector::move_selection(s16 direction)
+{
+    s16 next = index;
+    u8 width;
+    s16 count;
+
+    if (short_last_row)
+    {
+        width = this->width;
+        count = width * this->height - width;
+    }
+    else
+    {
+        width = this->width;
+        count = width * height;
+    }
+
+    switch (direction)
+    {
+    case SELECTION_UP:
+        if (next < width)
+        {
+            if (wrap)
+            {
+                next = count - 1;
+            }
+            else
+            {
+                row_count -= width;
+                move_result = GRID_MOVE_SCROLLED_BACK;
+
+                if (row_count <= 0)
+                {
+                    row_count = 0;
+                }
+
+                store_selection(this);
+            }
+        }
+        else
+        {
+            next -= width;
+        }
+
+        break;
+    case SELECTION_DOWN:
+        if (next >= count - width)
+        {
+            if (wrap)
+            {
+                next = 0;
+            }
+            else
+            {
+                row_count += width;
+                move_result = GRID_MOVE_SCROLLED_FORWARD;
+
+                if (row_count > max_scroll)
+                {
+                    row_count = max_scroll;
+                }
+
+                store_selection(this);
+            }
+        }
+        else
+        {
+            next += width;
+        }
+
+        break;
+    case SELECTION_LEFT:
+        if (next == 0)
+        {
+            next = width - 1;
+            move_result = GRID_MOVE_SCROLLED_BACK;
+        }
+        else
+        {
+            next--;
+        }
+
+        break;
+    case SELECTION_RIGHT:
+        if (next == count - 1)
+        {
+            if (wrap)
+            {
+                next = 0;
+            }
+            else
+            {
+                next = count - width;
+                move_result = GRID_MOVE_SCROLLED_FORWARD;
+            }
+        }
+        else
+        {
+            next++;
+        }
+
+        break;
+    default:
+        if (0 > direction || direction > SELECTION_RIGHT)
+        {
+            func_115C20(291, D_334468, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        break;
+    }
+
+    if (next != index)
+    {
+        index = next;
+        s32 cells = this->width;
+        set_move_target(origin_x + x_spacing * (float)(next % cells),
+                    origin_y + y_spacing * (float)(next / cells), CURSOR_GLIDE_SECONDS);
+        store_selection(this);
+    }
+
+    return move_result;
+}
+
+/**
+ * @brief Store the grid's current cell number.
+ * @param object Grid to update.
+ */
+void sync_grid_selection(FieldGridSelector* object)
+{
+    s32 row_count = object->row_count;
+    s32 width = object->width;
+    s32 index = object->index;
+    object->selected = index + row_count * width;
+}
+
+/**
+ * @brief Move a two-row grid selection one step, jumping between rows and wrapping or clamping at the ends.
+ * @param direction Zero or one switch rows, two moves right, three moves left.
+ * @return Always zero.
+ */
+u8 FieldGridSelector::move_two_row_selection(s16 direction)
+{
+    s16 next = this->index;
+    s16 count;
+    s16 last;
+    u8 width;
+
+    if (short_last_row)
+    {
+        width = this->width;
+        count = width * this->height - width;
+    }
+    else
+    {
+        width = this->width;
+        count = width * height;
+    }
+
+    last = count - 1;
+
+    switch (direction)
+    {
+    case SELECTION_UP:
+    case SELECTION_DOWN:
+        if (next < width)
+        {
+            next += width;
+        }
+        else
+        {
+            next -= width;
+        }
+
+        break;
+    case SELECTION_LEFT:
+        next--;
+        break;
+    case SELECTION_RIGHT:
+        next++;
+        break;
+    default:
+        if (0 > direction || direction > SELECTION_RIGHT)
+        {
+            func_115C20(202, D_334468, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        break;
+    }
+
+    if (wrap == 1)
+    {
+        if (next > last)
+        {
+            next = 0;
+        }
+
+        if (next < 0)
+        {
+            next = last;
+        }
+    }
+    else
+    {
+        if (next > last)
+        {
+            next = last;
+        }
+
+        if (next < 0)
+        {
+            next = 0;
+        }
+    }
+
+    if (next != this->index)
+    {
+        this->index = next;
+
+        if (this->index < this->width)
+        {
+            set_move_target(origin_x + (float)this->index * x_spacing, origin_y, CURSOR_GLIDE_SECONDS);
+        }
+        else
+        {
+            set_move_target(origin_x + x_spacing * (float)(this->index - this->width),
+                        origin_y + y_spacing, CURSOR_GLIDE_SECONDS);
+        }
+
+        store_selection(this);
+    }
+
+    return 0;
+}
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
@@ -549,42 +954,83 @@ s16 FieldGridSelector::process_direction(s16 direction)
 }
 #pragma pop
 
-void func_001ED580(FieldDimensionState* object, float first, float second)
+/**
+ * @brief Set the grid's cell spacing.
+ * @param x Horizontal spacing.
+ * @param y Vertical spacing.
+ */
+void FieldGridSelector::set_grid_spacing(float x, float y)
 {
-    object->unkfc = first;
-    object->unk100 = second;
+    x_spacing = x;
+    y_spacing = y;
 }
 
-void func_001ED590(FieldDimensionState* object, float first, float second)
+/**
+ * @brief Set the grid's origin.
+ * @param x Origin x.
+ * @param y Origin y.
+ */
+void FieldGridSelector::set_grid_origin(float x, float y)
 {
-    object->unkf4 = first;
-    object->unkf8 = second;
+    origin_x = x;
+    origin_y = y;
 }
 
-void func_001ED5A0(FieldDimensionState* object, s32 first, s32 second)
+/**
+ * @brief Set the grid's size and its last cell index.
+ * @param width Column count.
+ * @param height Row count.
+ */
+void FieldGridSelector::set_grid_dimensions(u8 width, u8 height)
 {
-    object->unkf0 = first;
-    object->unkf1 = second;
-    object->unk10c = object->unkf0 * object->unkf1 - 1;
+    this->width = width;
+    this->height = height;
+    last_index = this->width * this->height - 1;
 }
 
-void func_001ED5C0(FieldByteStateAD* object, u8 value)
+/**
+ * @brief Show or hide the grid's cursor.
+ * @param object Grid to update.
+ * @param visible Nonzero to show it.
+ */
+void set_grid_visible(FieldGridSelector* object, u32 visible)
 {
-    object->unkad = value;
+    object->draws_enabled = visible;
 }
 
-s32 func_001ED5D0(FieldDimensionUpdateState* object, float first, float second)
+/**
+ * @brief Set the grid's origin and jump to it.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ * @return Always 1.
+ */
+s32 FieldGridSelector::snap_grid_to(float x, float y)
 {
-    object->unkf4 = first;
-    object->unkf8 = second;
-    object->unkc0 = object->unkf4;
-    object->unkc4 = second;
-    object->unke5 = 1;
-    object->unkae = 1;
+    origin_x = x;
+    origin_y = y;
+    position.x = origin_x;
+    position.y = y;
+    arrived = 1;
+    geometry_dirty = 1;
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ED600);
+/**
+ * @brief Jump to the current cell's position.
+ * @return Always 1.
+ */
+s32 FieldGridSelector::snap_grid_to_cell()
+{
+    s32 columns = width;
+    s32 count = index;
+    float second = origin_y + y_spacing * (float)(count / columns);
+    float first = origin_x + x_spacing * (float)(count % columns);
+    position.x = first;
+    position.y = second;
+    arrived = 1;
+    geometry_dirty = 1;
+    return 1;
+}
 
 /**
  * @brief Place the grid's origin at an offset from the cursor, select a cell when positive, and jump to it.
@@ -653,12 +1099,6 @@ void FieldGridSelector::init_grid_selector(float x, float y)
     lib_queue_display_object(g_field_runtime, this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ED7F0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ED8E0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001ED9A0);
-
 void func_001EDA00(void* object)
 {
     FieldByteClear60* state = (FieldByteClear60*)object;
@@ -702,6 +1142,22 @@ void func_001EDA90(void* object)
 {
 }
 
+#pragma push
+#pragma auto_inline on
+/** @brief Destroy the grid. */
+FieldGridSelector::~FieldGridSelector()
+{
+}
+#pragma pop
+
+#pragma push
+#pragma auto_inline on
+/** @brief Destroy the value selector. */
+FieldSteppedGridSelector::~FieldSteppedGridSelector()
+{
+}
+#pragma pop
+
 /** @brief Follow the target text while tracking is enabled. */
 void FieldTextUnderline::update_widget()
 {
@@ -711,7 +1167,8 @@ void FieldTextUnderline::update_widget()
     }
 }
 
-void func_001EDB10(void* object)
+/** @brief Do nothing; the grid marker only moves when told to. */
+void FieldGridUnderline::update_widget()
 {
 }
 
@@ -722,7 +1179,11 @@ void func_001EDB20(void* object)
     state->unk60 = state->unka8;
 }
 
-s32 func_001EDB30(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 4.
+ */
+s32 FieldCursorParker::get_default_list_kind()
 {
     return 4;
 }
@@ -735,8 +1196,91 @@ void FieldCursorParker::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EDB90);
+/** @brief Release the selector's packet and add it to the resident release queue. */
+void FieldSteppedGridSelector::destroy()
+{
+    lib_callback_transform_detach(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EDBA0);
+/**
+ * @brief Move the grid selection, then step the value down on an up move or a scroll back, and up on a down move or a
+ * scroll forward, within its limit.
+ * @param direction FieldSelectionDirection to move in.
+ * @return The grid's FieldGridMoveResult, or GRID_MOVE_BLOCKED when the value is already at its limit.
+ */
+s16 FieldSteppedGridSelector::process_direction(s16 direction)
+{
+    s8 current = value;
+    s16 result;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/selection_widgets", func_001EDBB0);
+    switch (direction)
+    {
+    case SELECTION_UP:
+        if (current == 0)
+        {
+            return GRID_MOVE_BLOCKED;
+        }
+
+        break;
+    case SELECTION_DOWN:
+        if (limit == current)
+        {
+            return GRID_MOVE_BLOCKED;
+        }
+
+        break;
+    }
+
+    result = FieldGridSelector::process_direction(direction);
+
+    switch (result)
+    {
+    case GRID_MOVE_SCROLLED_BACK:
+        if (value > 0)
+        {
+            value -= step;
+        }
+
+        break;
+    case GRID_MOVE_SCROLLED_FORWARD:
+        if (value <= limit)
+        {
+            value += step;
+        }
+
+        break;
+    case GRID_MOVE_DONE:
+        switch (direction)
+        {
+        case SELECTION_UP:
+            if (value > 0)
+            {
+                value -= step;
+            }
+
+            break;
+        case SELECTION_DOWN:
+            if (value <= limit)
+            {
+                value += step;
+            }
+
+            break;
+        }
+
+        break;
+    case GRID_MOVE_BLOCKED:
+        break;
+    }
+
+    return result;
+}
+
+/** @brief Start the value selector at zero. */
+FieldSteppedGridSelector::FieldSteppedGridSelector()
+{
+    value = 0;
+    limit = 0;
+    step = 0;
+}

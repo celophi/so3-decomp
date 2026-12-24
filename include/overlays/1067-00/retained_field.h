@@ -91,7 +91,11 @@ public:
         *reinterpret_cast<FieldScriptVariables*>(variables) = *reinterpret_cast<const FieldScriptVariables*>(other.variables);
         unk4a8 = other.unk4a8;
         unk4b8 = other.unk4b8;
+#ifdef SO3_FIELD_1070
+        reinterpret_cast<u8*>(this)[0x4C0] = reinterpret_cast<const u8*>(&other)[0x4C0];
+#else
         reinterpret_cast<u8*>(this)[0x4C8] = reinterpret_cast<const u8*>(&other)[0x4C8];
+#endif
         return *this;
     }
 
@@ -229,19 +233,21 @@ public:
     ResidentHeap* battle_heap;
     u32 battle_heap_block;
     s32 screen_step;
+#ifdef SO3_FIELD_1070
+    u32 debug_options;
+#else
     s32 map_caption_key;
+#endif
     s32 player_map_flags;
     u32 battle_flags;
     s32 battle_options;
     s32 enemy_battle_flag;
     s16 battle_music;
     s16 battle_area;
-    char camera_name[0x11];
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) keeps 0x40 more bytes after the camera name and has no unk8ec; what the
-    // bytes hold isn't known.
-    u8 unk8e9[0x40];
+    char map_caption[0x40];
 #endif
+    char camera_name[0x11];
     s8 camera_mode;
     u8 step_ground_kind;
     u8 step_sound_bank;
@@ -275,13 +281,21 @@ public:
      * @brief Hand the retained resource's object lists back to the field: each node is detached and appended to the
      * context list it came from.
      */
+#ifdef SO3_FIELD_1070
+    s32 return_object_lists();
+#else
     void return_object_lists();
+#endif
 
     /**
      * @brief Take the field's objects into the retained resource: each node of the context lists is detached and
      * appended to the resource's matching list.
      */
+#ifdef SO3_FIELD_1070
+    s32 take_object_lists();
+#else
     void take_object_lists();
+#endif
 } __attribute__((aligned(16)));
 
 #endif

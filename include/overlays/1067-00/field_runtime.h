@@ -8,6 +8,49 @@ struct FieldRuntimeSections;
 
 struct FieldRuntimeValues;
 
+#ifdef SO3_FIELD_1070
+/** Aligned four-float vector the older build keeps its saved place in; its constructor is called, not inlined. */
+class FieldSavedVector
+{
+public:
+    FieldSavedVector();
+
+    /**
+     * @brief Copy all four components.
+     * @param other Vector to copy.
+     */
+    FieldSavedVector(const FieldSavedVector& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    }
+
+    /**
+     * @brief Copy all four components.
+     * @param other Vector to copy.
+     * @return A copy of this vector.
+     */
+    FieldSavedVector operator=(const FieldVec4A& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+        return *this;
+    }
+
+    /**
+     * @brief Copy all four components without returning a copy.
+     * @param other Vector to copy.
+     */
+    void set(const FieldVec4A& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    }
+
+    float x;
+    float y;
+    float z;
+    float w;
+} __attribute__((aligned(16)));
+
+#endif
 /** Script variables the game code keeps its own values in. */
 struct FieldFixedVariables
 {
@@ -68,9 +111,15 @@ typedef struct FieldRuntimeValues
     s32 map_flags;
     float camera_angle;
     float text_delay;
+#ifdef SO3_FIELD_1070
+    FieldSavedVector saved_position;
+    FieldSavedVector unkC7C0;
+    FieldSavedVector unkC7D0;
+#else
     FieldVec4B saved_position;
     FieldVec4B unkC7C0;
     FieldVec4B unkC7D0;
+#endif
     s16 music_volume;
     s16 sound_volume;
     s16 voice_volume;

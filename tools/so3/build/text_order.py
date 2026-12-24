@@ -44,6 +44,9 @@ DISCARDED = b'.discarded'
 # index entry (.exceptix) for each function. MWLDPS2 reads these even when they
 # aren't placed, so a dropped copy's own records can't keep pointing at it.
 BOOKKEEPING_SECTIONS = ('.mwcats', '.exceptix')
+# The exception tables themselves. They aren't in the overlays, but MWLDPS2
+# still wants an address for every destructor they name.
+EXCEPTION_TABLES = '.exception'
 
 
 @dataclass
@@ -163,7 +166,8 @@ def later_thunk_copies(data, thunks, keep):
     plain function the game has at that address. A function the thunk map
     lists by name is handled the same way: the game kept a second copy of a
     class's members in some units, which the source can only write as a
-    second definition.
+    second definition. The unit's own calls keep the compiler's name: the
+    original linker resolved those to the first copy as well.
     """
     if keep is None:
         return data, set()
@@ -185,7 +189,61 @@ def later_thunk_copies(data, thunks, keep):
             inside = [address for address in copies if keep[0] <= address < keep[1]]
             if inside and inside[0] != copies[0]:
                 renames[name] = f'func_{inside[0]:08X}'
-    return rename_definitions(data, renames), set(renames.values())
+    data = rename_definitions(data, renames)
+    return refer_to_first_copies(data, {renamed: name for name, renamed in renames.items()}), set(renames.values())
+
+
+def refer_to_first_copies(data, originals):
+    """Point code that uses a renamed copy at the copy that kept the name.
+
+    originals maps each renamed function to the compiler's name for it. The
+    symbol table moves to the end of the object with an undefined symbol added
+    for each name some code uses. The copy's own bookkeeping records still
+    refer to the copy.
+    """
+    if not originals:
+        return data
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    stride, count, names_index = struct.unpack_from('<HHH', data, 46)
+    headers = [list(struct.unpack_from('<10I', data, shoff + i * stride)) for i in range(count)]
+    section_names = data[headers[names_index][4]:]
+    texts = {i for i, h in enumerate(headers) if section_names[h[0]:].split(b'\0', 1)[0] == b'.text'}
+    table_index = next(i for i, h in enumerate(headers) if h[1] == 2)
+    table = headers[table_index]
+    strings_header = headers[table[6]]
+    strings = bytearray(data[strings_header[4]:strings_header[4] + strings_header[5]])
+    symbols = bytearray(data[table[4]:table[4] + table[5]])
+    renamed = {}
+    for number in range(table[5] // table[9]):
+        label, _, _, info, other, index = struct.unpack_from('<IIIBBH', symbols, number * table[9])
+        name = strings[label:].split(b'\0', 1)[0].decode()
+        if index and name in originals:
+            renamed[number] = (originals[name], info, other)
+    out = bytearray(data)
+    added = {}
+    for header in headers:
+        if header[1] != 9 or header[7] not in texts:
+            continue
+        for offset in range(header[4], header[4] + header[5], 8):
+            info = struct.unpack_from('<I', data, offset + 4)[0]
+            if info >> 8 not in renamed:
+                continue
+            name, kind, other = renamed[info >> 8]
+            if name not in added:
+                added[name] = len(symbols) // table[9]
+                symbols.extend(struct.pack('<IIIBBH', len(strings), 0, 0, 0x10 | (kind & 15), other, 0))
+                strings.extend(name.encode() + b'\0')
+            struct.pack_into('<I', out, offset + 4, added[name] << 8 | (info & 0xFF))
+    if not added:
+        return data
+    out.extend(bytes(-len(out) % 4))
+    table[4], table[5] = len(out), len(symbols)
+    out.extend(symbols)
+    strings_header[4], strings_header[5] = len(out), len(strings)
+    out.extend(strings)
+    struct.pack_into('<10I', out, shoff + table_index * stride, *table)
+    struct.pack_into('<10I', out, shoff + table[6] * stride, *strings_header)
+    return bytes(out)
 
 
 def symbol_aliases(path):
@@ -330,6 +388,8 @@ def order_text_sections(data, addresses, thunks=None, keep=None, reorder=True, e
     if report is not None:
         report.dropped += dropped_copies
     if dropped:
+        unavailable = {index for index in dropped if function_names[index] in external}
+        data = release_references(data, unavailable, (EXCEPTION_TABLES,))
         data = discard_sections(data, dropped)
         headers = [list(struct.unpack_from('<10I', data, shoff + i * size)) for i in range(count)]
         texts = [i for i in texts if i not in dropped]
@@ -444,7 +504,7 @@ def discard_sections(data, indices):
         struct.pack_into('<10I', out, shoff + names_index * size, *names)
     for index in indices:
         struct.pack_into('<I', out, shoff + index * size, position)
-    out = release_bookkeeping(bytes(out), indices)
+    out = release_references(bytes(out), indices, BOOKKEEPING_SECTIONS)
     out = undefine_symbols(out, indices)
     return absolute_locals(out, indices)
 
@@ -473,14 +533,15 @@ def absolute_locals(data, indices):
     return bytes(out)
 
 
-def release_bookkeeping(data, indices):
-    """Cut a dropped copy's own bookkeeping loose from it.
+def release_references(data, indices, sections):
+    """Cut the records about dropped copies loose from them, in sections of the given names.
 
     The original linker dropped each copy together with its .mwcats record and
     exception index entry. Here those records stay in the object, but every
     function has its own small relocation table for each of them, so I empty
     the tables that point at a dropped copy. (Turning the entries into
-    R_MIPS_NONE made MWLDPS2 crash.) Nothing moves.
+    R_MIPS_NONE made MWLDPS2 crash.) Nothing moves. For a copy no image has,
+    the exception tables that name it get the same treatment.
     """
     shoff = struct.unpack_from('<I', data, 32)[0]
     size, count, names_index = struct.unpack_from('<HHH', data, 46)
@@ -496,8 +557,8 @@ def release_bookkeeping(data, indices):
                if struct.unpack_from('<H', data, offset + 14)[0] in indices}
     out = bytearray(data)
     for number, header in enumerate(headers):
-        # SHT_REL tables whose target (sh_info) is a bookkeeping section.
-        if header[1] != 9 or name(headers[header[7]]) not in BOOKKEEPING_SECTIONS:
+        # SHT_REL tables whose target (sh_info) is one of the sections.
+        if header[1] != 9 or name(headers[header[7]]) not in sections:
             continue
         targets = {struct.unpack_from('<I', data, position + 4)[0] >> 8
                    for position in range(header[4], header[4] + header[5], 8)}

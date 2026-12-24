@@ -1,191 +1,44 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
-#include "overlays/lib/grid_emitter.h"
-#include "main/resident_data.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/follow_camera.h"
-#include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "overlays/1067-00/field_frame.h"
-#include "overlays/lib/heap_probe.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/transform.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/vector_inlines.h"
-#include "vu0.h"
-#include "overlays/1067-00/script_windows.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/marker.h"
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/field_runtime.h"
-#include "overlays/lib/moving_widget_inlines.h"
-#include "overlays/lib/widget_aggregate_inlines.h"
-#include "overlays/lib/message_window_inlines.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/transform_owner_inlines.h"
-#include "overlays/lib/marker_widget_inlines.h"
-#include "overlays/lib/selection_box_inlines.h"
-#include "overlays/lib/movement_widget_inlines.h"
-#include "overlays/lib/string_label_inlines.h"
-#include "overlays/lib/resource_widget_inlines.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/lib/message_window.h"
-#include "overlays/1067-00/event_shapes.h"
-#include "overlays/lib/save_data.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "angle.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/screen_transitions.h"
-#include "ee.h"
-#include "overlays/lib/image_capture.h"
-#include "overlays/1067-00/field_packet.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/transitions.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/lib/color_fade.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/script_party_commands.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/status_damage.h"
-#include "main/utility.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/code_widgets.h"
-#include "overlays/lib/game_state.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/lib/character.h"
-#include "overlays/1067-00/script_field_commands.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/1067-00/height_map_object.h"
-#include "overlays/1067-00/idle_command_list.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/field_shapes.h"
-#include "overlays/lib/link_system.h"
-#include "overlays/lib/light_list.h"
-#include "overlays/lib/scene.h"
-#include "overlays/lib/model.h"
-#include "main/sound.h"
-#include "overlays/1067-00/field_loader_storage.h"
-#include "overlays/1067-00/named_actor_inlines.h"
-#include "overlays/lib/depth_of_field.h"
-#include "sdk/main/libc_guess_0013C948.h"
-#include "main/entry_table.h"
-#include "main/system.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/camera_motion.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/script_inventor_commands.h"
-#include "overlays/1067-00/named_actor.h"
-#include "overlays/lib/sound_effects.h"
-#include "overlays/lib/system_settings.h"
-#include "overlays/1067-00/field_script.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/movie_player.h"
+#include "overlays/1067-00/script_windows.h"
 #include "overlays/1070-00/debug_build.h"
 
 extern const char D_334D38[];
 
-void func_494D80(void* object);
-
-extern u8 D_178C60[];
-
-extern u8 D_1799E0[];
-
-/** Partial callback interface with a method at vtable offset 0x10. */
-class FieldCallbackDispatch10Local
+/** Script message window flags (FieldScriptMessageWindow::flags); the low byte comes from the show-message command. */
+enum
 {
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void callback();
+    MESSAGE_WINDOW_NO_MOUTH = 0x100,
+    MESSAGE_WINDOW_VOICED = 0x400
 };
 
-void func_4967C0(void);
-
-/** Minimal observed prefix containing three independent flags at offset 0x1059. */
-struct FieldByteFlags1059
+inline LibTextLinesContainer::~LibTextLinesContainer()
 {
-    u8 unk00[0x1059];
-    u8 unk1059_0 : 1;
-    u8 unk1059_1 : 1;
-    u8 unk1059_2 : 1;
-    u8 unk1059_3_7 : 5;
-};
-
-/** Minimal observed prefix containing flag bit one at offset 0x146C. */
-struct FieldSetBit146C
-{
-    u8 unk00[0x146C];
-    u8 unk146c_0 : 1;
-    u8 unk146c_1 : 1;
-    u8 unk146c_2_7 : 6;
-};
-
-/** Minimal observed prefix containing flag bit one at offset 0x103C. */
-struct FieldSetBit103C
-{
-    u8 unk00[0x103C];
-    u8 unk103c_0 : 1;
-    u8 unk103c_1 : 1;
-    u8 unk103c_2_7 : 6;
-};
-
-/**
- * @brief Test the flag selected by a shape evaluation kind.
- * @param object Rectangular shape supplying the flags.
- * @param kind Actor kind (0 player, 1 character, 2 enemy); other kinds are always accepted.
- * @return Whether the selected flag allows the evaluation.
- */
-static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kind)
-{
-    switch (kind)
-    {
-    case 0:
-        if (!(object->triggers & EVENT_TRIGGER_PLAYER))
-        {
-            return false;
-        }
-
-        break;
-    case 1:
-        if (!(object->triggers & EVENT_TRIGGER_CHARACTER))
-        {
-            return false;
-        }
-
-        break;
-    case 2:
-        if (!(object->triggers & EVENT_TRIGGER_ENEMY))
-        {
-            return false;
-        }
-
-        break;
-    }
-
-    return true;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", __dt__23FieldScriptChoiceWindowFv);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_00239970);
-
-void func_002399E0(void* object)
+/** @brief Destroy the list window. */
+FieldScriptChoiceWindow::~FieldScriptChoiceWindow()
 {
-    FieldSetBit146C* state = (FieldSetBit146C*)object;
+}
 
-    state->unk146c_1 = 1;
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/message_window_inlines.h"
+#include "overlays/1067-00/field_runtime.h"
+
+LibSelectionBox::~LibSelectionBox()
+{
+}
+
+void FieldScriptChoiceWindow::mark_closed()
+{
+    closed = true;
 }
 
 /**
@@ -227,9 +80,13 @@ void FieldScriptChoiceWindow::update_state()
     }
 }
 
-s32 func_00239AD0(void* object)
+/**
+ * @brief Report that no field work is pending; the base script never has any.
+ * @return Always true.
+ */
+bool FieldScript::has_no_pending_field_work()
 {
-    return 1;
+    return true;
 }
 
 void FieldScriptChoiceWindow::build_packet(const void* matrix, void* context)
@@ -248,9 +105,9 @@ void FieldScriptChoiceWindow::build_packet(const void* matrix, void* context)
     LibCallbackTransform::build_packet(matrix, context);
 }
 
-void func_00239B90(void)
+void FieldScriptChoiceWindow::render()
 {
-    func_4967C0();
+    LibContainer::render();
 }
 
 void FieldScriptChoiceWindow::on_list_closed(s32 result)
@@ -291,36 +148,25 @@ void FieldScriptChoiceWindow::on_list_closed(s32 result)
     field_redraw_if_only_window(script, this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_00239D10);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_00239E30);
-
-void* func_00239E90(void* object)
+#pragma push
+#pragma inline_depth(1)
+FieldScriptChoiceWindow::FieldScriptChoiceWindow()
 {
-    func_494D80(object);
-    *(void**)object = D_178C60;
-    *(u32*)((u8*)object + 0x44) = 0;
-    *((u8*)object + 0x3C) = 6;
-    return object;
+    type_id = 0x4101;
+    choice_count = 0;
+    redrawn = false;
 }
+#pragma pop
 
-void* func_00239ED0(void* object)
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/marker_widget_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
+#include "overlays/lib/movement_widget_inlines.h"
+
+inline LibAggregateFrame::LibAggregateFrame()
 {
-    func_494D80(object);
-    *(void**)object = D_1799E0;
-    *(u32*)((u8*)object + 0x44) = 0;
-    *((u8*)object + 0x3C) = 5;
-    return object;
+    kind = 2;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_00239F10);
-
-/** Script message window flags (FieldScriptMessageWindow::flags); the low byte comes from the show-message command. */
-enum
-{
-    MESSAGE_WINDOW_NO_MOUTH = 0x100,
-    MESSAGE_WINDOW_VOICED = 0x400
-};
 
 /**
  * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random while
@@ -392,51 +238,296 @@ void FieldScriptMessageWindow::move_mouth()
     script->send_object_face_event(mouth_shape, FieldScriptWindow::key, amount);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023A190);
+extern u16 g_field_request_serial;
 
-void func_0023A2D0(FieldConditionalState103C* object)
+/**
+ * @brief Start the voice line a text code asks for.
+ * @param music Music number whose bank holds the voice; negative waits that many frames instead.
+ * @param voice Voice number, or -1 for the one after the last; negative waits instead.
+ * @param text_length Length of the text the voice speaks.
+ */
+void FieldScriptMessageWindow::on_voice_code(s16 music, s16 voice, u32 text_length)
 {
-    if (!object->unk103c_2)
+    if (voice_slot >= 0)
     {
-        object->unk103c_2 = 1;
+        script->stop_voices(voice_slot, 0);
+        voice_slot = -1;
+    }
 
-        if (object->unkcb != 0 && object->unk100c >= 3)
+    if (voice == -1)
+    {
+        g_field_request_serial++;
+    }
+    else
+    {
+        g_field_request_serial = voice;
+    }
+
+    wait_timer = 30.0f;
+
+    if (music < 0 || voice < 0)
+    {
+        if (music < 0)
         {
-            object->unkabd = 0;
-            object->unk100c = 7;
-            object->unk1008 &= ~0x80000;
-            object->unk1008 |= 0x80000000;
+            wait_timer = -music;
         }
+        else
+        {
+            wait_timer = -voice;
+        }
+
+        voice_slot = -2;
+    }
+    else
+    {
+        voice_slot = script->queue_voice_line(music, g_field_request_serial, text_length, slot, FieldScriptWindow::key,
+                                              (flags & 0x200) != 0);
     }
 }
 
-void func_0023A350(void)
+// TODO: The page-turn update inlines this although nothing marks it inline, which only auto-inlining reproduces;
+// I don't know what the original did here.
+#pragma push
+#pragma auto_inline on
+/** @brief Cut the text short once it has started, the first time the window is asked to. */
+void FieldScriptMessageWindow::cut_text_short()
 {
-    func_4967C0();
+    if (!cut_requested)
+    {
+        cut_requested = true;
+
+        if (visible && state >= 3)
+        {
+            text.enabled = 0;
+            state = 7;
+            mode &= ~0x80000;
+            mode |= 0x80000000;
+        }
+    }
+}
+#pragma pop
+
+/** @brief Render the container. */
+void FieldScriptMessageWindow::render()
+{
+    LibContainer::render();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023A370);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023A6E0);
-
-void func_0023A830(FieldConditionalState103C* object)
+/**
+ * @brief Run the window's states; while it waits at a page end, turn the page on a button press, or after the voice
+ *        line and its delay, then pass on a deferred script request.
+ */
+void FieldScriptMessageWindow::update_state()
 {
-    object->unk103c_1 = 1;
-    ((FieldCallbackDispatch10Local*)((u8*)object + 0x20))->callback();
+    LibMessageWindow::update_state();
+    LibSystemSettings* settings = field_system_settings();
+
+    if (events.page_wait && script->has_no_pending_field_work() && !(flags & 0x8000))
+    {
+        resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        s32 pressed = resident_pad_get_pressed(g_input_system, 0);
+
+        switch (field_voice_mode(settings))
+        {
+        case 0:
+        case 2:
+            if (flags & 0x20)
+            {
+                if (flags & MESSAGE_WINDOW_VOICED)
+                {
+                    wait_timer -= g_frame_ticks;
+
+                    if (!(wait_timer <= 0.0f))
+                    {
+                        break;
+                    }
+
+                    wait_timer = 0.0f;
+                }
+            }
+            else if (!(pressed & settings->confirm_buttons) && !(pressed & settings->cancel_buttons))
+            {
+                break;
+            }
+
+            text.waiting = 0;
+            waiting = 0;
+            events.page_wait = false;
+            break;
+        case 1:
+        case 3:
+            if (flags & MESSAGE_WINDOW_VOICED)
+            {
+                if (voice_slot >= 0 && script->is_voice_playing(voice_slot))
+                {
+                    break;
+                }
+
+                wait_timer -= g_frame_ticks;
+
+                if (!(wait_timer <= 0.0f))
+                {
+                    break;
+                }
+
+                wait_timer = 30.0f;
+            }
+            else if (!(pressed & settings->confirm_buttons) && !(pressed & settings->cancel_buttons))
+            {
+                break;
+            }
+
+            text.waiting = 0;
+            waiting = 0;
+            events.page_wait = false;
+            break;
+        }
+    }
+
+    if ((field_voice_mode(settings) == 1 || field_voice_mode(settings) == 3) && (flags & MESSAGE_WINDOW_VOICED) && events.custom_delay)
+    {
+        text.base_char_delay = text.char_delay = text_delay;
+    }
+
+    FieldScriptWindow::text_printing = text.is_speaking();
+    move_mouth();
+
+    if (cut_requested && visible && state < 7 && state >= 3)
+    {
+        cut_requested = false;
+        cut_text_short();
+    }
 }
 
-void func_0023A870(void* object)
+/**
+ * @brief Place the window next to its script's object once, then build the container packet; once the text has
+ *        finished, redraw the display when the script shows nothing else.
+ * @param matrix Packet matrix.
+ * @param context Packet context.
+ */
+void FieldScriptMessageWindow::build_packet(const void* matrix, void* context)
 {
-    FieldByteFlags1059* state = (FieldByteFlags1059*)object;
+    if (needs_placement)
+    {
+        float x;
+        float y;
 
-    state->unk1059_2 = 1;
+        needs_placement = false;
+        script->resolve_field_object_display_position(frame.rect.width, frame.rect.height, &x, &y,
+                                                      FieldScriptWindow::key);
+        set_position(x, y);
+    }
+
+    if (needs_placement)
+    {
+        visible = 0;
+    }
+    else
+    {
+        visible = 1;
+    }
+
+    LibCallbackTransform::build_packet(matrix, context);
+
+    if (!events.finished && state == 8)
+    {
+        events.finished = true;
+        field_redraw_if_only_window(script, this);
+    }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023A890);
+/** @brief Mark the window as closed, then destroy it. */
+void FieldScriptMessageWindow::on_closed()
+{
+    closed = true;
+    destroy();
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023AA90);
+/** @brief Set the third text-code flag. */
+void FieldScriptMessageWindow::on_page_wait()
+{
+    events.page_wait = true;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023AC00);
+inline LibMessageWindow::~LibMessageWindow()
+{
+}
+
+#include "overlays/lib/string_label_inlines.h"
+
+inline LibScissorWidget::~LibScissorWidget()
+{
+}
+
+// TODO: The game calls the member destructors here instead of inlining them, which only an inline depth of one
+// reproduces; I don't know what the original did here.
+#pragma push
+#pragma inline_depth(1)
+FieldScriptMessageWindow::~FieldScriptMessageWindow()
+{
+    FieldScript* parent = script;
+
+    if (this == parent->windows[slot])
+    {
+        parent->windows[slot] = 0;
+    }
+
+    resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+
+    script->stop_voices(voice_slot, 0);
+
+    if (FieldScriptWindow::key >= 0 && !(flags & MESSAGE_WINDOW_NO_MOUTH))
+    {
+        script->send_object_face_event(0, FieldScriptWindow::key, 1.0f);
+    }
+
+    text.base_char_delay = text.char_delay = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->text_delay;
+    field_redraw_if_only_window(script, this);
+}
+
+FieldScriptMessageWindow::FieldScriptMessageWindow()
+{
+    type_id = 0x4100;
+    events.event1 = false;
+    events.event2 = false;
+    events.page_wait = false;
+    events.finished = false;
+    mouth_timer = 0.0f;
+    mouth_shape = 1;
+    mouth_amount = 1.0f;
+    voice_slot = -1;
+    text_delay = 0.05f;
+}
+#pragma pop
+
+inline LibMessageWindowText::LibMessageWindowText()
+{
+}
+
+#include "overlays/lib/resource_widget_inlines.h"
+#include "overlays/lib/label_widgets.h"
+#include "overlays/lib/message_window.h"
+
+inline LibPageWaitIcon::LibPageWaitIcon()
+{
+    kind = 8;
+}
+
+/**
+ * @brief Give an attached message window a new character delay, unless it keeps its own.
+ * @param slot Attachment slot of the window.
+ * @param delay Seconds per character.
+ */
+void FieldScript::set_window_text_delay(s16 slot, float delay)
+{
+    FieldScriptMessageWindow* window = windows[slot];
+
+    if (!(window->flags & 0x8000))
+    {
+        window->text_delay = window->text.base_char_delay = window->text.char_delay = delay;
+        window->events.custom_delay = true;
+    }
+}
 
 /**
  * @brief Script command: replace the special window with a choice list built from the arguments, and with interlaced
@@ -624,14 +715,201 @@ s32 FieldScript::wait_message_event(u32 count)
     return 0;
 }
 
-s32 func_0023B250(void* object)
+/**
+ * @brief Script command with nothing to do here.
+ * @param count Number of argument words.
+ * @return Always one.
+ */
+s32 FieldScript::func_slot39C(u32 count)
 {
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", cut_message_short__11FieldScriptFUi);
+/**
+ * @brief Script command: cut an attached message window's text short.
+ * @param count Number of argument words.
+ * @return Always one.
+ */
+s32 FieldScript::cut_message_short(u32 count)
+{
+    FieldScriptMessageWindow* window = windows[(s16)*current];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023B300);
+    if (window)
+    {
+        window->cut_text_short();
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Script command: show a message text in the attached window of a slot, reusing the window when it waits for
+ *        new text and otherwise opening a new one, and with interlaced output clear the area behind it.
+ * @param count Number of argument words.
+ * @return Always 1.
+ */
+s32 FieldScript::show_message(u32 count)
+{
+    if (resource_slot == 0)
+    {
+        return 1;
+    }
+
+    s32 placement = *current & 0xF;
+    s32 key = (*current++ >> 16) & 0xFFFF;
+    u32 position = *current;
+    current++;
+    float x = (s16)(position & 0xFFFF);
+    float y = (s16)((position >> 16) & 0xFFFF);
+    u32 size = *current;
+    current++;
+    float width = (s16)(size & 0xFFFF);
+    float height = (s16)((size >> 16) & 0xFFFF);
+    u32 options = *current;
+    u16 flags = options & 0xFFFF;
+
+    if (locked_messages)
+    {
+        flags |= 0x8000;
+    }
+
+    s16 slot = (options >> 16) & 0xFFFF;
+    current++;
+    u32 text = *current++;
+    float delay = 1.0f;
+
+    if (count > 5)
+    {
+        delay = *(const float*)current++;
+    }
+
+    u32 mode = 2;
+
+    if (flags & 0x10)
+    {
+        mode |= 0x80000;
+    }
+
+    if (flags & 0x8020)
+    {
+        mode |= 0x1;
+    }
+
+    bool wait = false;
+    u8 fast_text = 0;
+
+    if (flags & 0x80)
+    {
+        wait = true;
+    }
+
+    s32 voice_cues = lib_count_sound_cues(g_field_runtime, resource_slot, text, 0);
+
+    if (voice_cues < 9 && voice_cues != 0)
+    {
+        LibSystemSettings* settings = field_system_settings();
+
+        if (field_voice_mode(settings) != 2)
+        {
+            pass_voice(resource_slot, text);
+        }
+
+        u8 voice = field_voice_mode(settings);
+
+        if (voice == 1)
+        {
+            mode |= 0x70024;
+            fast_text = 1;
+        }
+
+        if (voice == 3)
+        {
+            mode |= 0x40024;
+        }
+    }
+
+    FieldScriptMessageWindow* window = windows[slot];
+
+    if (window && window->holds_for_text())
+    {
+        window->events.custom_delay = false;
+        window->reload_text(resource_slot, text, mode);
+        window->closed = false;
+    }
+    else
+    {
+        if (window)
+        {
+            window->cut_text_short();
+        }
+
+        if (flags & 0x40)
+        {
+            mode |= 0x40000;
+        }
+
+        if ((flags & 0xF) == 1)
+        {
+            mode |= 0x10000;
+        }
+
+        window = new (71, D_334D38) FieldScriptMessageWindow;
+        windows[slot] = window;
+        window->setup(resource_slot, text, mode, x, y, width, height, wait);
+        window->slot = slot;
+        window->script = this;
+        window->text.pad_index = 0;
+        window->visible = 0;
+        window->mouth_amount = delay;
+
+        if (key != 0xFFFF)
+        {
+            if (placement == 1)
+            {
+                window->needs_placement = true;
+            }
+
+            window->FieldScriptWindow::key = key;
+        }
+
+        lib_queue_display_object(g_field_runtime, window);
+
+        if (!resident_get_system()->progressive && !(mode & 0x10000) && has_display_blend_node())
+        {
+            float scale_x;
+            float scale_y;
+            g_display->get_area_scale(&scale_x, &scale_y);
+            x = 1.0f + x * scale_x;
+            y = 3.0f + 0.46666667f * y * scale_y;
+            width = width * scale_x - 2.0f;
+            height = 0.46666667f * height * scale_y - 4.0f;
+            FieldDisplayClearer* clear = new (89, D_334D38) FieldDisplayClearer;
+            clear->x = x;
+            clear->y = y;
+            clear->width = width;
+            clear->height = height;
+            g_update_list->append_node(clear, -1);
+        }
+    }
+
+    window->flags = flags;
+
+    if (lib_count_sound_cues(g_field_runtime, window->source, window->LibMessageWindow::key, 0))
+    {
+        window->flags |= MESSAGE_WINDOW_VOICED;
+    }
+    else
+    {
+        window->flags &= ~MESSAGE_WINDOW_VOICED;
+    }
+
+    if (fast_text)
+    {
+        window->text.base_char_delay = window->text.char_delay = 0.01f;
+    }
+
+    return 1;
+}
 
 FieldDisplayClearer::~FieldDisplayClearer()
 {
@@ -645,40 +923,47 @@ void FieldDisplayClearer::update()
     release();
 }
 
-s32 func_0023BA60(void* object)
+/**
+ * @brief Return the list kind this object goes in.
+ * @return Always 13.
+ */
+s32 FieldDisplayClearer::get_default_list_kind()
 {
     return 13;
 }
 
-void func_0023BA70(void* object)
+/** @brief Mark the window as closed. */
+void FieldScriptMessageWindow::on_text_held()
 {
-    FieldSetBit103C* state = (FieldSetBit103C*)object;
-
-    state->unk103c_1 = 1;
+    closed = true;
 }
 
-void func_0023BA90(void* object)
+/**
+ * @brief Set the first text-code flag.
+ * @param value Unused code value.
+ */
+void FieldScriptMessageWindow::on_event_code(u32 value)
 {
-    FieldByteFlags1059* state = (FieldByteFlags1059*)object;
-
-    state->unk1059_0 = 1;
+    events.event1 = true;
 }
 
-void func_0023BAB0(void* object)
+/**
+ * @brief Set the second text-code flag.
+ * @param value Unused code value.
+ */
+void FieldScriptMessageWindow::on_event_wait_code(u32 value)
 {
-    FieldByteFlags1059* state = (FieldByteFlags1059*)object;
-
-    state->unk1059_1 = 1;
+    events.event2 = true;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023BAD0);
+inline void LibMessageWindow::on_text_restart()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023BAE0);
+inline void LibMessageWindow::on_text_end()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023BAF0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023BB00);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023BB10);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_windows", func_0023BB20);
+inline void LibMessageWindow::on_close_held()
+{
+}

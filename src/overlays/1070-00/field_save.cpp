@@ -94,53 +94,454 @@
 #include "overlays/1067-00/button_wait.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/menu_camera.h"
+#include "overlays/1070-00/debug_build.h"
 
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-void func_4D7EB0(void* object);
-
-/** Partial receiver whose flag byte is at offset 0x28. */
-typedef struct FieldSetFlag28
+/** Scene resource the main menu's invention info item loads. */
+enum
 {
-    u8 unk00[0x28];
-    u8 unk28_0 : 1;
-    u8 unk28_1_7 : 7;
-} FieldSetFlag28;
+    INVENTION_INFO_SCENE = 0x156
+};
+
+extern const char D_3347C0[];
+extern const char D_336520[];
+extern const char D_336538[];
+extern const char D_336548[];
+extern const char D_336550[];
+
+void func_004D9590(void* text, const char* string);
+
+void func_004D9980(void* text, u16 x, u16 y);
+
+void func_004D91E0(void* text, u32 color, s32 width, s32 height);
 
 FieldInventionInfoEnter::~FieldInventionInfoEnter()
 {
 }
 
-s32 func_002F2280(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 9.
+ */
+s32 FieldInventionInfoEnter::get_default_list_kind()
 {
     return 9;
 }
 
+/** @brief Detach this object and add it to the resident object queue. */
+void FieldInventionInfoEnter::release()
+{
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+// TODO: The game calls the vector assignments inside the inlined motion copy, which only an inline depth of two
+// gives; find the original setting.
+#pragma push
+#pragma inline_depth(2)
 /**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
+ * @brief Step the hand-over: keep the field's state and camera motion, release the field's objects, then start the
+ * invention info scene and hand over to the object that waits to go back.
  */
-void func_002F2290(void* object)
+void FieldInventionInfoEnter::update()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    resident_get_entry_table(resident_get_system());
+    char buffer[16];
+    FieldReleaseRings* rings;
+    ResidentContext* context = g_field_context_ref->context;
+    rings = context->release_rings;
+
+    switch (state)
+    {
+    case 0:
+        if (rings_pending(rings))
+        {
+            return;
+        }
+
+        if (!g_saved_field_state)
+        {
+            context->loader_manager->release_all_requests();
+            g_saved_field_state = new FieldSavedState;
+
+            if (!g_saved_field_state)
+            {
+                func_115C20(101, D_336520, 0x57, 0, 0, 0, 0);
+                func_001158F0(0);
+            }
+
+            resident_remove_entry(resident_get_entry_table(resident_get_system()), 5);
+            g_field_context_ref->context->sounds->stop_or_suspend_sounds();
+
+            {
+                FieldUpdateList* saved = &g_saved_field_state->list0;
+                FieldUpdateList* source = g_field_context_ref->context->sounds;
+                FieldListLinks* current;
+                FieldListLinks* node = source->list_head()->next;
+
+                for (;;)
+                {
+                    current = node;
+
+                    if (source->list_head() == node)
+                    {
+                        break;
+                    }
+
+                    node = node->next;
+                    lib_object_detach_owner(current);
+                    saved->append_node(current, -1);
+                }
+            }
+
+            {
+                FieldUpdateList* saved = &g_saved_field_state->list5;
+                FieldUpdateList* source = g_field_context_ref->context->loader_manager;
+                FieldListLinks* current;
+                FieldListLinks* node = source->list_head()->next;
+
+                for (;;)
+                {
+                    current = node;
+
+                    if (source->list_head() == node)
+                    {
+                        break;
+                    }
+
+                    node = node->next;
+                    lib_object_detach_owner(current);
+                    saved->append_node(current, -1);
+                }
+            }
+
+            void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
+            g_saved_camera_motion = new (132, D_336520) FieldCameraMotion;
+            resident_exchange_allocation_heap(previous_heap);
+
+            if (!g_saved_camera_motion)
+            {
+                func_115C20(134, D_336520, 0x57, 0, 0, 0, 0);
+                func_001158F0(0);
+            }
+
+            copy_motion(g_saved_camera_motion, &g_field_context_ref->context->camera->motion);
+            state_saved = true;
+        }
+        else
+        {
+            state_saved = false;
+        }
+
+        state++;
+        break;
+    case 2:
+        context->sounds->stop_or_suspend_sounds();
+        state++;
+        break;
+    case 4:
+        context->script->destroy_attachments();
+        state++;
+        break;
+    case 6:
+        context->script->stop_voices(-1, 1);
+        state++;
+        break;
+    case 8:
+        context->object_manager->release_character_shadows();
+        state++;
+        break;
+    case 0xA:
+        context->effects->release_objects();
+        state++;
+        break;
+    case 0xC:
+    {
+        FieldCamera* camera = context->camera;
+
+        if (camera->depth_of_field)
+        {
+            lib_object_detach_owner(camera->depth_of_field);
+            camera->depth_of_field->destroy();
+            camera->depth_of_field = 0;
+        }
+
+        state++;
+        break;
+    }
+    case 0xE:
+    {
+        FieldSharedCameraImage* held = g_shared_camera_image;
+
+        if (held)
+        {
+            held->release_held_object();
+            held->users = 0;
+        }
+
+        state++;
+        break;
+    }
+    case 0x10:
+    {
+        FieldChangeRequest* change =
+            new FieldChangeRequest(INVENTION_INFO_SCENE, FIELD_CHANGE_RELEASE_LOADER_NODES | FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES |
+                                                             FIELD_CHANGE_KEEP_MENU | FIELD_CHANGE_SKIP_AUXILIARY);
+
+        if (!change)
+        {
+            func_115C20(178, D_336520, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        g_update_list->append_node(change, -1);
+        change->done_callback = this;
+        state++;
+        break;
+    }
+    case 0x12:
+        if (context->sounds->any_sound_playing())
+        {
+            return;
+        }
+
+        state++;
+        break;
+    case 0x14:
+        if (resident_sound_bank_set_get_pending(context->sound_banks))
+        {
+            return;
+        }
+
+        state++;
+        break;
+    case 0x16:
+        if (rings_pending(rings))
+        {
+            return;
+        }
+
+        state++;
+        break;
+    case 0x18:
+        context->debug_state->missing_records.release_nodes();
+        state++;
+        break;
+    case 0x1A:
+        context->occluders->release_occluders();
+        state++;
+        break;
+    case 0x1C:
+        release_resource_buffers(context->loader, 0, 0);
+        state++;
+        break;
+    case 0x1E:
+        static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
+        static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
+        state++;
+        break;
+    case 0x20:
+        resident_sound_free_read_ahead(g_sound);
+        state++;
+        break;
+    case 0x22:
+        release_link_shapes(1);
+        release_link_colliders(1);
+        state++;
+        break;
+    case 0x24:
+        if (state_saved)
+        {
+            context->event_shapes->func_00236760();
+        }
+
+        state++;
+        break;
+    case 0x26:
+        field_controllers_release_resources(context->controllers);
+        state++;
+        break;
+    case 0x28:
+        g_saved_field_state->take_object_lists();
+        g_saved_field_state->battle_options = g_field_context_ref->context->battle_options;
+        state++;
+        break;
+    case 0x2A:
+    {
+        if (!change_done)
+        {
+            break;
+        }
+
+        context->loader_manager->release_all_requests();
+        FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+        FieldListLinks* link = head;
+
+        for (;;)
+        {
+            link = link->next;
+
+            if (!link || head == link)
+            {
+                break;
+            }
+
+            FieldObject* object = static_cast<FieldObject*>(link);
+
+            if (object->object_id)
+            {
+                object->object_id |= FIELD_OBJECT_ID_SUSPENDED;
+            }
+        }
+
+        g_field_context_ref->context->script->load_script(0, 0);
+        FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+        menu_camera->keep_menu_active = false;
+        menu_camera->screen_passes_cleared = true;
+
+        if (menu_camera->menu)
+        {
+            field_close_menu_without_fade(menu_camera->menu);
+        }
+
+        state++;
+        break;
+    }
+    case 0x2C:
+        if (!context->script->effects.transition
+            || is_transition_running(context->script->effects.transition))
+        {
+            start_screen_transition(g_field_context_ref->context->script, 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
+        }
+
+        if (g_field_context_ref->context->state_flags.menu_active)
+        {
+            break;
+        }
+
+        {
+            FieldVec4A position(0.0f, 0.0f, 0.0f, 0.0f);
+            (g_field_context_ref->context->loader)->start_scene(loader, &position, 0, 0.0f);
+        }
+
+        state++;
+        break;
+    case 0x2E:
+    {
+        if (context->loader->is_loading)
+        {
+            break;
+        }
+
+        loader->request_removal();
+        FieldInventionInfoWait* wait = new (286, D_336520) FieldInventionInfoWait;
+
+        if (!wait)
+        {
+            func_115C20(287, D_336520, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        wait->set_saved_state(g_saved_field_state);
+        g_update_list->append_node(wait, -1);
+        g_field_context_ref->context->is_suspended = false;
+        release();
+        break;
+    }
+    default:
+        state++;
+        break;
+    }
+
+    if (g_screen_text)
+    {
+        func_004D9980(g_screen_text, 0x100, 0x80);
+        g_screen_text->depth = g_screen_overlay_depth;
+        func_004D91E0(g_screen_text, 0x80FFFFFF, 20, 20);
+        func_004D9590(g_screen_text, D_336538);
+        func_004D9590(g_screen_text, D_336548);
+        func_004D9590(g_screen_text, resident_format_decimal(buffer, state, 0, ' '));
+        func_004D9590(g_screen_text, D_336550);
+        func_004D91E0(g_screen_text, 0x80FFFFFF, 16, 16);
+    }
+}
+#pragma pop
+
+/**
+ * @brief Note that the change request finished.
+ * @param arg Unused.
+ */
+void FieldInventionInfoEnter::on_notify(void* arg)
+{
+    change_done = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_save", func_002F22C0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_save", __as__20FieldTransformMotionFRC20FieldTransformMotion);
-
-void func_002F2FD0(void* object)
+/**
+ * @brief Replace a loader's requests with fresh ones.
+ * @param loader Loader to change.
+ * @param count Number of requests.
+ */
+static inline void allocate_loader_requests(FieldSceneResourceLoader* loader, s32 count)
 {
-    FieldSetFlag28* state = (FieldSetFlag28*)object;
+    if (loader->requests != 0)
+    {
+        delete[] loader->requests;
+    }
 
-    state->unk28_0 = 1;
+    loader->requests = ::new FieldSceneResourceRequest[count];
+
+    if (!loader->requests)
+    {
+        func_115C20(209, D_3347C0, 0xA119, 0, 0, 0, 0);
+        return;
+    }
+
+    loader->request_capacity = count;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_save", func_002F2FF0);
+/** @brief Pause the field, drop the pending loaders and queue the invention info scene's load. */
+FieldInventionInfoEnter::FieldInventionInfoEnter()
+{
+    change_done = false;
+    state = 0;
+    map_index = g_field_context_ref->context->loader->map_index;
+    g_field_context_ref->context->object_manager->queue_object_releases(1);
+    FieldSoundList* sounds = g_field_context_ref->context->sounds;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_save", func_002F32C0);
+    if (sounds->music >= 0)
+    {
+        resident_sound_flush_command_18(g_sound);
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_save", func_002F33F0);
+    sounds->pending_music = sounds->music;
+    switch_music_track(g_field_context_ref->context->sounds, -1, 60, 0);
+    g_field_context_ref->context->is_suspended = 1;
+    g_field_context_ref->context->loader_list->request_loader_removal(-1);
+    loader = new FieldInventionInfoLoader;
+
+    if (!loader)
+    {
+        func_115C20(57, D_336520, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    allocate_loader_requests(loader, 3);
+    loader->queue_field_requests(INVENTION_INFO_SCENE, 2);
+    g_field_context_ref->context->loader_list->insert(loader);
+    FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+    menu_camera->keep_menu_active = 1;
+    menu_camera->invention_info_open = 1;
+}
+
+// TODO: Defined after FieldInventionInfoEnter's constructor because the game calls this copy
+// there instead of inlining it. Inlining it whole needs the unit's level 6.
+/** @brief Clear the retained resource selection and reset the loader. */
+inline FieldContextResourceLoader::FieldContextResourceLoader()
+{
+    resource_index = 0;
+
+    load_options = 0;
+
+    load_kind = 1;
+
+    reset_requests();
+}

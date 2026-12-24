@@ -59,6 +59,9 @@
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_3351E0[];
 
 /**
  * @brief Give the light back its saved look-at target and destroy the follow transform.
@@ -186,7 +189,54 @@ void FieldLightActor::unload(s32 value)
     light_detached = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/attached_actor", func_00273D20);
+/**
+ * @brief Make the light look at a new follow transform of the actor's own, saving its previous look-at target.
+ * @param actor Light actor.
+ */
+static inline void field_attach_transform(FieldLightActor* actor)
+{
+    if (actor->follow_transform == 0)
+    {
+        LibLight* light = static_cast<LibLight*>(actor->bound_node);
+        LibTransform* previous_target = light->look_at_target;
+        actor->follow_transform = new (116, D_3351E0) LibTransform;
+
+        if (!actor->follow_transform)
+        {
+            func_115C20(119, D_3351E0, 0xA0CC, 0, 0, 0, 0);
+            return;
+        }
+
+        actor->saved_look_at_target = previous_target;
+        light->look_at_target = actor->follow_transform;
+    }
+}
+
+/**
+ * @brief Make the actor's light look at an object, or stop it.
+ * @param actor Light actor.
+ * @param node Object to look at, or null to stop.
+ * @param offset Offset from the object.
+ */
+void light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldVec4A* offset)
+{
+    if (node)
+    {
+        field_attach_transform(actor);
+        LibTransform* transform = actor->follow_transform;
+        reinterpret_cast<FieldVec4A&>(transform->offset_translation) = *offset;
+        lib_rebuild_offset_transform(transform);
+        transform->transform_dirty = 1;
+        actor->follow_transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&node->position));
+    }
+    else
+    {
+        field_release_attached_transform(actor);
+    }
+
+    actor->followed_object = node;
+    actor->follow_offset = *offset;
+}
 
 void func_00273E80(FieldVectorAssignmentState300* object)
 {

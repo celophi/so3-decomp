@@ -81,7 +81,9 @@ public:
     void* battle_preloader;
     s32 resource_index;
     s32 start_delay;
+#ifndef SO3_FIELD_1070
     u8 policy;
+#endif
     u8 keep_battle_preloader : 1;
     u8 release_loader_nodes : 1;
     u8 keep_flagged_archives : 1;

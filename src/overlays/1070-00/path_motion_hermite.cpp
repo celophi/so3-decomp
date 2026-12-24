@@ -88,6 +88,9 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_336560[];
 
 FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
 
@@ -240,7 +243,29 @@ void FieldMotionTrack::rebuild(const float* first, s32 reuse)
     track->set_after_mode(repeat_mode);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/path_motion_hermite", func_002F4130);
+/**
+ * @brief Append a keyed node holding three vectors to the list.
+ * @param first First vector.
+ * @param second Second vector.
+ * @param third Third vector.
+ * @param key Node key.
+ */
+void FieldMotionTrack::append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key)
+{
+    FieldMotionKeyNode* node = new (33, D_336560) FieldMotionKeyNode;
+
+    if (!node)
+    {
+        func_115C20(36, D_336560, 0xA0DC, 0, 0, 0, 0);
+        return;
+    }
+
+    node->value = *first;
+    node->in_tangent = *second;
+    node->out_tangent = *third;
+    node->key = key;
+    append_node(node, -1);
+}
 
 /** @brief Clear the listed nodes and release the owned track. */
 void FieldMotionTrack::clear()

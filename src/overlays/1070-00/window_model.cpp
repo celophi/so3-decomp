@@ -1,54 +1,34 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00315E30.h"
-#include "overlays/1067-00/window_model.h"
-#include "overlays/1067-00/object_slots.h"
-#include "overlays/lib/object_registry.h"
-#include "overlays/1067-00/credits.h"
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_00137290.h"
+#include "overlays/1067-00/window_model.h"
 #include "main/archive.h"
 #include "main/decode.h"
 #include "main/resource_queue.h"
 #include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/workshop.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/field_script.h"
-#include "overlays/1067-00/shop.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/lib/code_widgets.h"
-#include "overlays/lib/game_state.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/status_window.h"
-#include "overlays/1067-00/battle_start.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "main/dma_queue.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/transform_owner_inlines.h"
-#include "overlays/lib/transitions.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/camera.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/field_runtime.h"
 #include "overlays/1070-00/debug_build.h"
 
 extern const char D_344730[];
+extern const char D_344768[];
 
-void func_0031A780(void* object, float first, float second, float third, float fourth, float fifth)
+static const u32 MODEL_REQUEST_TAG = 0x1357F;
+
+/**
+ * @brief Start orbiting the preview camera around the window's model.
+ * @param speed Orbit speed in radians per second.
+ * @param distance Camera distance from the model.
+ * @param pitch Vertical view angle.
+ * @param side Sideways offset of the look-at point.
+ * @param height Vertical offset of the look-at point.
+ */
+void FieldStatusModelWindow::start_orbit(float speed, float distance, float pitch, float side, float height)
 {
-    u8* bytes = (u8*)object;
-    bytes[0x5C] = 1;
-    *(float*)(bytes + 0x64) = first;
-    *(float*)(bytes + 0x68) = second;
-    *(float*)(bytes + 0x6C) = third;
-    *(float*)(bytes + 0x70) = fourth;
-    *(float*)(bytes + 0x74) = fifth;
+    orbiting = 1;
+    orbit[0] = speed;
+    orbit[1] = distance;
+    orbit[2] = pitch;
+    orbit[3] = side;
+    orbit[4] = height;
 }
 
 /**
@@ -83,16 +63,15 @@ void FieldStatusModelWindow::replace_camera(void* source)
 
 /**
  * @brief Orbit the preview camera around the window's model and aim it at an offset point.
- * @param object Model window containing the camera and its look-at transform.
  * @param distance Distance from the model centre along the view direction.
  * @param pitch Vertical view angle, inverted before use.
  * @param yaw Horizontal view angle.
  * @param side Sideways offset of the look-at point.
  * @param height Vertical offset of the look-at point, inverted before use.
  */
-void func_0031A8C0(FieldStatusModelWindow* object, float distance, float pitch, float yaw, float side, float height)
+void FieldStatusModelWindow::orbit_camera(float distance, float pitch, float yaw, float side, float height)
 {
-    if (object->display)
+    if (display)
     {
         pitch *= -1.0f;
         height *= -1.0f;
@@ -104,23 +83,79 @@ void func_0031A8C0(FieldStatusModelWindow* object, float distance, float pitch, 
         float offset_x = side * lib_sine(yaw) - lift * lib_cosine(yaw);
         float offset_z = side * -lib_cosine(yaw) - lift * lib_sine(yaw);
         LibVector4 position;
-        position.x = offset_x + (object->model_position.x + forward_x * distance);
-        position.y = offset_y + (object->model_position.y + forward_y * distance);
-        position.z = offset_z + (object->model_position.z + forward_z * distance);
-        object->look_at_target.set_translation(offset_x, offset_y, offset_z);
-        object->look_at_target.transform_dirty = 1;
-        object->look_at_target.matrix_ready = 0;
-        object->look_at_target.unk51 = 0;
-        ((LibCamera*)object->display)->set_translation_vector(&position);
+        position.x = offset_x + (model_position.x + forward_x * distance);
+        position.y = offset_y + (model_position.y + forward_y * distance);
+        position.z = offset_z + (model_position.z + forward_z * distance);
+        look_at_target.set_translation(offset_x, offset_y, offset_z);
+        look_at_target.transform_dirty = 1;
+        look_at_target.matrix_ready = 0;
+        look_at_target.unk51 = 0;
+        ((LibCamera*)display)->set_translation_vector(&position);
     }
 }
 
-s32 func_0031AA60(const FieldSignedHalfAt14* object)
+/**
+ * @brief Return whether the model window is idle.
+ * @return Nonzero when no model is loading, shown or being released.
+ */
+s32 FieldStatusModelWindow::is_idle() const
 {
-    return object->unk14 == 0;
+    return status == MODEL_WINDOW_IDLE;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_model", func_0031AA70);
+/**
+ * @brief Apply the current animation set at a frame.
+ * @param object Model window.
+ * @param frame Frame to apply.
+ */
+static inline void apply_model_frame(FieldStatusModelWindow* object, float frame)
+{
+    if (object->animations[object->animation_set])
+    {
+        lib_animation_apply_frame(object->animations[object->animation_set], frame, 0);
+    }
+
+    if (object->animations[object->animation_set + 2])
+    {
+        lib_animation_apply_frame(object->animations[object->animation_set + 2], frame, 2);
+    }
+}
+
+/**
+ * @brief Wrap a frame into the current animation's length and apply it.
+ * @param object Model window.
+ * @param frame Frame to wrap and apply.
+ * @return One when the animation has no length or the frame wrapped around, otherwise zero.
+ */
+static inline u8 play_model_frame(FieldStatusModelWindow* object, float frame)
+{
+    u8 looped = 0;
+
+    if (object->animation_length < 1e-6f)
+    {
+        return 1;
+    }
+
+    while (frame >= object->animation_length)
+    {
+        frame -= object->animation_length;
+        looped = 1;
+    }
+
+    apply_model_frame(object, frame);
+    return looped;
+}
+
+/**
+ * @brief Advance the window's model animation; at the end of a loop switch to a random animation set.
+ */
+void FieldStatusModelWindow::advance_animation()
+{
+    if (play_model_frame(this, animation_frame += g_frame_ticks))
+    {
+        play_model_frame(this, animation_frame = switch_animation_set(resident_random_below(2), 2.0f));
+    }
+}
 
 /**
  * @brief Switch the window's model to one of its two animation sets.
@@ -187,7 +222,54 @@ float FieldStatusModelWindow::switch_animation_set(s32 index, float blend)
     return animation_frame;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_model", func_0031ADE0);
+/**
+ * @brief Release the window's animations, resource buffers, model objects and allocations.
+ */
+void FieldStatusModelWindow::release_model()
+{
+    FieldModelRequests* requests = (FieldModelRequests*)this;
+
+    for (s32 index = 0; index < 4; index++)
+    {
+        if (animations[index])
+        {
+            animations[index]->destroy();
+            animations[index] = 0;
+            delete[] animation_data[index];
+            animation_data[index] = 0;
+        }
+    }
+
+    if (scene)
+    {
+        scene->destroy();
+        scene = 0;
+        resident_queue_allocation_release(g_resident_release_queues, scene_data);
+        scene_data = 0;
+    }
+
+    if (linked_scene)
+    {
+        linked_scene->destroy();
+        linked_scene = 0;
+        resident_queue_allocation_release(g_resident_release_queues, linked_scene_data);
+        linked_scene_data = 0;
+    }
+
+    if (requests->first_buffer_address)
+    {
+        delete[] (u8*)requests->first_buffer_address;
+        requests->first_buffer_address = 0;
+    }
+
+    if (requests->second_buffer_address)
+    {
+        delete[] (u8*)requests->second_buffer_address;
+        requests->second_buffer_address = 0;
+    }
+
+    root_transform = 0;
+}
 
 /**
  * @brief Cancel pending model requests or restore and release an attached preview camera.
@@ -234,8 +316,6 @@ void FieldStatusModelWindow::cancel_request()
             return;
     }
 }
-
-static const u32 MODEL_REQUEST_TAG = 0x1357F;
 
 /**
  * @brief Allocate aligned buffers and request two model resources for an idle window.
@@ -328,13 +408,415 @@ s32 FieldStatusModelWindow::request_resource(s32 key)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_model", func_0031B280);
+/**
+ * @brief Build the window's model scenes and animations from the loaded resources.
+ * @return One on success, or zero when an object couldn't be created.
+ */
+s32 FieldStatusModelWindow::build_scenes()
+{
+    FieldModelRequests* requests = (FieldModelRequests*)this;
+    delete (u8*)requests->first_buffer_address;
+    requests->first_buffer_address = 0;
+    delete (u8*)requests->second_buffer_address;
+    requests->second_buffer_address = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_model", func_0031B6F0);
+    if (animation_count < 3 && second_animations)
+    {
+        u8* swap = animation_data[2];
+        animation_data[2] = animation_data[1];
+        animation_data[1] = swap;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_model", update__22FieldStatusModelWindowFv);
+    if (scene_data)
+    {
+        scene = new (303, D_344730) LibScene;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_model", func_0031BD50);
+        if (!scene)
+        {
+            return 0;
+        }
+
+        lib_scene_use_data(scene, (u8*)RESIDENT_ALIGN_RESOURCE(scene_data));
+        lib_scene_build_objects(scene, g_display, g_update_list, g_light_list, g_display_manager, static_cast<LibRenderer*>(g_renderer), 0);
+        root_transform = static_cast<LibTransformOwner*>(lib_find_transform_entry(scene, D_344768));
+
+        if (!root_transform)
+        {
+            func_115C20(309, D_344730, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        root_transform->set_translation_vector(&model_position);
+        root_transform->set_orientation(&model_orientation);
+    }
+
+    if (linked_scene_data && scene)
+    {
+        linked_scene = new (324, D_344730) LibScene;
+
+        if (!linked_scene)
+        {
+            return 0;
+        }
+
+        linked_scene->linked = scene;
+        lib_scene_use_data(linked_scene, (u8*)RESIDENT_ALIGN_RESOURCE(linked_scene_data));
+        lib_scene_build_objects(linked_scene, g_display, g_update_list, g_light_list, g_display_manager, static_cast<LibRenderer*>(g_renderer), 0);
+    }
+
+    for (s32 index = 0; index < 4; index++)
+    {
+        if (animation_data[index])
+        {
+            animations[index] = new (345, D_344730) LibAnimation;
+
+            if (!animations[index])
+            {
+                return 0;
+            }
+
+            animations[index]->set_resource((void*)RESIDENT_ALIGN_RESOURCE(animation_data[index]));
+
+            switch (index)
+            {
+                case 0:
+                    if (!static_cast<u8>(lib_animation_bind_channels(animations[0], scene, 0)))
+                    {
+                        func_115C20(351, D_344730, 0x57, 0, 0, 0, 0);
+                        func_001158F0(0);
+                    }
+
+                    lib_animation_apply_frame(animations[0], 0.0f, 0);
+                    animation_length = animations[0]->length;
+                    break;
+                case 1:
+                    if (!static_cast<u8>(lib_animation_bind_channels(animations[1], scene, 0)))
+                    {
+                        func_115C20(357, D_344730, 0x57, 0, 0, 0, 0);
+                        func_001158F0(0);
+                    }
+
+                    break;
+                case 2:
+                    if (!static_cast<u8>(lib_animation_bind_channels(animations[2], linked_scene, 0)))
+                    {
+                        func_115C20(361, D_344730, 0x57, 0, 0, 0, 0);
+                        func_001158F0(0);
+                    }
+
+                    lib_animation_apply_frame(animations[2], 0.0f, 0);
+
+                    if (animation_length < animations[2]->length)
+                    {
+                        animation_length = animations[2]->length;
+                    }
+
+                    break;
+                case 3:
+                    if (!static_cast<u8>(lib_animation_bind_channels(animations[3], linked_scene, 0)))
+                    {
+                        func_115C20(368, D_344730, 0x57, 0, 0, 0, 0);
+                        func_001158F0(0);
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    animation_frame = 0.0f;
+    animation_set = 0;
+    return 1;
+}
+
+/**
+ * @brief Decode the next block of the window's loaded model resources.
+ */
+void FieldStatusModelWindow::decode_next_block()
+{
+    FieldModelRequests* requests = (FieldModelRequests*)this;
+
+    switch (decode_stage)
+    {
+        case 0:
+            switch (decode_block)
+            {
+                case 0:
+                    scene_data = resident_allocate_decode_buffer(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, 0, 1);
+
+                    if (!scene_data)
+                    {
+                        status = MODEL_WINDOW_FAILED;
+                        return;
+                    }
+
+                    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, (void*)RESIDENT_ALIGN_RESOURCE(scene_data), 0);
+                    decode_block++;
+                    scene_count++;
+                    break;
+                case 1:
+                    if (resident_find_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, 1))
+                    {
+                        animation_data[0] = resident_allocate_decode_buffer(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, 1, 1);
+
+                        if (!animation_data[0])
+                        {
+                            status = MODEL_WINDOW_FAILED;
+                        }
+
+                        resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, (void*)RESIDENT_ALIGN_RESOURCE(animation_data[0]), 1);
+                        animation_count++;
+                        decode_block++;
+                        second_animations = 0;
+                    }
+                    else
+                    {
+                        decode_stage = 1;
+                        decode_block = 0;
+                    }
+
+                    break;
+                case 2:
+                    if (resident_find_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, 2))
+                    {
+                        animation_data[1] = resident_allocate_decode_buffer(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, 2, 1);
+
+                        if (!animation_data[1])
+                        {
+                            status = MODEL_WINDOW_FAILED;
+                        }
+
+                        resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->first_buffer_address, (void*)RESIDENT_ALIGN_RESOURCE(animation_data[1]), 2);
+                        animation_count++;
+                        second_animations = 0;
+                    }
+
+                    decode_stage = 1;
+                    decode_block = 0;
+                    break;
+            }
+
+            break;
+        case 1:
+            if (!requests->second_buffer_address)
+            {
+                status = MODEL_WINDOW_BUILDING;
+                return;
+            }
+
+            switch (decode_block)
+            {
+                case 0:
+                    linked_scene_data = resident_allocate_decode_buffer(g_resident_resource_decoder, (ResidentResourceHeader*)requests->second_buffer_address, 0, 1);
+
+                    if (!linked_scene_data)
+                    {
+                        status = MODEL_WINDOW_FAILED;
+                        return;
+                    }
+
+                    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->second_buffer_address, (void*)RESIDENT_ALIGN_RESOURCE(linked_scene_data), 0);
+                    decode_block++;
+                    scene_count++;
+                    break;
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                    if (animation_count >= 4)
+                    {
+                        func_115C20(252, D_344730, 0x57, 0, 0, 0, 0);
+                        func_001158F0(0);
+                    }
+
+                    if (resident_find_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->second_buffer_address, decode_block))
+                    {
+                        second_animations = 1;
+                        animation_data[animation_count] = resident_allocate_decode_buffer(g_resident_resource_decoder, (ResidentResourceHeader*)requests->second_buffer_address, decode_block, 1);
+
+                        if (!animation_data[animation_count])
+                        {
+                            status = MODEL_WINDOW_FAILED;
+                            return;
+                        }
+
+                        resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)requests->second_buffer_address, (void*)RESIDENT_ALIGN_RESOURCE(animation_data[animation_count]),
+                                                       decode_block);
+                        decode_block++;
+                        animation_count++;
+                    }
+                    else
+                    {
+                        status = MODEL_WINDOW_BUILDING;
+                    }
+
+                    break;
+                default:
+                    status = MODEL_WINDOW_BUILDING;
+                    break;
+            }
+
+            break;
+    }
+}
+
+/** @brief Advance the model window: wait for and decode its resources, build and animate the model, or release it. */
+void FieldStatusModelWindow::update()
+{
+    FieldModelRequests* requests = (FieldModelRequests*)this;
+
+    switch (status)
+    {
+        case MODEL_WINDOW_IDLE:
+            break;
+        case MODEL_WINDOW_LOADING:
+            if (requests->first_buffer_address
+                && resident_find_resource_request(g_resource_queue, requests->first_key, requests->first_buffer_address, 0, -1, 0))
+            {
+                break;
+            }
+
+            if (requests->second_buffer_address
+                && resident_find_resource_request(g_resource_queue, requests->second_key, requests->second_buffer_address, 0, -1, 0))
+            {
+                break;
+            }
+
+            decode_stage = 0;
+            decode_block = 0;
+            scene_count = 0;
+            animation_count = 0;
+            status = MODEL_WINDOW_DECODING;
+        case MODEL_WINDOW_DECODING:
+            decode_next_block();
+            break;
+        case MODEL_WINDOW_BUILDING:
+            if (build_scenes())
+            {
+                status = MODEL_WINDOW_READY;
+            }
+            else
+            {
+                status = MODEL_WINDOW_RELEASING;
+            }
+
+            break;
+        case MODEL_WINDOW_READY:
+            if (animating)
+            {
+                advance_animation();
+            }
+
+            if (orbiting)
+            {
+                rotation += orbit[0] * g_frame_seconds;
+                orbit_camera(orbit[1], orbit[2], rotation, orbit[3], orbit[4]);
+            }
+
+            break;
+        case MODEL_WINDOW_RELEASING:
+            release_model();
+
+            if (display && display_attached && previous_display)
+            {
+                display_attached = 0;
+                g_display_manager->current_display = previous_display;
+                lib_object_detach_owner(display);
+                display->destroy();
+                display = 0;
+            }
+
+            status = MODEL_WINDOW_RELEASED;
+            break;
+        case MODEL_WINDOW_RELEASED:
+            status = MODEL_WINDOW_IDLE;
+            break;
+        case MODEL_WINDOW_FAILED:
+            delete[] scene_data;
+            scene_data = 0;
+            delete[] linked_scene_data;
+            linked_scene_data = 0;
+            delete[] animation_data[0];
+            animation_data[0] = 0;
+            delete[] animation_data[1];
+            animation_data[1] = 0;
+            delete[] animation_data[2];
+            animation_data[2] = 0;
+            delete[] animation_data[3];
+            animation_data[3] = 0;
+            delete (u8*)requests->first_buffer_address;
+            requests->first_buffer_address = 0;
+            delete (u8*)requests->second_buffer_address;
+            requests->second_buffer_address = 0;
+            status = MODEL_WINDOW_IDLE;
+            break;
+        case MODEL_WINDOW_CANCELLING:
+            if (requests->first_buffer_address
+                && resident_find_resource_request(g_resource_queue, requests->first_key, requests->first_buffer_address, 0, -1, 0))
+            {
+                break;
+            }
+
+            if (requests->second_buffer_address
+                && resident_find_resource_request(g_resource_queue, requests->second_key, requests->second_buffer_address, 0, -1, 0))
+            {
+                break;
+            }
+
+            if (resident_update_resource_queue(g_resource_queue))
+            {
+                break;
+            }
+
+            if (g_resource_archive->read_busy)
+            {
+                break;
+            }
+
+            delete[] (u8*)requests->first_buffer_address;
+            requests->first_buffer_address = 0;
+            delete[] (u8*)requests->second_buffer_address;
+            requests->second_buffer_address = 0;
+            status = MODEL_WINDOW_IDLE;
+            break;
+    }
+}
+
+/** @brief Restore the previous display, release the auxiliary display, and delete the window. */
+void FieldStatusModelWindow::release()
+{
+    if (status != MODEL_WINDOW_IDLE)
+    {
+        func_115C20(88, D_344730, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    if (first_buffer_address)
+    {
+        func_115C20(89, D_344730, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    if (second_buffer_address)
+    {
+        func_115C20(90, D_344730, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    release_model();
+
+    if (display && display_attached && previous_display)
+    {
+        display_attached = 0;
+        g_display_manager->current_display = previous_display;
+        lib_object_detach_owner(display);
+        display->destroy();
+        display = 0;
+    }
+
+    lib_object_detach_owner(this);
+    delete this;
+}
 
 FieldStatusModelWindow::~FieldStatusModelWindow()
 {

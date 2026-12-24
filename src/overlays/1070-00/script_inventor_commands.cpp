@@ -230,7 +230,69 @@ s32 FieldScript::add_character_to_party(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_inventor_commands", func_00243270);
+/**
+ * @brief Store a new Fol amount, limited to 0 through 99999999, when the settings checksum is valid, and reseal the
+ *        checksum.
+ * @param settings System settings.
+ * @param value Fol to store.
+ */
+static inline void script_set_settings_fol(LibSystemSettings* settings, s32 value)
+{
+    u16 checksum = settings->checksum;
+
+    if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        value = clamp_biased(value, 99999999);
+        settings->encoded_fol = value ^ LIB_RECORD_XOR_WORD;
+        settings->key = resident_next_random_word();
+        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);
+    }
+}
+
+/**
+ * @brief Read the stored Fol after validating the settings checksum.
+ * @param settings System settings.
+ * @return Decoded Fol, or zero when the checksum is invalid.
+ */
+static inline u32 script_settings_fol(LibSystemSettings* settings)
+{
+    u16 checksum = settings->checksum;
+    u32 value;
+
+    if (checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        value = 0;
+    }
+    else
+    {
+        value = settings->encoded_fol ^ LIB_RECORD_XOR_WORD;
+    }
+
+    return value;
+}
+
+/**
+ * @brief Add the next script word (or variable 0 when bit 0 of a second word is set) to the stored Fol and store the
+ * sum as the script result.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::add_fol(u32 count)
+{
+    s32 amount = *current++;
+
+    if (count > 1 && (*current & 1))
+    {
+        amount = variables[0];
+    }
+
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+
+    amount += script_settings_fol(settings);
+    script_set_settings_fol(settings, amount);
+    result = amount;
+    return 1;
+}
 
 /**
  * @brief Store whether the character in the next script word is in the party as the script result.

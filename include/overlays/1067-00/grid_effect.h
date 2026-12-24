@@ -11,6 +11,16 @@
 #include "ee.h"
 #include "main/utility.h"
 
+#ifdef SO3_FIELD_1070
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_334988[];
+
+#define FIELD_GRID_NEW(line, file) new (line, file)
+#else
+#define FIELD_GRID_NEW(line, file) new (0)
+#endif
+
 struct FieldGridBitset;
 struct FieldGridColliderList;
 struct FieldGridLightList;
@@ -72,6 +82,36 @@ public:
      * @param heap Lib heap selector passed to operator new[].
      */
     static void operator delete[](void* object, s32 heap);
+
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Allocate storage through the Lib allocator, recording where the allocation was made.
+     * @param size Byte count.
+     * @param line Source line of the allocation.
+     * @param file Source file name.
+     * @return Object storage.
+     */
+    static void* operator new(u32 size, s32 line, const char* file);
+
+    /**
+     * @brief Allocate array storage through the Lib allocator, recording where the allocation was made.
+     * @param size Byte count, including the array cookie.
+     * @param line Source line of the allocation.
+     * @param file Source file name.
+     * @return Array storage.
+     */
+    static void* operator new[](u32 size, s32 line, const char* file);
+
+    /** @brief Placement delete matching the debug operator new; does nothing. */
+    static void operator delete(void* object, s32 line, const char* file)
+    {
+    }
+
+    /** @brief Placement delete matching the debug operator new[]; does nothing. */
+    static void operator delete[](void* object, s32 line, const char* file)
+    {
+    }
+#endif
 };
 
 /** Bounds padding the particle grids report through vtable slot 0x48, at the particles and the batch level. */
@@ -152,7 +192,7 @@ struct FieldGridBitset
 
         this->count = count;
         words = (count + 63) >> 6;
-        bits = new (0) u64[words];
+        bits = FIELD_GRID_NEW(52, D_334988) u64[words];
         borrowed = 0;
     }
 
@@ -339,12 +379,16 @@ public:
  * @param columns Secondary elements per cell plus one.
  */
 template <class Cell, class Grid>
+#ifdef SO3_FIELD_1070
+static inline void resize_particle_grid(Grid* grid, s32 rows, s32 columns, const char* file)
+#else
 static inline void resize_particle_grid(Grid* grid, s32 rows, s32 columns)
+#endif
 {
     grid->cells = 0;
     grid->sub_elements = 0;
     delete[] grid->cell_storage;
-    grid->cell_storage = new (0) Cell[rows + 2];
+    grid->cell_storage = FIELD_GRID_NEW(236, file) Cell[rows + 2];
 
     if (grid->cell_storage == 0)
     {
@@ -356,7 +400,7 @@ static inline void resize_particle_grid(Grid* grid, s32 rows, s32 columns)
     if (g_field_allocation_heap != 0)
     {
         void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
-        grid->live_cells = new (0) FieldGridBitset(rows);
+        grid->live_cells = FIELD_GRID_NEW(243, file) FieldGridBitset(rows);
 
         if (grid->live_cells == 0)
         {
@@ -380,7 +424,7 @@ static inline void resize_particle_grid(Grid* grid, s32 rows, s32 columns)
     }
     else
     {
-        grid->live_cells = new (0) FieldGridBitset(rows);
+        grid->live_cells = FIELD_GRID_NEW(261, file) FieldGridBitset(rows);
 
         if (grid->live_cells == 0)
         {
@@ -402,7 +446,7 @@ static inline void resize_particle_grid(Grid* grid, s32 rows, s32 columns)
     if (columns > 1)
     {
         delete[] grid->sub_element_storage;
-        grid->sub_element_storage = new (0) FieldGridSubElement[rows * (columns - 1) + 2];
+        grid->sub_element_storage = FIELD_GRID_NEW(278, file) FieldGridSubElement[rows * (columns - 1) + 2];
 
         if (grid->sub_element_storage == 0)
         {

@@ -134,6 +134,8 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1070-00/debug_build.h"
+#include "sdk/main/libc_guess_0013C948.h"
 
 extern float D_001B66B4;
 
@@ -141,11 +143,10 @@ extern void* D_001B6620;
 
 void func_121E80(void* owner, void* object);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_field", __dt__27FieldCharacterUnloadRequestFv);
-
-void func_001E5DA0(void* object)
+/** @brief Queue the attachment for release. */
+void FieldScriptAttachment::release()
 {
-    func_121E80(D_001B6620, object);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -186,9 +187,222 @@ void FieldUpdateList::release_nodes()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_field", func_001E5EE0);
+/**
+ * @brief Hand the retained resource's object lists back to the field: each node is detached and appended to the
+ * context list it came from.
+ */
+s32 FieldSavedState::return_object_lists()
+{
+    {
+        FieldUpdateList* destination = g_field_context_ref->context->sounds;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list0.sentinel)->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_field", func_001E60B0);
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldListLinks*>(&list0.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            destination->append_node(current, -1);
+        }
+    }
+
+    {
+        FieldUpdateList* destination = g_field_context_ref->context->controllers;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list1.sentinel)->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldListLinks*>(&list1.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            destination->append_node(current, -1);
+        }
+    }
+
+    {
+        FieldEffectList* objects = g_field_context_ref->context->effects;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list2.sentinel)->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldListLinks*>(&list2.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            objects->append_node(current, -1);
+        }
+    }
+
+    {
+        FieldEventShapeList* shapes = g_field_context_ref->context->event_shapes;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list3.sentinel)->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldListLinks*>(&list3.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            shapes->append_node(current, -1);
+        }
+
+        shapes->func_002366D0();
+    }
+
+    {
+        FieldLoaderManager* loaders = g_field_context_ref->context->loader_manager;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&list5.sentinel)->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldListLinks*>(&list5.sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            loaders->append_node(current, -1);
+        }
+    }
+}
+
+/**
+ * @brief Take the field's objects into the retained resource: each node of the context lists is detached and
+ * appended to the resource's matching list.
+ */
+s32 FieldSavedState::take_object_lists()
+{
+    {
+        FieldUpdateList* source = g_field_context_ref->context->sounds;
+        FieldListLinks* current;
+        FieldListLinks* node = source->list_head()->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (source->list_head() == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            list0.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldUpdateList* source = g_field_context_ref->context->controllers;
+        FieldListLinks* current;
+        FieldListLinks* node = source->list_head()->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (source->list_head() == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            list1.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldEffectList* objects = g_field_context_ref->context->effects;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&objects->FieldUpdateList::sentinel)->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldListLinks*>(&objects->FieldUpdateList::sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            list2.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldEventShapeList* shapes = g_field_context_ref->context->event_shapes;
+        shapes->func_00236760();
+        FieldListLinks* current;
+        FieldListLinks* node = shapes->list_head()->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (shapes->list_head() == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            list3.append_node(current, -1);
+        }
+    }
+
+    {
+        FieldLoaderManager* loaders = g_field_context_ref->context->loader_manager;
+        FieldListLinks* current;
+        FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&loaders->FieldUpdateList::sentinel)->next;
+
+        for (;;)
+        {
+            current = node;
+
+            if (reinterpret_cast<FieldListLinks*>(&loaders->FieldUpdateList::sentinel) == node)
+            {
+                break;
+            }
+
+            node = node->next;
+            lib_object_detach_owner(current);
+            list5.append_node(current, -1);
+        }
+    }
+}
 
 /** @brief Clear the first two object lists, then destroy the lists and the script context. */
 FieldSavedState::~FieldSavedState()
@@ -197,28 +411,210 @@ FieldSavedState::~FieldSavedState()
     list1.release_nodes();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_field", func_001E6410);
+/** @brief Initialize the script registers, stack depth and command flags. */
+inline FieldScriptContext::FieldScriptContext()
+{
+    delay = 0.0f;
+    stack_depth = 0;
+    instruction_index = 0;
+    active_packet = 0;
+    result = 0;
+    event_active = 0;
+    party_saved = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_field", func_001E6C80);
+/** @brief Save the field's state: script context, player markers, camera, context links and flags. */
+FieldSavedState::FieldSavedState()
+{
+    enemy_battle_flag = -1;
+    battle_heap = 0;
+    battle_heap_block = 0;
+    FieldUpdateList* doors;
+    FieldLoader* loader = g_field_context_ref->context->loader;
+    resource_index = loader->map_index;
+    step_ground_kind = loader->step_ground_kind;
+    step_sound_bank = loader->step_sound_bank;
+    FieldMapObject* player = static_cast<FieldMapObject*>(loader->current_object);
 
-s32 func_001E6D10(void* object)
+    if (player)
+    {
+        player_map_flags = player->map_flags;
+
+        if (player->shape_channel)
+        {
+            move_shape_entries(static_cast<FieldMapShapeChannel*>(player->shape_channel), &list4);
+        }
+
+        player_color_modulation = player->color_modulation;
+        shape_heights = player->shape_heights;
+        doors = &player->doors;
+
+        if (doors->node_count)
+        {
+            door_settings = static_cast<FieldDoorSetting*>(
+                g_field_context_ref->context->field_heap->allocate(FIELD_SAVED_DOOR_COUNT * sizeof(FieldDoorSetting), 0));
+
+            if (door_settings)
+            {
+                memset(door_settings, 0, FIELD_SAVED_DOOR_COUNT * sizeof(FieldDoorSetting));
+                s32 i = 0;
+                FieldDoorSetting* saved = door_settings;
+                FieldDoor* node = reinterpret_cast<FieldDoor*>(doors);
+
+                for (;;)
+                {
+                    node = static_cast<FieldDoor*>(node->next);
+
+                    if (reinterpret_cast<FieldDoor*>(doors) == node)
+                    {
+                        break;
+                    }
+
+                    memcpy(saved->name, node->name, 0x10);
+                    saved->name[0x10] = 0;
+                    i++;
+                    saved->frame = node->frame;
+                    saved->state = node->state;
+                    saved++;
+
+                    if (i >= FIELD_SAVED_DOOR_COUNT)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+        else
+        {
+            door_settings = 0;
+        }
+    }
+
+    camera = g_field_context_ref->context->camera;
+    FieldTransformMotion* motion = &camera->motion;
+    FieldTransformMotion* view = &camera->focus;
+
+    if (motion)
+    {
+        camera_position = motion->current_position;
+    }
+
+    if (view)
+    {
+        focus_position = view->current_position;
+    }
+
+    memcpy(camera_name, camera->camera_name, 0x11);
+    camera_mode = camera->mode;
+
+    if (motion)
+    {
+        camera_offset = motion->target_offset;
+    }
+
+    if (view)
+    {
+        focus_offset = view->target_offset;
+    }
+
+    FieldDisplayScript* field = g_field_context_ref->context->script;
+    script = *field;
+    script.owner = 0;
+    FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
+    menu_packets.open_packet_offset = menu_camera->open_packet_offset;
+    menu_packets.open_packet = menu_camera->open_packet;
+    menu_packets.close_packet_offset = menu_camera->close_packet_offset;
+    menu_packets.close_packet = menu_camera->close_packet;
+    event_shapes = g_field_context_ref->context->event_shapes;
+    object_manager = g_field_context_ref->context->object_manager;
+    field_heap = g_field_context_ref->context->field_heap;
+    loader_manager = g_field_context_ref->context->loader_manager;
+    controllers = g_field_context_ref->context->controllers;
+    effects = g_field_context_ref->context->effects;
+    sounds = g_field_context_ref->context->sounds;
+    item_panel = g_field_context_ref->context->item_panel;
+    sound_banks = g_field_context_ref->context->sound_banks;
+    status_panel = g_field_context_ref->context->status_panel;
+    occluders = g_field_context_ref->context->occluders;
+    memset(map_caption, 0, sizeof(map_caption));
+    FieldMapWindow* map_window = g_field_context_ref->context->loader->map_window;
+
+    if (map_window)
+    {
+        const char* caption = map_window->caption_text;
+
+        if (caption)
+        {
+            if ((s32)strlen(caption) >= (s32)sizeof(map_caption))
+            {
+                strncpy(map_caption, caption, sizeof(map_caption) - 1);
+                map_caption[sizeof(map_caption) - 1] = 0;
+            }
+            else
+            {
+                strcpy(map_caption, caption);
+            }
+        }
+    }
+
+    script_map_flag = g_field_context_ref->context->script_map_flag;
+    near_save_point = g_field_context_ref->context->near_save_point;
+    battle_music = g_field_context_ref->context->scripted_battle.music;
+    debug_options = g_field_context_ref->context->debug_state->options;
+    screen_step = g_field_context_ref->context->screen_step;
+    object_slots = g_field_context_ref->context->object_slots;
+    fixed_frame_step = g_fixed_frame_step;
+    uses_scene_clear_color = loader->uses_scene_clear_color;
+    unk8ed_7 = g_field_context_ref->context->disc_notice->unk34_2;
+    action_prompt_active = g_field_context_ref->context->action_prompt_active;
+    transition_callback = g_field_context_ref->context->transition_callback;
+    g_field_context_ref->context->transition_callback = 0;
+    FieldCharacterActor* character = g_field_context_ref->context->player;
+    player_position = character->position;
+    memcpy(player_shape_contacts, character->shape_contacts, 0x40);
+    return_position = field->return_position;
+    return_rotation = field->return_rotation;
+    return_camera_heading = field->return_camera_heading;
+    battle_area = g_field_context_ref->context->battle_area;
+    battle_starting = g_field_context_ref->context->state_flags.battle_starting;
+    menu_open = g_field_context_ref->context->state_flags.menu_open;
+    action_prompt_disabled = g_field_context_ref->context->action_prompt_disabled;
+    glow_enabled = static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled;
+    blur_enabled = static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled;
+    resident_store_entry(resident_get_entry_table(resident_get_system()), this, 5);
+}
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 1.
+ */
+s32 FieldScriptContext::get_default_list_kind()
 {
     return 1;
 }
 
-s32 func_001E6D20(void* object)
+/**
+ * @brief Return the fixed script state value.
+ * @return One.
+ */
+s32 FieldScriptContext::can_run_scripts()
 {
     return 1;
 }
 
-float func_001E6D30(void* object)
+/**
+ * @brief Read the field frame increment.
+ * @return Current frame increment.
+ */
+float FieldScriptContext::current_scale()
 {
-    return D_001B66B4;
+    return g_frame_ticks;
 }
 
-void func_001E6D40(void* object)
+/** @brief Queue the script object for release. */
+void FieldScriptContext::release()
 {
-    func_121E80(D_001B6620, object);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 void func_001E6D60(FieldWordState70* object, u32 value)

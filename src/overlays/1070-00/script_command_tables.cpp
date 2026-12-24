@@ -80,6 +80,11 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/retained_field.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/script_flow_commands.h"
+#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/named_actor.h"
+#include "main/input.h"
 
 extern const char D_334DD0[];
 extern u8 g_fixed_frame_time_flag;
@@ -213,7 +218,16 @@ s32 start_credits(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024DA00);
+/**
+ * @brief Create a FieldSavePrompt and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 open_save_prompt(void* object)
+{
+    g_update_list->append_node(new (378, D_334DD0) FieldSavePrompt, -1);
+    return 1;
+}
 
 s32 func_0024DA60(FieldConditionalFlag591* object)
 {
@@ -221,7 +235,54 @@ s32 func_0024DA60(FieldConditionalFlag591* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", reveal_preset_maps__FPv);
+/** A field's map cell range, read through a symbol one word ahead of its resource descriptor. */
+struct FieldMapCellRun
+{
+    u32 unk00;
+    u32 byte_count;
+    s32 first_map_cell;
+    s32 map_cell_count;
+    u32 unk10;
+};
+
+
+extern FieldMapCellRun g_revealed_field_1019;
+
+extern FieldMapCellRun g_revealed_field_690;
+
+/**
+ * @brief Mark every map cell of fields 690 and 1019 as visited, revealing both maps.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 reveal_preset_maps(void* object)
+{
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+
+    s32 i = g_revealed_field_690.first_map_cell;
+    s32 end = i + g_revealed_field_690.map_cell_count;
+
+    for (; i < end; i++)
+    {
+        if (i < 0x50000)
+        {
+            section->bit_flags[i / 8] |= static_cast<u8>(1 << (i % 8));
+        }
+    }
+
+    i = g_revealed_field_1019.first_map_cell;
+    end = i + g_revealed_field_1019.map_cell_count;
+
+    for (; i < end; i++)
+    {
+        if (i < 0x50000)
+        {
+            section->bit_flags[i / 8] |= static_cast<u8>(1 << (i % 8));
+        }
+    }
+
+    return 1;
+}
 
 s32 func_0024DBD0(void* object)
 {
@@ -308,7 +369,16 @@ s32 FieldScript::assign_party_slots()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024DE70);
+/**
+ * @brief Create a FieldProgramExit and add it to the update list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 exit_program(void* object)
+{
+    g_update_list->append_node(new (301, D_334DD0) FieldProgramExit, -1);
+    return 1;
+}
 
 s32 func_0024DED0(const FieldConditionalFlag591* object)
 {
@@ -351,7 +421,36 @@ s32 FieldScript::add_glow_burst()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024DFB0);
+/**
+ * @brief Store the ids of the characters in the first three party slots in the first three variables (-1 for an empty
+ *        one) and their number as the script result.
+ * @return Always 1.
+ */
+s32 FieldScript::store_party_ids()
+{
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    s32 count = 0;
+
+    for (s32 i = 0; i < 3; i++)
+    {
+        if (records[i].stat_limit_type == 0)
+        {
+            variables[i] = records[i].character_id;
+
+            if (records[i].character_id != 0)
+            {
+                count++;
+            }
+        }
+        else
+        {
+            variables[i] = 0;
+        }
+    }
+
+    result = count;
+    return 1;
+}
 
 /**
  * @brief View one row of a FieldFountainEffect's rotation matrix.
@@ -415,7 +514,30 @@ s32 FieldScript::add_rotated_effect()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024E280);
+/**
+ * @brief Light or unlight the script's owner actor as the first variable says, and have its lights refreshed.
+ * @return One, or zero (waiting a frame) while the actor has no scene.
+ */
+s32 FieldScript::set_owner_lit()
+{
+    FieldCharacterActor* actor = reinterpret_cast<FieldCharacterActor*>(find_owner());
+
+    if (!actor || !(actor->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 0x56, 0x2710, 0);
+        return 1;
+    }
+
+    if (!actor->scene)
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    actor->is_lit = variables[0] != 0;
+    actor->light_refresh = 1;
+    return 1;
+}
 
 /**
  * @brief Create a FieldStreamEffect from the script variables and add it to the context's effect list.
@@ -444,13 +566,54 @@ s32 FieldScript::add_stream()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024E440);
+/**
+ * @brief Create a FieldFootstepDustController and add it to the context's object list.
+ * @param object Script state; unused.
+ * @return Always 1.
+ */
+s32 add_footstep_dust(void* object)
+{
+    FieldFootstepDustController* controller = new FieldFootstepDustController;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024E510);
+    if (!controller)
+    {
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024E5A0);
+    g_field_context_ref->context->controllers->append_node(controller, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024E5F0);
+/**
+ * @brief Clear every saved bit flag.
+ * @return Always 1.
+ */
+s32 func_0024E5A0()
+{
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    memset(values->bit_flags, 0, sizeof(values->bit_flags));
+    return 1;
+}
+
+/**
+ * @brief Create a FieldFootprintController and add it to the context's controller list.
+ * @param object Script state.
+ * @return One, or zero (waiting a frame) when there is no memory for it.
+ */
+s32 add_footprint_controller(void* object)
+{
+    FieldFootprintController* controller = new FieldFootprintController;
+
+    if (!controller)
+    {
+        static_cast<FieldScript*>(object)->delay = 1.0f;
+        func_115C20(92, D_334DD0, 0xA0FD, 0, 0, 0, 0);
+        return 0;
+    }
+
+    g_field_context_ref->context->controllers->append_node(controller, -1);
+    return 1;
+}
 
 /**
  * @brief Restart a grid effect with new timing and size, optionally moving it.
@@ -532,6 +695,53 @@ s32 FieldScript::restart_grid_effect()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", func_0024E8C0);
+/**
+ * @brief Add a grid effect started from the script's float arguments.
+ * @return One, or zero (waiting a frame) when there is no memory for it.
+ */
+s32 FieldScript::add_grid_effects()
+{
+    FieldScriptStackWord* args = reinterpret_cast<FieldScriptStackWord*>(variables);
+    FieldPrecipitationEffect* effect = new FieldPrecipitationEffect;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_command_tables", run_subcommand__18FieldDisplayScriptFUi);
+    if (!effect)
+    {
+        delay = 1.0f;
+        func_115C20(51, D_334DD0, 0xA0FC, 0, 0, 0, 0);
+        return 0;
+    }
+
+    FieldVec4A position(args[5].number, args[6].number, args[7].number, args[8].number);
+    const FieldVec4A* target;
+
+    if (variables[4] & 1)
+    {
+        target = &position;
+    }
+    else
+    {
+        target = 0;
+    }
+
+    start_list_effect(effect, args[0].number, args[1].number, args[2].number, args[9].number, args[3].number,
+                      args[10].number, (variables[4] & 2) != 0, target);
+    g_field_context_ref->context->effects->append_node(effect, -1);
+    return 1;
+}
+
+/**
+ * @brief Run the current script command through the command table.
+ * @param count Argument count (unused).
+ * @return The command's result, or 1 for a command number past the table.
+ */
+s32 FieldDisplayScript::run_subcommand(u32 count)
+{
+    u32 command = *current;
+
+    if (command >= 28)
+    {
+        return 1;
+    }
+
+    return (this->*g_field_script_commands[command])(0);
+}

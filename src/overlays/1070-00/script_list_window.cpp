@@ -1,115 +1,87 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/1067-00/movie_player.h"
-#include "overlays/1067-00/idle_command_list.h"
-#include "overlays/1067-00/foot_placement.h"
 #include "overlays/1067-00/script_list_window.h"
-#include "overlays/1067-00/retained_resource_loader.h"
-#include "overlays/1067-00/camera_shake.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/lib/animation.h"
-#include "overlays/lib/transform.h"
-#include "overlays/lib/vector_inlines.h"
-#include "vu0.h"
-#include "overlays/1067-00/door_state.h"
-#include "overlays/1067-00/enemy_actor.h"
-#include "overlays/1067-00/height_map_object.h"
-#include "main/resident_data.h"
-#include "overlays/lib/scene.h"
-#include "overlays/lib/animation_channels.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "main/main.h"
-#include "overlays/lib/heap_probe.h"
-#include "overlays/1067-00/actor_commands.h"
-#include "overlays/1067-00/attached_actor.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/track_actor.h"
-#include "overlays/1067-00/field_sounds_inlines.h"
-#include "overlays/lib/light_random.h"
-#include "overlays/lib/model.h"
-#include "overlays/1067-00/actor_face.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/script_actor_commands.h"
-#include "overlays/lib/light.h"
-#include "overlays/1067-00/resource_loader_list.h"
-#include "overlays/1067-00/named_actor.h"
-#include "overlays/1067-00/release_rings.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/1067-00/field_light.h"
-#include "overlays/1067-00/script_field_commands_inlines.h"
-#include "overlays/1067-00/field_loader_storage.h"
-#include "overlays/1067-00/retained_field.h"
-#include "overlays/lib/texture_scroll_channel.h"
-#include "overlays/1067-00/field_camera.h"
-#include "overlays/lib/transform_vu0.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/label_widgets.h"
-#include "overlays/lib/transform_owner_inlines.h"
-#include "overlays/lib/marker_widget_inlines.h"
-#include "overlays/lib/selection_box_inlines.h"
-#include "overlays/lib/movement_widget_inlines.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_map.h"
-#include "overlays/lib/lod_controller.h"
-#include "overlays/1067-00/record_selection.h"
-#include "overlays/1067-00/menu_manager.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "main/system.h"
-#include "main/utility.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/map_effects.h"
-#include "overlays/lib/palette_blend_channel.h"
-#include "overlays/1067-00/script_inventor_commands.h"
-#include "overlays/1067-00/script_party_commands.h"
-#include "overlays/lib/game_state.h"
-#include "overlays/lib/sound_effects.h"
-#include "overlays/lib/system_settings.h"
-#include "overlays/1067-00/script_flow_commands.h"
-#include "overlays/1067-00/battle_start.h"
-#include "overlays/1067-00/field_script.h"
-#include "main/input.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/input_state.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "ee.h"
-#include "overlays/lib/renderer.h"
-#include "main/sound_stream.h"
-#include "overlays/lib/save_data.h"
-#include "main/entry_table.h"
-#include "overlays/lib/movie_player.h"
-#include "overlays/1067-00/field_settings.h"
+#include "overlays/1070-00/debug_build.h"
 
-extern void* D_001B6620;
+extern const char D_335620[];
 
-void func_121E80(void* owner, void* object);
-
-s32 func_0028F9F0(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 3.
+ */
+s32 FieldEventSkipPrompt::get_default_list_kind()
 {
     return 3;
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_0028FA00(void* object)
+/** @brief Detach the object and queue it on the resident release queue. */
+void FieldEventSkipPrompt::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_list_window", func_0028FA30);
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/marker_widget_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
+#include "overlays/lib/movement_widget_inlines.h"
+#include "overlays/1067-00/script_object.h"
+
+/** @brief Initialize the panel. */
+inline LibAggregateFrame::LibAggregateFrame()
+{
+    kind = 2;
+}
+
+// TODO: The game inlines the window's constructor here but calls its members' constructors; only depth 1 around this
+// function gives both. I don't know what the original did.
+#pragma push
+#pragma inline_depth(1)
+/**
+ * @brief Load the SYS text resource slot, then create and open the two-item list window.
+ * @return One once the window exists, or zero when the resource or the window can't be created.
+ */
+s32 FieldEventSkipPrompt::open_list_window()
+{
+    if (!resource_slot)
+    {
+        void* data = g_field_context_ref->context->archives->find_entry_data('SYS', 0, 0);
+
+        if (!data)
+        {
+            return 0;
+        }
+
+        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+
+        if (!resource_slot)
+        {
+            return 0;
+        }
+    }
+
+    if (!this->window)
+    {
+        this->window = new (77, D_335620) LibTextLinesContainer;
+
+        if (!this->window)
+        {
+            return 0;
+        }
+
+        this->window->init(120.0f, 190.0f, 400.0f, 84.0f, 2, 0, 0);
+        this->window->pad_port = 0;
+        this->window->add_item(resource_slot, 5);
+        this->window->add_item(resource_slot, 4);
+        this->window->visible = 1;
+        lib_queue_display_object(g_field_runtime, this->window);
+    }
+
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Wait for a choice, store one for the first item and zero otherwise as the script's list window result, then
@@ -117,7 +89,7 @@ INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_list_window", func_0
  */
 void FieldEventSkipPrompt::update()
 {
-    FieldEventSkipWindow* list = window;
+    LibTextLinesContainer* list = window;
 
     if (!list)
     {

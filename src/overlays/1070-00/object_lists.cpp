@@ -121,6 +121,57 @@
 #include "sdk/main/libc_guess_0013C948.h"
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "overlays/lib/animation_channels.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_334B78[];
+extern const char D_334B88[];
+
+extern const char D_334B60[];
+
+/**
+ * @brief Test the option lock of a debug state.
+ * @param state Debug state.
+ * @return One when its options are locked, otherwise zero.
+ */
+// TODO: The shared inline tests this with one comparison; only this split with a u8 matches here.
+static inline u8 options_are_locked(const FieldDebugState* state)
+{
+    return state->options_locked <= 0 ? 0 : 1;
+}
+
+/**
+ * @brief Test whether the debug options are locked.
+ * @param state Debug state, or null.
+ * @return Whether there is a debug state with its options locked.
+ */
+static inline bool debug_options_locked(const FieldDebugState* state)
+{
+    return state ? options_are_locked(state) : 0;
+}
+
+/** @brief Report whether node is the list head, ending a circular walk. */
+static inline bool is_list_head(const void* head, const void* node)
+{
+    if (head == node)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/** @brief Report whether area equals the item's battle area, or the context's when the item has none (-1). */
+static inline bool same_area(s32 area, const FieldEnemyActor* item)
+{
+    s32 item_area = item->battle_area == -1 ? g_field_context_ref->context->battle_area : item->battle_area;
+    return item_area == area;
+}
+
+/** @brief Report whether kind equals the item's battle kind. */
+static inline bool same_kind(u8 kind, const FieldEnemyActor* item)
+{
+    return item->battle_kind == kind;
+}
 
 /** Partial callback interface with a method at vtable offset 0x10. */
 class FieldCallbackDispatch10
@@ -182,8 +233,6 @@ struct FieldFloatState50
     float value50;
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00221ED0);
-
 s32 func_00221FB0(void* object)
 {
     return 4;
@@ -194,7 +243,28 @@ FieldObjectManager::~FieldObjectManager()
     lib_object_detach_owner(&root_transform);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00222090);
+/** @brief Call func_0027C630 on every listed character. */
+void FieldObjectManager::func_00222090()
+{
+    FieldListLinks* node = list_head();
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || list_head() == node)
+        {
+            break;
+        }
+
+        FieldObject* object = static_cast<FieldObject*>(node);
+
+        if (object->type_flags & FIELD_TYPE_CHARACTER)
+        {
+            func_0027C630(object);
+        }
+    }
+}
 
 /**
  * @brief Pass the renderable entries of each listed character's scene to the g_renderer manager.
@@ -318,7 +388,65 @@ void FieldListLinks::reset_object_states()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00222350);
+/**
+ * @brief Show or hide the listed actors and type-0x20000 objects.
+ *
+ * Suspended objects are skipped. With mode 2 or more, each object's own
+ * is_hidden and models_hidden flags are restored and the player's shadow switch is
+ * re-armed; otherwise mode and arg are passed to set_visible.
+ * @param mode Visibility passed to set_visible, or 2 or more to restore each object's own settings.
+ * @param arg Second set_visible argument when mode is below 2.
+ */
+void FieldListLinks::set_actors_visible(s8 mode, s32 arg)
+{
+    FieldListLinks* link = this;
+
+    if (mode >= 2)
+    {
+        for (;;)
+        {
+            link = link->next;
+
+            if (this == link)
+            {
+                break;
+            }
+
+            FieldObject* object = static_cast<FieldObject*>(link);
+
+            if ((object->type_flags & FIELD_TYPE_ACTOR) && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
+            {
+                object->set_visible(!object->is_hidden, 0);
+                object->set_models_visible(!object->models_hidden);
+
+                if (object->type_flags & FIELD_TYPE_PLAYER)
+                {
+                    FieldPlayerActor* actor = static_cast<FieldPlayerActor*>(object);
+                    schedule_shadow_switch(actor, actor->shadow_copies_shown);
+                }
+            }
+        }
+    }
+    else
+    {
+        for (;;)
+        {
+            link = link->next;
+
+            if (!link || this == link)
+            {
+                break;
+            }
+
+            FieldObject* object = static_cast<FieldObject*>(link);
+
+            if ((object->type_flags & FIELD_TYPE_ACTOR) && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
+            {
+                object->set_visible(mode, arg);
+            }
+        }
+    }
+}
 
 /**
  * @brief Call field_object_reload_resource for each listed actor.
@@ -540,7 +668,111 @@ FieldObject* FieldObjectManager::find_loaded_object_by_resource(s32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_002228F0);
+/**
+ * @brief Sort field nodes by height and run their update handlers.
+ *
+ * Keep snapshot entry zero in place. Skip detached and
+ * suspended nodes, then release the snapshot after all passes.
+ */
+void FieldObjectManager::update_nodes()
+{
+    if (g_field_context_ref->context->state_flags.menu_active)
+    {
+        return;
+    }
+
+    active_node_count = node_count;
+    active_node_buffer = new (248, D_334B60) void*[active_node_count];
+
+    if (active_node_buffer == 0)
+    {
+        func_115C20(251, D_334B60, 0x12, active_node_count, 0, 0, 0);
+        return;
+    }
+
+    lib_list_collect_nodes_by_kind(this, active_node_buffer);
+
+    for (bool swapped = true; swapped;)
+    {
+        swapped = false;
+
+        for (s32 i = 1; i < active_node_count - 1; i++)
+        {
+            FieldObject* first = static_cast<FieldObject*>(active_node_buffer[i]);
+            FieldObject* second = static_cast<FieldObject*>(active_node_buffer[i + 1]);
+            float first_key = (first->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(first)->world_centre.y : first->position.y;
+            float second_key = (second->type_flags & FIELD_TYPE_RIGID_BODY) ? static_cast<FieldRigidBody*>(second)->world_centre.y : second->position.y;
+
+            if (first_key > second_key)
+            {
+                active_node_buffer[i] = second;
+                swapped = true;
+                active_node_buffer[i + 1] = first;
+            }
+        }
+    }
+
+    s32 count = active_node_count;
+    FieldObject* focus = g_field_context_ref->context->loader->current_object;
+
+    if (!focus || (focus && focus->activation_delay <= 0.0f))
+    {
+        for (active_node_index = 0; active_node_index < active_node_count; active_node_index++)
+        {
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[active_node_index]);
+
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
+            {
+                lib_update_list_update_node(this, object);
+            }
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
+
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) && (object->type_flags & FIELD_TYPE_ACTOR))
+            {
+                static_cast<FieldActor*>(object)->step_motion();
+            }
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
+
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) && (object->type_flags & FIELD_TYPE_ACTOR)
+                && object->is_active())
+            {
+                static_cast<FieldActor*>(object)->resolve_collisions();
+            }
+        }
+
+        for (s32 i = 0; i < count; i++)
+        {
+            FieldObject* object = static_cast<FieldObject*>(active_node_buffer[i]);
+
+            if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) && (object->type_flags & FIELD_TYPE_ACTOR)
+                && object->is_active())
+            {
+                static_cast<FieldActor*>(object)->step_physics();
+            }
+        }
+    }
+
+    for (s32 j = 0; j < count; j++)
+    {
+        FieldObject* object = static_cast<FieldObject*>(active_node_buffer[j]);
+
+        if (object && object->is_listed && !object->has_id_flags(FIELD_OBJECT_ID_SUSPENDED))
+        {
+            object->apply_motion();
+        }
+    }
+
+    delete[] active_node_buffer;
+    active_node_buffer = 0;
+}
 
 /** Partial receiver containing the source and destination vectors. */
 struct FieldVectorInitState
@@ -628,13 +860,161 @@ void FieldObjectManager::queue_object_releases(s32 only_keyed)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00222E40);
+/**
+ * @brief Update the listed objects, then point the context's FieldBattleResourcePreloader at the nearest enemy.
+ *
+ * Skipped while context flags or the focus object block it. Otherwise runs
+ * update_nodes, then finds the enemy with a battle group nearest to the
+ * player. The context's FieldBattleResourcePreloader, created on first use,
+ * is updated through set_resource_selection when its battle differs from
+ * that enemy's.
+ */
+void FieldObjectManager::update()
+{
+    ResidentContext* ctx = g_field_context_ref->context;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00223330);
+    if (ctx->state_flags.battle_starting || ctx->is_disc_notice_shown() || debug_options_locked(g_field_context_ref->context->debug_state)
+        || g_field_context_ref->context->unkde_2 || g_field_context_ref->context->is_suspended
+        || g_field_context_ref->context->state_flags.exit_pending || !g_field_context_ref->context->loader->current_object
+        || g_field_context_ref->context->state_flags.menu_open)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00223410);
+    update_nodes();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_002234A0);
+    if (actor_flags_set(g_field_context_ref->context->player, ACTOR_FLAG_NO_COLLISION))
+    {
+        return;
+    }
+
+    if (field_debug_options(g_field_context_ref->context->debug_state) & 0x2000)
+    {
+        return;
+    }
+
+    FieldObject* focus = g_field_context_ref->context->loader->current_object;
+
+    if (!focus)
+    {
+        return;
+    }
+
+    if (!focus->is_active())
+    {
+        return;
+    }
+
+    if (g_field_context_ref->context->script->event_active)
+    {
+        return;
+    }
+
+    if (g_field_context_ref->context->loader->shapes_hold_objects)
+    {
+        return;
+    }
+
+    const FieldVec4A* center = &g_field_context_ref->context->player->position;
+    FieldEnemyActor* nearest = 0;
+    float best = 3.4028235e38f;
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(this);
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node || is_list_head(this, node))
+        {
+            break;
+        }
+
+        FieldEnemyActor* item = static_cast<FieldEnemyActor*>(node);
+
+        if (!(item->type_flags & FIELD_TYPE_ENEMY) || item->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) || item->battle_group == -1)
+        {
+            continue;
+        }
+
+        FieldDelta delta;
+        delta = field_delta(item->position, *center);
+        float distance = field_length(delta);
+
+        if (distance < best)
+        {
+            best = distance;
+            nearest = item;
+        }
+    }
+
+    if (!nearest)
+    {
+        return;
+    }
+
+    FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
+
+    if (!preloader)
+    {
+        preloader = new (169, D_334B60) FieldBattleResourcePreloader;
+
+        if (!preloader)
+        {
+            func_115C20(172, D_334B60, 0xA0B0, 0, 0, 0, 0);
+            return;
+        }
+
+        g_field_context_ref->context->battle_preloader = preloader;
+        g_field_context_ref->context->loader_list->insert(preloader);
+    }
+
+    s32 current_id = preloader->battle_id;
+
+    if (nearest->battle_group != current_id || !same_area(preloader->battle_level, nearest) || !same_kind(preloader->battle_formation, nearest))
+    {
+        s32 id = nearest->battle_group;
+        u8 kind = nearest->battle_kind;
+        preloader->set_resource_selection(id, (nearest->battle_area == -1 ? g_field_context_ref->context->battle_area : nearest->battle_area), kind, -1, 1);
+    }
+}
+
+/**
+ * @brief Replace the request records with new ones.
+ * @param count Number of records.
+ */
+void FieldResourcePreloader::allocate_requests(s32 count)
+{
+    if (requests)
+    {
+        delete[] requests;
+    }
+
+    requests = new FieldPreloadRequest[count];
+
+    if (!requests)
+    {
+        func_115C20(209, D_334B88, 0xA119, 0, 0, 0, 0);
+        return;
+    }
+
+    request_capacity = count;
+}
+
+FieldPreloadRequest::FieldPreloadRequest()
+{
+    read_complete = 0;
+}
+
+FieldResourcePreloader::FieldResourcePreloader()
+{
+    unk2c = 0x80;
+    request_capacity = 0;
+    request_priority = FIELD_RESOURCE_PRIORITY;
+    requests = 0;
+    callback_ready = 0;
+    debug_watch = -1;
+    reset_requests();
+}
 
 void func_00223580(void* unused, void* object)
 {
@@ -774,7 +1154,6 @@ FieldObjectManager::FieldObjectManager() : last_match(0)
     g_update_list->append_node(&root_transform, -1);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00223950);
 
 void func_002239B0(void* object)
 {
@@ -788,7 +1167,6 @@ void func_002239C0(void* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_002239F0);
 
 s32 func_00223A40(void* object)
 {
@@ -835,7 +1213,16 @@ void FieldHermiteTrack::add_key(const float* x, const float* y, const float* z, 
     add_tangent_key(x, y, z, key);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00223B20);
+s32 FieldHermiteTrack::insert_key(s32 index, float key, const float* x, const float* y, const float* z)
+{
+    float y_value;
+    float z_value;
+    z_value = (z == 0) ? 0.0f : *z;
+    z = &z_value;
+    y_value = (y == 0) ? 0.0f : *y;
+    y = &y_value;
+    return insert_tangent_key(index, key, x, y, z);
+}
 
 s32 FieldHermiteTrack::set_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
@@ -848,7 +1235,16 @@ s32 FieldHermiteTrack::set_key(s32 index, float key, const float* x, const float
     return set_tangent_key(index, key, x, y, z);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00223BE0);
+s32 FieldHermiteTrack::append_key(const float* x, const float* y, const float* z, float key)
+{
+    float y_value;
+    float z_value;
+    z_value = (z == 0) ? 0.0f : *z;
+    z = &z_value;
+    y_value = (y == 0) ? 0.0f : *y;
+    y = &y_value;
+    return append_tangent_key(x, y, z, key);
+}
 
 /**
  * @brief Call the receiver's output callback with zero and one local word.
@@ -899,7 +1295,16 @@ void func_00223C90(const FieldIndexedFloatState* object, float* result)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00223CC0);
+/** @brief Report a pooled track that is destroyed directly, then release the track storage. */
+FieldHermiteTrackBase::~FieldHermiteTrackBase()
+{
+    if (pooled)
+    {
+        func_115C20(312, D_334B78, 0x42, 0, 0, 0, 0);
+    }
+
+    free_keys();
+}
 
 void FieldHermiteTrackBase::reset()
 {
@@ -916,7 +1321,23 @@ void FieldHermiteTrackBase::reset()
     external_keys = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/object_lists", func_00223E00);
+/**
+ * @brief Replace the owned entry array and record its capacity, or zero capacity on failure.
+ * @param count Number of entries to allocate.
+ */
+void FieldHermiteTrackBase::allocate_keys(s32 count)
+{
+    external_keys = 0;
+    delete[] keys;
+    keys = new (330, D_334B78) FieldHermiteKey[count];
+    key_capacity = count;
+
+    if (!keys)
+    {
+        key_capacity = 0;
+        func_115C20(335, D_334B78, 0x2C, count, 0, 0, 0);
+    }
+}
 
 /** Set the low packed mode at 0x2A and record whether either mode equals four. */
 void func_00223ED0(void* object, u8 mode)
@@ -1177,36 +1598,36 @@ void func_00224220(FieldFloatSequenceState2C* object, s32 count, FieldFloatValue
  * @param second Receives the outgoing tangent.
  * @return One when the index is within the capacity, otherwise zero.
  */
-s32 LibFloatCurveTrack::read_key(s32 index, float* key, void* value, void* first, void* second) const
+s32 FieldHermiteTrack::read_key(s32 index, float* key, float* x, float* y, float* z) const
 {
-    if (!key_array)
+    if (keys == 0)
     {
         return 0;
     }
 
-    if (index >= state.key_capacity)
+    if (index >= key_capacity)
     {
         return 0;
     }
 
     if (key)
     {
-        *key = key_array[index].key;
+        *key = keys[index].key;
     }
 
-    if (value)
+    if (x)
     {
-        *static_cast<float*>(value) = key_array[index].value;
+        *x = keys[index].value;
     }
 
-    if (first)
+    if (y)
     {
-        *static_cast<float*>(first) = key_array[index].in_tangent;
+        *y = keys[index].in_tangent;
     }
 
-    if (second)
+    if (z)
     {
-        *static_cast<float*>(second) = key_array[index].out_tangent;
+        *z = keys[index].out_tangent;
     }
 
     return 1;

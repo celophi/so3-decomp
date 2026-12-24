@@ -16,6 +16,9 @@ class FieldMainMenuCommandWindow;
 class FieldMainMenu;
 class LibScissorWidget;
 class FieldSelectionWidget;
+#ifdef SO3_FIELD_1070
+class FieldSkillChoiceWindow;
+#endif
 struct LibTextWidget;
 
 /**
@@ -199,7 +202,11 @@ class FieldMainMenu : public FieldCallback, public FieldMenuController
         u32 resource_slot;
         u8 windows_ready_flag;
         u8 unk3d[3];
+#ifdef SO3_FIELD_1070
+        FieldSkillChoiceWindow* skill_window;
+#else
         u32 unk40;
+#endif
         u8 unk44;
         u8 unk45[3];
         FieldDictionaryCategoryWindow* category_window;

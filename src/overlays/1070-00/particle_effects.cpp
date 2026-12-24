@@ -118,6 +118,21 @@
 #include "overlays/1067-00/attached_actor.h"
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/paired_actors.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/named_actor_inlines.h"
+
+extern const char D_335160[];
+extern const char D_335118[];
+extern const char D_335128[];
+extern const char D_3350F8[];
+extern const char D_335108[];
+extern const char D_335140[];
+extern const char D_3350E8[];
+extern const char D_3350D8[];
+extern const char D_3350C8[];
+extern const char D_3350B0[];
 
 extern const char D_3350A0[];
 
@@ -246,7 +261,70 @@ s32 FieldBurstParticles::fill_batch(s32 capacity, void* output)
     return processed;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_00264680);
+/**
+ * @brief Set a particle cell's fade delay.
+ * @param cell Cell to update.
+ * @param delay New delay.
+ */
+static inline void set_delay(FieldBurstParticle* cell, float delay)
+{
+    cell->delay = delay;
+}
+
+/**
+ * @brief Set a particle cell's size.
+ * @param cell Cell to update.
+ * @param size New size.
+ */
+static inline void set_size(FieldBurstParticle* cell, float size)
+{
+    cell->size = size;
+}
+
+/**
+ * @brief Copy a colour through a pointer to it.
+ * @param destination Colour receiving the copy.
+ * @param source Colour to copy.
+ */
+static inline void set_colour(FieldVec4A* destination, const FieldVec4A* source)
+{
+    *destination = *source;
+}
+
+/** @brief Spawn the queued burst cells around this object's position, then finish once no cell is live. */
+void FieldActorBurstEffect::emit_step()
+{
+    for (s32 i = 0; i < pending_cells; i++)
+    {
+        FieldBurstParticle* cell = 0;
+        s32 index = 0;
+        FieldVec4A velocity;
+        velocity.x = (float)field_random_spread(1200) - 600.0f;
+        velocity.y = (float)field_random_spread(1200) - 600.0f;
+        velocity.z = (float)field_random_spread(1200) - 600.0f;
+        FieldVec4B position(velocity);
+        position.w = 1.0f;
+        lib_normalize4(&position.x);
+        vu0_add_scaled_xyz(&position, &position, &centre, radius);
+
+        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibCommonGridCell**>(&cell), &index) == -1)
+        {
+            continue;
+        }
+
+        reinterpret_cast<FieldVec4A&>(cell->velocity) = velocity;
+        set_colour(&cell->colour, &FieldVec4A(144.0f, 192.0f, 255.0f, resident_random_range(0x40, 0x80)));
+        set_size(cell, 0.1f * resident_random_range(5, 20));
+        set_delay(cell, 20.0f);
+    }
+
+    pending_cells = 0;
+
+    if (!has_set_bits())
+    {
+        release();
+    }
+}
 
 /**
  * @brief Copy a colour into a particle.
@@ -428,7 +506,36 @@ s32 FieldTrailParticles::fill_batch(s32 capacity, void* output)
     return processed;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_00264EF0);
+/** @brief Emit a trail cell near the effect until its timer runs out, then finish once empty. */
+void FieldPlayerTrailEffect::emit_step()
+{
+    if (emit_time > 0.0f)
+    {
+        FieldTrailParticle* cell = 0;
+        s32 index = 0;
+        FieldVec4A position = emit_position;
+        position.x += resident_random_range(-20, 20);
+        position.y += resident_random_range(-20, 20);
+        position.z += resident_random_range(-20, 20);
+        cell = 0;
+        image_model->claim_cell(reinterpret_cast<const LibVector4*>(&position), reinterpret_cast<LibCommonGridCell**>(&cell), &index);
+        emit_time -= 60.0f * g_frame_seconds;
+
+        if (emit_time <= 0.0f)
+        {
+            static_cast<FieldTrailParticles*>(particle_grid)->fading = 1;
+        }
+
+        reinterpret_cast<FieldVec4A&>(cell->velocity) = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        cell->colour = FieldVec4A(255.0f, 255.0f, 255.0f, 128.0f);
+        cell->timer = 64.0f;
+        cell->started = 1;
+    }
+    else if (!has_set_bits())
+    {
+        release();
+    }
+}
 
 /**
  * @brief Add the first three components of two vectors.
@@ -856,7 +963,66 @@ FieldSparkEffect::~FieldSparkEffect()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", fill_batch__19FieldSmokeParticlesFiPv);
+/**
+ * @brief Point at a particle cell's colour.
+ * @param cell Cell to read.
+ * @return The cell's colour.
+ */
+static inline FieldVec4A* field_particle_colour(FieldSmokeParticle* cell)
+{
+    return &cell->colour;
+}
+
+/**
+ * @brief Copy the live cells into an output batch, grow the vf26/vf27 bounds, move and grow them and retire cells
+ *        once their colour fades out.
+ * @param capacity Output budget, counted in steps of the column count.
+ * @param output FieldParticleOutput records, one per column.
+ * @return Entries used.
+ */
+s32 FieldSmokeParticles::fill_batch(s32 capacity, void* output)
+{
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    s32 processed = 0;
+
+    while (processed < capacity && cursor < cell_count)
+    {
+        if (!live_cells->test(cursor))
+        {
+            cursor++;
+            continue;
+        }
+
+        FieldSmokeParticle* cell = reinterpret_cast<FieldSmokeParticle*>(cells + cursor * sizeof(FieldSmokeParticle));
+        record->position.set(cell->position);
+        vu0_load_vf1(&record->position);
+        FieldVec4A* attributes = &cell->colour;
+        record->colour.set(*attributes);
+        record->size.x = 0.0f;
+        record->size.y = record->size.z = cell->size;
+        record->size.w = 0.0f;
+        vu0_extend_bounds_vf1();
+        FieldVec4B* velocity = &cell->velocity;
+        FieldVec4B* position = &cell->position;
+        *position += *velocity * g_frame_seconds;
+        // TODO: Only a local updated in place keeps the sum in the loaded size's register; maybe this was a helper.
+        float size = cell->size;
+        size += 0.25f * g_frame_seconds;
+        cell->size = size;
+        field_particle_colour(cell)->w -= 40.0f * g_frame_seconds;
+
+        if (field_particle_colour(cell)->w <= 0.0f)
+        {
+            live_cells->reset(cursor);
+        }
+
+        processed += columns;
+        record += columns;
+        cursor++;
+    }
+
+    return processed;
+}
 
 void func_002662C0(void* object)
 {
@@ -1148,7 +1314,17 @@ FieldActorBurstEffect::~FieldActorBurstEffect()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_00267690);
+/** @brief Create the grid for this object. */
+void FieldActorBurstEffect::create_grid()
+{
+    FieldBurstParticles* grid = new (388, D_3350C8) FieldBurstParticles;
+
+    if (grid)
+    {
+        grid->resize(30, 1);
+        particle_grid = grid;
+    }
+}
 
 FieldTrailParticles::~FieldTrailParticles()
 {
@@ -1195,7 +1371,17 @@ FieldPlayerTrailEffect::~FieldPlayerTrailEffect()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_002678F0);
+/** @brief Create the grid for this object. */
+void FieldPlayerTrailEffect::create_grid()
+{
+    FieldTrailParticles* grid = new (322, D_3350D8) FieldTrailParticles;
+
+    if (grid)
+    {
+        grid->resize(200, 2);
+        particle_grid = grid;
+    }
+}
 
 s32 func_002679D0(void* object)
 {
@@ -1254,11 +1440,32 @@ s32 FieldDustParticleBatch::cells_changed()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_00267B60);
+/** @brief Create the grid for this object. */
+void FieldFallingDustEffect::create_grid()
+{
+    FieldDustParticles* grid = new (216, D_3350E8) FieldDustParticles;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_00267C20);
+    if (grid)
+    {
+        grid->resize(400, 1);
+        particle_grid = grid;
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_00267D90);
+/** @brief Create the grid for this object, reporting an error when there is no room for it. */
+void FieldSparkEffectBase::create_grid()
+{
+    FieldSparkParticles* grid = new (66, D_335160) FieldSparkParticles;
+
+    if (grid == 0)
+    {
+        func_115C20(69, D_335140, 0xA11C, 0, 0, 0, 0);
+        return;
+    }
+
+    grid->resize(500, 1);
+    particle_grid = grid;
+}
 
 void func_00267DF0(void* object)
 {
@@ -1304,7 +1511,20 @@ s32 FieldSmokeParticleBatch::cells_changed()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_00267FA0);
+/** @brief Create the grid for this object, reporting an error when there is no room for it. */
+void FieldSmokeEffect::create_grid()
+{
+    FieldSmokeParticles* grid = new (135, D_335108) FieldSmokeParticles;
+
+    if (grid == 0)
+    {
+        func_115C20(138, D_3350F8, 0xA116, 0, 0, 0, 0);
+        return;
+    }
+
+    grid->resize(500, 1);
+    particle_grid = grid;
+}
 
 FieldDebrisParticles::~FieldDebrisParticles()
 {
@@ -1346,7 +1566,20 @@ s32 FieldDebrisParticleBatch::cells_changed()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_002681C0);
+/** @brief Create the grid for this object, reporting an error when there is no room for it. */
+void FieldDebrisEffect::create_grid()
+{
+    FieldDebrisParticles* grid = new (73, D_335128) FieldDebrisParticles;
+
+    if (grid == 0)
+    {
+        func_115C20(76, D_335118, 0xA115, 0, 0, 0, 0);
+        return;
+    }
+
+    grid->resize(400, 2);
+    particle_grid = grid;
+}
 
 /**
  * @brief Advance the active cells' frame vectors and playback state into an output batch.
@@ -2595,7 +2828,15 @@ void func_0026A8E0(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_0026A920);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldSparkParticleArray::resize(s32 rows, s32 columns)
+{
+    resize_particle_grid<FieldSparkParticle>(this, rows, columns, D_3350B0);
+}
 
 FieldSparkParticle::FieldSparkParticle()
 {
@@ -2614,7 +2855,15 @@ FieldSparkParticleArray::~FieldSparkParticleArray()
     delete[] sub_element_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_0026B030);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldDebrisParticleArray::resize(s32 rows, s32 columns)
+{
+    resize_particle_grid<FieldDebrisParticle>(this, rows, columns, D_3350B0);
+}
 
 FieldDebrisParticle::FieldDebrisParticle()
 {
@@ -2634,7 +2883,15 @@ FieldDebrisParticleArray::~FieldDebrisParticleArray()
     delete[] sub_element_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_0026B780);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldSmokeParticleArray::resize(s32 rows, s32 columns)
+{
+    resize_particle_grid<FieldSmokeParticle>(this, rows, columns, D_3350B0);
+}
 
 FieldSmokeParticle::FieldSmokeParticle()
 {
@@ -2652,7 +2909,15 @@ FieldSmokeParticleArray::~FieldSmokeParticleArray()
     delete[] sub_element_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_0026BE80);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldDustParticleArray::resize(s32 rows, s32 columns)
+{
+    resize_particle_grid<FieldDustParticle>(this, rows, columns, D_3350B0);
+}
 
 FieldDustParticle::FieldDustParticle()
 {
@@ -2671,7 +2936,15 @@ FieldDustParticleArray::~FieldDustParticleArray()
     delete[] sub_element_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_0026C5A0);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldTrailParticleArray::resize(s32 rows, s32 columns)
+{
+    resize_particle_grid<FieldTrailParticle>(this, rows, columns, D_3350B0);
+}
 
 FieldTrailParticle::FieldTrailParticle()
 {
@@ -2690,15 +2963,18 @@ FieldTrailParticleArray::~FieldTrailParticleArray()
     delete[] sub_element_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/particle_effects", func_0026CCD0);
-
-void* func_0026D230(void* receiver)
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldBurstParticleArray::resize(s32 rows, s32 columns)
 {
-    *(void**)receiver = &__vt__7LibLink;
-    *(void**)receiver = D_16CF78;
-    *(void**)receiver = D_16D0B0;
-    *(void**)receiver = D_1708B0;
-    return receiver;
+    resize_particle_grid<FieldBurstParticle>(this, rows, columns, D_3350B0);
+}
+
+FieldBurstParticle::FieldBurstParticle()
+{
 }
 
 FieldBurstParticle::~FieldBurstParticle()

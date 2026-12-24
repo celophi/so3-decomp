@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_002B4F20.h"
 #include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/boot/title_menu.h"
@@ -127,6 +128,8 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/shadow_caster.h"
 #include "overlays/lib/field_runtime.h"
+
+extern const char D_335FD0[];
 
 /**
  * @brief Read the state word kept in the w slot of the contact table's header vector.
@@ -499,7 +502,44 @@ void FieldRigidBody::compute_bounds(FieldVec4A* min, FieldVec4A* max)
     vu0_store_bounds_vf1_vf2(min, max);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002BF7B0);
+/**
+ * @brief Create the body's contact table unless it already has one.
+ * @param body Body that owns the table.
+ * @return Whether the body has a contact table.
+ */
+static inline bool field_create_contacts(FieldRigidBody* body)
+{
+    if (!body->contacts)
+    {
+        body->contacts = new (82, D_335FD0) FieldContactTable;
+
+        if (!body->contacts)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * @brief Create the contact table if needed, clear it, and reset the base state.
+ * @return 0 when the table cannot be created, otherwise 1.
+ */
+s32 FieldRigidBody::reload()
+{
+    if (!field_create_contacts(this))
+    {
+        return 0;
+    }
+
+    contacts->average_correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    memset(contacts->motion_samples, 0, sizeof(contacts->motion_samples));
+    push_transform();
+    is_unloaded = 0;
+    unload_pending = 0;
+    return 1;
+}
 
 /**
  * @brief Run the base handler, free the contact table, drop the transform and shapes, and mark the body unloaded.
@@ -753,7 +793,96 @@ FieldContact* FieldRigidBody::find_free_contact(const FieldVec4A* point)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002C0130);
+/** @brief Squared length of a vector's first three components. */
+static inline float length_squared3(const void* vector)
+{
+    FieldVec4A result;
+    vu0_length_squared_xyz(vector, &result);
+    return result.x;
+}
+
+/** @brief Length of a vector's first three components. */
+static inline float length3(const void* vector)
+{
+    FieldVec4A result;
+    vu0_length_xyz(&result, vector);
+    return result.x;
+}
+
+extern FieldVec4A g_last_hit_point;
+
+extern FieldVec4A g_last_hit_impulse;
+
+static const float FIELD_FRICTION = 0.9f;
+
+/**
+ * @brief Record a contact between two spheres of a body.
+ * @param contact Free contact record.
+ * @param point Point on the first sphere's surface facing the second.
+ * @param normal Unit direction from the second sphere's centre to the first's.
+ * @param offset From the first point to the far side of the second sphere.
+ * @return Nonzero when the contact was recorded.
+ */
+s32 FieldRigidBody::record_sphere_contact(FieldContact* contact, const FieldVec4A* point, const FieldVec4A* normal, const FieldVec4A* offset)
+{
+    FieldVec4B velocity;
+    FieldVec4B arm(*reinterpret_cast<const FieldVec4B*>(point));
+
+    arm -= world_centre;
+    vu0_cross_xyz(&velocity, &angular_velocity, &arm);
+    velocity.w = 1.0f;
+    // TODO: Nothing reads friction, but the game still loads its 0.9; only a second dead assignment keeps the load.
+    float friction = FIELD_FRICTION;
+    velocity = reinterpret_cast<const FieldVec4B&>(this->linear_velocity) + velocity;
+    FieldVec4B relative(velocity);
+    float approach = dot3(normal, &relative);
+
+    if (approach > 0.0f)
+    {
+        return 0;
+    }
+
+    float scale = length_squared3(normal) / this->mass;
+    FieldVec4B turn;
+    vu0_cross_xyz(&turn, &arm, normal);
+    turn.w = 1.0f;
+    lib_transform_vector(&world_inverse_inertia, &turn, &turn);
+    vu0_cross_xyz(&turn, &turn, &arm);
+    turn.w = 1.0f;
+    scale += dot3(normal, &turn);
+
+    if (scale != 0.0f)
+    {
+        scale = -1.3f * approach / scale;
+    }
+
+    FieldVec4B impulse(*reinterpret_cast<const FieldVec4B*>(normal));
+    impulse *= scale;
+
+    if (length3(&impulse) < 200.0f)
+    {
+        apply_force(&impulse, &arm, reinterpret_cast<const FieldVec4B*>(normal), this->friction);
+        contact->position = *point;
+        contact->correction.set(*reinterpret_cast<const FieldVec4B*>(offset));
+        contact->kind = FIELD_CONTACT_FIELD;
+        contact->other_body = 0;
+        contact->active = 1;
+        this->set_asleep(0);
+        return 0;
+    }
+
+    if (length3(&velocity) == 0.0f)
+    {
+        return 0;
+    }
+
+    impulse.x *= -1.0f;
+    impulse.y *= -1.0f;
+    impulse.z *= -1.0f;
+    reinterpret_cast<FieldVec4B&>(g_last_hit_impulse).set(impulse);
+    reinterpret_cast<FieldVec4B&>(g_last_hit_point).set(*reinterpret_cast<const FieldVec4B*>(point));
+    return 1;
+}
 
 /**
  * @brief Project a vector onto a plane and scale it to length -amount * scale against the vector; a vector along
@@ -796,13 +925,6 @@ void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* nor
 
 void plane_friction(void* object, const FieldVec4A* vector, const FieldVec4A* normal, float force_magnitude, FieldVec4A* output, float friction_factor);
 
-/** @brief Length of a vector's first three components. */
-static inline float length3(const void* vector)
-{
-    FieldVec4A result;
-    vu0_length_xyz(&result, vector);
-    return result.x;
-}
 
 /**
  * @brief Apply a force to the body at an offset from its centre, against a surface normal: four Runge-Kutta steps
@@ -1050,15 +1172,6 @@ static inline void scale_xyz(FieldVec4A* out, const FieldVec4A* vector, float sc
     out->z = vector->z * scale;
 }
 
-/** @brief Squared length of a vector's first three components. */
-static inline float length_squared3(const void* vector)
-{
-    FieldVec4A result;
-    vu0_length_squared_xyz(vector, &result);
-    return result.x;
-}
-
-static const float FIELD_FRICTION = 0.9f;
 
 /**
  * @brief Resolve a contact between a body and a target: push both apart along the normal, then record the contact
@@ -2947,11 +3060,588 @@ s32 triangles_overlap(void* object, const FieldVec4A* const* first, const FieldV
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002C5AF0);
+/**
+ * @brief Find the body's shape built from a collision record.
+ * @param body Body owning the shapes.
+ * @param record Record to look for.
+ * @return The shape, or null when none was built from the record.
+ */
+static inline FieldBoundingShape* find_record_shape(FieldRigidBody* body, const FieldShapeRecord* record)
+{
+    LibListSentinel* node = &body->shapes.sentinel;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002C6330);
+    for (;;)
+    {
+        node = node->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002C6F30);
+        if (list_at_end(&body->shapes.sentinel, node))
+        {
+            break;
+        }
+
+        // TODO: Reading the record before casting the node is the only order that keeps the sentinel copy in v0.
+        const FieldShapeRecord* shape_record = reinterpret_cast<FieldBoundingShape*>(node)->source_record;
+        FieldBoundingShape* shape = reinterpret_cast<FieldBoundingShape*>(node);
+
+        if (record == shape_record)
+        {
+            return shape;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Collide a body's shapes with a shape tree, building a sphere for each touching record of the tree.
+ *
+ * The bounding spheres are checked first, with the tree shape's transform in vf1-vf4 and the body shape's in vf5-vf8.
+ * The caller's vf1-vf9 always come back.
+ * @param first Shape tree to test against.
+ * @param second The body's own shape record.
+ * @return One when a contact was recorded, otherwise zero.
+ */
+s32 FieldRigidBody::collide_with_shape_tree(FieldShapeDescriptor* first, FieldShapeDescriptor* second)
+{
+    LibTransform* first_transform = (LibTransform*)first->transform;
+    LibTransform* second_transform = (LibTransform*)second->transform;
+
+    if (first_transform == 0)
+    {
+        return 0;
+    }
+
+    if (second_transform == 0)
+    {
+        return 0;
+    }
+
+    LibVector4 saved[12];
+    LibVector4 scales;
+    LibVector4 gap;
+
+    vu0_save_vf1_vf9(saved);
+
+    if (!first_transform->matrix_ready)
+    {
+        first_transform->update_transform_matrix();
+    }
+
+    if (!second_transform->matrix_ready)
+    {
+        second_transform->update_transform_matrix();
+    }
+
+    if (!transpose_is_current(first_transform))
+    {
+        transpose_transform(first_transform);
+    }
+
+    if (!transpose_is_current(second_transform))
+    {
+        transpose_transform(second_transform);
+    }
+
+    refresh_shape_scale(first_transform);
+    refresh_shape_scale(second_transform);
+
+    const LibMatrix44Value* first_matrix = &first_transform->transposed_transform;
+    const LibMatrix44Value* second_matrix = &second_transform->transposed_transform;
+    const FieldVec4A* first_bound = &first->bounding_sphere;
+    const FieldVec4A* second_bound = &second->bounding_sphere;
+    LibVector4* scale = &scales;
+    float first_scale = first_transform->max_scale;
+    scales.x = 1.1f * first_scale;
+    scales.y = second_transform->max_scale;
+    vu0_sphere_sphere_gap_with(first_bound, scale, first_matrix, second_bound, second_matrix);
+    vu0_store_vf12(&gap);
+
+    if (!(gap.x <= 0.0f))
+    {
+        vu0_restore_vf1_vf9(saved);
+        return 0;
+    }
+
+    s16 first_index = first->record_index;
+    s16 second_index = second->record_index;
+    u8 hit = 0;
+
+    if (first_index >= 0 && second_index >= 0)
+    {
+        g_shape_test_transform = first_transform;
+        g_second_shape_test_transform = second_transform;
+        const LibMatrix44Value* matrix = ((LibTransform*)first->transform)->get_transform_matrix();
+        FieldShapeRecord* first_record = &g_shape_test_records[first_index];
+
+        for (;;)
+        {
+            FieldShapeRecord* second_record = &g_second_shape_test_records[second_index];
+
+            for (;;)
+            {
+                if (records_touch(first_record, second_record))
+                {
+                    LibVector4 registers[12];
+
+                    vu0_save_vf1_vf9(registers);
+                    FieldBoundingShape* shape = find_record_shape(this, second_record);
+                    shape->apply_transform(transform_matrix);
+                    FieldBoundingSphere* sphere = new FieldBoundingSphere;
+
+                    if (sphere == 0)
+                    {
+                        func_115C20(1498, D_335FD0, 0xA0E6, 0, 0, 0, 0);
+                        return 0;
+                    }
+
+                    sphere->build_from_record(first_record, 0, 1.1f);
+                    sphere->apply_transform(matrix);
+
+                    if (shape && sphere)
+                    {
+                        FieldShapeRecord* first_records = g_shape_test_records;
+                        FieldShapeRecord* second_records = g_second_shape_test_records;
+
+                        switch (second_record->info.shape_type)
+                        {
+                        case LIB_SHAPE_KIND_BOX:
+                            hit = record_box_sphere_contact(shape, sphere, second, first);
+                            break;
+                        case LIB_SHAPE_KIND_SPHERE:
+                            hit = record_sphere_pair_contact(static_cast<FieldBoundingSphere*>(shape), sphere, second, first);
+                            break;
+                        }
+
+                        g_shape_test_records = first_records;
+                        g_second_shape_test_records = second_records;
+                    }
+
+                    delete sphere;
+                    sphere = 0;
+                    vu0_restore_vf1_vf9(registers);
+                }
+
+                if (hit)
+                {
+                    vu0_restore_vf1_vf9(saved);
+                    return 1;
+                }
+
+                if (second_record->info.is_last)
+                {
+                    break;
+                }
+
+                second_record++;
+            }
+
+            if (first_record->info.is_last)
+            {
+                break;
+            }
+
+            first_record++;
+        }
+    }
+
+    FieldShapeDescriptor* child = second->children;
+
+    if (child != 0)
+    {
+        for (;;)
+        {
+            if (collide_with_shape_tree(first, child))
+            {
+                vu0_restore_vf1_vf9(saved);
+                return 1;
+            }
+
+            if (child->is_last())
+            {
+                break;
+            }
+
+            child++;
+        }
+    }
+
+    vu0_restore_vf1_vf9(saved);
+    return 0;
+}
+
+extern const char g_body_pass_shape_prefix[];
+
+/**
+ * @brief Collide a body's shapes with a shape tree, of the field or of another body.
+ *
+ * The bounding spheres are checked first, with the tree shape's transform in vf1-vf4 and the body shape's in vf5-vf8.
+ * The caller's vf1-vf9 always come back.
+ * @param body Body to collide.
+ * @param first Shape tree to test against.
+ * @param second The body's own shape record.
+ * @param other Body that owns the tree, or null for the field's own shapes.
+ * @return Always zero.
+ */
+u8 collide_body_with_shape_tree(FieldRigidBody* body, FieldShapeDescriptor* first, FieldShapeDescriptor* second,
+                             FieldRigidBody* other)
+{
+    if (!(g_shape_test_mask & first->shape_masks[1]) || !(g_second_shape_test_mask & second->shape_masks[1]))
+    {
+        return 0;
+    }
+
+    if (!other)
+    {
+        FieldShapeNameEntry* names =
+            reinterpret_cast<FieldMapShapeChannel*>(
+                static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object)->shape_channel)
+                ->data->prefix.entries;
+
+        if (!lib_compare_bounded_strings(names[first->entry_index].name.text,
+                                         g_body_pass_shape_prefix, 6))
+        {
+            return 0;
+        }
+    }
+
+    LibTransform* first_transform = (LibTransform*)first->transform;
+    LibTransform* second_transform = (LibTransform*)second->transform;
+
+    if (first_transform == 0)
+    {
+        return 0;
+    }
+
+    if (second_transform == 0)
+    {
+        return 0;
+    }
+
+    LibVector4 saved[12];
+    LibVector4 scales;
+    LibVector4 gap;
+
+    vu0_save_vf1_vf9(saved);
+
+    if (!first_transform->matrix_ready)
+    {
+        first_transform->update_transform_matrix();
+    }
+
+    if (!second_transform->matrix_ready)
+    {
+        second_transform->update_transform_matrix();
+    }
+
+    if (!transpose_is_current(first_transform))
+    {
+        transpose_transform(first_transform);
+    }
+
+    if (!transpose_is_current(second_transform))
+    {
+        transpose_transform(second_transform);
+    }
+
+    refresh_shape_scale(first_transform);
+    refresh_shape_scale(second_transform);
+
+    scales.x = first_transform->max_scale;
+    scales.y = second_transform->max_scale;
+    vu0_sphere_sphere_gap_with(&first->bounding_sphere, &scales, &first_transform->transposed_transform, &second->bounding_sphere,
+                               &second_transform->transposed_transform);
+    vu0_store_vf12(&gap);
+
+    if (!(gap.x <= 0.0f))
+    {
+        vu0_restore_vf1_vf9(saved);
+        return 0;
+    }
+
+    s16 first_index = first->record_index;
+    s16 second_index = second->record_index;
+    u8 hit = 0;
+
+    if (first_index >= 0 && second_index >= 0 && (g_shape_test_mask & first->shape_masks[0]) && (g_second_shape_test_mask & second->shape_masks[0]))
+    {
+        g_shape_test_transform = first_transform;
+        g_second_shape_test_transform = second_transform;
+        const LibMatrix44Value* matrix;
+
+        if (!other)
+        {
+            matrix = ((LibTransform*)first->transform)->get_transform_matrix();
+        }
+
+        FieldShapeRecord* first_record = &g_shape_test_records[first_index];
+
+        for (;;)
+        {
+            FieldShapeRecord* second_record = &g_second_shape_test_records[second_index];
+
+            for (;;)
+            {
+                if (records_touch(first_record, second_record))
+                {
+                    LibVector4 registers[12];
+
+                    vu0_save_vf1_vf9(registers);
+                    FieldBoundingShape* shape = find_record_shape(body, second_record);
+                    shape->apply_transform(body->transform_matrix);
+                    FieldBoundingShape* other_shape;
+
+                    if (other)
+                    {
+                        other_shape = find_record_shape(other, first_record);
+                        LibTransform* transform = (LibTransform*)other->transform;
+
+                        if (!transform->matrix_ready)
+                        {
+                            transform->update_transform_matrix();
+                        }
+
+                        other->transform_matrix =
+                            ((LibTransform*)other->transform)->get_transform_matrix();
+                        other_shape->apply_transform(other->transform_matrix);
+                    }
+                    else
+                    {
+                        switch (first_record->info.shape_type)
+                        {
+                        case LIB_SHAPE_KIND_BOX:
+                            other_shape = new (1260, D_335FD0) FieldBoundingBox;
+
+                            if (other_shape == 0)
+                            {
+                                func_115C20(1263, D_335FD0, 0xA0E4, 0, 0, 0, 0);
+                                return 0;
+                            }
+
+                            other_shape->build_from_record(first_record, 0, 1.0f);
+                            other_shape->apply_transform(matrix);
+                            break;
+                        case LIB_SHAPE_KIND_SPHERE:
+                            other_shape = new (1272, D_335FD0) FieldBoundingSphere;
+
+                            if (other_shape == 0)
+                            {
+                                func_115C20(1275, D_335FD0, 0xA0E5, 0, 0, 0, 0);
+                                return 0;
+                            }
+
+                            other_shape->build_from_record(first_record, 0, 1.0f);
+                            other_shape->apply_transform(matrix);
+                            break;
+                        }
+                    }
+
+                    if (shape && other_shape)
+                    {
+                        FieldShapeRecord* first_records = g_shape_test_records;
+                        FieldShapeRecord* second_records = g_second_shape_test_records;
+
+                        switch (second_record->info.shape_type)
+                        {
+                        case LIB_SHAPE_KIND_BOX:
+                            switch (first_record->info.shape_type)
+                            {
+                            case LIB_SHAPE_KIND_BOX:
+                                hit |= body->collide_boxes(static_cast<FieldBoundingBox*>(shape),
+                                                     static_cast<FieldBoundingBox*>(other_shape), second, first, other);
+                                break;
+                            case LIB_SHAPE_KIND_SPHERE:
+                                hit |= body->record_target_box_sphere_contacts(static_cast<FieldBoundingBox*>(shape),
+                                                     static_cast<FieldBoundingSphere*>(other_shape), second, first, other);
+                                break;
+                            }
+
+                            break;
+                        case LIB_SHAPE_KIND_SPHERE:
+                            switch (first_record->info.shape_type)
+                            {
+                            case LIB_SHAPE_KIND_BOX:
+                                hit |= body->record_target_sphere_box_contacts(static_cast<FieldBoundingSphere*>(shape),
+                                                     static_cast<FieldBoundingBox*>(other_shape), second, first, other);
+                                break;
+                            case LIB_SHAPE_KIND_SPHERE:
+                                hit |= body->record_target_sphere_contact(static_cast<FieldBoundingSphere*>(shape),
+                                                     static_cast<FieldBoundingSphere*>(other_shape), second, first, other);
+                                break;
+                            }
+
+                            break;
+                        }
+
+                        g_shape_test_records = first_records;
+                        g_second_shape_test_records = second_records;
+                    }
+
+                    if (!other)
+                    {
+                        delete other_shape;
+                        other_shape = 0;
+                    }
+
+                    vu0_restore_vf1_vf9(registers);
+                }
+
+                if (second_record->info.is_last)
+                {
+                    break;
+                }
+
+                second_record++;
+            }
+
+            if (first_record->info.is_last)
+            {
+                break;
+            }
+
+            first_record++;
+        }
+    }
+
+    FieldShapeDescriptor* child = second->children;
+
+    if (child != 0)
+    {
+        for (;;)
+        {
+            hit |= collide_body_with_shape_tree(body, first, child, other);
+
+            if (child->is_last())
+            {
+                break;
+            }
+
+            child++;
+        }
+    }
+
+    child = first->children;
+
+    if (child != 0)
+    {
+        for (;;)
+        {
+            hit |= collide_body_with_shape_tree(body, child, second, other);
+
+            if (child->is_last())
+            {
+                break;
+            }
+
+            child++;
+        }
+    }
+
+    vu0_restore_vf1_vf9(saved);
+    return 0;
+}
+
+void knock_back(FieldPlayerActor* actor, const FieldVec4A* position, float duration);
+
+/**
+ * @brief Return the vector of the last shape hit.
+ * @return g_last_hit_impulse.
+ */
+static inline const FieldVec4A& shape_hit_vector()
+{
+    return g_last_hit_impulse;
+}
+
+/**
+ * @brief Test the widget's state byte at offset 0x4C.
+ * @param widget Widget to test.
+ * @return Whether the byte is positive.
+ */
+static inline bool field_widget_active(const FieldActionPrompt* widget)
+{
+    if (widget->step > 0)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Collide the body with the current object's shape resource; on a hit, knock the object back and start a
+ * FieldReturnTransition effect at the hit.
+ */
+void FieldRigidBody::collide_with_player()
+{
+    FieldActionPrompt* widget = g_action_prompt;
+
+    if (g_field_context_ref->context->transition_active || ignore_player ||
+                ((!widget || (widget && !field_widget_active(widget))) && g_field_context_ref->context->script->event_active))
+    {
+        return;
+    }
+
+    FieldPlayerActor* player = g_field_context_ref->context->player;
+    FieldMapShapeChannel* shapes = reinterpret_cast<FieldMapShapeChannel*>(static_cast<FieldActor*>(player)->shape_channel);
+
+    if (!shapes)
+    {
+        return;
+    }
+
+    FieldShapeResource* resource = shapes->get_shape();
+
+    if (!resource)
+    {
+        return;
+    }
+
+    g_shape_test_records = reinterpret_cast<FieldShapeHeader*>(resource->data)->records;
+    g_second_shape_test_records = body_shapes->records;
+
+    if (!collide_with_shape_tree(reinterpret_cast<FieldShapeDescriptor*>(resource->data + 1),
+                       shape_root))
+    {
+        return;
+    }
+
+    if (g_ignore_object_hits)
+    {
+        return;
+    }
+
+    FieldVec4A push(shape_hit_vector());
+    push.y = 0.0f;
+    push.x /= 1000000.0f;
+    push.z /= 1000000.0f;
+
+    if (field_vector_length(push) > 20.0f)
+    {
+        push.w = 1.0f;
+        lib_normalize4(&push.x);
+        push.x *= 20.0f;
+        push.y *= 20.0f;
+        push.z *= 20.0f;
+    }
+
+    push.w = 1.0f;
+    knock_back(player, &push, 60.0f);
+    FieldReturnTransition* loader = new (1086, D_335FD0) FieldReturnTransition;
+
+    if (loader == 0)
+    {
+        func_115C20(1089, D_335FD0, 0xA0E3, 0, 0, 0, 0);
+        return;
+    }
+
+    push = shape_hit_vector();
+    push.w = 1.0f;
+    lib_normalize4(&push.x);
+
+    if (start_timed_transition(loader, 1, &g_last_hit_point, &push, 150.0f))
+    {
+        g_update_list->append_node(loader, -1);
+    }
+}
 
 u8 collide_body_with_shape_tree(FieldRigidBody* body, FieldShapeDescriptor* first, FieldShapeDescriptor* second, FieldRigidBody* other);
 
@@ -3797,7 +4487,140 @@ void FieldRigidBody::step_motion()
     vu0_add_change_from_vf5_xyz(&position, &before);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002C9540);
+/**
+ * @brief Subtract the first three components of one vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return The difference, with left's fourth component.
+ */
+static inline void difference3(LibVector4* output, const LibVector4* left, const FieldVec4B* right)
+{
+    output->x = left->x - right->x;
+    output->y = left->y - right->y;
+    output->z = left->z - right->z;
+    output->w = left->w;
+}
+
+/**
+ * @brief Read a transform's position from its combined matrix.
+ * @param transform Transform to read.
+ * @param position Receives the position, with w set to one.
+ */
+static inline void transform_position(const LibTransform* transform, FieldVec4B* position)
+{
+    position->x = transform->base_transform.m[0][3];
+    position->y = transform->base_transform.m[1][3];
+    position->z = transform->base_transform.m[2][3];
+    position->w = 1.0f;
+}
+
+/** @brief Wake every resting body whose shapes touch this body's enlarged bounding sphere. */
+void FieldRigidBody::wake_nearby_bodies()
+{
+    if (wakes_neighbours)
+    {
+        FieldVec4A sphere = shape_root->bounding_sphere;
+
+        if (!transform->matrix_ready)
+        {
+            transform->update_transform_matrix();
+        }
+
+        if (!transpose_is_current(transform))
+        {
+            transpose_transform(transform);
+        }
+
+        FieldVec4B position;
+        LibTransform* shape_transform = transform;
+        position.x = shape_transform->base_transform.m[0][3];
+        position.y = shape_transform->base_transform.m[1][3];
+        position.z = shape_transform->base_transform.m[2][3];
+        float top;
+        float radius = sphere.w;
+        top = position.y + 0.5f * radius;
+        position.w = 1.0f;
+        sphere.w *= 1.2f;
+        g_shape_test_mask = SHAPE_MASK_ALL;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
+        ResidentContextRef* ref = g_field_context_ref;
+        FieldListLinks* list = ref->context->object_manager->list_head();
+        FieldListLinks* link = list;
+
+        for (;;)
+        {
+            link = link->next;
+
+            if (object_list_end(list, link))
+            {
+                break;
+            }
+
+            FieldRigidBody* body = static_cast<FieldRigidBody*>(link);
+
+            if (!(body->type_flags & FIELD_TYPE_RIGID_BODY) || body == this)
+            {
+                continue;
+            }
+
+            if (!body->asleep || body->held)
+            {
+                continue;
+            }
+
+            if (body->asleep && grouped && body->grouped)
+            {
+                continue;
+            }
+
+            if (body->grouped)
+            {
+                continue;
+            }
+
+            LibTransform* other = body->transform;
+
+            if (!other->matrix_ready)
+            {
+                other->update_transform_matrix();
+            }
+
+            if (!transpose_is_current(other))
+            {
+                transpose_transform(other);
+            }
+
+            refresh_shape_scale(other);
+
+            if (top < body->world_centre.y)
+            {
+                continue;
+            }
+
+            LibVector4 delta;
+            transform_position(body->transform, reinterpret_cast<FieldVec4B*>(&delta));
+            difference3(&delta, &delta, &position);
+            FieldShapeDescriptor* shape = body->shape_root;
+
+            if (!shape)
+            {
+                continue;
+            }
+
+            const FieldVec4A* bound = &shape->bounding_sphere;
+
+            if (!(length3(&delta) <= radius + bound->w))
+            {
+                continue;
+            }
+
+            if (shape_hits_sphere(shape, reinterpret_cast<const LibVector4*>(&sphere), &transform->transposed_transform, 1.0f))
+            {
+                wake_body(body);
+            }
+        }
+    }
+}
 
 /** @brief Update the node list, then apply gravity and update the children while the body is active. */
 void FieldRigidBody::update()
@@ -3836,9 +4659,289 @@ void FieldRigidBody::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002C9AF0);
+/**
+ * @brief Read a mass through its pointer.
+ * @param mass Mass to read.
+ * @return The mass.
+ */
+static inline float read_mass(const float* mass)
+{
+    return *mass;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002CA1E0);
+/**
+ * @brief Subtract the first three components of a vector from another.
+ * @param left Vector to subtract from.
+ * @param right Vector to subtract.
+ * @return The difference, with left's fourth component.
+ */
+static inline FieldVec4B operator-(const FieldVec4B& left, const FieldVec4A& right)
+{
+    FieldVec4B result(left);
+    result.x -= right.x;
+    result.y -= right.y;
+    result.z -= right.z;
+    return result;
+}
+
+/**
+ * @brief Divide all four components of a vector by multiplying with the reciprocal.
+ * @param left Vector to divide.
+ * @param right Divisor.
+ * @return The divided vector.
+ */
+static inline FieldVec4B operator/(const FieldVec4B& left, float right)
+{
+    FieldVec4B result(left);
+    float scale = 1.0f / right;
+    result.x *= scale;
+    result.y *= scale;
+    result.z *= scale;
+    result.w *= scale;
+    return result;
+}
+
+/**
+ * @brief Create the box and sphere shapes of an owner's records, then of its children, adding each shape's mass to
+ *        the running total and moving the body's centre of mass towards it.
+ * @param owner Shape owner whose records and children are added.
+ * @param total_mass Running mass total, updated in place.
+ */
+void FieldRigidBody::create_shapes(FieldShapeDescriptor* owner, float* total_mass)
+{
+    if (owner->record_index != -1)
+    {
+        FieldShapeHeader* data = body_shapes;
+        FieldShapeRecord* records = data->records;
+        FieldShapeNameEntry* entries = data->entries;
+        float density = *reinterpret_cast<const float*>(&entries[owner->entry_index]);
+        LibTransformOwner* transform = this->transform;
+
+        if (!transform->matrix_ready)
+        {
+            transform->update_transform_matrix();
+        }
+
+        LibMatrix44Value matrix;
+        vu0_start_microprogram_2d0_vf1_vf4(this->transform->get_transform_matrix());
+        vu0_wait_microprogram();
+        vu0_store_vf1_vf4(&matrix);
+        LibTransformOwner* local = owner->transform;
+
+        if (!local->matrix_ready)
+        {
+            local->update_transform_matrix();
+        }
+
+        matrix = lib_multiply_matrices(matrix, *local->get_transform_matrix());
+        s32 index = owner->record_index;
+        float mass;
+
+        for (;;)
+        {
+            const FieldShapeRecordInfo& info = records[index].info;
+
+            switch (info.shape_type)
+            {
+            case LIB_SHAPE_KIND_BOX:
+            {
+                FieldVec4B size(*reinterpret_cast<const FieldVec4B*>(&records[index]));
+                size *= 2.0f;
+                mass = density * (size.z * (size.x * size.y)) / 1000.0f;
+                FieldBoundingBox* box = new FieldBoundingBox;
+
+                if (box == 0)
+                {
+                    func_115C20(240, D_335FD0, 0xA0E1, 0, 0, 0, 0);
+                    return;
+                }
+
+                box->build_from_record(&records[index], &matrix, 1.0f);
+                box->mass = mass;
+                shapes.append_node(box, LibUpdateList::DEFAULT_NODE_KIND);
+                break;
+            }
+            case LIB_SHAPE_KIND_SPHERE:
+            {
+                float radius = records[index].half_x;
+                mass = density * (SPHERE_VOLUME_FACTOR * (radius * (radius * radius))) / 1000.0f;
+                FieldBoundingSphere* sphere = new FieldBoundingSphere;
+
+                if (sphere == 0)
+                {
+                    func_115C20(254, D_335FD0, 0xA0E2, 0, 0, 0, 0);
+                    return;
+                }
+
+                sphere->build_from_record(&records[index], &matrix, 1.0f);
+                sphere->mass = mass;
+                shapes.append_node(sphere, LibUpdateList::DEFAULT_NODE_KIND);
+                break;
+            }
+            }
+
+            FieldVec4A centre(records[index].centre);
+            centre.w = 1.0f;
+            lib_transform_vector(&matrix, &centre, &centre);
+
+            if (*total_mass == 0.0f)
+            {
+                local_centre.set(centre);
+            }
+            else
+            {
+                FieldVec4B offset(local_centre);
+                offset = (offset - centre) * read_mass(total_mass) / (*total_mass + mass);
+                local_centre.set(centre);
+                local_centre += offset;
+            }
+
+            *total_mass += mass;
+
+            if (info.is_last)
+            {
+                break;
+            }
+
+            index++;
+        }
+    }
+
+    s32 count = count_shape_children(owner);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        create_shapes(shape_child(owner, i), total_mass);
+    }
+}
+
+/**
+ * @brief Get a shape's name.
+ * @param shape Shape to name.
+ * @param entries Name table of the shape's data.
+ * @return The name, sixteen characters at most and not always terminated.
+ */
+static inline const char* shape_entry_name(const FieldShapeDescriptor* shape, const FieldShapeNameEntry* entries)
+{
+    return entries[shape->entry_index].name.text;
+}
+
+/**
+ * @brief Set up the body from its transform owner and shapes: create the shapes, find the centre of mass, and build
+ *        the inertia tensor, its inverse and the inverse in the current rotation.
+ * @param transform_owner Transform owner.
+ * @param root Root shape owner.
+ * @param data Shape data holding the records.
+ * @param body_friction Friction other bodies meet against this one.
+ */
+void FieldRigidBody::bind_source(void* transform_owner, void* root, void* data, float body_friction)
+{
+    if (!field_create_contacts(this))
+    {
+        return;
+    }
+
+    transform = static_cast<LibTransform*>(transform_owner);
+    friction = body_friction;
+    shape_root = static_cast<FieldShapeDescriptor*>(root);
+    body_shapes = static_cast<FieldShapeHeader*>(data);
+    time_step = g_frame_seconds;
+    radius = 0.75f * shape_root->bounding_sphere.w;
+    height = 2.0f * shape_root->bounding_sphere.w;
+    this->mass = 0.0f;
+    create_shapes(shape_root, &this->mass);
+    local_centre.w = 1.0f;
+
+    if (this->mass == 0.0f && !(type_flags & FIELD_TYPE_TREASURE_CHEST))
+    {
+        func_002BB0E0(g_field_context_ref->context->debug_state, 0x58,
+                      shape_entry_name(shape_root, reinterpret_cast<FieldShapeHeader*>(static_cast<FieldActor*>(
+                          g_field_context_ref->context->loader->current_object)->shape_channel->data)->entries));
+    }
+
+    LibTransformOwner* shape_transform = transform;
+
+    if (!shape_transform->matrix_ready)
+    {
+        shape_transform->update_transform_matrix();
+    }
+
+    transform_matrix = transform->get_transform_matrix();
+    lib_transform_vector(transform_matrix, &local_centre, &world_centre);
+    lib_clear_matrix(&inverse_inertia);
+    LibListSentinel* node = &shapes.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_at_end(&shapes.sentinel, node))
+        {
+            break;
+        }
+
+        FieldBoundingShape* shape = reinterpret_cast<FieldBoundingShape*>(node);
+        FieldShapeRecord* record = shape->source_record;
+        float mass = shape->mass;
+        LibMatrix44Value tensor;
+        FieldVec4B vector;
+        lib_clear_matrix(&tensor);
+
+        switch (shape->shape_type)
+        {
+        case LIB_SHAPE_KIND_BOX:
+        {
+            vector.set(*reinterpret_cast<const FieldVec4B*>(record));
+            vector *= 2.0f;
+            vector *= vector;
+            tensor.m[0][0] = mass * (vector.y + vector.z) / 12.0f;
+            tensor.m[1][1] = mass * (vector.z + vector.x) / 12.0f;
+            tensor.m[2][2] = mass * (vector.x + vector.y) / 12.0f;
+            break;
+        }
+        case LIB_SHAPE_KIND_SPHERE:
+        {
+            float radius = record->half_x;
+            tensor.m[0][0] = tensor.m[1][1] = tensor.m[2][2] = mass * (2.0f * (radius * radius) / 5.0f);
+            break;
+        }
+        }
+
+        subtract_vector3(&vector, reinterpret_cast<const FieldVec4B*>(&record->centre),
+                         reinterpret_cast<const FieldVec4B*>(&local_centre));
+        FieldVec4B squares;
+        vu0_multiply_xyzw(&squares, &vector, &vector);
+        tensor.m[0][0] += mass * (squares.y + squares.z);
+        tensor.m[1][1] += mass * (squares.z + squares.x);
+        tensor.m[2][2] += mass * (squares.x + squares.y);
+        tensor.m[0][1] -= mass * (vector.x * vector.y);
+        tensor.m[0][2] -= mass * (vector.x * vector.z);
+        tensor.m[1][0] -= mass * (vector.y * vector.x);
+        tensor.m[1][2] -= mass * (vector.y * vector.z);
+        tensor.m[2][0] -= mass * (vector.z * vector.x);
+        tensor.m[2][1] -= mass * (vector.z * vector.y);
+
+        s32 i;
+        s32 j;
+
+        for (i = 0; i < 3; i++)
+        {
+            float* source = tensor.m[i];
+            // TODO: the no-op cast keeps the original's operand order in the row address.
+            float* destination = static_cast<LibMatrix44Value*>(&inverse_inertia)->m[i];
+
+            for (j = 0; j < 3; j++)
+            {
+                destination[j] += source[j];
+            }
+        }
+    }
+
+    vu0_start_microprogram_2d0_vf1_vf4(&inverse_inertia);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&inverse_inertia);
+    rotate_inverse_inertia(this);
+}
 
 /** @brief Reset the body's vectors and state flags, then clear the contact table and its eight records. */
 void FieldRigidBody::stop_motion()
@@ -3876,4 +4979,26 @@ FieldRigidBody::~FieldRigidBody()
     contacts = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/rigid_body", func_002CACA0);
+/** @brief Initialize the actor, mark it as a rigid body and stop its motion. */
+FieldRigidBody::FieldRigidBody()
+{
+    actor_flags |= ACTOR_FLAG_RIGID_BODY;
+    type_flags |= FIELD_TYPE_RIGID_BODY;
+    wakes_neighbours = 1;
+    grouped = 0;
+    held = 0;
+    moving_contacts = 0;
+    ignore_player = 0;
+    shapes_frozen = 0;
+    ignore_map_shapes = 0;
+    ignore_bodies = 0;
+    contacts = 0;
+    shape_root = 0;
+
+    if (!field_create_contacts(this))
+    {
+        return;
+    }
+
+    stop_motion();
+}

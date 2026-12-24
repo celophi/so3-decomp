@@ -71,8 +71,11 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/debug_lines.h"
 
 extern const char D_3349A0[];
+/** Name of the shape the last successful channel test touched. */
+extern char D_344880[];
 extern void* D_001B6620;
 
 void func_121E80(void* owner, void* object);
@@ -739,11 +742,152 @@ s32 FieldShapeChannel::test_vectors(FieldVec4B* query)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00218150);
+/**
+ * @brief Test the main shape and attached shapes against another resource.
+ * @param other Resource storage supplying the other shape descriptors.
+ * @return One when a shape passes the predicate, otherwise zero.
+ */
+s32 FieldShapeChannel::test_resource(FieldShapeResource* other)
+{
+    if (data == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00218310);
+    u8 initial_result = collisions_touch(get_shape(), other);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00218470);
+    if (initial_result)
+    {
+        memcpy(D_344880, reinterpret_cast<FieldShapeHeader*>(data)->entries[g_last_shape_test.owner->entry_index].name.text,
+               LIB_SHAPE_NAME_LENGTH);
+        return 1;
+    }
+
+    FieldMapShapeChannel* list = static_cast<FieldMapShapeChannel*>(this);
+
+    if (list->node_count)
+    {
+        FieldShapeAttributeResource resource;
+        resource.tag = LIB_SHAPE_ATTRIBUTE_MAGIC;
+        FieldShapeResource storage;
+        bind_shape_resource(&storage, &resource);
+        FieldShapeEntry* node = reinterpret_cast<FieldShapeEntry*>(&list->FieldUpdateList::sentinel);
+
+        for (;;)
+        {
+            node = static_cast<FieldShapeEntry*>(node->next);
+
+            if (node == 0 || reinterpret_cast<FieldShapeEntry*>(&list->FieldUpdateList::sentinel) == node)
+            {
+                break;
+            }
+
+            resource.data.prefix.records = &node->record;
+            set_shape_test_records(&storage, other);
+            u8 result = shapes_touch(&node->shape, (FieldShapeDescriptor*)((FieldShapeAttributes*)other->data + 1));
+
+            if (!result)
+            {
+                continue;
+            }
+
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Allocate a transform attachment and append it to the receiver's list.
+ * @param shape Shape descriptor supplying the transform receiver.
+ */
+void FieldMapShapeChannel::add_transform_attachment(FieldShapeDescriptor* shape)
+{
+    FieldTransformAttachment* node = new (314, D_3349A0) FieldTransformAttachment;
+
+    if (!node)
+    {
+        func_115C20(317, D_3349A0, 0xA0D4, 0, 0, 0, 0);
+        return;
+    }
+
+    node->animated_transform = node->shape_transform = shape->transform;
+    node->descriptor = shape;
+    node->previous_matrix = *node->animated_transform->get_transform_matrix();
+    attachments.append_node(node, -1);
+}
+
+/**
+ * @brief Append attachments for descriptors whose transforms have animation channels.
+ * @param object Receiver containing the attachment list.
+ * @param manager Animation manager searched for bound transform channels.
+ * @param shape First descriptor in the terminated descriptor array.
+ * @return Last attachment created in this array, or null.
+ */
+FieldTransformAttachment* add_animated_attachments(FieldMapShapeChannel* object, LibAnimation* manager, FieldShapeDescriptor* shape)
+{
+    if (manager == 0)
+    {
+        return 0;
+    }
+
+    FieldTransformAttachment* node = 0;
+
+    for (;; shape++)
+    {
+        LibTransformOwner* transform = shape->transform;
+
+        if (shape->record_index != -1 && transform)
+        {
+            bool found;
+
+            do
+            {
+                found = true;
+
+                if (lib_animation_find_channel(manager, transform, 0, 0) ||
+                    lib_animation_find_channel(manager, transform, 1, 0) ||
+                    lib_animation_find_channel(manager, transform, 2, 0))
+                {
+                    break;
+                }
+
+                transform = static_cast<LibTransform*>(transform)->parent_transform;
+                found = false;
+            } while (transform);
+
+            if (found)
+            {
+                node = new (291, D_3349A0) FieldTransformAttachment;
+
+                if (node == 0)
+                {
+                    func_115C20(294, D_3349A0, 0xA0D3, 0, 0, 0, 0);
+                    return 0;
+                }
+
+                node->shape_transform = shape->transform;
+                node->animated_transform = transform;
+                node->descriptor = shape;
+                node->previous_matrix = *node->animated_transform->get_transform_matrix();
+                object->attachments.append_node(node, -1);
+            }
+        }
+
+        if (shape->children)
+        {
+            add_animated_attachments(object, manager, shape->children);
+        }
+
+        if (field_owner_is_last(shape))
+        {
+            break;
+        }
+    }
+
+    return node;
+}
 
 /**
  * @brief Create a water node for each kind 1 descriptor in a shape tree and mark its records for testing every
@@ -794,7 +938,53 @@ void create_water_nodes(FieldMapShapeChannel* object, FieldShapeDescriptor* shap
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00218910);
+/**
+ * @brief Create camera zone nodes for descriptors of the camera kinds and mark their associated records.
+ * @param shape First descriptor in the terminated descriptor array.
+ */
+void FieldMapShapeChannel::create_range_nodes(FieldShapeDescriptor* shape)
+{
+    FieldShapeRecord* records = ((FieldShapeHeader*)this->FieldShapeResource::data)->records;
+
+    for (;; shape++)
+    {
+        s32 index = shape->record_index;
+
+        if (shape->kind >= SHAPE_KIND_FIRST_CAMERA && shape->kind < SHAPE_KIND_CAMERA_END && shape->transform && index != -1)
+        {
+            FieldCameraZoneNode* node = new (215, D_3349A0) FieldCameraZoneNode;
+
+            if (node == 0)
+            {
+                func_115C20(218, D_3349A0, 0xA0D2, 0, 0, 0, 0);
+                return;
+            }
+
+            node->bind_shape_data(shape, (FieldShapeHeader*)this->FieldShapeResource::data, index);
+            camera_zone_nodes.append_node(node, -1);
+
+            for (;; index++)
+            {
+                records[index].info.every_third_frame = 1;
+
+                if (records[index].info.is_last)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (shape->children)
+        {
+            create_range_nodes(shape->children);
+        }
+
+        if (field_owner_is_last(shape))
+        {
+            break;
+        }
+    }
+}
 
 void func_00218AE0(FieldWordTriplet14* object, u32 value18, u32 value14, u32 value1c)
 {
@@ -803,7 +993,76 @@ void func_00218AE0(FieldWordTriplet14* object, u32 value18, u32 value14, u32 val
     object->unk1c = value1c;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00218AF0);
+/**
+ * @brief Create a mirror node for every record of each mirror descriptor's range that no mirror node covers yet,
+ * marking those records, then recurse into child descriptors.
+ * @param shape First descriptor in the terminated descriptor array.
+ */
+void FieldMapShapeChannel::create_shape_nodes(FieldShapeDescriptor* shape)
+{
+    FieldShapeRecord* records = ((FieldShapeHeader*)this->FieldShapeResource::data)->records;
+
+    for (;; shape++)
+    {
+        s32 index = shape->record_index;
+
+        if ((shape->kind == SHAPE_KIND_MIRROR_FLOOR || shape->kind == SHAPE_KIND_MIRROR) && shape->transform && index != -1)
+        {
+            for (;; index++)
+            {
+                u8 missing = 1;
+                FieldShapeNode* node = (FieldShapeNode*)&mirror_nodes;
+                FieldShapeRecordInfo* info = &records[index].info;
+
+                for (;;)
+                {
+                    node = (FieldShapeNode*)node->next;
+
+                    if (!node || (FieldShapeNode*)&mirror_nodes == node)
+                    {
+                        break;
+                    }
+
+                    if (info->id == node->shape_data->records[node->record_index].info.id)
+                    {
+                        missing = 0;
+                        break;
+                    }
+                }
+
+                if (missing)
+                {
+                    FieldPlaneShapeNode* created = new (182, D_3349A0) FieldPlaneShapeNode;
+
+                    if (created == 0)
+                    {
+                        func_115C20(185, D_3349A0, 0xA0D1, 0, 0, 0, 0);
+                        return;
+                    }
+
+                    created->bind_shape_data(shape, (FieldShapeHeader*)this->FieldShapeResource::data, index);
+                    mirror_nodes.append_node(created, -1);
+                    info->every_third_frame = 1;
+                }
+
+                if (info->is_last)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (shape->children)
+        {
+            create_shape_nodes(shape->children);
+        }
+
+        if (field_owner_is_last(shape))
+        {
+            break;
+        }
+    }
+}
 
 /**
  * @brief Create the mirror, camera zone and kind-1 nodes, and the attachments for animated descriptors.
@@ -824,7 +1083,26 @@ void FieldMapShapeChannel::create_shape_nodes_with_animation(FieldMapAnimationLi
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00218DB0);
+/** @brief Update the transform attachments, then show or create the shape lines and update them. */
+void FieldMapShapeChannel::update_channel()
+{
+    attachments.update_nodes();
+
+    if (shape_lines)
+    {
+        shape_lines->visible = (shape_line_options() & 0x200) != 0;
+        shape_lines->func_003F8F80(&g_field_context_ref->context->camera->focus.current_position, 30.0f);
+    }
+    else if (data)
+    {
+        create_shape_lines();
+
+        if (shape_lines)
+        {
+            shape_lines->func_003F8F80(&g_field_context_ref->context->camera->focus.current_position, 30.0f);
+        }
+    }
+}
 
 /**
  * @brief Refresh the named transforms of the receiver's attached shape entries.
@@ -897,11 +1175,78 @@ void move_shape_entries(FieldMapShapeChannel* object, LibUpdateList* destination
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00219050);
+/** @brief Remove the lines of all shape entries in the inherited list, then delete the entries. */
+void FieldMapShapeChannel::release_nodes()
+{
+    FieldListLinks* current;
+    FieldListLinks* node = (reinterpret_cast<FieldListLinks*>(&this->FieldUpdateList::sentinel))->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", delete_shape_node__20FieldMapShapeChannelFP15FieldListObject);
+    for (;;)
+    {
+        current = node;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_shapes", func_00219140);
+        if (!node || reinterpret_cast<FieldListLinks*>(&this->FieldUpdateList::sentinel) == node)
+        {
+            break;
+        }
+
+        node = node->next;
+
+        if (shape_lines)
+        {
+            FieldShapeEntry* entry = static_cast<FieldShapeEntry*>(current);
+            shape_lines->func_003F8F10(&entry->shape, &entry->record);
+        }
+
+        lib_object_detach_owner(current);
+        static_cast<FieldListObject*>(current)->release();
+    }
+}
+
+/**
+ * @brief Remove the lines of a shape entry, then detach and delete it.
+ * @param node Shape entry to remove, or null.
+ */
+void FieldMapShapeChannel::delete_shape_node(FieldListObject* node)
+{
+    FieldShapeEntry* entry = static_cast<FieldShapeEntry*>(node);
+
+    if (shape_lines)
+    {
+        shape_lines->func_003F8F10(&entry->shape, &entry->record);
+    }
+
+    if (entry)
+    {
+        lib_object_detach_owner(entry);
+        entry->release();
+    }
+}
+
+/**
+ * @brief Append the shape entry, bind its optional animation attachment and add the shape's lines when there are lines.
+ * @param object Shape resource receiving the entry.
+ * @param entry Entry supplying the descriptor and attachment back-pointer.
+ */
+void add_shape_entry(FieldMapShapeChannel* object, FieldShapeEntry* entry)
+{
+    object->append_node(entry, -1);
+    FieldTransformAttachment* attachment = add_animated_attachments(object,
+        static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object)->animations->animation, &entry->shape);
+
+    if (attachment)
+    {
+        attachment->entry = entry;
+        entry->attachment = attachment;
+    }
+
+    if (object->shape_lines)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
+        object->shape_lines->func_003F9820(&entry->shape, &entry->record);
+        resident_exchange_allocation_heap(heap);
+    }
+}
 
 /** @brief Destroy the camera zone node and its inherited list state. */
 FieldCameraZoneNode::~FieldCameraZoneNode()

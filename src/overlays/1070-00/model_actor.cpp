@@ -96,6 +96,10 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/1067-00/retained_resource_loader.h"
 #include "sdk/main/libc_guess_00137290.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/path_motion.h"
+
+extern const char D_3347D0[];
 
 /**
  * @brief Give the node back the parent of the actor's transform while the current object has a scene, then destroy the
@@ -196,11 +200,98 @@ void FieldProxyActor::unload(s32 value)
     node_animation = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00206DC0);
+/**
+ * @brief Bind the named node of the current object's scene and take its position, rotation and scale.
+ * @param name Node name.
+ * @return One when found, zero otherwise.
+ */
+s32 FieldProxyActor::bind_named_node(const char* name)
+{
+    strcpy(node_name, name);
+    FieldObject* current = g_field_context_ref->context->loader->current_object;
+    node_scene = current->scene;
+    node_animation = static_cast<FieldMapObject*>(current)->animations->animation;
+    LibTransform* target = static_cast<LibTransform*>(lib_find_named_entry(node_scene, node_name));
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00206EA0);
+    if (!target)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00206FC0);
+    bind_transform(target);
+    node_origin = *reinterpret_cast<const FieldVec4A*>(&bound_node->translation);
+    set_position(&node_origin);
+    rotation = *reinterpret_cast<const FieldVec4A*>(bound_node->get_offset_rotation());
+    scale = *reinterpret_cast<const FieldVec4A*>(bound_node->get_offset_scale());
+    return 1;
+}
+
+/**
+ * @brief Show or hide one node through its hidden draw flag.
+ * @param node Node to update.
+ * @param enable Nonzero clears the flag, zero sets it.
+ */
+static inline void field_show_node(LibTransformOwner* node, u8 enable)
+{
+    if (enable)
+    {
+        node->draw_flags &= ~1;
+    }
+    else
+    {
+        node->draw_flags |= 1;
+    }
+}
+
+/**
+ * @brief Show or hide a scene node and all its children.
+ * @param node Node to update.
+ * @param enable Nonzero clears the hidden draw flag, zero sets it.
+ */
+void FieldProxyActor::set_node_tree_visible(LibTransform* node, u8 enable)
+{
+    switch (node->type_id)
+    {
+        case 0x100:
+            field_show_node(node, enable);
+            break;
+
+        case 0x500:
+            field_show_node(static_cast<LibParticleEmitter*>(node)->source, enable);
+            break;
+    }
+
+    if (!node_scene)
+    {
+        return;
+    }
+
+    s32 index = lib_find_entry_index(node_scene, node);
+    s32 count = lib_get_entry_child_count(node_scene, index);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        set_node_tree_visible(static_cast<LibTransform*>(lib_get_entry_child(node_scene, index, i)), enable);
+    }
+}
+
+/**
+ * @brief Save the hidden state if asked, then show or hide the node.
+ * @param enable Nonzero shows the node.
+ * @param update Nonzero stores the hidden state.
+ */
+void FieldProxyActor::set_visible(u8 enable, s32 update)
+{
+    if (update)
+    {
+        is_hidden = !enable;
+    }
+
+    if (bound_node)
+    {
+        set_node_tree_visible(bound_node, enable);
+    }
+}
 
 /**
  * @brief Preserve the prior state, select state three, and update the adjacent flags.
@@ -279,23 +370,106 @@ s32 FieldProxyActor::reload()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00207310);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_002074B0);
-
-/** Store a supplied word unless it is the sentinel, then update the child. */
-void func_002075F0(void* object, s32 value)
+/**
+ * @brief Bind a node: parent it to a new transform of this actor's own, reset that one, and create the motion track.
+ * @param target Node to bind.
+ */
+void FieldProxyActor::bind_transform(LibTransform* target)
 {
-    FieldOptionalChild300* state = (FieldOptionalChild300*)object;
-
-    if (value != -1)
+    if (transform)
     {
-        state->unk88 = value;
+        lib_object_detach_owner(transform);
+        resident_enqueue_object(g_resident_release_queues, transform);
     }
 
-    if (state->unk300 != 0)
+    bound_node = target;
+
+    if (bound_node)
     {
-        func_002074B0(object, state->unk300);
+        transform = new (177, D_3347D0) LibTransform;
+        transform->copy_offset_transform_state(bound_node);
+        bound_node->parent_transform = transform;
+        g_update_list->append_node(transform, -1);
+        LibVector4 translation;
+        set_vector(&translation, 0.0f, 0.0f, 0.0f, 0.0f);
+        copy_vector(&transform->translation, &translation);
+        LibTransform* bound = transform;
+        clear_vector(&bound->orientation);
+        bound->orientation.w = 1.0f;
+        LibVector4 scale;
+        set_vector(&scale, 1.0f, 1.0f, 1.0f, 1.0f);
+        copy_vector(&transform->scale, &scale);
+
+        motion_track = ::new (187, D_3347D0) FieldActorMotionTrack;
+
+        if (!motion_track)
+        {
+            func_115C20(190, D_3347D0, 0xA0A8, 0, 0, 0, 0);
+            return;
+        }
+    }
+}
+
+/**
+ * @brief Apply the actor's blend mode and colour to one model.
+ * @param object Actor holding the blend mode and colour.
+ * @param model Model to update.
+ */
+static inline void field_apply_color(FieldProxyActor* object, LibColorModel* model)
+{
+    model->set_blend_mode(object->blend_mode);
+    copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&object->color));
+    vu0_multiply_xyzw(&model->combined_color_factor, &model->base_color_factor, &model->color_modulation);
+}
+
+/**
+ * @brief Apply the actor's blend mode and color to a scene node and all its children.
+ * @param node Node to update.
+ */
+void FieldProxyActor::apply_node_tree_color(LibTransform* node)
+{
+    switch (node->type_id)
+    {
+        case 0x100:
+            field_apply_color(this, static_cast<LibColorModel*>(static_cast<LibTransformOwner*>(node)));
+            break;
+
+        case 0x500:
+        {
+            LibImageModel* source = static_cast<LibParticleEmitter*>(node)->source;
+
+            if (source)
+            {
+                field_apply_color(this, source);
+            }
+
+            break;
+        }
+    }
+
+    s32 index = lib_find_entry_index(node_scene, node);
+    s32 count = lib_get_entry_child_count(node_scene, index);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        apply_node_tree_color(static_cast<LibTransform*>(lib_get_entry_child(node_scene, index, i)));
+    }
+}
+
+/**
+ * @brief Store a new blend mode unless it is -1, then apply the blend mode and colour to the node.
+ * @param arg New blend mode, or -1 to keep the current one.
+ */
+void FieldProxyActor::apply_blend_mode(void* arg)
+{
+    if (arg != (void*)-1)
+    {
+        blend_mode = (u32)arg;
+    }
+
+    if (bound_node)
+    {
+        apply_node_tree_color(bound_node);
     }
 }
 
@@ -347,13 +521,136 @@ void FieldProxyActor::set_node_tree_skipped(LibTransform* node, bool stop)
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00207A60);
+#pragma push
+#pragma dont_inline on
+/**
+ * @brief Start or stop the actor's animation over a duration, then refresh its nodes unless it was started.
+ * @param actor Actor to update.
+ * @param enabled Nonzero to start the animation.
+ * @param duration Animation duration.
+ */
+void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration)
+{
+    if (!actor->node_animation)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00207AE0);
+    actor->animation_time = duration;
+    actor->animation_running = enabled;
+    actor->set_node_tree_skipped(actor->bound_node, !enabled);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00207CC0);
+    if (actor->animation_running)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/model_actor", func_00207D10);
+    actor->pose_node_tree(actor->bound_node);
+}
+#pragma pop
+
+/** @brief Test whether the actor follows its track vertically. */
+static inline u8 moves_vertically(const FieldProxyActor* actor)
+{
+    return (actor->actor_flags & ACTOR_FLAG_FLYING) ? 1 : 0;
+}
+
+/** @brief Keep the current position as the previous one and reset the correction through a copied constant. */
+static inline void start_motion_step(FieldProxyActor* actor)
+{
+    actor->previous_position = actor->position;
+    field_copy_vector(reinterpret_cast<FieldVec4B*>(&actor->correction), FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
+}
+
+/** @brief Step the actor's motion toward its target and apply it. */
+void FieldProxyActor::step_motion()
+{
+    start_motion_step(this);
+    FieldVec4B step(0.0f, 0.0f, 0.0f, 0.0f);
+
+    switch (state)
+    {
+    case 3:
+        if (track_finished)
+        {
+            state = previous_state;
+            return;
+        }
+
+        step.set(position);
+        track_finished = motion_track->advance(&step, moves_vertically(this));
+
+        if (track_finished)
+        {
+            field_copy_vector(&step, FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
+        }
+
+        step *= 138.8889f * g_frame_seconds;
+        reinterpret_cast<FieldVec4B&>(velocity).set(step);
+
+        if (track_options & 2)
+        {
+            face_direction(&step, 0.25f);
+        }
+
+        reinterpret_cast<FieldVec4B&>(correction) = step - reinterpret_cast<FieldVec4B&>(displacement);
+        break;
+    }
+}
+
+/**
+ * @brief Report whether the actor can be shown: the scene has a current object with a model and the actor has its
+ *        entries and target.
+ * @return True when all four are present.
+ */
+bool FieldProxyActor::is_active()
+{
+    FieldObject* current = g_field_context_ref->context->loader->current_object;
+
+    if (!current)
+    {
+        return false;
+    }
+
+    if (!current->scene)
+    {
+        return false;
+    }
+
+    if (!node_scene)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+#pragma push
+#pragma dont_inline on
+/** @brief Update as a plain object until a scene node is set, then as an actor, posing the node unless that is off. */
+void FieldProxyActor::update()
+{
+    if (!bound_node)
+    {
+        FieldObject::update();
+        return;
+    }
+
+    if (!is_active())
+    {
+        FieldShapedObject::update();
+        return;
+    }
+
+    FieldActor::update();
+
+    if (animation_running)
+    {
+        animation_time += g_frame_ticks;
+        pose_node_tree(bound_node);
+    }
+}
+#pragma pop
 
 /** @brief Destroy the object. */
 FieldProxyActor::~FieldProxyActor()

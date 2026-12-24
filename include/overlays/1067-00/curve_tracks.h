@@ -482,10 +482,22 @@ public:
     virtual FieldVec4A evaluate(float key) = 0;
 
 #ifdef SO3_FIELD_1070
-    // The older Field build (1070-00) gives the tangent add its slot here.
+    // The older Field build (1070-00) orders these slots add, insert, set, append.
     virtual void add_tangent_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key) = 0;
 #endif
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Insert a keyframe at an index.
+     * @param index Keyframe index.
+     * @param key Sort key.
+     * @param value Keyframe value.
+     * @param first First auxiliary vector.
+     * @param second Second auxiliary vector.
+     * @return Nonzero when the keyframe was stored.
+     */
+    virtual s32 insert_tangent_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second) = 0;
+#else
     /**
      * @brief Append a keyframe.
      * @param value Keyframe value.
@@ -495,6 +507,7 @@ public:
      * @return Nonzero when the keyframe was stored.
      */
     virtual s32 append_tangent_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key) = 0;
+#endif
 
     /**
      * @brief Replace an indexed keyframe.
@@ -507,6 +520,17 @@ public:
      */
     virtual s32 set_tangent_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second) = 0;
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Append a keyframe.
+     * @param value Keyframe value.
+     * @param first First auxiliary vector.
+     * @param second Second auxiliary vector.
+     * @param key Sort key.
+     * @return Nonzero when the keyframe was stored.
+     */
+    virtual s32 append_tangent_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key) = 0;
+#else
     /**
      * @brief Insert a keyframe at an index.
      * @param index Keyframe index.
@@ -517,6 +541,7 @@ public:
      * @return Nonzero when the keyframe was stored.
      */
     virtual s32 insert_tangent_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second) = 0;
+#endif
 
     /**
      * @brief Wrap a key into the key span and record how many spans it was past the first key.

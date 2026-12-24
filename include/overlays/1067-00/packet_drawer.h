@@ -54,20 +54,20 @@ public:
     u32 draw_depth;
     LibContainer* parent_container;
     FieldGsPacket* gs_packet;
+    // The older Field build (1070-00) doesn't have the bar size.
+#ifndef SO3_FIELD_1070
     float bar_width;
     float bar_height;
-    // The older Field build (1070-00) has none of these three.
-#ifndef SO3_FIELD_1070
+#endif
     s16 unk14;
     s16 unk16;
     s16 unk18;
-#endif
     s32 screen_left;
     s32 screen_top;
     s32 screen_right;
     s32 screen_bottom;
 
-    /** @brief Start with no packet, a 96.0 width and a 5.0 height. */
+    /** @brief Start with no packet and, except in the older Field build, a 96.0 width and a 5.0 height. */
     FieldPacketBuilder();
 
     /**

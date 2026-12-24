@@ -70,67 +70,26 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
+#include "overlays/1070-00/debug_build.h"
 
-/** Partial callback interface with a virtual method at offset 0x54. */
-class FieldCallbackDispatch54
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void callback();
-};
+extern const char D_3349D0[];
 
 /** @brief Destroy the Lib list owner and detach the inherited field node. */
 FieldResourceLoaderList::~FieldResourceLoaderList()
 {
 }
 
-/**
- * @brief Invoke the receiver's callback at vtable offset 0x54.
- * @param object Receiver with the callback dispatch table at offset zero.
- */
-void func_0021A930(void* object)
+/** @brief Dispatch the list's virtual update handler. */
+void FieldResourceLoaderList::update()
 {
-    ((FieldCallbackDispatch54*)object)->callback();
+    update_nodes();
 }
 
-s32 func_0021A960(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 12.
+ */
+s32 FieldResourceLoaderList::get_default_list_kind()
 {
     return 12;
 }
@@ -203,10 +162,85 @@ void FieldResourceLoaderList::request_loader_removal(s16 load_kind)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_loader_list", func_0021AB20);
+/**
+ * @brief Poll other loaders in reverse snapshot order until one reports released buffers.
+ * @param owner Resource-loader list whose registered nodes are inspected.
+ * @param excluded Loader whose buffers must be retained.
+ * @return One when a loader reports released buffers, otherwise zero.
+ */
+u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject* excluded)
+{
+    owner->active_node_count = owner->node_count;
+    owner->active_node_buffer = new (49, D_3349D0) void*[owner->active_node_count];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_loader_list", func_0021AC50);
+    if (!owner->active_node_buffer)
+    {
+        func_115C20(52, D_3349D0, 0x12, owner->active_node_count, 0, 0, 0);
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_loader_list", func_0021AD90);
+    LibUpdateList& list = *owner;
+    lib_list_collect_nodes_by_kind(&list, owner->active_node_buffer);
+    u8 released = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_loader_list", func_0021ADA0);
+    for (owner->active_node_index = owner->active_node_count - 1; owner->active_node_index >= 0; owner->active_node_index--)
+    {
+        FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(owner->active_node_buffer[owner->active_node_index]);
+
+        if (loader && loader->is_listed && excluded != loader && loader->poll_request_release() == 1)
+        {
+            released = 1;
+            break;
+        }
+    }
+
+    delete[] owner->active_node_buffer;
+    owner->active_node_buffer = 0;
+    return released;
+}
+
+/**
+ * @brief Allow snapshot entry zero to load and request cancellation from later entries.
+ *
+ * Skipping a null or detached entry zero does not promote another loader.
+ */
+void FieldResourceLoaderList::update_nodes()
+{
+    active_node_count = node_count;
+
+    if (active_node_count == 0)
+    {
+        return;
+    }
+
+    void** items = new (20, D_3349D0) void*[active_node_count];
+
+    if (!items)
+    {
+        static_cast<ResidentHeap*>(resident_get_allocation_heap())->report_used_blocks();
+        func_115C20(24, D_3349D0, 0x12, active_node_count, 0, 0, 0);
+        return;
+    }
+
+    LibUpdateList& list = *this;
+    lib_list_collect_nodes_by_kind(&list, items);
+
+    for (s32 index = 0; index < active_node_count; index++)
+    {
+        FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(items[index]);
+
+        if (loader && loader->is_listed)
+        {
+            if (index == 0)
+            {
+                loader->update_requests(0);
+            }
+            else
+            {
+                loader->update_requests(1);
+            }
+        }
+    }
+
+    delete[] items;
+}

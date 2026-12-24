@@ -45,7 +45,11 @@ public:
      */
     virtual void on_notify(void* arg);
 
+#ifdef SO3_FIELD_1070
+    u8 unk18[0x18];
+#else
     u8 unk18[0x28];
+#endif
     FieldVec4A camera_position;
     FieldContextResourceLoader* loader;
     FieldCallback* done_callback;

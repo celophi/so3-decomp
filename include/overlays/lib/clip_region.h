@@ -34,8 +34,12 @@ class LibTransformOwner;
  */
 s32 func_00453150(LibImageAnimation* animation, u64** cursor, LibImageFormat* output);
 
+#ifdef SO3_FIELD_1070
+void lib_write_animation_quad(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale);
+#else
 void lib_write_animation_quad(LibImageAnimation* animation, u64** cursor, const LibVector4* origin, u32 depth, float scale,
                               const LibVector4* tint);
+#endif
 
 /**
  * @brief Allocate aligned drawing storage for an empty block.
@@ -278,6 +282,9 @@ public:
     inline LibTransformOwner();
 
     /** @brief Remove this object's mask from the resident flags, then destroy the transform. */
+#ifdef SO3_FIELD_1070
+    virtual ~LibTransformOwner();
+#else
     virtual ~LibTransformOwner()
     {
         u32 mask = ~unk8c;
@@ -290,6 +297,7 @@ public:
             g_layer_mask_changed = 1;
         }
     }
+#endif
 
     /** @brief Virtual slot 4; the owner's implementation does nothing. */
     virtual void render();

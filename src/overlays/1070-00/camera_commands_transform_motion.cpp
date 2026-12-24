@@ -171,9 +171,77 @@ void FieldTransformMotion::create_lists()
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/camera_commands_transform_motion", func_00203DD0);
+/** @brief Create the lists if needed, update the command list, then step the position toward its interpolated target. */
+void FieldTransformMotion::update_motion()
+{
+    create_lists();
+    commands->update_nodes();
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/camera_commands_transform_motion", func_00204120);
+    if (interpolating && track)
+    {
+        if (!g_field_context_ref->context->script->event_active)
+        {
+            track->clear();
+            interpolating = 0;
+        }
+        else
+        {
+            FieldVec4B position = current_position;
+            bool finished = track->advance(&position, 0);
+            reinterpret_cast<FieldVec4B*>(&target_position)->set(position);
+
+            if (finished)
+            {
+                track->clear();
+                interpolating = 0;
+            }
+        }
+    }
+
+    FieldVec4B target = reinterpret_cast<const FieldVec4B&>(target_position) + reinterpret_cast<const FieldVec4B&>(sway_offset)
+        + reinterpret_cast<const FieldVec4B&>(shake_offset);
+    FieldVec4A next = current_position;
+    approach_value(target.x, &next.x, 0.1f, 1.0f);
+    approach_value(target.y, &next.y, 0.1f, 1.0f);
+    approach_value(target.z, &next.z, 0.1f, 1.0f);
+
+    if (current_position.x != next.x)
+    {
+        current_position.x = next.x;
+    }
+
+    if (current_position.y != next.y)
+    {
+        current_position.y = next.y;
+    }
+
+    if (current_position.z != next.z)
+    {
+        current_position.z = next.z;
+    }
+
+    current_position.w = 1.0f;
+}
+
+/**
+ * @brief Follow a new transform: hand the old one the current position, then take the new one's translation.
+ * @param source Transform to follow, or null.
+ * @param flags Unused.
+ */
+void FieldTransformMotion::follow_transform(void* source, u32 flags)
+{
+    if (attached_transform)
+    {
+        attached_transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&saved_translation));
+    }
+
+    attached_transform = static_cast<LibPositionTransform*>(source);
+
+    if (attached_transform)
+    {
+        saved_translation = reinterpret_cast<const FieldVec4B&>(attached_transform->translation);
+    }
+}
 
 FieldTransformMotion::~FieldTransformMotion()
 {
@@ -193,4 +261,18 @@ FieldCameraMotionTrack::~FieldCameraMotionTrack()
     release_timing();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/camera_commands_transform_motion", func_00204300);
+/** @brief Clear the source, the lists, the motion vectors and the state bits. */
+FieldTransformMotion::FieldTransformMotion()
+{
+    attached_transform = 0;
+    current_position = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    sway_offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    target_position = current_position;
+    shake_offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    interpolating = 0;
+    lists_created = 0;
+    motion_flags = 0;
+    kind = 0;
+    track = 0;
+    commands = 0;
+}

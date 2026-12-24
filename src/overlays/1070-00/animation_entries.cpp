@@ -134,6 +134,10 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/text_00254730.h"
+
+extern const char D_3343E0[];
 
 /** @brief Destroy the animation. */
 FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
@@ -145,7 +149,55 @@ FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_entries", func_001E6E30);
+/** @brief Load the animation when it is due, then advance it until it ends. */
+void FieldKeyedAnimationEntry::update()
+{
+    if (pending)
+    {
+        LibAnimation* loaded;
+        void* aligned;
+        FieldObject* current;
+
+        current = g_field_context_ref->context->loader->current_object;
+
+        if (current->activation_delay <= 0.0f)
+        {
+            animation = new (214, D_3343E0) LibAnimation;
+
+            if (!animation)
+            {
+                func_002BB300(g_field_context_ref->context->debug_state, 0x34, 0, 0);
+                return;
+            }
+
+            if (!func_00262000((const void*)RESIDENT_ALIGN_RESOURCE(data)))
+            {
+                func_002BB300(g_field_context_ref->context->debug_state, 0x68, 1, 0);
+            }
+
+            aligned = (void*)RESIDENT_ALIGN_RESOURCE(data);
+            loaded = animation;
+            loaded->set_resource(aligned);
+            lib_animation_bind_channels(animation, current->scene, 0);
+            pending = false;
+        }
+        else
+        {
+            return;
+        }
+    }
+
+    if (playing)
+    {
+        frame += g_frame_ticks;
+        lib_animation_apply_frame(animation, frame, 1);
+
+        if (!(frame < animation->length))
+        {
+            playing = false;
+        }
+    }
+}
 
 void func_001E7020(FieldKeyedFlagElement28* object, s32 value)
 {
@@ -175,9 +227,64 @@ FieldKeyedAnimationEntry::FieldKeyedAnimationEntry(void* data, u32 key)
     pending = true;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_entries", func_001E7110);
+/**
+ * @brief Get the frame step of the map's own animation, which stands still while the debug options are locked.
+ * @return Frame ticks, or zero.
+ */
+static inline float list_frame_step()
+{
+    FieldDebugState* debug = g_field_context_ref->context->debug_state;
+    float step = g_frame_ticks;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_entries", func_001E7190);
+    if (debug ? debug->options_locked > 0 : false)
+    {
+        step = 0.0f;
+    }
+
+    return step;
+}
+
+/** @brief Update the listed nodes, then advance the animation frame. */
+void FieldMapAnimationList::update()
+{
+    LibUpdateList& list = *this;
+    list.update_nodes();
+
+    if (animation)
+    {
+        frame += list_frame_step();
+    }
+}
+
+/**
+ * @brief Load an animation from a resource, bind it to a scene and start playing it.
+ * @param data Animation resource, aligned to 128 bytes before use.
+ * @param scene Scene the animation channels bind to.
+ */
+void FieldMapAnimationList::load_and_play_animation(void* data, void* scene)
+{
+    LibAnimation* loaded;
+    void* aligned;
+    animation = new (27, D_3343E0) LibAnimation;
+
+    if (!animation)
+    {
+        func_115C20(30, D_3343E0, 0xA0CD, 0, 0, 0, 0);
+        return;
+    }
+
+    aligned = (void*)RESIDENT_ALIGN_RESOURCE(data);
+
+    if (!func_00262000(aligned))
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 0x68, 0, 0);
+    }
+
+    loaded = animation;
+    loaded->set_resource(aligned);
+    lib_animation_bind_channels(animation, scene, 0);
+    animation->play(g_update_list, &frame);
+}
 
 FieldMapAnimationList::~FieldMapAnimationList()
 {

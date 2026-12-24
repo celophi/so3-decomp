@@ -89,8 +89,68 @@
 #include "main/entry_table.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
+#include "overlays/1067-00/actor_base.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_effects", func_0028B810);
+/** @brief Scroll the coordinates, then pulse the colour over a 200-tick cycle and the glow if there is one. */
+void FieldColorPulseEffect::update()
+{
+    scroll_y += 0.000625f * field_ticks();
+
+    if (scroll_y >= 1.0f)
+    {
+        scroll_y = 0.0f;
+    }
+
+    model->uv_offsets[3] = scroll_y;
+    scroll_w += 0.00125f * field_ticks();
+
+    if (scroll_w >= 1.0f)
+    {
+        scroll_w = 0.0f;
+    }
+
+    model->uv_offsets[5] = scroll_w;
+    timer += field_ticks();
+
+    if (timer >= 200.0f)
+    {
+        timer = 0.0f;
+    }
+
+    FieldVec4A colour(1.0f, 1.0f, 1.0f, 1.0f);
+
+    if (timer < 35.0f)
+    {
+        colour.x += 0.4f * (timer / 35.0f);
+        colour.y += 0.1f * (timer / 35.0f);
+    }
+    else
+    {
+        float fade = 165.0f - (timer - 35.0f);
+        colour.x += 0.4f * (fade / 165.0f);
+        colour.y += 0.1f * (fade / 165.0f);
+    }
+
+    LibModel* pulsed = model;
+    reinterpret_cast<FieldVec4A&>(pulsed->color_modulation) = colour;
+    vu0_multiply_xyzw(&pulsed->combined_color_factor, &pulsed->base_color_factor, &pulsed->color_modulation);
+
+    if (glow)
+    {
+        float strength;
+
+        if (timer < 65.0f)
+        {
+            strength = 0.35f * (timer / 65.0f);
+        }
+        else
+        {
+            strength = 0.35f * ((135.0f - (timer - 65.0f)) / 135.0f);
+        }
+
+        glow->blend = strength;
+    }
+}
 
 /** @brief Scroll both offsets a 64-unit cycle per second and apply them to the targets. */
 void FieldScrollPairEffect::update()

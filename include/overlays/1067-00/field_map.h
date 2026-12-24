@@ -12,6 +12,10 @@ class LibUpdateListObject;
 class LibContainer;
 class LibLightList;
 class LibScene;
+#ifdef SO3_FIELD_1070
+class LibPacketBuffer;
+class LibScreenText;
+#endif
 struct LibTextWidget;
 class LibTransform;
 
@@ -191,11 +195,19 @@ public:
      */
     s32 shows_explored_cells();
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Replace the map's caption with a copy of a text.
+     * @param text Caption text.
+     */
+    void set_caption(const char* text);
+#else
     /**
      * @brief Drop the map's caption and pick the script text shown in its place.
      * @param key Text key in the field script's text slot, or -1 for none.
      */
     void set_caption(u32 key);
+#endif
 
     u8 unk94[0xC];
     float matrix[4][4];
@@ -212,22 +224,27 @@ public:
     s32 request_height;
     u8* image_buffer;
     FieldMapImage* map_image;
+#ifdef SO3_FIELD_1070
+    LibPacketBuffer* packet;
+#else
     FieldGsPacket* packet;
+#endif
     FieldImageHook* hook;
     const FieldMapCompletion* completion;
+#ifndef SO3_FIELD_1070
     LibContainer* container;
     LibTextWidget* caption;
     LibTextWidget* progress_text;
+#endif
     s32 packet_quadwords;
     float timer;
     float progress_delay;
-    u8 unk144[0x4C];
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) is 0x10 bytes shorter somewhere before chain_cursor; I put it here.
-    u8 upload_chain[0x1030];
+    u8 unk138[0x48];
 #else
-    u8 upload_chain[0x1040];
+    u8 unk144[0x4C];
 #endif
+    u8 upload_chain[0x1040];
     DmaSourceTag* chain_cursor;
     u32 unk11d4;
     GsGifTag quad_marker;
@@ -266,8 +283,7 @@ public:
     s32 explored_cells;
     s32 area_cells;
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) keeps its caption as a copied string, with an unknown word before it.
-    u32 unk1394;
+    LibScreenText* text;
     char* caption_text;
 #endif
     float fade;

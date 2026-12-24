@@ -134,8 +134,10 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
-
-void func_001EEA50(void* object);
+#include "overlays/1070-00/debug_build.h"
+extern const char D_334480[];
+extern const char D_334498[];
+extern const char D_3344A8[];
 
 /** Partial callback interface with a virtual method at offset 0x5C. */
 class FieldCallbackDispatch5C
@@ -389,22 +391,47 @@ void func_001EE490(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_controller", func_001EE4A0);
-
 /**
- * @brief Initialize the receiver's child at 0x14 when enabled.
- * @param object Receiver containing the child storage.
- * @param enabled Whether the child should be initialized.
- * @return One when initialized, otherwise zero.
+ * @brief Remove a window from the menu and destroy it.
+ * @param value Window to remove.
+ * @return Zero for a null window, otherwise one.
  */
-s32 func_001EE530(void* object, s32 enabled)
+s32 FieldMenuController::remove_child(void* value)
 {
-    if (enabled == 0)
+    if (value == 0)
     {
         return 0;
     }
 
-    func_001EEA50((u8*)object + 0x14);
+    FieldListNode* node = windows.find_window(value, 0);
+
+    if (node != 0)
+    {
+        windows.remove_window_node(node);
+        static_cast<FieldMenuWindow*>(value)->destroy_window();
+    }
+    else
+    {
+        // Shift-JIS: "duplicate delete window"
+        printf(D_334480);
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Add a window to the menu.
+ * @param value Window to add.
+ * @return One when a window was supplied, otherwise zero.
+ */
+s32 FieldMenuController::add_child(void* value)
+{
+    if (value == 0)
+    {
+        return 0;
+    }
+
+    windows.append_window(value);
     return 1;
 }
 
@@ -444,7 +471,41 @@ s32 FieldMenuController::delete_children()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_controller", func_001EE670);
+/**
+ * @brief Create the shared cursor grid and the cursor parker, and queue the parker for updates.
+ * @return One on success, or zero when an allocation or the parker's cursor fails.
+ */
+u8 FieldMenuController::setup()
+{
+    cursor_grid = new (48, D_334498) FieldGridSelector;
+
+    if (cursor_grid == 0)
+    {
+        func_115C20(50, D_334498, 0xEA8F, 0, 0, 0, 0);
+        return 0;
+    }
+
+    cursor_grid->snap_grid_to(CURSOR_PARK_POSITION, CURSOR_PARK_POSITION);
+    FieldGridSelector* grid = cursor_grid;
+    grid->alpha = 64.0f;
+    grid->geometry_dirty = 1;
+    cursor_parker = new (55, D_334498) FieldCursorParker;
+
+    if (cursor_parker == 0)
+    {
+        func_115C20(57, D_334498, 0xEA8F, 0, 0, 0, 0);
+        return 0;
+    }
+
+    if (!(u8)cursor_parker->create_cursor())
+    {
+        func_115C20(60, D_334498, 0xEA8F, 0, 0, 0, 0);
+        return 0;
+    }
+
+    g_update_list->append_node(cursor_parker, -1);
+    return 1;
+}
 
 /**
  * @brief Invoke the receiver's callback at vtable offset 0x5C.
@@ -469,7 +530,20 @@ FieldMenuController::FieldMenuController()
     cursor_parker = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_controller", func_001EE930);
+/** @brief Allocate the head node and start the list empty. */
+FieldMenuWindowList::FieldMenuWindowList()
+{
+    head = new (85, D_3344A8) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3344A8, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldMenuWindowList::~FieldMenuWindowList()
 {
@@ -482,7 +556,33 @@ FieldMenuWindowList::~FieldMenuWindowList()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_controller", func_001EEA50);
+/**
+ * @brief Append a value at the tail of a list.
+ * @param value Value to append.
+ */
+void FieldCountedList::append_window(void* value)
+{
+    FieldListNode* node = new (116, D_3344A8) FieldListNode;
+
+    if (node == 0)
+    {
+        func_115C20(118, D_3344A8, 0xEA65, 0, 0, 0, 0);
+        return;
+    }
+
+    FieldListNode* tail;
+    node->value = value;
+    node->next = 0;
+    tail = head;
+
+    while (tail->next != 0)
+    {
+        tail = tail->next;
+    }
+
+    tail->next = node;
+    count++;
+}
 
 /**
  * @brief Unlink and free a node.

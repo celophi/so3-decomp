@@ -455,7 +455,9 @@ public:
     /** @brief Start with no effect created. */
     FieldFootstepDustController()
     {
+#ifndef SO3_FIELD_1070
         effect = 0;
+#endif
     }
 
     virtual ~FieldFootstepDustController();
@@ -469,7 +471,10 @@ public:
     /** @brief Clear the controller's state bit. */
     virtual void clear_state_bit();
 
+    // The older Field build (1070-00) doesn't keep the effect it creates.
+#ifndef SO3_FIELD_1070
     FieldEffect* effect;
+#endif
 };
 
 #endif

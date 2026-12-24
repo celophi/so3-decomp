@@ -71,6 +71,7 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/script_party_commands.h"
 
 extern const char D_334B10[];
 extern void* D_001B6620;
@@ -235,14 +236,127 @@ void FieldWireframeShape::transform_vertices()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_0021D3A0);
+/**
+ * @brief Allocate and build the eight vertices and twelve edges of the box between two corners.
+ * @param low Lower corner.
+ * @param high Upper corner.
+ */
+void FieldWireframeShape::build_box(const FieldVec4B* low, const FieldVec4B* high)
+{
+    vertex_count = 8;
+    edge_count = 12;
+    vertices = new (948, D_334B10) FieldVec4B[vertex_count];
+    world_vertices = new (949, D_334B10) FieldVec4B[vertex_count];
+    edges = new (950, D_334B10) FieldIndexPair[edge_count];
+
+    if (vertices == 0 || world_vertices == 0 || edges == 0)
+    {
+        func_115C20(953, D_334B10, 0xA106, 0, 0, 0, 0);
+        return;
+    }
+
+    vertices[0] = FieldVec4A(high->x, low->y, high->z, 1.0f);
+    vertices[1] = FieldVec4A(low->x, low->y, high->z, 1.0f);
+    vertices[2] = FieldVec4A(low->x, low->y, low->z, 1.0f);
+    vertices[3] = FieldVec4A(high->x, low->y, low->z, 1.0f);
+    vertices[4] = FieldVec4A(high->x, high->y, high->z, 1.0f);
+    vertices[5] = FieldVec4A(low->x, high->y, high->z, 1.0f);
+    vertices[6] = FieldVec4A(low->x, high->y, low->z, 1.0f);
+    vertices[7] = FieldVec4A(high->x, high->y, low->z, 1.0f);
+    edges[0] = FieldIndexPair(0, 1);
+    edges[1] = FieldIndexPair(1, 2);
+    edges[2] = FieldIndexPair(2, 3);
+    edges[3] = FieldIndexPair(3, 0);
+    edges[4] = FieldIndexPair(4, 5);
+    edges[5] = FieldIndexPair(5, 6);
+    edges[6] = FieldIndexPair(6, 7);
+    edges[7] = FieldIndexPair(7, 4);
+    edges[8] = FieldIndexPair(0, 4);
+    edges[9] = FieldIndexPair(1, 5);
+    edges[10] = FieldIndexPair(2, 6);
+    edges[11] = FieldIndexPair(3, 7);
+}
 
 void* func_0021D710(void* object)
 {
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_0021D720);
+/**
+ * @brief Build the vertices and segments of a round shape.
+ * @param radius Shape radius.
+ */
+void FieldWireframeShape::build_round_shape(float radius)
+{
+    s32 vertex = 0;
+    s32 edge = 0;
+    s32 ring_start;
+    vertex_count = 14;
+    edge_count = 30;
+    vertices = new (889, D_334B10) FieldVec4B[vertex_count];
+    world_vertices = new (890, D_334B10) FieldVec4B[vertex_count];
+    edges = new (891, D_334B10) FieldIndexPair[edge_count];
+
+    if (vertices == 0 || world_vertices == 0 || edges == 0)
+    {
+        func_115C20(894, D_334B10, 0xA105, 0, 0, 0, 0);
+        return;
+    }
+
+    for (s32 band = 0; band < 4; band++)
+    {
+        if (band == 0)
+        {
+            vertices[vertex].set(FieldVec4A(0.0f, radius, 0.0f, 1.0f));
+            vertex++;
+        }
+        else if (band == 3)
+        {
+            vertices[vertex].set(FieldVec4A(0.0f, -radius, 0.0f, 1.0f));
+
+            for (s32 i = 0; i < 6; i++)
+            {
+                edges[edge + i] = FieldIndexPair(ring_start + i, vertex);
+            }
+
+            return;
+        }
+        else
+        {
+            ring_start = vertex;
+            float pitch = 1.5707964f - 1.0471976f * band;
+            float ring = radius * lib_cosine(pitch);
+            float height = radius * lib_sine_degree9(pitch);
+
+            for (s32 i = 0; i < 6; i++)
+            {
+                float yaw = 1.0471976f * i;
+                vertices[vertex].set(FieldVec4A(ring * lib_cosine(yaw), height, ring * lib_sine_degree9(yaw), 1.0f));
+                vertex++;
+            }
+
+            switch (band)
+            {
+            case 1:
+                for (s32 i = 0; i < 6; i++)
+                {
+                    edges[edge++] = FieldIndexPair(0, i + ring_start);
+                    edges[edge++] = FieldIndexPair(i + ring_start, ring_start + (i == 5 ? 0 : i + 1));
+                }
+
+                break;
+            default:
+                for (s32 i = 0; i < 6; i++)
+                {
+                    edges[edge++] = FieldIndexPair(i + ring_start - 6, i + ring_start);
+                    edges[edge++] = FieldIndexPair(i + ring_start, ring_start + (i == 5 ? 0 : i + 1));
+                }
+
+                break;
+            }
+        }
+    }
+}
 
 void FieldWireframeShape::setup_shape(FieldShapeDescriptor* owner, FieldShapeRecord* record, u32 color, s32 flag)
 {
@@ -593,11 +707,173 @@ FieldWireframeSet::~FieldWireframeSet()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_0021E750);
+/**
+ * @brief Create and attach shapes from successive records until the record's terminal flag is set, or until there is no
+ *        room for another shape.
+ * @param set Shape list to append to.
+ * @param owner Shape owner.
+ * @param record First shape record.
+ */
+static inline void append_record_shapes(FieldWireframeSet* set, FieldShapeDescriptor* owner, FieldShapeRecord* record)
+{
+    for (s32 i = 0;; i++)
+    {
+        FieldWireframeShape* shape = new (618, D_334B10) FieldWireframeShape;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_0021E880);
+        if (shape == 0)
+        {
+            func_115C20(621, D_334B10, 0xA102, 0, 0, 0, 0);
+            return;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_0021E9C0);
+        set->shapes.append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
+        shape->name = &set->shape_data->entries[owner->entry_index].name;
+        shape->setup_shape(owner, &record[i], 0x8040FF40, set->enlarge_shapes);
+
+        if (record[i].info.is_last)
+        {
+            break;
+        }
+    }
+}
+
+/**
+ * @brief Create and attach shapes from successive records until the record's terminal flag is set.
+ * @param owner Shape owner.
+ * @param record First shape record.
+ */
+void FieldWireframeSet::create_shapes_until_terminal(FieldShapeDescriptor* owner, FieldShapeRecord* record)
+{
+    append_record_shapes(this, owner, record);
+}
+
+/**
+ * @brief Create and attach shapes from the owner's indexed record run.
+ * @param owner Shape owner.
+ * @param data Shape state and record arrays.
+ */
+void FieldWireframeSet::create_indexed_shapes(FieldShapeDescriptor* owner, FieldShapeHeader* data)
+{
+    FieldShapeRecord* records = data->records;
+    s16 start = owner->record_index;
+
+    if (start == -1)
+    {
+        return;
+    }
+
+    append_record_shapes(this, owner, records + start);
+}
+
+/**
+ * @brief Create the indexed owner's successive shape records.
+ * @param manager Shape manager to append to.
+ * @param owner Owner containing a shape-record index.
+ * @param data Shape-record arrays.
+ */
+static inline void field_append_indexed_shapes(FieldWireframeSet* manager, FieldShapeDescriptor* owner, FieldShapeHeader* data)
+{
+    FieldShapeRecord* records = data->records;
+
+    if (owner->record_index == -1)
+    {
+        return;
+    }
+
+    for (FieldShapeRecord* record = &records[owner->record_index];; record++)
+    {
+        FieldWireframeShape* shape = new (618, D_334B10) FieldWireframeShape;
+
+        if (shape == 0)
+        {
+            func_115C20(621, D_334B10, 0xA102, 0, 0, 0, 0);
+            return;
+        }
+
+        manager->shapes.append_node(shape, LibUpdateList::DEFAULT_NODE_KIND);
+        shape->name = &manager->shape_data->entries[owner->entry_index].name;
+        shape->setup_shape(owner, record, 0x8040FF40, manager->enlarge_shapes);
+
+        if (record->info.is_last)
+        {
+            break;
+        }
+    }
+}
+
+/**
+ * @brief Create shapes for an owner array and its nested owner arrays.
+ * @param owner First owner record.
+ * @param data Shape state and record arrays.
+ */
+void FieldWireframeSet::create_nested_shapes(FieldShapeDescriptor* owner, FieldShapeHeader* data)
+{
+    for (;;)
+    {
+        if (owner->record_index != -1)
+        {
+            field_append_indexed_shapes(this, owner, data);
+        }
+
+        FieldShapeDescriptor* child = owner->children;
+
+        if (child)
+        {
+            for (;;)
+            {
+                if (child->record_index != -1)
+                {
+                    FieldShapeRecord* records = data->records;
+                    s16 index = shape_owner_record_index(child);
+
+                    if (index != -1)
+                    {
+                        create_shapes_until_terminal(child, &records[index]);
+                    }
+                }
+
+                if (child->children)
+                {
+                    FieldShapeDescriptor* nested = shape_owner_children(child);
+
+                    for (;;)
+                    {
+                        if (shape_owner_record_index(nested) != -1)
+                        {
+                            create_indexed_shapes(nested, data);
+                        }
+
+                        if (shape_owner_children(nested))
+                        {
+                            create_nested_shapes(shape_owner_children(nested), data);
+                        }
+
+                        if (shape_owner_is_last(nested))
+                        {
+                            break;
+                        }
+
+                        nested = shape_owner_next(nested);
+                    }
+                }
+
+                if (child->is_last())
+                {
+                    break;
+                }
+
+                child++;
+            }
+        }
+
+        if (owner->is_last())
+        {
+            break;
+        }
+
+        owner++;
+    }
+}
 
 FieldTraversalRecord* func_0021EC30(FieldTraversalRecord* record)
 {
@@ -619,7 +895,28 @@ s16 func_0021EC60(const FieldTraversalRecord* record)
     return record->unk0e;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_0021EC70);
+/**
+ * @brief Bind shape data, create the owner's indexed shapes, and process its children.
+ * @param owner Owner descriptor.
+ * @param data Shape data and state entries.
+ */
+void FieldWireframeSet::bind_shape_data(FieldShapeDescriptor* owner, FieldShapeHeader* data)
+{
+    root_shape = owner;
+    shape_data = data;
+    cull_enabled = 0;
+    show_group0 = 1;
+
+    if (owner->record_index != -1)
+    {
+        field_append_indexed_shapes(this, owner, shape_data);
+    }
+
+    if (owner->children)
+    {
+        create_nested_shapes(owner->children, shape_data);
+    }
+}
 
 /**
  * @brief Reset the target's color and marks unless there is none, and forget it.
@@ -676,31 +973,6 @@ void func_0021EF10(FieldValueOwner34* object, s32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_0021EF30);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_002207D0);
-
-/**
- * @brief Detach and queue the object once, request detachment of its container, and clear the current instance.
- */
-void FieldActionPrompt::release()
-{
-    if (!released)
-    {
-        lib_object_detach_owner(this);
-        resident_enqueue_object(g_resident_release_queues, this);
-
-        if (container)
-        {
-            static_cast<LibCallbackTransform&>(*container).destroy();
-            container = 0;
-        }
-
-        released = 1;
-        g_action_prompt = 0;
-    }
-}
-
 /**
  * @brief Test whether the actor has started to disappear.
  * @param actor Actor to test.
@@ -724,6 +996,613 @@ static inline void unmark_actor(FieldNamedActor* actor)
     }
 
     actor->blinking = 0;
+}
+
+/**
+ * @brief Stop marking the target unless there is none, and forget it.
+ * @param action Action holding the target.
+ */
+static inline void clear_target(FieldActionPrompt* action)
+{
+    FieldNamedActor* target = action->target;
+
+    if (target)
+    {
+        unmark_actor(target);
+        action->target = 0;
+    }
+}
+
+/**
+ * @brief Show or hide a container.
+ * @param container Container to change.
+ * @param visible Nonzero to show it.
+ */
+static inline void set_visible(LibContainer* container, u8 visible)
+{
+    container->visible = visible;
+}
+
+/**
+ * @brief Set an actor's scale.
+ * @param actor Actor to change.
+ * @param scale New scale.
+ */
+static inline void set_scale(FieldNamedActor* actor, const FieldVec4A& scale)
+{
+    reinterpret_cast<FieldVec4B&>(actor->color) = scale;
+}
+
+/**
+ * @brief Get the actor's shape owners.
+ * @param actor Actor to read.
+ * @return First shape owner.
+ */
+static inline FieldShapeDescriptor* actor_shapes(const FieldNamedActor* actor)
+{
+    return actor->shape_root;
+}
+
+/**
+ * @brief Test whether the actor can be picked at all.
+ * @param actor Actor to test.
+ * @return Whether flag 8 is clear.
+ */
+static inline bool can_pick(const FieldNamedActor* actor)
+{
+    if (actor->settings & 8)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+/** How far the player can reach an object the action prompt marks. */
+static const float PROMPT_REACH = 150.0f;
+
+/**
+ * @brief Test whether the Disintegration Hammer works on the actor.
+ * @param actor Actor to test.
+ * @return Whether NAMED_ACTOR_TAKES_HAMMER is set.
+ */
+static inline bool takes_hammer(const FieldNamedActor* actor)
+{
+    if (actor->settings & NAMED_ACTOR_TAKES_HAMMER)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test whether the Disintegration Bomb works on the actor.
+ * @param actor Actor to test.
+ * @return Whether NAMED_ACTOR_TAKES_BOMB is set.
+ */
+static inline bool takes_bomb(const FieldNamedActor* actor)
+{
+    if (actor->settings & NAMED_ACTOR_TAKES_BOMB)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test some of the actor's flags.
+ * @param actor Actor to test.
+ * @param mask Bits to test.
+ * @return One when any of the bits is set, otherwise zero.
+ */
+static inline u8 has_actor_flags(const FieldActor* actor, u32 mask)
+{
+    return (actor->actor_flags & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Test the option lock of a debug state.
+ * @param state Debug state.
+ * @return One when its options are locked, otherwise zero.
+ */
+// TODO: The shared inline tests this with one comparison; only this split with a u8 matches here.
+static inline u8 options_are_locked(const FieldDebugState* state)
+{
+    return state->options_locked <= 0 ? 0 : 1;
+}
+
+/**
+ * @brief Test whether the debug options are locked.
+ * @param state Debug state, or null.
+ * @return Whether there is a debug state with its options locked.
+ */
+static inline bool debug_options_locked(const FieldDebugState* state)
+{
+    return state ? options_are_locked(state) : 0;
+}
+
+// TODO: The command and transition constructors are all inlined here, deeper than the default inline depth goes.
+#pragma push
+#pragma inline_depth(6)
+/** @brief Pick the object the player can act on, mark it, and run the action the player starts on it. */
+void FieldActionPrompt::update()
+{
+    if (g_field_context_ref->context->is_disc_notice_shown())
+    {
+        return;
+    }
+
+    if (!sound_played)
+    {
+        resident_sound_play(g_sound, 5, 0, 0, RESIDENT_SOUND_VOLUME_FULL, RESIDENT_SOUND_PAN_CENTRE, 0);
+        sound_played = 1;
+    }
+
+    if (g_field_context_ref->context->unkde_2 || debug_options_locked(g_field_context_ref->context->debug_state) ||
+        !g_field_context_ref->context->player->can_act(1) || g_field_context_ref->context->action_prompt_disabled)
+    {
+        g_field_context_ref->context->action_prompt_active = 0;
+        finish_action(this);
+        return;
+    }
+
+    if (g_field_context_ref->context->state_flags.menu_open && widgets_shown)
+    {
+        widgets_shown = 0;
+        lib_callback_transform_detach(&static_cast<LibCallbackTransform&>(*container));
+        clear_target(this);
+
+        if (target_outline)
+        {
+            target_outline->release();
+            target_outline = 0;
+        }
+
+        if (title_text)
+        {
+            title_text->destroy();
+            title_text = 0;
+        }
+
+        for (s32 i = 0; i < 2; i++)
+        {
+            if (item_labels[i])
+            {
+                item_labels[i]->destroy();
+                item_labels[i] = 0;
+            }
+
+            if (item_counts[i])
+            {
+                item_counts[i]->destroy();
+                item_counts[i] = 0;
+            }
+        }
+    }
+
+    if (!g_field_context_ref->context->state_flags.menu_open && !widgets_shown)
+    {
+        widgets_shown = 1;
+        lib_queue_display_object(g_field_runtime, container);
+        void* data = g_field_context_ref->context->archives->find_entry_data('SYS', 0, 0);
+
+        if (data)
+        {
+            text_slot = lib_load_resource_slot(g_field_runtime, (void*)RESIDENT_ALIGN_RESOURCE(data));
+            title_text = new (94, D_334B10) LibTextWidget;
+
+            if (title_text && title_text->init_resource_rectangle(16.0f, 56.0f, 352.0f, 48.0f, text_slot, 1, 0))
+            {
+                lib_container_attach_widget(container, title_text);
+                create_widgets();
+            }
+        }
+    }
+
+    if (g_field_context_ref->context->state_flags.menu_open)
+    {
+        return;
+    }
+
+    if ((pressed_buttons(g_field_context_ref->settings_record->extra_buttons)) && !g_field_context_ref->context->script->event_active)
+    {
+        resident_sound_play(g_sound, 2, 0, 0, RESIDENT_SOUND_VOLUME_FULL, RESIDENT_SOUND_PAN_CENTRE, 0);
+        g_field_context_ref->context->action_prompt_active = 0;
+        finish_action(this);
+        return;
+    }
+
+    if (g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->transition_active ||
+        g_field_context_ref->context->is_suspended)
+    {
+        finish_action(this);
+        return;
+    }
+
+    FieldPlayerActor* player = g_field_context_ref->context->player;
+
+    if (step)
+    {
+        switch (step)
+        {
+        case 1:
+            if ((step_timer -= field_frame_ticks()) <= 0.0f)
+            {
+                if (target_outline)
+                {
+                    target_outline->release();
+                    target_outline = 0;
+                }
+
+                this->target->start_breaking();
+                const FieldVec4A* white = &FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+                set_scale(this->target, *white);
+                this->target->apply_blend_mode(0);
+                this->target = 0;
+                step = 2;
+                step_timer = 40.0f;
+
+                if (!skip_effect)
+                {
+                    FieldPlayerTrailEffect* effect = new (293, D_334B10) FieldPlayerTrailEffect;
+                    g_field_context_ref->context->effects->append_node(effect, -1);
+                }
+            }
+
+            break;
+
+        case 2:
+            if (skip_effect)
+            {
+                step_timer = 0.0f;
+            }
+            else
+            {
+                step_timer -= field_frame_ticks();
+            }
+
+            if (step_timer <= 0.0f)
+            {
+                FieldStartAnimationCommand* command = new FieldStartAnimationCommand(player->motion_set | 0x310000, 1, 3.0f, 0.0f, -1.0f, 0.0f, 0);
+                player->idle_commands->append_node(command, -1);
+                start_queued_commands(player->idle_commands, 0);
+                step = 3;
+                step_timer = 15.0f;
+            }
+
+            break;
+
+        case 3:
+            if ((step_timer -= field_frame_ticks()) <= 0.0f)
+            {
+                if (!skip_effect)
+                {
+                    g_field_context_ref->context->script->event_active = 0;
+                }
+
+                step = 0;
+                skip_effect = 0;
+            }
+
+            break;
+        }
+
+        return;
+    }
+
+    if (g_field_context_ref->context->script->event_active)
+    {
+        if (!hidden_for_event)
+        {
+            set_visible(container, 0);
+
+            drop_target(this);
+
+            if (target_outline)
+            {
+                target_outline->release();
+                target_outline = 0;
+            }
+
+            hidden_for_event = 1;
+        }
+
+        return;
+    }
+
+    if (hidden_for_event)
+    {
+        set_visible(container, 1);
+        skip_effect = 0;
+        hidden_for_event = 0;
+    }
+
+    if (start_delay > 0.0f)
+    {
+        start_delay -= g_frame_ticks;
+        return;
+    }
+
+    if (g_field_context_ref->context->input->pressed[0] & 1)
+    {
+        unk4d_0 = 1;
+        g_field_context_ref->context->action_prompt_active = 0;
+        finish_action(this);
+        FieldReturnTransition* transition = new (350, D_334B10) FieldReturnTransition;
+
+        if (start_timed_transition(transition, 0, 0, 0, 50.0f))
+        {
+            g_update_list->append_node(transition, -1);
+        }
+
+        return;
+    }
+
+    if (has_actor_flags(player, ACTOR_FLAG_ON_EDGE))
+    {
+        return;
+    }
+
+    ItemCreationCategoryRecord* hammer = &static_cast<LibGameState*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
+    ItemCreationCategoryRecord* bomb = &static_cast<LibGameState*>(g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
+    FieldObjectManager* objects = g_field_context_ref->context->object_manager;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+    FieldVec4A position = player->position;
+    float height = player->height;
+    FieldNamedActor* actor = reinterpret_cast<FieldNamedActor*>(objects);
+    FieldNamedActor* best;
+    LibTransform* transform = player->transform;
+
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+
+    LibMatrix44Value matrix;
+    vu0_start_microprogram_2d0_vf1_vf4(transform->get_transform_matrix());
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    FieldVec4A center = position;
+    center.y -= 0.25f * height;
+    float best_distance = 3.4028235e38f;
+
+    for (;;)
+    {
+        actor = reinterpret_cast<FieldNamedActor*>(actor->next);
+
+        if (field_is_list_head(objects, actor))
+        {
+            break;
+        }
+
+        u32 flags = actor->type_flags;
+
+        if (!(flags & FIELD_TYPE_NAMED_ACTOR))
+        {
+            continue;
+        }
+
+        if (flags & 0x200)
+        {
+            continue;
+        }
+
+        if (!actor->is_active())
+        {
+            continue;
+        }
+
+        if (is_disappearing(actor))
+        {
+            continue;
+        }
+
+        if (!can_pick(actor))
+        {
+            continue;
+        }
+
+        if (!counter_mode)
+        {
+            bool usable = false;
+
+            if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER) && hammer->inventory_count > 0 && takes_hammer(actor))
+            {
+                usable = true;
+            }
+
+            if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB) && bomb->inventory_count > 0 && takes_bomb(actor))
+            {
+                usable = true;
+            }
+
+            if (!usable)
+            {
+                continue;
+            }
+        }
+
+        FieldVec4B low;
+        FieldVec4B high;
+        actor->compute_bounds(reinterpret_cast<FieldVec4A*>(&low), reinterpret_cast<FieldVec4A*>(&high));
+
+        if (position.y < low.y)
+        {
+            continue;
+        }
+
+        if (!(position.y - height <= high.y))
+        {
+            continue;
+        }
+
+        low -= FieldVec4B(PROMPT_REACH, PROMPT_REACH, PROMPT_REACH, PROMPT_REACH);
+        high += FieldVec4B(PROMPT_REACH, PROMPT_REACH, PROMPT_REACH, PROMPT_REACH);
+
+        if (position.x < low.x)
+        {
+            continue;
+        }
+
+        if (!(position.x < high.x))
+        {
+            continue;
+        }
+
+        if (position.z < low.z)
+        {
+            continue;
+        }
+
+        if (!(position.z < high.z))
+        {
+            continue;
+        }
+
+        FieldVec4B sphere = actor->world_bounding_sphere();
+        FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(center) - sphere;
+        float distance = field_length(offset) - sphere.w;
+
+        if (!(distance <= PROMPT_REACH))
+        {
+            continue;
+        }
+
+        sphere.set(*actor->get_position());
+        sphere.w = 1.0f;
+        lib_transform_vector(&matrix, &sphere, &sphere);
+        float angle = atan2f(sphere.x, sphere.z);
+
+        if (!(angle <= 0.7853982f))
+        {
+            continue;
+        }
+
+        if (angle < -0.7853982f)
+        {
+            continue;
+        }
+
+        if (best_distance <= distance)
+        {
+            continue;
+        }
+
+        best_distance = distance;
+        best = actor;
+    }
+
+    if (best_distance == 3.4028235e38f)
+    {
+        clear_target(this);
+
+        if (target_outline)
+        {
+            target_outline->release();
+            target_outline = 0;
+        }
+    }
+    else
+    {
+        FieldNamedActor* target = this->target;
+
+        if (target != best)
+        {
+            if (target)
+            {
+                unmark_actor(target);
+            }
+
+            best->fading = 0;
+
+            u8 flags = best->breaking | best->broken;
+
+            if (!flags)
+            {
+                best->blinking = 1;
+            }
+
+            if (target_outline)
+            {
+                target_outline->release();
+                target_outline = 0;
+            }
+
+            target_outline = new (437, D_334B10) FieldWireframeSet;
+
+            if (target_outline == 0)
+            {
+                func_115C20(440, D_334B10, 0xA101, 0, 0, 0, 0);
+                return;
+            }
+
+            target_outline->enlarge_shapes = 1;
+            target_outline->visible = 1;
+            target_outline->bind_shape_data(actor_shapes(best), *reinterpret_cast<FieldShapeHeader**>(
+                                                         static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object)->shape_channel));
+            static_cast<LibUpdateList&>(*static_cast<FieldTransformList*>(g_field_context_ref->context->transform_list)).append_node(target_outline, -1);
+        }
+
+        this->target = best;
+    }
+
+    bool usable = false;
+
+    if (counter_mode || (!counter_mode && test_script_flag(script, FIELD_FLAG_PROMPT_BOMB) && bomb->inventory_count > 0) || (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER) && hammer->inventory_count > 0))
+    {
+        usable = true;
+    }
+
+    if ((pressed_buttons(g_field_context_ref->settings_record->confirm_buttons)) && this->target && usable)
+    {
+        step = 1;
+        step_timer = 20.0f;
+        g_field_context_ref->context->script->event_active = 1;
+        FieldPlayerActor* user = g_field_context_ref->context->player;
+        FieldStartAnimationCommand* command = new FieldStartAnimationCommand(user->motion_set | 0x2F0000, 1, 2.0f, 0.0f, -1.0f, 10.0f, 0);
+        user->idle_commands->append_node(command, -1);
+        command = new FieldStartAnimationCommand(user->motion_set | 0x300000, 0x100, 1.5f, 0.0f, -1.0f, 0.0f, 0);
+        user->idle_commands->append_node(command, -1);
+        start_queued_commands(user->idle_commands, 0);
+        FieldDisplayScript* inventory = g_field_context_ref->context->script;
+
+        if (!test_script_flag(inventory, FIELD_FLAG_PROMPT_COUNTER))
+        {
+            if (hammer->inventory_count > 0 && takes_hammer(this->target))
+            {
+                show_number(item_counts[0], inventory->game_flag_command(FIELD_ITEM_DISINTEGRATION_HAMMER, -1));
+            }
+
+            if (bomb->inventory_count > 0 && takes_bomb(this->target))
+            {
+                show_number(item_counts[1], inventory->game_flag_command(FIELD_ITEM_DISINTEGRATION_BOMB, -1));
+            }
+        }
+    }
+}
+#pragma pop
+
+/**
+ * @brief Detach and queue the object once, request detachment of its container, and clear the current instance.
+ */
+void FieldActionPrompt::release()
+{
+    if (!released)
+    {
+        lib_object_detach_owner(this);
+        resident_enqueue_object(g_resident_release_queues, this);
+
+        if (container)
+        {
+            static_cast<LibCallbackTransform&>(*container).destroy();
+            container = 0;
+        }
+
+        released = 1;
+        g_action_prompt = 0;
+    }
 }
 
 /** @brief Release the text resource slot and the target outline, and unmark the target. */
@@ -750,6 +1629,268 @@ FieldActionPrompt::~FieldActionPrompt()
     g_field_context_ref->context->item_panel->action_prompt = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_00220A70);
+/**
+ * @brief Configure the active HUD widgets from the resident flags and resources.
+ */
+void FieldActionPrompt::create_widgets()
+{
+    counter_mode = 0;
+    hammer_enabled = 0;
+    bomb_enabled = 0;
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/target_shapes", func_00221110);
+    if (test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
+    {
+        counter_mode = 1;
+    }
+    else
+    {
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER))
+        {
+            hammer_enabled = 1;
+        }
+
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB))
+        {
+            bomb_enabled = 1;
+        }
+    }
+
+    for (s32 index = 0; index < 2; index++)
+    {
+        if (item_panels[index])
+        {
+            item_panels[index]->enabled = 0;
+        }
+
+        if (item_labels[index])
+        {
+            item_labels[index]->enabled = 0;
+        }
+
+        if (item_counts[index])
+        {
+            item_counts[index]->enabled = 0;
+        }
+    }
+
+    LibWidget* first_panel = item_panels[0];
+    first_panel->rect.x = 0.0f;
+    first_panel->needs_redraw = 1;
+    item_panels[0]->enabled = 1;
+
+    if (!item_labels[0])
+    {
+        item_labels[0] = new (128, D_334B10) LibTextWidget;
+    }
+
+    if (!item_counts[0])
+    {
+        item_counts[0] = new (129, D_334B10) LibNumberWidget;
+    }
+
+    if (!test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
+    {
+        ItemCreationCategoryRecord* hammer = &((LibGameState*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_HAMMER - 1];
+        float bomb_panel_x = 0.0f;
+
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_HAMMER))
+        {
+            LibUiRect* position = &item_panels[0]->rect;
+
+            if (item_labels[0])
+            {
+                if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x20, 0, 12.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
+                {
+                    LibDrawWidget* widget = item_labels[0];
+                    widget->draw_scale = 0.6f;
+                    widget->needs_redraw = 1;
+                    item_labels[0]->enabled = 1;
+                }
+
+                lib_container_attach_widget(container, item_labels[0]);
+            }
+
+            if (item_counts[0])
+            {
+                lib_numeric_widget_init_rectangle(item_counts[0], hammer->inventory_count, 0, 0, 76.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
+                LibDrawWidget* widget = item_counts[0];
+                widget->horizontal_align = 0;
+                widget->needs_redraw = 1;
+                item_counts[0]->enabled = 1;
+                lib_container_attach_widget(container, item_counts[0]);
+            }
+
+            bomb_panel_x += 112.0f;
+        }
+        else
+        {
+            item_panels[0]->enabled = 0;
+        }
+
+        ItemCreationCategoryRecord* bomb = &((LibGameState*)g_game_state)->item_types[FIELD_ITEM_DISINTEGRATION_BOMB - 1];
+
+        if (test_script_flag(script, FIELD_FLAG_PROMPT_BOMB))
+        {
+            LibWidget* second_panel = item_panels[1];
+            second_panel->rect.x = bomb_panel_x;
+            second_panel->needs_redraw = 1;
+            item_panels[1]->enabled = 1;
+            LibUiRect* position = &item_panels[1]->rect;
+
+            if (!item_labels[1])
+            {
+                item_labels[1] = new (158, D_334B10) LibTextWidget;
+            }
+
+            if (item_labels[1])
+            {
+                if (lib_text_init_resource_rectangle(item_labels[1], text_slot, 0x21, 0, 12.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
+                {
+                    LibDrawWidget* widget = item_labels[1];
+                    widget->draw_scale = 0.9f;
+                    widget->needs_redraw = 1;
+                    item_labels[1]->enabled = 1;
+                }
+
+                lib_container_attach_widget(container, item_labels[1]);
+            }
+
+            if (!item_counts[1])
+            {
+                item_counts[1] = new (166, D_334B10) LibNumberWidget;
+            }
+
+            if (item_counts[1])
+            {
+                lib_numeric_widget_init_rectangle(item_counts[1], bomb->inventory_count, 0, 0, 60.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
+                LibDrawWidget* widget = item_counts[1];
+                widget->horizontal_align = 0;
+                widget->needs_redraw = 1;
+                item_counts[1]->enabled = 1;
+                lib_container_attach_widget(container, item_counts[1]);
+            }
+        }
+        else
+        {
+            item_panels[1]->enabled = 0;
+        }
+    }
+    else
+    {
+        LibWidget* special_panel = item_panels[0];
+        special_panel->rect.width = 184.0f;
+        special_panel->needs_redraw = 1;
+        LibUiRect* position = &item_panels[0]->rect;
+
+        if (item_labels[0])
+        {
+            if (lib_text_init_resource_rectangle(item_labels[0], text_slot, 0x22, 0, 20.0f + position->x, 8.0f + position->y, 352.0f, 48.0f))
+            {
+                LibDrawWidget* widget = item_labels[0];
+                widget->draw_scale = 0.55f;
+                widget->needs_redraw = 1;
+                item_labels[0]->enabled = 1;
+            }
+
+            lib_container_attach_widget(container, item_labels[0]);
+        }
+
+        if (item_counts[0])
+        {
+            lib_numeric_widget_init_rectangle(item_counts[0], section->fixed.item_drops_left, 0, 0, 128.0f + position->x, 8.0f + position->y, 0.0f, 0.0f);
+            LibDrawWidget* widget = item_counts[0];
+            widget->horizontal_align = 0;
+            widget->needs_redraw = 1;
+            item_counts[0]->enabled = 1;
+            lib_container_attach_widget(container, item_counts[0]);
+        }
+    }
+}
+
+/** @brief Initialize the field interface and attach its container and widgets. */
+FieldActionPrompt::FieldActionPrompt()
+{
+    target = 0;
+    target_outline = 0;
+    step = 0;
+    text_slot = -1;
+    widgets_shown = 1;
+    released = 0;
+    sound_played = 0;
+    skip_effect = 0;
+    hammer_enabled = 0;
+    bomb_enabled = 0;
+    counter_mode = 0;
+    hidden_for_event = 0;
+    start_delay = 1.0f;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        item_panels[i] = 0;
+        item_labels[i] = 0;
+        item_counts[i] = 0;
+    }
+
+    g_field_context_ref->context->item_panel->action_prompt = this;
+    g_field_context_ref->context->action_prompt_active = 1;
+    container = new (60, D_334B10) LibContainer(24.0f, 368.0f, 0.0f);
+
+    if (!container)
+    {
+        return;
+    }
+
+    lib_queue_display_object(g_field_runtime, container);
+    background_panel = new (64, D_334B10) LibPanel;
+
+    if (!background_panel)
+    {
+        return;
+    }
+
+    if (!lib_panel_init_rectangle(background_panel, 0, 0.0f, 52.0f, 528.0f, 48.0f, 88.0f))
+    {
+        return;
+    }
+
+    background_panel->enabled = 1;
+    lib_container_attach_widget(container, background_panel);
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        item_panels[i] = new (71, D_334B10) LibPanel;
+
+        if (item_panels[i])
+        {
+            if (lib_panel_init_rectangle(item_panels[i], 0, 0.0f, 20.0f, i == 0 ? 112.0f : 96.0f, 40.0f, 88.0f))
+            {
+                item_panels[i]->enabled = 0;
+            }
+
+            lib_container_attach_widget(container, item_panels[i]);
+        }
+    }
+
+    void* data = g_field_context_ref->context->archives->find_entry_data('SYS', 0, 0);
+
+    if (data)
+    {
+        text_slot = lib_load_resource_slot(g_field_runtime, (void*)RESIDENT_ALIGN_RESOURCE(data));
+        title_text = new (94, D_334B10) LibTextWidget;
+
+        if (title_text && lib_text_init_resource_rectangle(title_text, text_slot, 1, 0, 16.0f, 56.0f, 352.0f, 48.0f))
+        {
+            lib_container_attach_widget(container, title_text);
+            create_widgets();
+        }
+    }
+
+    if (g_action_prompt)
+    {
+        g_action_prompt->release();
+    }
+
+    g_action_prompt = this;
+}

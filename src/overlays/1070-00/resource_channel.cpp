@@ -70,15 +70,40 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/debug_lines.h"
+
+extern const char D_3349B8[];
 
 void* func_0021A460(void* object)
 {
     return object;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_channel", func_0021A470);
+/** @brief Create the lines around the channel's shapes under the resident heap, hidden, and add them to the debug display. */
+void FieldShapeChannel::create_shape_lines()
+{
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
+    shape_lines = new (27, D_3349B8) LibShapeLines(get_shape());
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_channel", func_0021A590);
+    if (shape_lines)
+    {
+        g_field_context_ref->context->debug_state->display->append_node(shape_lines, -1);
+        shape_lines->visible = false;
+    }
+
+    resident_exchange_allocation_heap(heap);
+}
+
+/** @brief Release the shape lines, then destroy the inherited storage. */
+FieldShapeChannel::~FieldShapeChannel()
+{
+    if (shape_lines)
+    {
+        shape_lines->release();
+        shape_lines = 0;
+    }
+}
 
 /** @brief Free the resource copy, then destroy the inherited storage. */
 FieldBlobShapeChannel::~FieldBlobShapeChannel()
@@ -90,7 +115,18 @@ FieldBlobShapeChannel::~FieldBlobShapeChannel()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_channel", func_0021A6B0);
+/** @brief Show the shape lines while their debug option is on, creating them first once there is shape data. */
+void FieldBlobShapeChannel::update_channel()
+{
+    if (shape_lines)
+    {
+        shape_lines->visible = (shape_line_options() & 0x100) != 0;
+    }
+    else if (data)
+    {
+        create_shape_lines();
+    }
+}
 
 /** Header of a shape resource blob; size is the whole blob in bytes. */
 struct FieldShapeBlobHeader

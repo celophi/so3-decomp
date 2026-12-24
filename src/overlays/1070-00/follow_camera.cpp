@@ -90,6 +90,7 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
+#include "overlays/1067-00/field_delta.h"
 
 void func_00203B90(void* object);
 
@@ -177,7 +178,30 @@ void FieldFollowMotion::set_target(void* target, u32 option)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/follow_camera", func_0023BDA0);
+/**
+ * @brief Select a listed object by key, or clear the selection for key -1.
+ * @param key Object key, or -1.
+ * @param option Option passed to set_target.
+ */
+void FieldFollowMotion::select_target(s32 key, u32 option)
+{
+    if (key == -1)
+    {
+        set_target(0, 0);
+        return;
+    }
+
+    FieldObject* found = g_field_context_ref->context->object_manager->find_object_by_id(key, 2);
+
+    if (found == 0)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 7, key, 0);
+        return;
+    }
+
+    followed_key = key;
+    set_target(found, option);
+}
 
 /**
  * @brief Stop following the object and ease the target height to a value.
@@ -308,4 +332,60 @@ void FieldFollowMotion::move_to_target(u32 snap)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/follow_camera", func_0023C230);
+/**
+ * @brief Measure the vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float field_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/** @brief Ease the height, follow the object, update the base motion, then move the attached transform there. */
+void FieldFollowMotion::update_motion()
+{
+    if (!field_event_skip_prompt_open(g_field_context_ref) && attached_transform)
+    {
+        if (motion_flags & CAMERA_HEIGHT_EASING)
+        {
+            height_time -= field_frame_ticks();
+
+            if (height_time <= 0.0f)
+            {
+                target_position.y = height_end;
+                motion_flags &= ~CAMERA_HEIGHT_EASING;
+            }
+            else
+            {
+                target_position.y += height_rate * field_frame_ticks();
+            }
+        }
+
+        if ((motion_flags & CAMERA_FOLLOWING_TARGET) && followed_actor)
+        {
+            move_to_target(0);
+        }
+
+        FieldTransformMotion::update_motion();
+        FieldVec4B difference;
+        difference = reinterpret_cast<const FieldVec4B&>(target_position) - reinterpret_cast<const FieldVec4B&>(current_position);
+
+        if (field_length(difference) > 0.0f)
+        {
+            moving = true;
+        }
+        else
+        {
+            moving = false;
+        }
+
+        if (g_field_context_ref->context->loader->current_object && attached_transform)
+        {
+            FieldVec4B position = reinterpret_cast<const FieldVec4B&>(current_position) + reinterpret_cast<const FieldVec4B&>(sway_offset);
+            attached_transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+        }
+    }
+}

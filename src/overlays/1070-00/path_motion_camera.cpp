@@ -88,6 +88,15 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_334510[];
+
+extern const char D_334530[];
+
+extern const char D_336580[];
+
+extern const char D_3365A0[];
 
 /**
  * @brief Length of a vector's x, y and z.
@@ -153,7 +162,65 @@ void func_002F43F0(FieldResetState40* object)
     object->unk50 = -1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/path_motion_camera", func_002F4410);
+/**
+ * @brief Reset a vector curve track taken from its pool.
+ * @param track Track to reset.
+ */
+static inline void reset_pooled_track(FieldPooledHermiteVectorTrack& track)
+{
+    track.reset();
+}
+
+/**
+ * @brief Take a free track like LibTrackPool::allocate, but reset it with the field track's own reset.
+ * @param pool Pool to take from.
+ * @param file Source file name for the report when there is no free track.
+ * @return The track with its state reset, or null when every slot is used.
+ */
+template <class T> static inline T* take_free_track(LibTrackPool<T>* pool, const char* file)
+{
+    s32 index = pool->search_index;
+    s32 track_count = pool->count;
+
+    if (index >= track_count)
+    {
+        index = 0;
+    }
+
+    for (s32 i = 0; i < track_count; i++)
+    {
+        if (!((pool->slots.bits[(u32)index >> 6] >> (index & 0x3F)) & 1))
+        {
+            pool->search_index = index;
+            reset_pooled_track(pool->items[index]);
+            pool->slots.bits[(u32)index >> 6] |= 1LL << (index & 0x3F);
+            return &pool->items[index];
+        }
+
+        if (++index >= track_count)
+        {
+            index = 0;
+        }
+    }
+
+    func_115C20(109, file, 0x41, track_count, 0, 0, 0);
+    return 0;
+}
+
+/**
+ * @brief Take a free vector curve track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
+ */
+FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool)
+{
+    if (pool == 0)
+    {
+        return 0;
+    }
+
+    return take_free_track(pool, D_336580);
+}
 
 void func_002F4550(FieldFloatSequenceState* object, FieldFloatPairEntry* values, s32 count, float first, float second)
 {
@@ -174,7 +241,60 @@ void FieldCameraMotionTrack::release_timing()
     timing_pairs = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/path_motion_camera", func_002F45D0);
+/**
+ * @brief Build interpolation storage, then append the listed vectors.
+ * @param key Running sort value updated for each node.
+ */
+void FieldCameraMotionTrack::build_track(float* key)
+{
+    if (timing_curve)
+    {
+        delete timing_curve;
+        timing_curve = 0;
+    }
+
+    if (timing_pairs)
+    {
+        timing_curve = new (142, D_3365A0) FieldComponentCurve;
+        s32 capacity;
+        FieldComponentCurve* array = timing_curve;
+
+        if (!array)
+        {
+            func_115C20(145, D_3365A0, 0xA0DB, 0, 0, 0, 0);
+            return;
+        }
+
+        if (!array)
+        {
+            return;
+        }
+
+        capacity = timing_count + 2;
+        array->count = 0;
+        delete[] array->points;
+        array->points = 0;
+        array->points = new (37, D_334530) FieldVec4B[capacity];
+
+        if (!array->points)
+        {
+            func_115C20(40, D_334510, 0xA11E, 0, 0, 0, 0);
+        }
+
+        timing_curve->add_point(0.0f, 0.0f);
+        FieldTimingPoint* pair = timing_pairs;
+
+        for (s32 i = 0; i < timing_count; i++, pair++)
+        {
+            timing_curve->add_point(pair->position, pair->value);
+        }
+
+        timing_curve->add_point(1.0f, 1.0f);
+        timing_curve->build_spline();
+    }
+
+    FieldMotionTrack::build_track(key);
+}
 
 /**
  * @brief Sample the track at a position along it.

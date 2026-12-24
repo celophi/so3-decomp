@@ -89,10 +89,34 @@
 #include "main/entry_table.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/path_motion.h"
+
+extern const char D_335590[];
 
 extern FieldContextRef* D_001B64B0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/track_actor", func_0028E350);
+/**
+ * @brief Test whether the field script is playing a movie.
+ * @param ref Field context reference.
+ * @return True when the script has a movie player or a movie slot.
+ */
+bool func_0028E350(const ResidentContextRef* ref)
+{
+    FieldDisplayScript* script = ref->context->script;
+
+    if (script->movie)
+    {
+        return true;
+    }
+
+    if (script->movie_slot)
+    {
+        return true;
+    }
+
+    return false;
+}
 
 /**
  * @brief Return how many bytes a resource stream may decode this frame.
@@ -125,11 +149,45 @@ void func_0028E440(FieldFlag2F0* object)
     object->unk2f0 = 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/track_actor", func_0028E450);
+/**
+ * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.
+ * @return Always one.
+ */
+s32 FieldTrackActor::reload()
+{
+    if (!motion_track)
+    {
+        motion_track = ::new (26, D_335590) FieldActorMotionTrack;
+    }
+
+    is_unloaded = 0;
+    unload_pending = 0;
+    return 1;
+}
 
 u8 func_0028E520(const FieldFlag2F0* object)
 {
     return object->unk2f0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/track_actor", func_0028E530);
+/** @brief Save the position and, while moving, take the motion track's next step as the correction. */
+void FieldTrackActor::step_motion()
+{
+    begin_motion_frame();
+
+    if (moving_on_track)
+    {
+        FieldVec4B step(position);
+
+        bool finished = motion_track->advance(&step, has_actor_flags(ACTOR_FLAG_FLYING));
+
+        if (finished)
+        {
+            step.set(FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
+            moving_on_track = 0;
+        }
+
+        step *= 138.8889f * g_frame_seconds;
+        reinterpret_cast<FieldVec4B&>(correction) = step - reinterpret_cast<FieldVec4B&>(displacement);
+    }
+}

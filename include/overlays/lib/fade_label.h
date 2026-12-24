@@ -13,7 +13,9 @@ public:
     /** @brief Start with an empty frame and text. */
     LibFadeLabel()
     {
+#ifndef SO3_FIELD_1070
         type_id = 0x6FF4;
+#endif
     }
 
     virtual ~LibFadeLabel();

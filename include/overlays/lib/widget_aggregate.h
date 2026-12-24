@@ -15,7 +15,13 @@ class LibWidgetAggregate;
 class LibAggregateRow
 {
 public:
+#ifdef SO3_FIELD_1070
+    virtual ~LibAggregateRow()
+    {
+    }
+#else
     virtual ~LibAggregateRow();
+#endif
 
     /**
      * @brief Show or hide the row's widgets.
@@ -44,7 +50,14 @@ public:
      * @param owner List that owns the row.
      * @return The setting.
      */
+#ifdef SO3_FIELD_1070
+    virtual float get_setting(LibRowContainer* owner)
+    {
+        return 0.0f;
+    }
+#else
     virtual float get_setting(LibRowContainer* owner) = 0;
+#endif
 };
 
 /** Panel with vtable D_1722E0 in main data; the frame of a widget aggregate. */
@@ -315,7 +328,10 @@ public:
     /** @brief Initialize the lines, the frame widgets and the container. */
     LibTextLinesContainer()
     {
+        // The older Field build (1070-00) gives it no type ID.
+#ifndef SO3_FIELD_1070
         set_type_id(0x6FF3);
+#endif
     }
 
     /** @brief Run the container state hook. */

@@ -102,11 +102,6 @@ void func_002BAC90(void* object);
 void func_002B5160(void* object);
 
 /**
- * @brief Call the shared no-argument helper at 0x004EABF0.
- */
-void func_002B5CD0(void);
-
-/**
  * @brief Pass the receiver's value and result field to the shared lookup helper.
  * @param object Receiver with a value at 0x18 and result word at 0x1C.
  * @param context First argument forwarded to the helper.

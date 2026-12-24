@@ -18,6 +18,19 @@ public:
         allocate_packet_buffer(0x1000);
     }
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Start with a packet buffer of a given size.
+     * @param size Buffer size.
+     */
+    FieldTransformList(s32 size)
+    {
+        type_id = 0x4100;
+        forget_packet_buffer();
+        allocate_packet_buffer(size);
+    }
+#endif
+
     /** @brief Remove every object from the list. */
     virtual ~FieldTransformList();
 

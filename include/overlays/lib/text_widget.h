@@ -144,6 +144,16 @@ struct LibTextWidget : public LibDrawWidget
      */
     void func_004C67C0(s32 slot, s32 key);
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Point the text widget at a keyed text of one of the runtime's resource slots.
+     * @param slot Resource slot index.
+     * @param key Key of the text in the slot's index.
+     * @param reset Unclear; zero or one.
+     */
+    void func_004C67C0(s32 slot, s32 key, u8 reset);
+#endif
+
     /**
      * @brief Set the text widget up for free text: no resource slot, a 1024 by 1024 area and storage for the records.
      * @param capacity Record capacity.

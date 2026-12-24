@@ -117,7 +117,77 @@ void func_002ECBE0(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_buffer_loader", func_002ECC10);
+/** @brief Run the field shutdown once the load has finished and a stop was requested. */
+void FieldProgramExit::update()
+{
+    resident_get_entry_table(resident_get_system());
+    ResidentContext* context = g_field_context_ref->context;
+    FieldLoaderManager* manager = context->loader_manager;
+
+    switch (stage)
+    {
+    case 0:
+        context->object_manager->list_head()->release_objects(0);
+        g_field_context_ref->context->sounds->stop_or_suspend_sounds();
+        g_field_context_ref->context->object_manager->release_character_shadows();
+        stage++;
+        break;
+
+    case 2:
+    {
+        if (context->sounds->any_sound_playing())
+        {
+            return;
+        }
+
+        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->sound_banks))
+        {
+            return;
+        }
+
+        g_field_context_ref->context->debug_state->missing_records.release_nodes();
+        g_field_context_ref->context->sounds->release_nodes();
+        g_field_context_ref->context->effects->release_nodes();
+        g_field_context_ref->context->event_shapes->release_nodes();
+        g_field_context_ref->context->controllers->release_nodes();
+        g_field_context_ref->context->occluders->release_nodes();
+        g_field_context_ref->context->object_slots->clear_object_slots();
+        manager->release_all_requests();
+        g_field_context_ref->context->occluders->release_occluders();
+
+        FieldCamera* camera = g_field_context_ref->context->camera;
+
+        if (camera->depth_of_field != 0)
+        {
+            lib_object_detach_owner(camera->depth_of_field);
+            camera->depth_of_field->destroy();
+            camera->depth_of_field = 0;
+        }
+
+        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
+        static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
+        static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
+        LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
+        extra->enabled = 0;
+        extra->display = 0;
+        g_renderer_extra_enabled = 0;
+        stage++;
+        break;
+    }
+
+    default:
+        stage++;
+        break;
+    }
+
+    if (stage > 2 && field_released && receiver.done)
+    {
+        lib_object_detach_owner(this);
+        release();
+        g_field_context_ref->context->exit_program = buffer;
+        g_update_list->append_node(new (107, D_3364D0) FieldShutdownSequence, -1);
+    }
+}
 
 void func_002ECF10(void* object)
 {

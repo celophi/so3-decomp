@@ -1,126 +1,26 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002D55D0.h"
-#include "overlays/lib/quaternion_track.h"
-#include "overlays/lib/vector.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/enemy_actor.h"
-#include "overlays/1067-00/named_actor.h"
-#include "overlays/1067-00/glow_effects.h"
-#include "main/resident_data.h"
-#include "vu0.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/heap_probe.h"
-#include "main/utility.h"
-#include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/named_actor_inlines.h"
-#include "overlays/lib/grid_frame_vu0.h"
-#include "ee.h"
-#include "sdk/main/libc_guess_0013C948.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/curve_tracks.h"
-#include "overlays/1067-00/character_actor.h"
-#include "overlays/lib/tracks.h"
-#include "clamp.h"
-#include "overlays/1067-00/fountain_effect.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/lib/camera_context.h"
-#include "overlays/1067-00/segment_clamp_vu0.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/hit_effects.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "overlays/lib/transform.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/1067-00/field_sounds_inlines.h"
-#include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/script_message_window.h"
+#include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/script_party_commands.h"
+#include "main/resident_data.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/list_window.h"
-#include "overlays/1067-00/vector_curve.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/resource_widgets.h"
-#include "overlays/1067-00/text_transform.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "overlays/lib/scene_objects.h"
-#include "overlays/lib/model.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/lib/animation.h"
-#include "main/sound.h"
-#include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/window_base.h"
-#include "overlays/lib/panel.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/menu_manager.h"
-#include "overlays/1067-00/menu_windows.h"
-#include "overlays/lib/color_fade.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/cequip/cequip.h"
-#include "overlays/cstatus/text.h"
-#include "overlays/cskill/text.h"
-#include "overlays/citem/citem.h"
-#include "overlays/cconfig/config_controller.h"
-#include "overlays/cmc/cmc.h"
-#include "overlays/ctactics/ctactics.h"
-#include "overlays/cshop/cshop.h"
-#include "overlays/citemcreation/item_creation_state.h"
-#include "overlays/1067-00/input_state.h"
-#include "overlays/1067-00/text_marker.h"
-#include "overlays/lib/indicators.h"
-#include "overlays/lib/marker.h"
-#include "overlays/lib/moving_widget.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/1067-00/path_motion.h"
-#include "overlays/lib/model_entries.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/height_map_object.h"
-#include "overlays/lib/draw_widget.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/string_label.h"
-#include "overlays/lib/render_channels.h"
-#include "overlays/lib/transitions.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/tooltip_frame.h"
-#include "gs.h"
-#include "overlays/1067-00/status_damage.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "main/entry_table.h"
-#include "main/system.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/game_state.h"
-#include "overlays/lib/resource_widget_inlines.h"
-#include "overlays/1067-00/resource_buffer_loader.h"
-#include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/shutdown_sequence.h"
-#include "overlays/lib/depth_of_field.h"
-#include "main/sound_set.h"
-#include "overlays/1067-00/row_containers.h"
-#include "overlays/lib/widget_aggregate.h"
-#include "overlays/1067-00/field_packet.h"
-#include "overlays/lib/list_indicator_inlines.h"
-#include "overlays/1067-00/music_loader.h"
-#include "overlays/1067-00/resource_loader_list.h"
-#include "overlays/1067-00/field_sounds.h"
-#include "sdk/main/libkernl_00121940.h"
+#include "overlays/1070-00/debug_build.h"
 
-s32 func_002E5260(FieldConditionalFloat14* object)
+extern const char D_336380[];
+
+/**
+ * @brief Wait a frame while a rising message window is open.
+ * @param count Argument count (unused).
+ * @return Zero while the window is open, otherwise one.
+ */
+s32 FieldDisplayScript::wait_for_rising_message(u32 count)
 {
-    if ((object->unk5f4 & 1) != 0)
+    if (rising_message_open)
     {
-        object->unk14 = 1.0f;
+        delay = 1.0f;
         return 0;
     }
 
@@ -167,18 +67,99 @@ void FieldRisingMessageHold::on_notify(void* arg)
     delete this;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_message_window", func_002E5310);
+/**
+ * @brief Load the script's text resource slot unless it is already loaded.
+ * @param script Script that owns the slot.
+ */
+static inline void load_text_slot(FieldDisplayScript* script)
+{
+    if ((s32)script->resource_slot > 0)
+    {
+        return;
+    }
 
-extern FieldContextRef* D_001B64B0;
+    if (static_cast<u32*>(script->script_data)[1])
+    {
+        u8* data = static_cast<u8*>(script->script_data);
+        script->resource_slot = func_00460B50(g_field_runtime, data + static_cast<u32*>(script->script_data)[1]);
+    }
+}
 
-void func_001E30E0(void* object, float value, s32 first, s32 second);
+// TODO: The game colours the window's register as if it came out of an inline helper; this one is my guess.
+/**
+ * @brief Allocate a message window.
+ * @return The window, or null.
+ */
+static inline FieldRisingMessageWindow* create_window()
+{
+    return new (31, D_336380) FieldRisingMessageWindow;
+}
 
 /**
- * @brief Refresh the shared context's object at offset 0x44.
- * @return One after the update call.
+ * @brief Return the field script's text resource slot, loading it first when it isn't loaded yet.
+ * @return Resource slot.
  */
-s32 func_002E55F0(void)
+static inline u32 field_script_text_source()
 {
-    func_001E30E0(*(void**)((u8*)D_001B64B0->context + 0x44), 0.0f, 8, 2);
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+
+    if ((s32)script->resource_slot <= 0 && script->script_data)
+    {
+        load_text_slot(script);
+    }
+
+    return script->resource_slot;
+}
+
+/**
+ * @brief Check the flag like the base command, then open a rising message window for a text key, taking the field's
+ *        message hold flag.
+ * @param count Number of argument words.
+ * @return Zero when the command can't run yet, otherwise one.
+ */
+s32 FieldDisplayScript::check_resident_flag(u32 count)
+{
+    if (FieldScript::check_resident_flag(count))
+    {
+        u32 flags = current[2];
+        s32 line_count = current[1];
+
+        if (!(flags & 2) && line_count > 0)
+        {
+            s32 key = 0;
+
+            if (count > 3)
+            {
+                key = current[3];
+            }
+
+            FieldRisingMessageWindow* window = create_window();
+            FieldRisingMessageHold* callback = new (32, D_336380) FieldRisingMessageHold;
+
+            if (!window || !callback)
+            {
+                return 1;
+            }
+
+            s8 sound_type = (current[0] & 0x80000000) ? 0x7F : (s8)(flags >> 24);
+            window->init(callback, field_script_text_source(), key, 1, sound_type, 1);
+            static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(window), -1);
+            delay = 1.0f;
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Move the camera to mode 8 with option 2 and no speed.
+ * @param object Script command receiver; unused.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::open_tactics_menu(u32 count)
+{
+    open_field_menu(g_field_context_ref->context->menu_camera, FIELD_MENU_TACTICS, 2, 0.0f);
     return 1;
 }

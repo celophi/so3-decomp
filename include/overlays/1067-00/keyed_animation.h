@@ -106,6 +106,17 @@ public:
         return *this;
     }
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Give the node an animation of its own, loaded from a resource and bound to an actor's scene.
+     * @param data Animation resource.
+     * @param owner Actor to animate.
+     * @param key Animation key.
+     * @return Whether the animation could be bound.
+     */
+    bool load_animation(void* data, FieldAnimatedActor* owner, u32 key);
+
+#endif
     /**
      * @brief Advance the animation by a time step, handle its completion and pose the root bone.
      * @param arg Passed through by the list; not used here.
@@ -255,8 +266,11 @@ public:
     u8 cache_slot;
     u8 unkb7;
     s32 play_state;
+    // The older Field build (1070-00) always blends when asked to.
+#ifndef SO3_FIELD_1070
     u8 no_blend : 1;
     u8 unkbc_1_7 : 7;
+#endif
 };
 
 #endif

@@ -3,6 +3,10 @@
 
 #include "types.h"
 #include "overlays/1067-00/character_actor.h"
+#ifdef SO3_FIELD_1070
+#include "main/resident_data.h"
+#include "overlays/1070-00/debug_build.h"
+#endif
 
 class FieldPlayerActor;
 struct FieldVec4A;
@@ -173,6 +177,29 @@ public:
      */
     void load_scene_with_shadows();
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Switch between the shadow models and the shadow copies in five seconds and keep the choice in the debug
+     * options.
+     * @param flag Whether the shadow copies are shown when the delay runs out.
+     */
+    void schedule_shadow_switch(u8 flag)
+    {
+        shadow_switch_pending = 1;
+        next_shadow_copies_shown = flag;
+        shadow_switch_delay = 5.0f;
+        FieldDebugState* state = g_field_context_ref->context->debug_state;
+
+        if (!flag)
+        {
+            state->options &= ~0x10000;
+        }
+        else
+        {
+            state->options |= 0x10000;
+        }
+    }
+#else
     /**
      * @brief Switch between the shadow models and the shadow copies in five seconds, unless keep_shadow_mode is set.
      * @param flag Whether the shadow copies are shown when the delay runs out.
@@ -186,6 +213,7 @@ public:
             shadow_switch_delay = 5.0f;
         }
     }
+#endif
 
     /**
      * @brief Put the player back in its default state: clear its motion vectors and flags, the foot placement, the blend,

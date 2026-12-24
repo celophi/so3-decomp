@@ -122,7 +122,11 @@ void start_queued_commands(FieldIdleCommandList* list, u32 flags);
  * @param actor Actor to update.
  * @return One when the reaction started, otherwise zero.
  */
+#ifdef SO3_FIELD_1070
+void start_selected_reaction(FieldAnimatedActor* actor);
+#else
 s32 start_selected_reaction(FieldAnimatedActor* actor);
+#endif
 
 /**
  * @brief Set the enemy's flee range and timing and replace the points it flees to.
@@ -150,7 +154,11 @@ void set_chase_home(FieldEnemyActor* actor, float sight_range, float chase_inter
  * @param actor Enemy to change.
  * @param enabled Nonzero to ignore contact.
  */
+#ifdef SO3_FIELD_1070
+void set_enemy_ignores_player(FieldEnemyActor* actor, u8 enabled);
+#else
 void set_enemy_ignores_player(FieldEnemyActor* actor, u32 enabled);
+#endif
 
 /**
  * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
@@ -256,7 +264,11 @@ s32 drive_nearest_door(void* context, s32 selector, u32 value);
  * @param offset Offset from the object.
  * @return Zero when the actor has no light to aim, otherwise one.
  */
+#ifdef SO3_FIELD_1070
+void light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldVec4A* offset);
+#else
 s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldVec4A* offset);
+#endif
 
 /**
  * @brief Set up an object sound: its id, sound and play values, and the object and named entry to play it from.
@@ -321,7 +333,11 @@ inline FieldAppendTrackKeysCommand::~FieldAppendTrackKeysCommand()
 {
     if (records)
     {
+#ifdef SO3_FIELD_1070
+        g_field_context_ref->context->field_heap->release(records);
+#else
         resident_heap_release(records);
+#endif
     }
 }
 
@@ -483,7 +499,16 @@ public:
      * @param setting Motion state passed to set_motion_state; bit 2 also asks the rebuild to reuse the track.
      * @param value Scalar passed to set_motion_state.
      */
+#ifdef SO3_FIELD_1070
+    FieldStartTrackCommand(u8 setting, float value)
+    {
+        code = 0x10018;
+        this->setting = setting;
+        this->value = value;
+    }
+#else
     FieldStartTrackCommand(u8 setting, float value);
+#endif
 
     virtual ~FieldStartTrackCommand();
 
@@ -496,8 +521,10 @@ public:
     u8 setting;
     u8 unk1d[3];
     float value;
+#ifndef SO3_FIELD_1070
     u8 during_event : 1;
     u8 unk24_1_7 : 7;
+#endif
 };
 
 /** Queued command enabling or disabling a named entry of the actor's scene. */

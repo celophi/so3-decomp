@@ -1,62 +1,135 @@
-#include "include_asm.h"
-#include "overlays/1070-00/text_00315E30.h"
-#include "overlays/1067-00/window_model.h"
-#include "overlays/1067-00/object_slots.h"
-#include "overlays/lib/object_registry.h"
-#include "overlays/1067-00/credits.h"
-#include "main/resident_data.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "main/archive.h"
-#include "main/decode.h"
-#include "main/resource_queue.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/workshop.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/field_script.h"
-#include "overlays/1067-00/shop.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/lib/code_widgets.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/list_windows.h"
+#include "overlays/1067-00/script_party_commands.h"
 #include "overlays/lib/game_state.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/status_window.h"
-#include "overlays/1067-00/battle_start.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "main/dma_queue.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/label_widgets.h"
 #include "overlays/lib/panel.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/transform_owner_inlines.h"
-#include "overlays/lib/transitions.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/camera.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/field_runtime.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_select_window", func_0031A330);
+extern const char D_344720[];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_select_window", func_0031A3C0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_select_window", func_0031A4C0);
-
-void func_0031A5F0(FieldFloatPairState20* object, float first, float second)
+/**
+ * @brief Read an item's modification number.
+ * @param record Item.
+ * @return The modification number.
+ */
+static inline u8 item_modification(const ItemCreationAllocationRecord* record)
 {
-    object->first = first;
-    object->second = second;
-    object->initialized = 1;
+    return record->modification_number;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_select_window", func_0031A610);
-
-void func_0031A6D0(FieldByteState45* object, void* unused, u8 value)
+/**
+ * @brief Swap two list entries.
+ * @param first First entry.
+ * @param second Second entry.
+ */
+static inline void swap_items(ItemCreationAllocationRecord*& first, ItemCreationAllocationRecord*& second)
 {
-    object->unk45 = value;
+    ItemCreationAllocationRecord* value = first;
+    first = second;
+    second = value;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_select_window", func_0031A6E0);
+/** @brief Destroy the list. */
+FieldItemSelectWindow::~FieldItemSelectWindow()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_select_window", func_0031A770);
+/**
+ * @brief Create a row and its name.
+ * @param index Row index; unused.
+ * @return The new row, or null when it couldn't be set up.
+ */
+void* FieldItemSelectWindow::create_row(s32 index)
+{
+    FieldItemSelectRow* row = new (124, D_344720) FieldItemSelectRow;
+
+    if (row == 0)
+    {
+        return 0;
+    }
+
+    LibItemCodeWidget* name = &row->name;
+
+    if (!lib_item_code_init_rectangle(name, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0))
+    {
+        return 0;
+    }
+
+    name->rect.width = 384.0f;
+    name->unkfa = 1;
+    name->needs_redraw = 1;
+    lib_container_attach_widget(this, name);
+    return row;
+}
+
+/**
+ * @brief Collect an item type's unequipped items, order them by modification number and set the list up.
+ * @param item_code One-based item code.
+ * @return One on success, or zero when there are no items or the setup fails.
+ */
+s32 FieldItemSelectWindow::init_list(u16 item_code)
+{
+    s32 count = lib_collect_unequipped_allocations(g_game_state, items, item_code);
+
+    if (count == 0)
+    {
+        return 0;
+    }
+
+    if (count >= 2)
+    {
+        for (s32 first = 0; first <= count - 2; first++)
+        {
+            for (s32 last = count - 1; last >= first + 1; last--)
+            {
+                ItemCreationAllocationRecord** item = &items[last];
+                ItemCreationAllocationRecord** previous = item - 1;
+
+                if (item_modification(*previous) < item_modification(*item))
+                {
+                    swap_items(*item, *previous);
+                }
+            }
+        }
+    }
+
+    if (!init(count, 2, 95.0f, 21.0f, 450.0f, 437.0f, 27.0f, 3.0f))
+    {
+        return 0;
+    }
+
+    choice_buttons = 7;
+    return 1;
+}
+
+/**
+ * @brief Move the name.
+ * @param owner List that owns the row.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ */
+void FieldItemSelectRow::position_row(LibRowContainer* owner, float x, float y)
+{
+    name.set_position(x, y);
+}
+
+/**
+ * @brief Show an item's name, in another colour when it's marked new.
+ * @param owner List that owns the row.
+ * @param index Entry index.
+ */
+void FieldItemSelectRow::refresh_row(LibRowContainer* owner, s32 index)
+{
+    ItemCreationAllocationRecord* record = static_cast<FieldItemSelectWindow*>(owner)->items[index];
+    name.set_item(record->definition_index() + 1, record->modification_number);
+    name.set_tint(record->new_item ? 0x508050L : 0x808080L);
+}
+
+/**
+ * @brief Show or hide the name.
+ * @param owner List that owns the row.
+ * @param visible Nonzero to show the row.
+ */
+void FieldItemSelectRow::set_visible(LibRowContainer* owner, u8 visible)
+{
+    name.enabled = visible;
+}

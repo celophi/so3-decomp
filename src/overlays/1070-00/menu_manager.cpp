@@ -89,6 +89,9 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 
+extern const char D_3363A0[];
+extern const char D_3363B0[];
+
 /** Steps of field_advance_menu_load. */
 enum FieldMenuLoadState
 {
@@ -121,11 +124,22 @@ extern void* D_001B6620;
 
 void func_121E80(void* owner, void* object);
 
-void func_001EEA50(void* object);
-
 void func_4D7EB0(void* object);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E6BA0);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowMarkerList::FieldWindowMarkerList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowMarkerList::~FieldWindowMarkerList()
 {
@@ -161,7 +175,20 @@ void FieldCountedList::clear_markers()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E6D40);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowStepperList::FieldWindowStepperList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowStepperList::~FieldWindowStepperList()
 {
@@ -221,7 +248,20 @@ s32 FieldCountedList::pop_stepper(void** value)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E6F50);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowGridList::FieldWindowGridList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowGridList::~FieldWindowGridList()
 {
@@ -281,7 +321,20 @@ s32 FieldCountedList::pop_grid(void** value)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E7160);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowUnusedList2::FieldWindowUnusedList2()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowUnusedList2::~FieldWindowUnusedList2()
 {
@@ -317,7 +370,20 @@ void FieldCountedList::clear_unused_list_2()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E7300);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowImageList::FieldWindowImageList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowImageList::~FieldWindowImageList()
 {
@@ -353,7 +419,20 @@ void FieldCountedList::clear_images()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E74A0);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowUnusedList1::FieldWindowUnusedList1()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowUnusedList1::~FieldWindowUnusedList1()
 {
@@ -389,7 +468,20 @@ void FieldCountedList::clear_unused_list_1()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E7640);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowLabelList::FieldWindowLabelList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowLabelList::~FieldWindowLabelList()
 {
@@ -425,7 +517,20 @@ void FieldCountedList::clear_labels()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E77E0);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowNumberList::FieldWindowNumberList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowNumberList::~FieldWindowNumberList()
 {
@@ -461,7 +566,20 @@ void FieldCountedList::clear_numbers()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E7980);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowTextList::FieldWindowTextList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowTextList::~FieldWindowTextList()
 {
@@ -497,7 +615,20 @@ void FieldCountedList::clear_texts()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E7B20);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowScissorList::FieldWindowScissorList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowScissorList::~FieldWindowScissorList()
 {
@@ -533,7 +664,20 @@ void FieldCountedList::clear_scissors()
     count = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E7CC0);
+/** @brief Allocate the head node and start the list empty. */
+FieldWindowPanelList::FieldWindowPanelList()
+{
+    head = new (85, D_3363A0) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_3363A0, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 FieldWindowPanelList::~FieldWindowPanelList()
 {
@@ -574,11 +718,16 @@ s32 func_002E7E60(void* object)
     return 3;
 }
 
-void field_queue_window_removal(void* object, s32 enabled)
+/**
+ * @brief Queue a non-null window for removal by the runtime update.
+ * @param manager Menu manager holding the pending removals.
+ * @param window Window to remove after the current update.
+ */
+void field_queue_window_removal(FieldMenuManager* manager, FieldMenuWindow* window)
 {
-    if (enabled != 0)
+    if (window != 0)
     {
-        func_001EEA50((u8*)object + 0x30);
+        manager->removals.append_window(window);
     }
 }
 
@@ -896,7 +1045,119 @@ play:
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_manager", func_002E8910);
+/**
+ * @brief Create the requested menu's controller, register it, and make it the active State.
+ *
+ * Every menu overlay loads at the same address, so each case calls the
+ * constructor of whichever overlay the manager loaded for that menu.
+ * @param manager Menu manager.
+ * @param menu Menu to open.
+ * @return True when the controller's record selection was created; false for an unknown menu.
+ */
+s32 field_launch_menu(FieldMenuManager* manager, u8 menu)
+{
+    u8 result = 0;
+
+    switch (menu)
+    {
+    case FIELD_MENU_MAIN:
+    {
+        FieldMainMenu* controller = new (367, D_3363B0) FieldMainMenu;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_ITEM:
+    {
+        ItemController* controller = new (375, D_3363B0) ItemController;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_EQUIP:
+    {
+        EquipController* controller = new (381, D_3363B0) EquipController;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_SKILL:
+    {
+        SkillController* controller = new (387, D_3363B0) SkillController;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_STATUS:
+    {
+        StatusResourceState* controller = new (393, D_3363B0) StatusResourceState;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_CONFIG:
+    {
+        ConfigController* controller = new (399, D_3363B0) ConfigController;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_TACTICS:
+    {
+        TacticsController* controller = new (405, D_3363B0) TacticsController;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_CARD:
+    {
+        CardMenuController* controller = new (411, D_3363B0) CardMenuController;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        controller->set_menu_argument(manager->argument);
+        result = controller->setup();
+        break;
+    }
+    case 9:
+    case 10:
+        break;
+    case FIELD_MENU_SHOP:
+    {
+        ShopState* controller = new (424, D_3363B0) ShopState;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        shop_set_id(controller, manager->argument);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    case FIELD_MENU_ITEM_CREATION:
+    {
+        ItemCreationSelectedDisplayState* controller = new (431, D_3363B0) ItemCreationSelectedDisplayState;
+        g_update_list->append_node(static_cast<FieldMenuController*>(controller), LibUpdateList::DEFAULT_NODE_KIND);
+        manager->controller = controller;
+        result = controller->setup();
+        break;
+    }
+    default:
+        func_115C20(437, D_3363B0, 0xEA64, 0, 0, 0, 0);
+        break;
+    }
+
+    if (result == 0)
+    {
+        func_115C20(442, D_3363B0, 0xEA87, 0, 0, 0, 0);
+        return false;
+    }
+
+    return true;
+}
 
 /**
  * @brief Return the field object that owns the screen effects.

@@ -56,13 +56,19 @@ public:
     /** @brief Start with one step, an unset position and no extra image models. */
     FieldPrecipitationEffect()
     {
+#ifdef SO3_FIELD_1070
+        spawn_count = 5;
+#else
         spawn_count = 1;
+#endif
         primitive_scale = 1.0f;
         ramp_and_wind.x = 0.0f;
         ramp_and_wind.y = 0.0f;
         floor_height = 0.0f;
         ramp_and_wind.z = 5.0f;
+#ifndef SO3_FIELD_1070
         start_delay = 0.0f;
+#endif
         use_fixed_centre = false;
         land_on_ground = false;
         extra_models[0] = 0;

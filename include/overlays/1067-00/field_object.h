@@ -8,6 +8,7 @@ class FieldObject;
 struct FieldVec4A;
 class LibScene;
 class LibTransform;
+class LibColorModel;
 
 /** Bits of FieldObject::type_flags; each derived class sets its own. */
 enum
@@ -79,6 +80,41 @@ public:
     float ticks;
     u32 flags;
 };
+
+#ifdef SO3_FIELD_1070
+/** Debug label that prints a field object's position beside it on the screen. */
+class FieldObjectLabel : public FieldListObject
+{
+public:
+    /** @brief Start without an object, as the second kind of label. */
+    FieldObjectLabel()
+    {
+        object = 0;
+        unk18 = 1;
+    }
+
+    virtual ~FieldObjectLabel()
+    {
+    }
+
+    /**
+     * @brief Report the label's list kind.
+     * @return Fourteen.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the label and queue it for release. */
+    virtual void release();
+
+    /** @brief Print the object's position beside it when the debug options show this kind of label. */
+    virtual void update();
+
+    FieldObject* object;
+    u8 unk18;
+    u8 unk19[3];
+    LibColorModel* model;
+};
+#endif
 
 /**
  * Base of the field object classes: a placed object with its scene and root transform; vtable D_150F90 in main data.
@@ -214,6 +250,14 @@ public:
      */
     s32 build_scene_objects(bool separate, s32 flag);
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Set the scene's fog, bind the object to the scene's 'Root' transform and give the object its debug label.
+     * @return One on success, zero when the scene has no such transform.
+     */
+    s32 bind_scene_transform();
+#endif
+
     /**
      * @brief Push the object's position, rotation and scale to its bound transform.
      */
@@ -284,8 +328,7 @@ public:
     u8 unk8d_2_7 : 6;
     u8 unk8e[2];
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) has one more word here; nothing it uses reads it.
-    u32 unk90;
+    FieldObjectLabel* unk90;
 #endif
     float activation_delay;
 };

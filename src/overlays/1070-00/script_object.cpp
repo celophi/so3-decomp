@@ -99,6 +99,9 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_334C70[];
 
 /**
  * @brief Find the next script record of a kind, starting at a byte offset.
@@ -254,12 +257,11 @@ float func_00230440(void* object)
 /**
  * @brief Load script data as FieldScript::load_script does, then clear the saved player state and the script label.
  * @param data Script data.
- * @param fallback_resources Resource data loaded when the script data has none.
  * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
  */
-void FieldDisplayScript::load_script(void* data, void* fallback_resources, s32 keep_state)
+void FieldDisplayScript::load_script(void* data, s32 keep_state)
 {
-    FieldScript::load_script(data, fallback_resources, keep_state);
+    FieldScript::load_script(data, keep_state);
     return_position = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     return_rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     return_camera_heading = 0.0f;
@@ -341,7 +343,37 @@ s32 func_00230680(void)
     return (result != 0) ^ 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_002306B0);
+/**
+ * @brief Test whether the debug state holds the field.
+ * @param debug Debug state, or null.
+ * @return True while its options are locked.
+ */
+static inline bool debug_paused(const FieldDebugState* debug)
+{
+    return debug ? debug->options_locked > 0 : false;
+}
+
+/**
+ * @brief Report whether the field may run its scripts.
+ * @return One when the context has a map and no flag or pending work blocks it.
+ */
+s32 FieldDisplayScript::can_run_scripts()
+{
+    ResidentContext* ctx = g_field_context_ref->context;
+
+    if (!ctx->loader)
+    {
+        return 0;
+    }
+
+    if (ctx->state_flags.battle_starting || ctx->is_suspended || ctx->unkde_2 || debug_paused(ctx->debug_state) || field_event_skip_prompt_open(g_field_context_ref) || g_field_context_ref->context->state_flags.exit_pending
+        || g_field_context_ref->context->state_flags.menu_open)
+    {
+        return 0;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Return -1 for a negative byte, otherwise query the shared context.
@@ -401,7 +433,46 @@ void FieldDisplayScript::stop_voices(s8 index, u32 release)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_002308A0);
+/**
+ * @brief Queue a voice line, played from the keyed object when positional.
+ * @param music Music number whose bank holds the voice.
+ * @param voice Voice in the bank.
+ * @param text_length Length of the text the voice speaks.
+ * @param window Message window slot showing the text.
+ * @param key Key of the speaking object, or -1.
+ * @param positional Whether to play the voice from the keyed object.
+ * @return Voice slot.
+ */
+s32 FieldDisplayScript::queue_voice_line(s32 music, s32 voice, s32 text_length, s32 window, s32 key, u32 positional)
+{
+    FieldMovieManager* movies = g_field_context_ref->context->movie_manager;
+
+    if (movies)
+    {
+        movies->record_voice(music, voice);
+    }
+
+    void* emitter = 0;
+
+    if (positional && key != -1)
+    {
+        FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(key, 2);
+
+        if (object)
+        {
+            if (object->type_flags & FIELD_TYPE_CHARACTER)
+            {
+                emitter = get_look_at_head(static_cast<FieldCharacterActor*>(object));
+            }
+            else
+            {
+                emitter = object->transform;
+            }
+        }
+    }
+
+    return g_field_context_ref->context->sounds->queue_voice(music, voice, text_length, window, emitter, positional);
+}
 
 /**
  * @brief Forward an event value to the keyed field object.
@@ -419,7 +490,153 @@ void FieldDisplayScript::send_object_face_event(u8 event, u32 identifier, float 
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_00230A20);
+/**
+ * @brief Find where to show a keyed field object's window on screen: project the object and the focus object, then
+ *        place the window above or below them and keep it on screen.
+ * @param width Window width.
+ * @param height Window height.
+ * @param x Receives the window's left edge.
+ * @param y Receives the window's top edge.
+ * @param identifier Field object key.
+ */
+void FieldDisplayScript::resolve_field_object_display_position(float width, float height, float* x, float* y,
+                                                             s32 identifier)
+{
+    *y = 0.0f;
+    *x = 0.0f;
+    FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(identifier, -1);
+
+    if (object)
+    {
+        lib_busy_object_set_channel(g_vif0_channel, 0);
+        lib_busy_object_wait(g_vif0_channel);
+        LibCamera* camera = reinterpret_cast<LibCamera*>(
+            g_field_context_ref->context->camera->motion.attached_transform);
+        LibMatrix44Value screen;
+        screen = lib_multiply_matrices(camera->projection_matrix, camera->view_matrix);
+        vu0_start_microprogram_1f0_vf5_vf8(&screen);
+        FieldVec4A position;
+
+        if (object->type_flags & FIELD_TYPE_CHARACTER)
+        {
+            LibTransform* transform = get_look_at_head(static_cast<FieldCharacterActor*>(object));
+
+            if (transform)
+            {
+                if (!transform->matrix_ready)
+                {
+                    transform->update_transform_matrix();
+                }
+
+                position.x = transform->base_transform.m[0][3];
+                position.y = transform->base_transform.m[1][3];
+                position.z = transform->base_transform.m[2][3];
+                position.w = 1.0f;
+                position.y += 10.0f;
+            }
+            else
+            {
+                position = object->position;
+            }
+        }
+        else
+        {
+            position = object->position;
+        }
+
+        vu0_wait_microprogram();
+        vu0_start_microprogram_vf5(&position);
+        LibDisplay* display = g_display;
+        s32 bounds[4];
+        bounds[0] = GS_COORDINATE_CENTRE - display->display_area.width / 2;
+        bounds[1] = GS_COORDINATE_CENTRE - display->display_area.height / 2;
+        bounds[2] = GS_COORDINATE_CENTRE + display->display_area.width / 2;
+        bounds[3] = GS_COORDINATE_CENTRE + display->display_area.height / 2;
+        ResidentContextRef* ref = g_field_context_ref;
+        LibTransform* focus = get_look_at_head(ref->context->player);
+
+        if (!focus->matrix_ready)
+        {
+            focus->update_transform_matrix();
+        }
+
+        FieldVec4A top;
+        top.x = matrix_row_vector(focus->base_transform, 0).w;
+        top.y = matrix_row_vector(focus->base_transform, 1).w;
+        top.z = matrix_row_vector(focus->base_transform, 2).w;
+        top.w = 1.0f;
+        top.y += 10.0f;
+        vu0_wait_microprogram();
+        vu0_read_vf6(&position);
+        vu0_start_microprogram_vf5(&top);
+        float span_x = bounds[2] - bounds[0];
+        float span_y = bounds[3] - bounds[1];
+        position.x -= bounds[0];
+        position.y -= bounds[1];
+        position.x *= 640.0f / span_x;
+        position.y *= 480.0f / span_y;
+
+        if (position.x < -64.0f || position.x > 704.0f || position.y < -64.0f || position.y > 512.0f)
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 0x3D, identifier, 0);
+        }
+
+        vu0_wait_microprogram();
+        vu0_read_vf6(&top);
+        top.y -= bounds[1];
+        top.y *= 480.0f / span_y;
+        float low = ee_min(position.y, top.y);
+        float high = ee_max_in_place(position.y, top.y);
+
+        if (480.0f - high >= 48.0f + height)
+        {
+            position.y = 32.0f + high;
+        }
+        else if (low >= 64.0f + height)
+        {
+            position.y = low - (32.0f + height);
+
+            if (32.0f + (position.y + height) > 480.0f)
+            {
+                position.y = 480.0f - (32.0f + height);
+            }
+        }
+        else if (position.y > 240.0f)
+        {
+            if (position.y - height - 64.0f < 16.0f)
+            {
+                position.y = 16.0f;
+            }
+            else
+            {
+                position.y = position.y - (64.0f + height);
+            }
+        }
+        else if (64.0f + (position.y + height) > 416.0f)
+        {
+            position.y = 480.0f - height - 16.0f;
+        }
+        else
+        {
+            position.y = position.y + 64.0f;
+        }
+
+        position.x -= width / 2.0f;
+
+        if (position.x < 16.0f)
+        {
+            position.x = 16.0f;
+        }
+
+        if (position.x + width > 624.0f)
+        {
+            position.x = 624.0f - width;
+        }
+
+        *x = position.x;
+        *y = position.y;
+    }
+}
 
 /**
  * @brief Find the next script record of a kind, starting at a byte offset.
@@ -449,11 +666,171 @@ s32 find_script_coordinates(FieldDisplayScript* state, u32 offset, float* positi
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_00231120);
+/**
+ * @brief Start the script's camera shake, attaching a shake object first if it has none.
+ * @param state Field script context.
+ * @param strength Strength to shake at.
+ * @param duration Time before the shake fades out, or zero to shake until stopped.
+ * @param ramp_duration Time to reach the new strength, or zero to switch at once.
+ * @param speed How fast the offset moves and picks new targets.
+ */
+void start_camera_shake(FieldDisplayScript* state, float strength, float duration, float ramp_duration, float speed)
+{
+    FieldCameraShake* shake =
+        static_cast<FieldCameraShake*>(find_attached_object(state, 5));
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_00231210);
+    if (!shake)
+    {
+        shake = new FieldCameraShake;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_00231360);
+        if (!shake)
+        {
+            func_115C20(165, D_334C70, 0xA06B, 0, 0, 0, 0);
+            return;
+        }
+
+        state->append_node(shake, LibUpdateList::DEFAULT_NODE_KIND);
+    }
+
+    shake->start(strength, duration, ramp_duration, speed);
+}
+
+#pragma push
+#pragma inline_depth(5)
+/**
+ * @brief Start the script's pad vibration, attaching a vibration object first if it has none.
+ * @param state Field script context.
+ * @param small_motor Small motor setting.
+ * @param large_motor Large motor level to reach.
+ * @param duration Time before the vibration ends.
+ * @param ramp_duration Time to reach the large motor level, or zero to set it at once.
+ */
+void start_vibration(FieldDisplayScript* state, u8 small_motor, u8 large_motor, float duration, float ramp_duration)
+{
+    FieldPadVibration* vibration =
+        static_cast<FieldPadVibration*>(find_attached_object(state, 4));
+
+    if (!vibration)
+    {
+        vibration = new FieldPadVibration;
+
+        if (!vibration)
+        {
+            func_115C20(147, D_334C70, 0xA06A, 0, 0, 0, 0);
+            return;
+        }
+
+        state->append_node(vibration, LibUpdateList::DEFAULT_NODE_KIND);
+    }
+
+    vibration->start(small_motor, large_motor, duration, ramp_duration);
+}
+#pragma pop
+
+/**
+ * @brief Return the address of one of the eight transition slots.
+ * @param effects Display effects owning the slots.
+ * @param index Slot index.
+ * @return Address of the slot.
+ */
+static inline FieldColorTransition** transition_slot(FieldDisplayEffects* effects, u8 index)
+{
+    return &effects->transitions[index];
+}
+
+/**
+ * @brief Start a screen transition: mode 3 replaces the full-screen transition, other modes start (creating if
+ *        needed) the transition in one of the eight effect slots.
+ * @param script Field script.
+ * @param index Effect slot.
+ * @param start_color Start colour.
+ * @param end_color End colour.
+ * @param mode Transition mode.
+ * @param flag Flag passed to the transition.
+ * @param options Bit 0 selects draw bucket 9, bit 1 draw bucket 10.
+ * @param duration Transition time.
+ * @param angle Transition angle.
+ * @param third Third transition value.
+ * @return The transition, or null when the full-screen transition failed to start.
+ */
+FieldColorTransition* start_screen_transition(FieldDisplayScript* script, u32 index, u32 start_color, u32 end_color, s8 mode,
+                                u32 flag, u32 options, float duration, float angle, float third)
+{
+    if (mode == 3)
+    {
+        if (script->texture_transition)
+        {
+            lib_object_detach_owner(script->texture_transition);
+            script->texture_transition->destroy();
+            script->texture_transition = 0;
+        }
+
+        script->texture_transition = new FieldTextureTransition;
+
+        if (!script->texture_transition)
+        {
+            func_115C20(104, D_334C70, 0xA069, 0, 0, 0, 0);
+            return 0;
+        }
+
+        if (script->texture_transition->start(start_color, end_color, duration, mode, flag, angle, third))
+        {
+            u8 bits = options;
+
+            if (bits & 1)
+            {
+                script->texture_transition->draw_bucket_default = 9;
+            }
+
+            if (bits & 2)
+            {
+                script->texture_transition->draw_bucket_default = 10;
+            }
+
+            static_cast<LibRenderer*>(g_renderer)->append_node(script->texture_transition, -1);
+            return script->texture_transition;
+        }
+
+        if (script->texture_transition)
+        {
+            script->texture_transition->destroy();
+            script->texture_transition = 0;
+        }
+
+        return 0;
+    }
+
+    FieldColorTransition** slot = transition_slot(&script->effects, index);
+
+    if (!*slot)
+    {
+        *slot = new FieldColorTransition;
+
+        if (!*slot)
+        {
+            func_115C20(125, D_334C70, 0xA069, 0, 0, 0, 0);
+            return 0;
+        }
+
+        (*slot)->index = index;
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, *slot, -1);
+    }
+
+    (*slot)->start(start_color, end_color, duration, mode, flag, angle, third);
+    u8 bits = options;
+
+    if (bits & 1)
+    {
+        (*slot)->draw_bucket_default = 9;
+    }
+
+    if (bits & 2)
+    {
+        (*slot)->draw_bucket_default = 10;
+    }
+
+    return *slot;
+}
 
 /** @brief Unlink the transition, destroy it and release the attached objects. */
 void FieldTextureTransition::destroy()
@@ -481,7 +858,63 @@ FieldObject* FieldScriptContext::find_owner()
     return g_field_context_ref->context->object_manager->find_object_by_id((active_packet >> 16) & 0xFFFF, -1);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_002316F0);
+/**
+ * @brief Set the pad every message window and the choice window listen to.
+ * @param script Script with the windows.
+ * @param pad Pad index.
+ */
+static inline void set_script_windows_pad(FieldDisplayScript* script, u8 pad)
+{
+    for (s32 i = 0; i < 16; i++)
+    {
+        if (script->windows[i])
+        {
+            script->windows[i]->text.pad_index = pad;
+        }
+    }
+
+    if (script->choice_window)
+    {
+        script->choice_window->pad_port = pad;
+    }
+}
+
+/**
+ * @brief Advance the script context unless the field is paused or has no object list, then move the message
+ * windows to the second pad when the debug screen opened and back when it closed.
+ */
+void FieldDisplayScript::update()
+{
+    ResidentContext* ctx = g_field_context_ref->context;
+
+    if (ctx->loader->is_loading)
+    {
+        return;
+    }
+
+    if (ctx->object_manager)
+    {
+        ctx->object_manager->clear_actor_tint_flags();
+    }
+    else
+    {
+        return;
+    }
+
+    FieldScript::update();
+
+    if (debug_screen_opened)
+    {
+        set_script_windows_pad(this, 1);
+        debug_screen_opened = 0;
+    }
+
+    if (debug_screen_closed)
+    {
+        set_script_windows_pad(this, 0);
+        debug_screen_closed = 0;
+    }
+}
 
 /** @brief Release the display effects and attachments, then queue the object for release. */
 void FieldDisplayScript::release()
@@ -539,7 +972,30 @@ FieldDisplayScript::~FieldDisplayScript()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_object", func_00231A10);
+// TODO: The game calls the FieldScriptContext and FieldUpdateList constructors here but inlines FieldScript's,
+// which only inline_depth(1) gives. MWCC takes the depth when it reads the token after the closing brace, so the pop
+// sits after the next function's declarator.
+#pragma push
+#pragma inline_depth(1)
+/** @brief Clear the display effects and attachments, then fill the field command handler tables. */
+FieldDisplayScript::FieldDisplayScript()
+{
+    for (s32 i = 0; i < 8; i++)
+    {
+        effects.objects[i] = 0;
+    }
+
+    texture_transition = 0;
+    label = 0;
+    movie = 0;
+    movie_slot = 0;
+    event_skip_prompt = 0;
+    event_call_flags = 0;
+    rising_message_open = false;
+    debug_screen_opened = false;
+    debug_screen_closed = false;
+    fill_command_tables();
+}
 
 void* func_00231BA0(void* object)
 {
@@ -551,6 +1007,7 @@ void* func_00231BA0(void* object)
 
 /** @brief Initialize the script registers, stack depth and command flags. */
 FieldScriptContext::FieldScriptContext()
+#pragma pop
 {
     delay = 0.0f;
     stack_depth = 0;

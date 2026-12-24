@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_00234310.h"
 #include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
@@ -91,6 +92,8 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 
+extern const char D_334CE0[];
+
 /**
  * @brief Test the flag selected by a shape evaluation kind.
  * @param object Rectangular shape supplying the flags.
@@ -126,8 +129,6 @@ static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kin
 
     return true;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/grid_effect", func_00237B30);
 
 s32 func_00237BE0(void* object)
 {
@@ -338,7 +339,26 @@ void FieldEffect::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/grid_effect", func_00238110);
+/**
+ * @brief Create the grid and an image model drawing it, add the model to the renderer and set it up.
+ * @return The image model, or null when there is no room for it.
+ */
+LibImageModel* FieldEffect::create_model()
+{
+    create_grid();
+    image_model = new (34, D_334CE0) LibImageModel;
+
+    if (image_model == 0)
+    {
+        func_115C20(37, D_334CE0, 0xA0A0, 0, 0, 0, 0);
+        return 0;
+    }
+
+    lib_image_model_hold(image_model, reinterpret_cast<LibGridBase*>(particle_grid));
+    static_cast<LibRenderer*>(g_renderer)->append_node(image_model, -1);
+    setup_model(image_model);
+    return image_model;
+}
 
 FieldEffect::~FieldEffect()
 {

@@ -56,6 +56,22 @@ public:
      * @param heap Heap selector the array was allocated with.
      */
     static void operator delete[](void* object, s32 heap);
+
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Allocate an object like operator new(u32, s32), recording where the allocation was made.
+     * @param size Size in bytes.
+     * @param line Source line of the allocation.
+     * @param file Source file name.
+     * @return The allocation.
+     */
+    static void* operator new(u32 size, s32 line, const char* file);
+
+    /** @brief Placement delete matching the debug operator new; does nothing. */
+    static void operator delete(void* object, s32 line, const char* file)
+    {
+    }
+#endif
 };
 
 class LibImageModel;

@@ -1,41 +1,40 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00315E30.h"
-#include "overlays/1067-00/window_model.h"
-#include "overlays/1067-00/object_slots.h"
-#include "overlays/lib/object_registry.h"
-#include "overlays/1067-00/credits.h"
 #include "main/resident_data.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "main/archive.h"
-#include "main/decode.h"
-#include "main/resource_queue.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/workshop.h"
+#include "overlays/1067-00/shop.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_script.h"
-#include "overlays/1067-00/shop.h"
 #include "overlays/lib/item_allocation.h"
-#include "overlays/lib/code_widgets.h"
 #include "overlays/lib/game_state.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/status_window.h"
-#include "overlays/1067-00/battle_start.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "main/dma_queue.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/transform_owner_inlines.h"
-#include "overlays/lib/transitions.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/camera.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/code_widgets.h"
+
+enum
+{
+    ITEM_POMELLO_JUICE = 153,
+    ITEM_CARRY_LIMIT = 20
+};
+
+static const u32 SHOP_PRICE_MAX = 99999999;
+
+extern LibGameState* g_game_state;
+
+extern const u16* g_shop_item_lists[42];
+
+/**
+ * @brief Read the player's Fol from the checked record.
+ * @param record Checked record.
+ * @return The Fol, or zero when the checksum is wrong.
+ */
+static inline u32 checked_fol(LibSystemSettings* record)
+{
+    u16 checksum = record->checksum;
+
+    if (checksum != lib_compute_checksum(record->key, &record->checksum_start, (u8*)&record->checksum - &record->checksum_start))
+    {
+        return 0;
+    }
+
+    return record->encoded_fol ^ LIB_RECORD_XOR_WORD;
+}
 
 /**
  * @brief Find an inventory entry by its one-based item code.
@@ -55,22 +54,194 @@ static inline ItemCreationCategoryRecord* transaction_item_record(LibGameState* 
     return 0;
 }
 
-extern LibGameState* g_game_state;
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shop", func_00316E70);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shop", func_003171A0);
-
-void shop_clear_purchases(FieldHalfwordBuckets* object)
+/**
+ * @brief Report whether an inventor is recorded for the item.
+ * @param item Inventory item entry.
+ * @return One when an inventor is recorded, otherwise zero.
+ */
+static inline u8 item_has_inventor(const ItemCreationCategoryRecord* item)
 {
-    for (s32 index = 0; index < 750; index++)
+    return item->inventor_id != 0;
+}
+
+/**
+ * @brief Read an item's membership bit in a dynamic shop list.
+ * @param shop Dynamic shop bitmap.
+ * @param code One-based item code.
+ * @return Membership bit, or zero when the item is absent.
+ */
+static inline u8 dynamic_shop_has_item(const LibDynamicShop* shop, u16 code)
+{
+    s32 index = code - 1;
+    return shop->item_flags[index / 8] & (1 << (index & 7));
+}
+
+/**
+ * @brief Select a dynamic shop.
+ * @param state Game state.
+ * @param slot One-based dynamic shop number.
+ * @return Selected shop.
+ */
+static inline LibDynamicShop* transaction_dynamic_shop(LibGameState* state, u8 slot)
+{
+    return &state->dynamic_shops[slot - 1];
+}
+
+/**
+ * @brief Change an item's shop stock, keeping it within 0 through 99.
+ * @param item Inventory item entry.
+ * @param amount Signed change to the stock.
+ */
+static inline void add_shop_stock(ItemCreationCategoryRecord* item, s32 amount)
+{
+    amount += item->shop_stock;
+
+    if (amount < 0)
     {
-        object->unk2f0c[index] = 0;
+        amount = 0;
+    }
+    else if (amount > 99)
+    {
+        amount = 99;
     }
 
-    object->unk2f04 = 0;
-    object->unk2f08 = 0;
-    object->unk2f0a = 0;
+    item->shop_stock = amount;
+}
+
+/**
+ * @brief Read the catalog definition index from a valid allocation, comparing the six halfwords in place.
+ * @param record Allocation record.
+ * @return Definition index, or zero when the checksum differs.
+ */
+static inline u16 sold_definition_index(ItemCreationAllocationRecord* record)
+{
+    if (record->checksum != (u16)(((record->factors_567.halves[0] + (*(const u16*)record + record->factors_234.halves[0])) ^
+                                   (record->definition_factors.halves[1] + (record->factors_234.halves[1] + record->factors_567.halves[1]))) ^
+                                  (0x83CF << record->checksum_shift)))
+    {
+        return 0;
+    }
+
+    return record->definition_factors.bits.definition_index;
+}
+
+/**
+ * @brief Calculate the sale price of an item instance.
+ * @param transaction Shop transaction containing the play time used for pricing.
+ * @param identifier One-based allocation identifier.
+ * @return Sale price, or zero for an invalid or unsellable instance.
+ */
+static inline s32 transaction_sale_price(ShopTransaction* transaction, s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
+
+    if (!allocation || !allocation->allocated)
+    {
+        return 0;
+    }
+
+    u32 price = lib_allocation_price(allocation);
+    u16 item_code = sold_definition_index(allocation) + 1;
+
+    if (item_code == ITEM_POMELLO_JUICE)
+    {
+        price += transaction->play_time_seconds;
+
+        if (price > SHOP_PRICE_MAX)
+        {
+            price = SHOP_PRICE_MAX;
+        }
+    }
+
+    price = (s32)(0.2f * price);
+
+    if (price == 0)
+    {
+        price = 1;
+    }
+
+    return price;
+}
+
+/**
+ * @brief Sell an item instance: credit its sale price and remove it from the inventory.
+ * @param transaction Shop transaction containing the play time used for pricing.
+ * @param identifier One-based allocation identifier.
+ * @return Result of removing the instance, or zero for an invalid or unsellable instance.
+ */
+s32 shop_sell_item(ShopTransaction* transaction, s16 identifier)
+{
+    ItemCreationAllocationRecord* allocation = transaction_allocation(g_game_state, identifier);
+
+    if (!allocation || !allocation->allocated)
+    {
+        return 0;
+    }
+
+    u32 price = transaction_sale_price(transaction, identifier);
+    LibSystemSettings* record =
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+    u32 fol = checked_fol(record);
+
+    fol += price;
+    set_checked_fol(record, fol);
+    return lib_remove_allocation(g_game_state, identifier);
+}
+
+/**
+ * @brief Add every pending purchase to the inventory, reduce finite shop stock and charge the total.
+ * @param transaction Shop transaction to complete.
+ */
+void shop_complete_purchase(ShopTransaction* transaction)
+{
+    ItemCreationCategoryRecord* item = g_game_state->item_types;
+
+    for (s32 index = 0; index < ITEM_TYPE_COUNT; index++, item++)
+    {
+        s32 quantity = transaction->purchase_quantities[index];
+
+        if (quantity > 0)
+        {
+            for (s32 count = 0; count < quantity; count++)
+            {
+                u8 creator = item->inventor_id;
+                g_game_state->create_item(item->catalog_index + 1, 0, creator, 0, true);
+            }
+
+            if (!g_item_catalog[item->catalog_index].unlimited_stock)
+            {
+                add_shop_stock(item, -quantity);
+            }
+        }
+    }
+
+    LibSystemSettings* record =
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+    u32 fol = checked_fol(record);
+
+    fol -= transaction->purchase_total;
+    set_checked_fol(record, fol);
+
+    for (s32 index = 0; index < ITEM_TYPE_COUNT; index++)
+    {
+        transaction->purchase_quantities[index] = 0;
+    }
+
+    transaction->purchase_total = 0;
+    transaction->pending_unsellable_count = 0;
+    transaction->pending_sellable_count = 0;
+}
+
+void shop_clear_purchases(ShopTransaction* object)
+{
+    for (s32 index = 0; index < ITEM_TYPE_COUNT; index++)
+    {
+        object->purchase_quantities[index] = 0;
+    }
+
+    object->purchase_total = 0;
+    object->pending_unsellable_count = 0;
+    object->pending_sellable_count = 0;
 }
 
 /**
@@ -112,15 +283,75 @@ s32 shop_decrease_quantity(ShopTransaction* transaction, u32 code)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shop", func_00317570);
-
-static const u32 SHOP_PRICE_MAX = 99999999;
-
-enum
+/**
+ * @brief Increase the selected purchase quantity after checking stock, fol and inventory space.
+ * @param transaction Shop transaction to update.
+ * @param code Item code in the low halfword.
+ * @return One on success, or zero when the item cannot be added.
+ */
+s32 shop_increase_quantity(ShopTransaction* transaction, u32 code)
 {
-    ITEM_POMELLO_JUICE = 153,
-    ITEM_CARRY_LIMIT = 20
-};
+    u16 item_code = code;
+    u8 valid = item_code > 0 && item_code <= ITEM_TYPE_COUNT;
+
+    if (!valid)
+    {
+        return 0;
+    }
+
+    u32 price = shop_get_buy_price(transaction, code);
+    ItemCreationCategoryRecord* item = transaction_item_record(g_game_state, item_code);
+    u8* quantity = &transaction->purchase_quantities[item_code - 1];
+
+    if (*quantity + static_cast<u8>(item->inventory_count + item->equipped_count) + 1 > ITEM_CARRY_LIMIT)
+    {
+        return 0;
+    }
+
+    if (!g_item_catalog[item->catalog_index].unlimited_stock)
+    {
+        if (*quantity + 1 > item->shop_stock)
+        {
+            return 0;
+        }
+    }
+
+    LibSystemSettings* record =
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+    u32 fol = checked_fol(record);
+
+    if (fol < price + transaction->purchase_total)
+    {
+        return 0;
+    }
+
+    if (g_item_catalog[item->catalog_index].unsellable)
+    {
+        LibGameState* state = g_game_state;
+
+        if (transaction->pending_unsellable_count + state->unsellable_count + 1 > 100)
+        {
+            return 0;
+        }
+
+        ++transaction->pending_unsellable_count;
+    }
+    else
+    {
+        LibGameState* state = g_game_state;
+
+        if (transaction->pending_sellable_count + state->sellable_count + 1 > 2900)
+        {
+            return 0;
+        }
+
+        ++transaction->pending_sellable_count;
+    }
+
+    ++*quantity;
+    transaction->purchase_total += price;
+    return 1;
+}
 
 /**
  * @brief Calculate the sale price of an item instance.
@@ -196,16 +427,6 @@ s32 shop_get_buy_limit(ShopTransaction* transaction, u16 code)
 }
 
 /**
- * @brief Report whether an inventor is recorded for the item.
- * @param item Inventory item entry.
- * @return One when an inventor is recorded, otherwise zero.
- */
-static inline u8 item_has_inventor(const ItemCreationCategoryRecord* item)
-{
-    return item->inventor_id != 0;
-}
-
-/**
  * @brief Calculate an item's purchase price with stock adjustments and the shop discount.
  * @param transaction Shop transaction containing the price adjustments.
  * @param code One-based item code in the low halfword.
@@ -271,47 +492,22 @@ s32 shop_get_buy_price(ShopTransaction* transaction, u32 code)
     return price;
 }
 
-u16 shop_get_category_item(const FieldHalfwordBuckets* object, u8 category, u16 index)
+u16 shop_get_category_item(const ShopTransaction* object, u8 category, u16 index)
 {
     u16 value = 0;
 
-    if (category < 8)
+    if (category < SHOP_CATEGORY_COUNT)
     {
-        const FieldHalfwordBucket* bucket = object->buckets + category;
+        const ShopItemList* items = object->category_items + category;
 
-        if (index < bucket->count)
+        if (index < items->count)
         {
-            value = bucket->values[index];
+            value = items->item_codes[index];
         }
     }
 
     return value;
 }
-
-/**
- * @brief Read an item's membership bit in a dynamic shop list.
- * @param shop Dynamic shop bitmap.
- * @param code One-based item code.
- * @return Membership bit, or zero when the item is absent.
- */
-static inline u8 dynamic_shop_has_item(const LibDynamicShop* shop, u16 code)
-{
-    s32 index = code - 1;
-    return shop->item_flags[index / 8] & (1 << (index & 7));
-}
-
-/**
- * @brief Select a dynamic shop.
- * @param state Game state.
- * @param slot One-based dynamic shop number.
- * @return Selected shop.
- */
-static inline LibDynamicShop* transaction_dynamic_shop(LibGameState* state, u8 slot)
-{
-    return &state->dynamic_shops[slot - 1];
-}
-
-extern const u16* g_shop_item_lists[42];
 
 /**
  * @brief Initialize the shop lists, pending purchases and price adjustments.

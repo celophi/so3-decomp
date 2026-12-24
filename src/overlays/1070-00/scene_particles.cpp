@@ -50,6 +50,8 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 
+extern const char D_3357E0[];
+
 /** Debug allocator taking the caller's source line and file name. */
 void* operator new(u32 size, s32 line, const char* file);
 
@@ -10678,15 +10680,108 @@ s32 func_002A88D0(u8* object)
     return *(u32*)(object + 0x14) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002A88E0);
-
-void* func_002A8E50(void* receiver)
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
+ */
+void FieldGrid60::resize(s32 new_cell_count, s32 new_columns)
 {
-    *(void**)receiver = &__vt__7LibLink;
-    *(void**)receiver = D_16CF78;
-    *(void**)receiver = D_16D0B0;
-    *(void**)receiver = D_1737F8;
-    return receiver;
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (236, D_3357E0) FieldGridCell60[new_cell_count + 2];
+
+    if (cell_storage == 0)
+    {
+        return;
+    }
+
+    delete active;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+        active = new (243, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        resident_exchange_allocation_heap(heap);
+    }
+    else
+    {
+        active = new (261, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+
+    if (new_columns > 1)
+    {
+        delete[] row_storage;
+        row_storage = new (278, D_3357E0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
+
+        if (row_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+    else
+    {
+        delete[] row_storage;
+        row_storage = 0;
+    }
+
+    if (cell_storage != 0)
+    {
+        cells = cell_storage + 1;
+    }
+
+    if (row_storage != 0)
+    {
+        rows = (FieldGridSubElementData*)(row_storage + 1);
+    }
+
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
+}
+
+FieldGridCell60::FieldGridCell60()
+{
 }
 
 FieldGridCell60::~FieldGridCell60()
@@ -10700,13 +10795,109 @@ FieldGrid60::~FieldGrid60()
     delete[] row_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002A8FF0);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
+ */
+void FieldGrid90::resize(s32 new_cell_count, s32 new_columns)
+{
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (236, D_3357E0) FieldGridCell90[new_cell_count + 2];
+
+    if (cell_storage == 0)
+    {
+        return;
+    }
+
+    delete active;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+        active = new (243, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        resident_exchange_allocation_heap(heap);
+    }
+    else
+    {
+        active = new (261, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+
+    if (new_columns > 1)
+    {
+        delete[] row_storage;
+        row_storage = new (278, D_3357E0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
+
+        if (row_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+    else
+    {
+        delete[] row_storage;
+        row_storage = 0;
+    }
+
+    if (cell_storage != 0)
+    {
+        cells = cell_storage + 1;
+    }
+
+    if (row_storage != 0)
+    {
+        rows = (FieldGridSubElementData*)(row_storage + 1);
+    }
+
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
+}
 
 FieldGridCell90::FieldGridCell90()
 {
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002A95B0);
 
 FieldGridCell90::~FieldGridCell90()
 {
@@ -10719,13 +10910,109 @@ FieldGrid90::~FieldGrid90()
     delete[] row_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002A97A0);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
+ */
+void FieldGridB0::resize(s32 new_cell_count, s32 new_columns)
+{
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (236, D_3357E0) FieldGridCellB0[new_cell_count + 2];
+
+    if (cell_storage == 0)
+    {
+        return;
+    }
+
+    delete active;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+        active = new (243, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        resident_exchange_allocation_heap(heap);
+    }
+    else
+    {
+        active = new (261, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+
+    if (new_columns > 1)
+    {
+        delete[] row_storage;
+        row_storage = new (278, D_3357E0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
+
+        if (row_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+    else
+    {
+        delete[] row_storage;
+        row_storage = 0;
+    }
+
+    if (cell_storage != 0)
+    {
+        cells = cell_storage + 1;
+    }
+
+    if (row_storage != 0)
+    {
+        rows = (FieldGridSubElementData*)(row_storage + 1);
+    }
+
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
+}
 
 FieldGridCellB0::FieldGridCellB0()
 {
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002A9D60);
 
 FieldGridCellB0::~FieldGridCellB0()
 {
@@ -10738,13 +11025,109 @@ FieldGridB0::~FieldGridB0()
     delete[] row_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002A9F70);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
+ */
+void FieldGrid120::resize(s32 new_cell_count, s32 new_columns)
+{
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (236, D_3357E0) FieldGridCell120[new_cell_count + 2];
+
+    if (cell_storage == 0)
+    {
+        return;
+    }
+
+    delete active;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+        active = new (243, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        resident_exchange_allocation_heap(heap);
+    }
+    else
+    {
+        active = new (261, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+
+    if (new_columns > 1)
+    {
+        delete[] row_storage;
+        row_storage = new (278, D_3357E0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
+
+        if (row_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+    else
+    {
+        delete[] row_storage;
+        row_storage = 0;
+    }
+
+    if (cell_storage != 0)
+    {
+        cells = cell_storage + 1;
+    }
+
+    if (row_storage != 0)
+    {
+        rows = (FieldGridSubElementData*)(row_storage + 1);
+    }
+
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
+}
 
 FieldGridCell120::FieldGridCell120()
 {
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AA540);
 
 FieldGridCell120::~FieldGridCell120()
 {
@@ -10757,13 +11140,109 @@ FieldGrid120::~FieldGrid120()
     delete[] row_storage;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AA770);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param new_cell_count Cell count.
+ * @param new_columns Secondary elements per cell plus one.
+ */
+void FieldGrid170::resize(s32 new_cell_count, s32 new_columns)
+{
+    cells = 0;
+    rows = 0;
+    delete[] cell_storage;
+    cell_storage = new (236, D_3357E0) FieldGridCell170[new_cell_count + 2];
+
+    if (cell_storage == 0)
+    {
+        return;
+    }
+
+    delete active;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+        active = new (243, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        resident_exchange_allocation_heap(heap);
+    }
+    else
+    {
+        active = new (261, D_3357E0) FieldGridBitset(new_cell_count);
+
+        if (active == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (active->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+
+    if (new_columns > 1)
+    {
+        delete[] row_storage;
+        row_storage = new (278, D_3357E0) FieldGridSubElement[new_cell_count * (new_columns - 1) + 2];
+
+        if (row_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete active;
+            active = 0;
+            return;
+        }
+    }
+    else
+    {
+        delete[] row_storage;
+        row_storage = 0;
+    }
+
+    if (cell_storage != 0)
+    {
+        cells = cell_storage + 1;
+    }
+
+    if (row_storage != 0)
+    {
+        rows = (FieldGridSubElementData*)(row_storage + 1);
+    }
+
+    cell_count = new_cell_count;
+    columns = new_columns;
+    active->clear();
+}
 
 FieldGridCell170::FieldGridCell170()
 {
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AAD50);
 
 FieldGridCell170::~FieldGridCell170()
 {
@@ -10795,7 +11274,289 @@ void FieldGridEmitter60::copy_settings(const FieldGridEmitter60* other)
     frame_records = other->frame_records;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AAF90);
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param object Grid owning the cells and frame resource.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+ */
+void update_grid_frame_vectors(GridOwner00481B90* object, s32 capacity, GridOutputRecord* output, bool preserve_row_vector)
+{
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (object->skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00481B90(&object->cells[index]);
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameVector* previous;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00481B90(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                previous->components.frame_index = 0;
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+
+        if (object->frame_header == 0)
+        {
+            func_115C20(2387, D_3357E0, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        s32 frame_count = object->frame_header->frame_count;
+        s32 loop_mode = object->frame_header->loop_mode;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00481B90(&object->cells[index]);
+                frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case FIELD_GRID_FRAME_WRAP:
+                                frame_index = 0;
+                                break;
+                            case FIELD_GRID_FRAME_PING_PONG:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case FIELD_GRID_FRAME_HOLD_LAST:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                GridFrameVector* previous;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00481B90(&object->cells[index]);
+                frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                previous->components.frame_index = frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case FIELD_GRID_FRAME_WRAP:
+                                frame_index = 0;
+                                break;
+                            case FIELD_GRID_FRAME_PING_PONG:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case FIELD_GRID_FRAME_HOLD_LAST:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+}
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
@@ -10823,11 +11584,591 @@ void FieldGridEmitter90::copy_settings(const FieldGridEmitter90* other)
     frame_records = other->frame_records;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AB800);
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param object Grid owning the cells and frame resource.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+ */
+void update_grid_frame_vectors(GridOwner00488110* object, s32 capacity, GridOutputRecord* output, bool preserve_row_vector)
+{
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002ABFA0);
+    if (object->skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AC070);
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00488110(&object->cells[index]);
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameVector* previous;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00488110(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                previous->components.frame_index = 0;
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+
+        if (object->frame_header == 0)
+        {
+            func_115C20(2387, D_3357E0, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        s32 frame_count = object->frame_header->frame_count;
+        s32 loop_mode = object->frame_header->loop_mode;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00488110(&object->cells[index]);
+                frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case FIELD_GRID_FRAME_WRAP:
+                                frame_index = 0;
+                                break;
+                            case FIELD_GRID_FRAME_PING_PONG:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case FIELD_GRID_FRAME_HOLD_LAST:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                GridFrameVector* previous;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00488110(&object->cells[index]);
+                frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                previous->components.frame_index = frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case FIELD_GRID_FRAME_WRAP:
+                                frame_index = 0;
+                                break;
+                            case FIELD_GRID_FRAME_PING_PONG:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case FIELD_GRID_FRAME_HOLD_LAST:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Copy another grid's size and settings, reallocating this grid to match.
+ * @param other Grid to copy.
+ */
+void FieldGridEmitterB0::copy_settings(const FieldGridEmitterB0* other)
+{
+    cell_count = other->cell_count;
+    columns = other->columns;
+    resize(cell_count, columns);
+    particle_size = other->particle_size;
+    emission_value = other->emission_value;
+    trail_alpha_step = other->trail_alpha_step;
+    trail_spacing = other->trail_spacing;
+    primary_emitter = other->primary_emitter;
+    emission_kind = other->emission_kind;
+    trail_color_mode = other->trail_color_mode;
+    primary_emission_flags = other->primary_emission_flags;
+    primary_emission_count = other->primary_emission_count;
+    secondary_emitter = other->secondary_emitter;
+    secondary_emission_flags = other->secondary_emission_flags;
+    secondary_emission_count = other->secondary_emission_count;
+    secondary_emission_interval = other->secondary_emission_interval;
+    frame_header = other->frame_header;
+    frame_records = other->frame_records;
+}
+
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param object Grid owning the cells and frame resource.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
+ */
+void update_grid_frame_vectors(LibGridB0FrameView* object, s32 capacity, LibGridOutputRecord* output, bool preserve_row_vector)
+{
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (object->skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                previous->components.frame_index = 0;
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+
+        if (object->frame_header == 0)
+        {
+            func_115C20(2387, D_3357E0, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        s32 frame_count = object->frame_header->frame_count;
+        s32 loop_mode = object->frame_header->loop_mode;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                LibGridFrameState* frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    lib_clear_grid_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+
+                s32 frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case LIB_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+                        case LIB_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+                        case LIB_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                LibGridFrameMotion* state = &object->cells[index];
+
+                LibGridFrameState* frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    lib_clear_grid_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+
+                s32 frame_index = frame->frame_index;
+                LibGridFrameVector* previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                previous->components.frame_index = frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case LIB_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+                        case LIB_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+                        case LIB_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+}
 
 /**
  * @brief Copy another grid's size and settings, reallocating this grid to match.
@@ -10855,7 +12196,289 @@ void FieldGridEmitter120::copy_settings(const FieldGridEmitter120* other)
     frame_records = other->frame_records;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AC920);
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param object Grid owning the cells and frame resource.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first row element.
+ */
+void update_grid_frame_vectors(GridOwner00494BB0* object, s32 capacity, GridOutputRecord* output, bool preserve_row_vector)
+{
+    s32 columns = object->columns;
+    s32 index = object->index;
+    s32 cells = object->cell_count;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (object->skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameVector* previous;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
+                previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                previous->components.frame_index = 0;
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+
+        if (object->frame_header == 0)
+        {
+            func_115C20(2387, D_3357E0, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        s32 frame_count = object->frame_header->frame_count;
+        s32 loop_mode = object->frame_header->loop_mode;
+        s32 boundary_limit = (s32)object->emission_value;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
+                frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case FIELD_GRID_FRAME_WRAP:
+                                frame_index = 0;
+                                break;
+                            case FIELD_GRID_FRAME_PING_PONG:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case FIELD_GRID_FRAME_HOLD_LAST:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                GridFrameMotion* state;
+                GridFrameState* frame;
+                GridFrameVector* previous;
+                s32 frame_index;
+
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                state = grid_cell_motion_00494BB0(&object->cells[index]);
+                frame = &state->frame;
+
+                if (object->emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    grid_clear_cell_bit(object->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+                frame_index = frame->frame_index;
+                previous = &object->rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                previous->components.frame_index = frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                            case FIELD_GRID_FRAME_WRAP:
+                                frame_index = 0;
+                                break;
+                            case FIELD_GRID_FRAME_PING_PONG:
+                                frame->reverse = 1;
+                                frame_index--;
+                                break;
+                            case FIELD_GRID_FRAME_HOLD_LAST:
+                                frame_index--;
+                                break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * object->frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&object->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+}
 
 /**
  * @brief Copy the active 0x60-byte sources' position and attributes into an output batch, growing the vf26/vf27 bounds.
@@ -11781,7 +13404,626 @@ void LibScriptedParticles::copy_settings(const LibClass173A40* source)
     script_length = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002AF050);
+/** Opcodes of a scripted grid's particle script; each step carries a vector operand. */
+enum FieldParticleScriptOp
+{
+    PARTICLE_OP_SET_VELOCITY = 1,
+    PARTICLE_OP_SET_ACCELERATION = 2,
+    PARTICLE_OP_SET_ANGLE_VELOCITY = 3,
+    PARTICLE_OP_SET_ANGLE_ACCELERATION = 4,
+    PARTICLE_OP_SET_RADIUS_VELOCITY = 5,
+    PARTICLE_OP_SET_RADIUS_ACCELERATION = 6,
+    PARTICLE_OP_SCALE_ACCELERATION = 7,
+    PARTICLE_OP_SCALE_ANGLE_ACCELERATION = 8,
+    PARTICLE_OP_SCALE_RADIUS_ACCELERATION = 9,
+    PARTICLE_OP_SET_FLAG = 10,
+    PARTICLE_OP_CLEAR_FLAG = 11,
+    PARTICLE_OP_SET_COLOR_VELOCITY = 12,
+    PARTICLE_OP_SET_COLOR_ACCELERATION = 13,
+    PARTICLE_OP_SCALE_COLOR_ACCELERATION = 14,
+    PARTICLE_OP_COLOR_MODE_NONE = 15,
+    PARTICLE_OP_COLOR_MODE_JITTER = 16,
+    PARTICLE_OP_COLOR_MODE_SPIN = 17,
+    PARTICLE_OP_COLOR_MODE_SPIN_OFFSET = 18,
+    PARTICLE_OP_END = 19,
+    PARTICLE_OP_WAIT_AGE = 20,
+    PARTICLE_OP_WAIT_DISTANCE = 21,
+    PARTICLE_OP_WAIT_FADED = 22,
+    PARTICLE_OP_WAIT_DARK = 23,
+    PARTICLE_OP_WAIT_COUNT = 24,
+    PARTICLE_OP_WAIT_HIT = 25,
+    PARTICLE_OP_WAIT_GROUND = 26,
+    PARTICLE_OP_WAIT_HEIGHT = 27,
+    PARTICLE_OP_WAIT_COLLISION = 28,
+    PARTICLE_OP_EMIT = 29,
+    PARTICLE_OP_SET_FRAME_RATE = 30,
+    PARTICLE_OP_SET_FRAME_RATE_YZ = 31,
+    PARTICLE_OP_JITTER_VELOCITY = 32,
+    PARTICLE_OP_JITTER_ACCELERATION = 33,
+    PARTICLE_OP_JITTER_ANGLE_VELOCITY = 34,
+    PARTICLE_OP_JITTER_ANGLE_ACCELERATION = 35,
+    PARTICLE_OP_JITTER_RADIUS_VELOCITY = 36,
+    PARTICLE_OP_JITTER_RADIUS_ACCELERATION = 37,
+    PARTICLE_OP_JITTER_COLOR_VELOCITY = 38,
+    PARTICLE_OP_JITTER_COLOR_ACCELERATION = 39,
+    PARTICLE_OP_JITTER_FRAME_RATE = 40,
+    PARTICLE_OP_JITTER_FRAME_RATE_YZ = 41
+};
+
+/** What a scripted particle waits for before its script runs on (set by the PARTICLE_OP_WAIT_* steps). */
+enum FieldParticleWait
+{
+    PARTICLE_WAIT_NONE = 0,
+    PARTICLE_WAIT_AGE = 1,
+    PARTICLE_WAIT_DISTANCE = 2,
+    PARTICLE_WAIT_FADED = 3,
+    PARTICLE_WAIT_DARK = 4,
+    PARTICLE_WAIT_COUNT = 5,
+    PARTICLE_WAIT_HIT = 6,
+    PARTICLE_WAIT_GROUND = 7,
+    PARTICLE_WAIT_HEIGHT = 8,
+    PARTICLE_WAIT_COLLISION = 9
+};
+
+/**
+ * @brief Run each live particle's script and step it (force field, colliders, swirl, color jitter, trails) into
+ *        draw records.
+ * @param object Grid.
+ * @param capacity Draw records available.
+ * @param output Draw records; each live particle fills one row of the grid's columns.
+ * @return Draw records used.
+ */
+s32 step_scripted_particles(LibScriptedParticles* object, s32 capacity, LibGridParticleOutput20* output)
+{
+    s32 consumed = 0;
+    LibVector4 scratch;
+    LibVector4 corrected;
+    s32 index = object->index;
+    s32 columns = object->columns;
+    u64* words = object->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word;
+    s32 cells;
+    active_word = words[word_index++];
+    cells = object->cell_count;
+    float limit = object->emission_value;
+    bool trail = object->trail_spacing != 0.0f ? true : false;
+
+    while (consumed < capacity && index < cells)
+    {
+        u64 active = active_word & mask;
+        mask <<= 1;
+
+        if (mask == 0)
+        {
+            mask = 1;
+            active_word = words[word_index++];
+        }
+
+        if (active == 0)
+        {
+            index++;
+            continue;
+        }
+
+        LibVector4 second;
+        LibVector4 first;
+        LibVector4 delta;
+        u8 stop_on_hit = 0;
+        LibGridCell170* element = &object->cells[index];
+        LibGridParticleCell* cell = reinterpret_cast<LibGridParticleCell*>(element);
+        void* acceleration = &cell->acceleration;
+        void* position = &cell->position;
+        s32 state = 0;
+        void* velocity = &cell->velocity;
+        void* travel = &cell->travel;
+        void* color = &cell->color;
+
+        while (state != 2)
+        {
+            s32 wait = cell->wait_mode;
+
+            if (wait == PARTICLE_WAIT_NONE)
+            {
+                s32 pc = cell->script_pc;
+
+                while (state == 0)
+                {
+                    LibVectorEntry* arg = &object->script_operands[pc];
+
+                    switch (object->script_opcodes[pc])
+                    {
+                    case PARTICLE_OP_SET_VELOCITY:
+                        cell->velocity.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SET_ACCELERATION:
+                        cell->acceleration.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SET_ANGLE_VELOCITY:
+                        cell->angle_velocity.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SET_ANGLE_ACCELERATION:
+                        cell->angle_acceleration.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SET_RADIUS_VELOCITY:
+                        cell->radius_velocity.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SET_RADIUS_ACCELERATION:
+                        cell->radius_acceleration.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SCALE_ACCELERATION:
+                        cell->acceleration.floats[0] = arg->x * cell->velocity.floats[0];
+                        cell->acceleration.floats[1] = arg->y * cell->velocity.floats[1];
+                        cell->acceleration.floats[2] = arg->z * cell->velocity.floats[2];
+                        break;
+                    case PARTICLE_OP_SCALE_ANGLE_ACCELERATION:
+                        cell->angle_acceleration.floats[0] = arg->x * cell->angle_velocity.floats[0];
+                        cell->angle_acceleration.floats[1] = arg->y * cell->angle_velocity.floats[1];
+                        cell->angle_acceleration.floats[2] = arg->z * cell->angle_velocity.floats[2];
+                        break;
+                    case PARTICLE_OP_SCALE_RADIUS_ACCELERATION:
+                        cell->radius_acceleration.floats[0] = arg->x * cell->radius_velocity.floats[0];
+                        cell->radius_acceleration.floats[1] = arg->y * cell->radius_velocity.floats[1];
+                        cell->radius_acceleration.floats[2] = arg->z * cell->radius_velocity.floats[2];
+                        break;
+                    case PARTICLE_OP_SET_FLAG:
+                        cell->flags |= 2;
+                        break;
+                    case PARTICLE_OP_CLEAR_FLAG:
+                        cell->flags &= ~2;
+                        break;
+                    case PARTICLE_OP_SET_COLOR_VELOCITY:
+                        cell->color_velocity.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SET_COLOR_ACCELERATION:
+                        cell->color_acceleration.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_SCALE_COLOR_ACCELERATION:
+                        cell->color_acceleration.floats[0] = arg->x * cell->color_velocity.floats[0];
+                        cell->color_acceleration.floats[1] = arg->y * cell->color_velocity.floats[1];
+                        cell->color_acceleration.floats[2] = arg->z * cell->color_velocity.floats[2];
+                        cell->color_acceleration.floats[3] = arg->w * cell->color_velocity.floats[3];
+                        break;
+                    case PARTICLE_OP_COLOR_MODE_NONE:
+                        cell->color_mode = 0;
+                        break;
+                    case PARTICLE_OP_COLOR_MODE_JITTER:
+                        cell->color_mode = 1;
+                        cell->unkf0.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_COLOR_MODE_SPIN:
+                        cell->color_mode = 2;
+                        cell->unkf0.packed = *(unsigned __int128*)arg;
+                        break;
+                    case PARTICLE_OP_COLOR_MODE_SPIN_OFFSET:
+                    {
+                        cell->color_mode = 2;
+                        cell->unk100.packed = *(unsigned __int128*)arg;
+                        lib_grid_clear_vector(&cell->unk110);
+                        lib_grid_clear_vector(&cell->unk120);
+                        break;
+                    }
+                    case PARTICLE_OP_END:
+                        state = 2;
+                        break;
+                    case PARTICLE_OP_WAIT_AGE:
+                        state = 1;
+                        cell->wait_mode = PARTICLE_WAIT_AGE;
+                        cell->wait_value = arg->w;
+                        break;
+                    case PARTICLE_OP_WAIT_DISTANCE:
+                        cell->wait_mode = PARTICLE_WAIT_DISTANCE;
+                        state = 1;
+                        cell->wait_value = arg->w;
+                        break;
+                    case PARTICLE_OP_WAIT_FADED:
+                        state = 1;
+                        cell->wait_mode = PARTICLE_WAIT_FADED;
+                        break;
+                    case PARTICLE_OP_WAIT_DARK:
+                        state = 1;
+                        cell->wait_mode = PARTICLE_WAIT_DARK;
+                        break;
+                    case PARTICLE_OP_WAIT_COUNT:
+                        cell->wait_mode = PARTICLE_WAIT_COUNT;
+                        state = 1;
+                        cell->wait_value = arg->w;
+                        break;
+                    case PARTICLE_OP_WAIT_HIT:
+                        state = 1;
+                        cell->wait_mode = PARTICLE_WAIT_HIT;
+                        break;
+                    case PARTICLE_OP_WAIT_GROUND:
+                        state = 1;
+                        cell->wait_mode = PARTICLE_WAIT_GROUND;
+                        break;
+                    case PARTICLE_OP_WAIT_HEIGHT:
+                        cell->wait_mode = PARTICLE_WAIT_HEIGHT;
+                        state = 1;
+                        cell->wait_value = arg->w;
+                        break;
+                    case PARTICLE_OP_WAIT_COLLISION:
+                        cell->wait_mode = PARTICLE_WAIT_COLLISION;
+                        state = 1;
+                        cell->wait_value = arg->w;
+                        break;
+                    case PARTICLE_OP_EMIT:
+                        if (object->primary_emitter)
+                        {
+                            object->primary_emission_count = (s32)arg->w;
+                            reinterpret_cast<FieldGridEmitter170*>(object)->emit_primary_entries((LibVector4*)position, (LibVector4*)velocity,
+                                          (LibVector4*)acceleration, (LibVector4*)color);
+                        }
+
+                        break;
+                    case PARTICLE_OP_SET_FRAME_RATE:
+                        static_cast<LibGridFrameMotion*>(element)->rate.floats[0] = arg->w;
+                        break;
+                    case PARTICLE_OP_SET_FRAME_RATE_YZ:
+                    {
+                        LibGridFrameMotion* motion = static_cast<LibGridFrameMotion*>(element);
+                        motion->rate.floats[1] = arg->x;
+                        motion->rate.floats[2] = arg->y;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_VELOCITY:
+                    {
+                        LibGridVector4* target = &cell->velocity;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_ACCELERATION:
+                    {
+                        LibGridVector4* target = &cell->acceleration;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_ANGLE_VELOCITY:
+                    {
+                        LibGridVector4* target = &cell->angle_velocity;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_ANGLE_ACCELERATION:
+                    {
+                        LibGridVector4* target = &cell->angle_acceleration;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_RADIUS_VELOCITY:
+                    {
+                        LibGridVector4* target = &cell->radius_velocity;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_RADIUS_ACCELERATION:
+                    {
+                        LibGridVector4* target = &cell->radius_acceleration;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_COLOR_VELOCITY:
+                    {
+                        LibGridVector4* target = &cell->color_velocity;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        target->floats[3] += arg->w * (vu0_random_next() - 1.0f) - 0.5f * arg->w;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_COLOR_ACCELERATION:
+                    {
+                        LibGridVector4* target = &cell->color_acceleration;
+                        target->floats[0] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[1] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        target->floats[2] += arg->z * (vu0_random_next() - 1.0f) - 0.5f * arg->z;
+                        target->floats[3] += arg->w * (vu0_random_next() - 1.0f) - 0.5f * arg->w;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_FRAME_RATE:
+                    {
+                        LibGridFrameMotion* motion = static_cast<LibGridFrameMotion*>(element);
+                        LibGridVector4* target = &motion->rate;
+                        target->floats[0] += arg->w * (vu0_random_next() - 1.0f) - 0.5f * arg->w;
+                        break;
+                    }
+                    case PARTICLE_OP_JITTER_FRAME_RATE_YZ:
+                    {
+                        LibGridFrameMotion* motion = static_cast<LibGridFrameMotion*>(element);
+                        LibGridVector4* target = &motion->rate;
+                        target->floats[1] += arg->x * (vu0_random_next() - 1.0f) - 0.5f * arg->x;
+                        target->floats[2] += arg->y * (vu0_random_next() - 1.0f) - 0.5f * arg->y;
+                        break;
+                    }
+                    }
+
+                    if (state == 2)
+                    {
+                        object->active->clear_bit(index);
+                    }
+                    else
+                    {
+                        pc++;
+
+                        if (pc >= static_cast<s32>(object->script_capacity))
+                        {
+                            func_115C20(516, D_3357D0, 0x4A, object->script_capacity, 0, 0, 0);
+                        }
+                    }
+                }
+
+                cell->script_pc = pc;
+            }
+            else
+            {
+                state = 0;
+
+                if (!(reinterpret_cast<float*>(travel)[3] < limit))
+                {
+                    wait = PARTICLE_WAIT_NONE;
+                }
+
+                switch (wait)
+                {
+                case PARTICLE_WAIT_AGE:
+                {
+                    float value = cell->wait_value;
+
+                    if (!(reinterpret_cast<float*>(travel)[3] < value))
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    break;
+                }
+                case PARTICLE_WAIT_DISTANCE:
+                {
+                    LibVector4 length;
+                    vu0_particle_load_travel(travel);
+                    vu0_particle_squared_travel();
+                    vu0_particle_store_squared_travel(&length);
+
+                    if (!(length.x < cell->wait_value))
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    break;
+                }
+                case PARTICLE_WAIT_FADED:
+                    if (reinterpret_cast<float*>(color)[3] < 1.0f)
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    break;
+                case PARTICLE_WAIT_DARK:
+                    if (reinterpret_cast<float*>(color)[0] < 1.0f && reinterpret_cast<float*>(color)[1] < 1.0f &&
+                        reinterpret_cast<float*>(color)[2] < 1.0f)
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    break;
+                case PARTICLE_WAIT_COUNT:
+                    if (reinterpret_cast<s32*>(position)[3] > (s32)cell->wait_value)
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    break;
+                case PARTICLE_WAIT_HIT:
+                    stop_on_hit = 1;
+                    break;
+                case PARTICLE_WAIT_GROUND:
+                {
+                    LibVector4 local;
+                    vu0_particle_point_through(position, object->transform_rows, &local);
+
+                    if (g_particle_step_ground->height(&local, 0) <= local.y)
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    vu0_particle_restore_time_step(g_frame_seconds);
+                    break;
+                }
+                case PARTICLE_WAIT_HEIGHT:
+                {
+                    LibVector4 local;
+                    vu0_particle_point_through(position, object->transform_rows, &local);
+
+                    if (!(local.y < cell->wait_value))
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    vu0_particle_restore_time_step(g_frame_seconds);
+                    break;
+                }
+                case PARTICLE_WAIT_COLLISION:
+                    if (g_grid_collider &&
+                        g_grid_collider->collide(object->transform_rows, reinterpret_cast<const LibVector4*>(position), lib_grid_particle_color(cell), travel, limit))
+                    {
+                        wait = PARTICLE_WAIT_NONE;
+                    }
+
+                    break;
+                }
+
+                if (wait != PARTICLE_WAIT_NONE)
+                {
+                    break;
+                }
+
+                cell->wait_mode = PARTICLE_WAIT_NONE;
+            }
+        }
+
+        if (object->swirl)
+        {
+            LibGridVector4* radius = &cell->radius;
+            LibGridVector4* angle = &cell->angle;
+            vu0_particle_load_radius(radius);
+            vu0_particle_load_angle(angle);
+            LibGridVector4* radius_velocity = &cell->radius_velocity;
+            vu0_particle_load_radius_velocity(radius_velocity);
+            LibGridVector4* angle_velocity = &cell->angle_velocity;
+            vu0_particle_load_angle_velocity(angle_velocity);
+            LibGridVector4* swirl = &cell->swirl;
+            vu0_particle_swirl_advance(&cell->velocity);
+            vu0_particle_store_radius(radius);
+            vu0_particle_store_angle(angle);
+            lib_compute_sine_cosine_pair(angle->floats[0], &first);
+            lib_compute_sine_cosine_pair(angle->floats[1], &second);
+            float x = first.z * (radius->floats[0] * second.z);
+            delta.x = x - swirl->floats[0];
+            swirl->floats[0] = x;
+            float y = radius->floats[1] * first.w;
+            delta.y = y - swirl->floats[1];
+            swirl->floats[1] = y;
+            float z = first.z * (radius->floats[2] * second.w);
+            delta.z = z - swirl->floats[2];
+            swirl->floats[2] = z;
+            vu0_particle_load_swirl_delta(&delta);
+            vu0_particle_load_radius_velocity(radius_velocity);
+            vu0_particle_load_radius_acceleration(&cell->radius_acceleration);
+            vu0_particle_load_angle_velocity(angle_velocity);
+            vu0_particle_load_angle_acceleration(&cell->angle_acceleration);
+            vu0_particle_swirl_accelerate();
+            vu0_particle_store_radius_velocity(radius_velocity);
+            vu0_particle_store_angle_velocity(angle_velocity);
+        }
+        else
+        {
+            vu0_particle_clear_swirl_delta();
+        }
+
+        s32 mode = cell->color_mode;
+
+        if (mode)
+        {
+            LibGridVector4* range = &cell->unkf0;
+
+            if (mode == 1)
+            {
+                LibVector4 offset;
+                offset.x = range->floats[0] * (vu0_random_next() - 1.0f) - 0.5f * range->floats[0];
+                offset.y = range->floats[1] * (vu0_random_next() - 1.0f) - 0.5f * range->floats[1];
+                offset.z = range->floats[2] * (vu0_random_next() - 1.0f) - 0.5f * range->floats[2];
+                offset.w = range->floats[3] * (vu0_random_next() - 1.0f) - 0.5f * range->floats[3];
+                vu0_particle_load_color_offset(&offset);
+            }
+            else
+            {
+                LibVector4 rotation;
+                LibVector4 saved;
+                LibGridVector4* base = &cell->unk100;
+                LibGridVector4* angles = &cell->unk120;
+                vu0_particle_load_spin_angles(angles);
+                vu0_particle_save_swirl_delta(&saved);
+                lib_sine3((FieldVec4A*)&rotation, angles->floats[0], angles->floats[1], angles->floats[2]);
+                rotation.w = lib_sine_degree9(angles->floats[3]);
+                vu0_particle_load_swirl_delta(&saved);
+                vu0_particle_clear_script_force();
+                vu0_particle_load_spin_rate(range);
+                vu0_particle_load_spin_rotation(&rotation);
+                vu0_particle_load_spin_offset(base);
+                LibGridVector4* rotated = &cell->unk110;
+                vu0_particle_load_spin_previous(rotated);
+                vu0_particle_spin();
+                vu0_particle_store_spin_angles(angles);
+                vu0_particle_store_spin_offset(rotated);
+            }
+        }
+        else
+        {
+            vu0_particle_clear_color_offset();
+        }
+
+        vu0_particle_load_position(position);
+        vu0_particle_load_velocity(velocity);
+        vu0_particle_load_acceleration(acceleration);
+        vu0_particle_load_travel(travel);
+        vu0_particle_load_color(color);
+        void* color_velocity = &cell->color_velocity;
+        vu0_particle_load_color_velocity(color_velocity);
+        void* color_acceleration = &cell->color_acceleration;
+        vu0_particle_load_color_acceleration(color_acceleration);
+
+        if (object->lights && static_cast<LibLightPointerList*>(object->lights)->has_positional)
+        {
+            static_cast<LibLightPointerList*>(object->lights)->sum_lights((LibVector4*)position, (LibVector4*)velocity, &scratch);
+            vu0_particle_load_script_force(&scratch);
+        }
+
+        vu0_particle_step_scripted(color_acceleration);
+        vu0_particle_store_position(output);
+
+        if (object->colliders)
+        {
+            vu0_particle_store_velocity(velocity);
+
+            if (lib_collide_moving_point(static_cast<LibColliderList*>(object->colliders), (LibVector4*)position, (LibVector4*)output,
+                              (LibVector4*)velocity, &scratch, &corrected))
+            {
+                if (stop_on_hit)
+                {
+                    cell->wait_mode = PARTICLE_WAIT_NONE;
+                }
+
+                vu0_particle_load_bounce(&scratch);
+                vu0_particle_load_position(&corrected);
+                output->position.packed = *(unsigned __int128*)&corrected;
+                vu0_particle_add_bounce();
+            }
+        }
+
+        vu0_particle_store_output_color(output);
+        vu0_particle_store_travel(travel);
+        vu0_particle_store_position(position);
+        vu0_particle_store_velocity(velocity);
+        vu0_particle_store_acceleration(acceleration);
+        vu0_particle_store_color(color);
+        vu0_particle_store_color_velocity(color_velocity);
+
+        if (trail)
+        {
+            vu0_particle_load_position(output);
+            vu0_particle_trail_start(object->trail_spacing);
+
+            for (s32 i = 1; i < columns; i++)
+            {
+                vu0_particle_trail_step(&output[i]);
+            }
+        }
+
+        if (object->secondary_emitter && reinterpret_cast<float*>(velocity)[3] <= 0.0f)
+        {
+            reinterpret_cast<FieldGridEmitter170*>(object)->emit_secondary_entries((LibVector4*)position, (LibVector4*)velocity, (LibVector4*)acceleration, 0);
+        }
+
+        output += columns;
+        consumed += columns;
+        index++;
+    }
+
+    object->index = index;
+    return consumed;
+}
 
 /**
  * @brief Set up a grid's particle pass: restart its index, copy the source's transposed matrix, refresh its colliders
@@ -12275,7 +14517,292 @@ void FieldGridEmitter170::emit_secondary_entries(const LibVector4* position, Lib
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/scene_particles", func_002B1330);
+/**
+ * @brief Clear an active cell bit.
+ * @param object Bit set owning the storage.
+ * @param index Unsigned cell index.
+ */
+static inline void field_clear_grid_cell_bit(FieldGridBitset* object, u32 index)
+{
+    u32 word_index = index >> 6;
+    u64 keep_mask = ~((u64)1 << (index & 63));
+    object->bits[word_index] &= keep_mask;
+}
+
+/**
+ * @brief Advance active cells' frame vectors and playback state into an output batch.
+ * @param capacity Output-entry budget, counted in steps of the grid column count.
+ * @param output Output records, with each cell written at the start of its row.
+ * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
+ */
+void FieldGridEmitter170::update_grid_frame_vectors(s32 capacity, FieldGridOutputRecord* output, bool preserve_row_vector)
+{
+    s32 columns = this->columns;
+    s32 index = cursor;
+    s32 cells = cell_count;
+    u64* words = this->active->bits;
+    u64 mask = (u64)1 << (index & 63);
+    s32 word_index = index / 64;
+    u64 active_word = words[word_index++];
+
+    if (skip_frame_playback != 0)
+    {
+        s32 consumed = 0;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+
+                FieldGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+                previous->components.frame_index = 0;
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+    else
+    {
+        s32 consumed = 0;
+
+        if (frame_header == 0)
+        {
+            func_115C20(2387, D_3357E0, 0x57, 0, 0, 0, 0);
+            func_001158F0(0);
+        }
+
+        s32 frame_count = frame_header->frame_count;
+        s32 loop_mode = frame_header->loop_mode;
+        s32 boundary_limit = (s32)emission_value;
+        float frame_seconds = 1.0f / 60.0f;
+        vu0_set_grid_frame_delta(g_frame_seconds);
+
+        if (columns == 1)
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+
+                FieldGridFrameState* frame = &state->frame;
+
+                if (emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    field_clear_grid_cell_bit(this->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+
+                s32 frame_index = frame->frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+        else
+        {
+            while (consumed < capacity && index < cells)
+            {
+                u64 active = active_word & mask;
+                mask <<= 1;
+
+                if (mask == 0)
+                {
+                    mask = 1;
+                    active_word = words[word_index++];
+                }
+
+                if (active == 0)
+                {
+                    index++;
+                    continue;
+                }
+
+                FieldGridFrameMotion* state = &this->cells[index];
+
+                FieldGridFrameState* frame = &state->frame;
+
+                if (emission_kind == FIELD_PARTICLE_END_FRAME_LOOPS && boundary_limit < frame->boundary_count)
+                {
+                    field_clear_grid_cell_bit(this->active, index);
+                    index++;
+                    continue;
+                }
+
+                frame->remaining_time -= g_frame_seconds;
+
+                s32 frame_index = frame->frame_index;
+                FieldGridFrameVector* previous = &rows[index * (columns - 1)].frame_vector;
+
+                if (!preserve_row_vector)
+                {
+                    previous->packed = state->value.packed;
+                }
+
+                previous->components.frame_index = frame_index;
+                vu0_load_grid_frame_vectors(&state->value, &state->rate);
+
+                while (frame->remaining_time <= 0.0f)
+                {
+                    frame_index += frame->reverse != 0 ? -1 : 1;
+
+                    if (frame_index >= frame_count)
+                    {
+                        switch (loop_mode)
+                        {
+                        case FIELD_GRID_FRAME_WRAP:
+                            frame_index = 0;
+                            break;
+                        case FIELD_GRID_FRAME_PING_PONG:
+                            frame->reverse = 1;
+                            frame_index--;
+                            break;
+                        case FIELD_GRID_FRAME_HOLD_LAST:
+                            frame_index--;
+                            break;
+                        }
+
+                        frame->boundary_count++;
+                    }
+                    else if (frame_index < 0)
+                    {
+                        frame->reverse = 0;
+                        frame_index = 0;
+                        frame->boundary_count++;
+                    }
+
+                    frame->frame_index = frame_index;
+                    frame->remaining_time += frame_seconds * frame_records[frame_index].duration_frames;
+                }
+
+                index++;
+                ee_prefetch(&this->cells[index]);
+                vu0_advance_grid_frame_vector();
+                consumed += columns;
+                vu0_store_grid_frame_vector(&output->frame_vector);
+                output->frame_vector.components.frame_index = frame_index;
+                vu0_store_grid_frame_vector(&state->value);
+                output += columns;
+            }
+        }
+    }
+}
 
 void func_002B1B10(void* object)
 {

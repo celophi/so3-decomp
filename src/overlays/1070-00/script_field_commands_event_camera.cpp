@@ -59,5 +59,203 @@
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "main/sound.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/named_actor_inlines.h"
+#include "overlays/lib/depth_of_field.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "main/entry_table.h"
+#include "main/system.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/1067-00/camera_motion.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/menu_camera.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_event_camera", func_002740D0);
+/**
+ * @brief Script command: switch the event camera on (bit 0 of the flags) or off. Switching on saves the camera
+ * owner's and the field image's state, narrows the camera and resets the player's motion; switching off restores
+ * them, drops the depth of field and the player's event state, and restores the display and sound.
+ * @param flags Bit 0 switches the camera on; bit 4 skips the mode-one command when switching on.
+ */
+void FieldDisplayScript::set_event_camera(u32 flags)
+{
+    bool enable;
+    FieldCamera* owner;
+    FieldCameraMotion* motion;
+    FieldMapWindow* image;
+    u32 on;
+    FieldPlayerActor* player;
+    on = flags & 1;
+    enable = on;
+
+    if (enable && g_field_context_ref->context->item_panel)
+    {
+        g_field_context_ref->context->item_panel->skip_prompt_effect();
+    }
+
+    if ((event_active && enable) || (!event_active && !enable))
+    {
+        return;
+    }
+
+    event_active = on != 0;
+    owner = g_field_context_ref->context->camera;
+    motion = &owner->motion;
+    image = g_field_context_ref->context->loader->map_window;
+    player = g_field_context_ref->context->player;
+    motion->set_range_target(0.0f, 0.0f);
+
+    if (enable)
+    {
+        motion->script_flag = 0;
+        motion->set_range_target(0.0f, 0.0f);
+        owner->saved_mode = owner->mode;
+        owner->aperture_goal = 22.4f;
+        owner->aperture_step = (22.4f - owner->aperture) / 15.0f;
+        owner->aperture_ticks = 15.0f;
+        owner->track_focus_distance = 1;
+
+        if (owner->active_camera)
+        {
+            owner->active_camera->track_focus_distance = 1;
+        }
+
+        set_depth_range(owner, 0, 40.0f, 1000000.0f);
+
+        if (image)
+        {
+            u8 previous = image->layout;
+            image->previous_layout = previous;
+            image->unk13dc[0] = previous;
+            image->layout = 2;
+        }
+
+        if (!(flags & 0x10))
+        {
+            FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
+
+            if (command)
+            {
+                command->enabled = 1;
+                command->unk19 = 1;
+                command->unk1a = 0;
+                command->level = 2;
+                g_update_list->append_node(command, -1);
+            }
+        }
+
+        if (player->shadow_switch_pending)
+        {
+            player->saved_shadow_copies_shown = player->next_shadow_copies_shown;
+        }
+        else
+        {
+            player->saved_shadow_copies_shown = player->shadow_copies_shown;
+        }
+
+        player->restore_opacity();
+        return;
+    }
+
+    owner->mode = owner->saved_mode;
+    owner->aperture_goal = 22.4f;
+    owner->aperture_step = (22.4f - owner->aperture) / 15.0f;
+    owner->aperture_ticks = 15.0f;
+    owner->track_focus_distance = 1;
+
+    if (owner->active_camera)
+    {
+        owner->active_camera->track_focus_distance = 1;
+    }
+
+    if (owner->depth_of_field)
+    {
+        lib_object_detach_owner(owner->depth_of_field);
+        owner->depth_of_field->destroy();
+        owner->depth_of_field = 0;
+    }
+
+    reset_depth_range(owner);
+    FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
+
+    if (command)
+    {
+        command->enabled = 0;
+        command->unk19 = 1;
+        command->unk1a = 0;
+        command->level = 2;
+        g_update_list->append_node(command, -1);
+    }
+
+    motion->turn_duration = 10.0f;
+    motion->script_flag = 1;
+    motion->commands->release_nodes();
+    motion->commands->delay = 0.0f;
+    u8 previous = motion->lean_mode;
+    motion->lean_mode = false;
+
+    if (previous)
+    {
+        motion->set_roll_target(0.0f, 30.0f);
+    }
+
+    motion->set_range_target(0.0f, 0.0f);
+    FieldFollowMotion* look = &owner->focus;
+
+    if (look->followed_key)
+    {
+        look->select_target(0, 1);
+    }
+    else
+    {
+        look->motion_flags |= 0x10;
+    }
+
+    look->commands->release_nodes();
+    look->commands->delay = 0.0f;
+
+    if (player->idle_commands)
+    {
+        player->idle_commands->restart_idle_animation();
+    }
+
+    player->commands.release_nodes();
+    player->commands.delay = 0.0f;
+    schedule_shadow_switch(player, player->saved_shadow_copies_shown);
+    player->actor_flags &= ~0x80048;
+    player->select_step_sound_kind();
+
+    if (player->motion_list)
+    {
+        player->motion_list->flags |= 0x100;
+    }
+
+
+    g_field_context_ref->context->time_scale = 1.0f;
+    field_set_display_blend(g_field_context_ref->context, 0.0f);
+
+    if (image)
+    {
+        image->previous_layout = image->layout;
+        image->layout = image->unk13dc[0];
+    }
+
+    g_field_context_ref->context->menu_camera->button_delay = 10.0f;
+    move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
+    resident_sound_set_listener(g_sound, motion->attached_transform, 300.0f, 1000.0f);
+    create_action_prompt(1);
+    release_link_shapes(1);
+    release_link_colliders(1);
+    resident_sound_free_read_ahead(g_sound);
+}

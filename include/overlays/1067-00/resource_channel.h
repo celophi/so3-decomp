@@ -16,8 +16,13 @@ public:
     /** @brief Free the resource copy, then destroy the inherited storage. */
     virtual ~FieldBlobShapeChannel();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Show the shape lines while their debug option is on, creating them first once there is shape data. */
+    virtual void update_channel();
+#else
     /** @brief Do nothing. */
     virtual void update_channel();
+#endif
 
     /**
      * @brief Copy another channel's resource blob into new aligned storage and bind it.

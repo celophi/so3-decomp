@@ -137,9 +137,13 @@ public:
     u8 track_focus_distance : 1;
     u8 view_direction_set : 1;
     u8 view_dirty : 1;
+#ifdef SO3_FIELD_1070
+    u8 unk360_3_7 : 5;
+#else
     u8 screen_bounds_locked : 1;
     u8 install_pending : 1;
     u8 unk370_5_7 : 3;
+#endif
     u8 unk371[0xF];
 };
 

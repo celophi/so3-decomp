@@ -100,7 +100,12 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/lib/heap_probe.h"
 
+extern FieldMenuRuntime* g_menu_runtime;
+extern const char D_3348C0[];
 extern const char D_334B98[];
 extern void* D_001B6620;
 
@@ -154,23 +159,1204 @@ FieldKeyedResourceLoader* FieldResourceRequestHandler::start_keyed_resource_requ
     return request_loader;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00224F40);
+/**
+ * @brief Reinsert a listed keyed loader for the stored key, or create and insert one when absent.
+ */
+void FieldResourceRequestHandler::update()
+{
+    FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+    FieldListLinks* node = manager->list_head();
+    bool found = false;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_002250D0);
+    if (request_completed != 1 && (request_completed != 0 || request_mode != FIELD_REQUEST_MODE_OVERLAY || overlay_ready != 1))
+    {
+        s32 key = file_key;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00225B20);
+        if (key > 0 && notification_pending == 1)
+        {
+            for (;;)
+            {
+                node = node->next;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00226320);
+                if (null_node(node) || static_cast<void*>(&static_cast<LibUpdateList&>(*manager)) == node)
+                {
+                    break;
+                }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00226640);
+                FieldKeyedResourceLoader* loader = static_cast<FieldKeyedResourceLoader*>(node);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00226CE0);
+                if (loader->get_load_kind() == FIELD_LOAD_KIND_KEYED && key == loader->file_key)
+                {
+                    lib_object_detach_owner(loader);
+                    manager->insert(loader);
+                    found = true;
+                    break;
+                }
+            }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_002272B0);
+            if (found == false)
+            {
+                prefetch_loader = new (922, D_334B98) FieldKeyedResourceLoader(key);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00227430);
+                if (!prefetch_loader)
+                {
+                    func_115C20(924, D_334B98, 0xEA85, 0, 0, 0, 0);
+                    return;
+                }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_002277F0);
+                manager->insert(prefetch_loader);
+            }
+        }
+    }
+}
+
+/**
+ * @brief Test whether the resource allocation is attached.
+ * @param slots Buffer owner.
+ * @return True when attached.
+ */
+static inline bool field_has_resource(const FieldBufferSlots* slots)
+{
+    return slots->block_chain_allocation != 0;
+}
+
+/**
+ * @brief Align an allocation address upward to 128 bytes.
+ * @param allocation Allocation address.
+ * @return Aligned address.
+ */
+static inline void* field_aligned_buffer(u8* allocation)
+{
+    return reinterpret_cast<void*>(((u32)allocation + 0x7F) & ~0x7F);
+}
+
+/**
+ * @brief Test whether an allocation slot is occupied.
+ * @param slots Buffer owner.
+ * @param index Slot index.
+ * @return True when occupied.
+ */
+static inline bool field_has_allocation(const FieldBufferSlots* slots, u8 index)
+{
+    return slots->allocations[index] != 0;
+}
+
+/**
+ * @brief Test whether an aligned buffer slot is occupied.
+ * @param slots Buffer owner.
+ * @param index Slot index.
+ * @return True when occupied.
+ */
+static inline bool field_has_slot_buffer(const FieldBufferSlots* slots, s32 index)
+{
+    return slots->buffer_allocations[index] != 0;
+}
+
+/**
+ * @brief Advance along a resource chain and read the selected payload size.
+ * @param source Resource pointer advanced while following relative links.
+ * @param index Number of links to follow.
+ * @return Selected payload size, or zero when the chain ends.
+ */
+static inline s32 field_resource_size(FieldResourceRecord*& source, s32 index)
+{
+    for (s32 position = 0; position < index; position++)
+    {
+        if (!source->next_offset)
+        {
+            return 0;
+        }
+
+        source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+    }
+
+    if (!source)
+    {
+        return 0;
+    }
+
+    return source->size;
+}
+
+/**
+ * @brief Fill the main and shop menus' missing resource slots.
+ * @param loader Completed record loader.
+ * @return 1 when loading completes, or 0 when the loader or decoding fails.
+ */
+s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* loader)
+{
+    if (!loader)
+    {
+        return 0;
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 0);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 1, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+            {
+                func_115C20(773, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 0);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 9);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 2, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
+            {
+                func_115C20(786, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 9);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    for (s32 slot = 0, index = 3; index < 11; index++, slot++)
+    {
+        bool present = field_has_allocation(buffer_slots, slot + 1);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), index, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
+            {
+                func_115C20(801, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, slot + 1);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 10);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 11, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 11))
+            {
+                func_115C20(816, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 10);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    bool resource_present = field_has_resource(buffer_slots);
+
+    if (!resource_present)
+    {
+        FieldResourceRecord* source;
+        FieldResourceRequest* record = loader->requests;
+        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+
+        for (s32 position = 0; position < 12; position++)
+        {
+            if (!source->next_offset)
+            {
+                return 0;
+            }
+
+            source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+        }
+
+        if (!source)
+        {
+            return 0;
+        }
+
+        s32 size = source->size;
+        u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), 12, 1);
+        ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 12))
+        {
+            func_115C20(837, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+            if (allocation)
+            {
+                delete allocation;
+            }
+
+            return 0;
+        }
+
+        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+
+        if (!attached)
+        {
+            delete[] allocation;
+        }
+    }
+
+    s32 resource_index;
+
+    for (s32 slot = 0; slot < 3; slot++)
+    {
+        bool present = field_has_slot_buffer(buffer_slots, slot);
+
+        if (!present)
+        {
+            resource_index = slot + 13;
+            FieldResourceRecord* source;
+            FieldResourceRequest* record = loader->requests;
+            source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+            s32 size = field_resource_size(source, resource_index);
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), resource_index, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
+            {
+                func_115C20(853, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_buffer_slot(allocation, size, slot);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    buffer_slots->buffers_attached = 1;
+
+    s32 index;
+    u8* allocation;
+    s32 slot;
+
+    for (slot = 0, index = 16; index < 24; index++, slot++)
+    {
+        bool present = field_has_allocation(buffer_slots, slot + 49);
+
+        if (!present)
+        {
+            allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), index, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
+            {
+                func_115C20(869, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, slot + 49);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Decode and attach the item creation menu's resource buffers.
+ * @param loader Completed record loader.
+ * @return One when the required resources have been processed, otherwise zero.
+ */
+s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* loader)
+{
+    if (!loader)
+    {
+        return 0;
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 0);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
+                loader->requests->resource_header(), 1, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+            {
+                func_115C20(653, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 0);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 9);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
+                loader->requests->resource_header(), 2, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
+            {
+                func_115C20(666, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 9);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 11);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
+                loader->requests->resource_header(), 3, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 3))
+            {
+                func_115C20(680, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 11);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    bool resource_present = field_has_resource(buffer_slots);
+
+    if (!resource_present)
+    {
+        FieldResourceRecord* source;
+        FieldResourceRequest* record = loader->requests;
+        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+
+        for (s32 position = 0; position < 4; position++)
+        {
+            if (!source->next_offset)
+            {
+                return 0;
+            }
+
+            source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+        }
+
+        if (!source)
+        {
+            return 0;
+        }
+
+        s32 size = source->size;
+        u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
+            record->resource_header(), 4, 1);
+        ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 4))
+        {
+            func_115C20(700, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+            if (allocation)
+            {
+                delete allocation;
+            }
+
+            return 0;
+        }
+
+        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+
+        if (!attached)
+        {
+            delete[] allocation;
+        }
+    }
+
+    for (s32 slot = 0; slot < 37; slot++)
+    {
+        u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
+            loader->requests->resource_header(), slot + 5, 1);
+        ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 5))
+        {
+            func_115C20(714, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+            if (allocation)
+            {
+                delete allocation;
+            }
+
+            return 0;
+        }
+
+        u8 attached = buffer_slots->attach_allocation(allocation, (u8)(slot + 21));
+
+        if (!attached)
+        {
+            delete[] allocation;
+        }
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 12);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
+                loader->requests->resource_header(), 42, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 42))
+            {
+                func_115C20(730, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 12);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Attach the status menu's decoded resources to the remaining allocation slots.
+ * @param loader Completed record loader.
+ * @return 1 when loading completes, or 0 when the loader or decoding fails.
+ */
+s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader* loader)
+{
+    if (!loader)
+    {
+        return 0;
+    }
+
+    u16 secondary_index = 0;
+
+    for (s32 index = 0; index < 10; index++)
+    {
+        if (index < 8)
+        {
+            bool present = field_has_allocation(buffer_slots, index + 13);
+
+            if (!present)
+            {
+                u16 resource_index = index + 1;
+                u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), resource_index, 1);
+                ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
+                {
+                    func_115C20(606, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                    if (allocation)
+                    {
+                        delete allocation;
+                    }
+
+                    return 0;
+                }
+
+                u8 attached = buffer_slots->attach_allocation(allocation, index + 13);
+
+                if (!attached)
+                {
+                    delete[] allocation;
+                }
+            }
+        }
+        else
+        {
+            s32 slot = secondary_index + 58;
+            bool present = field_has_allocation(buffer_slots, slot);
+
+            if (!present)
+            {
+                u16 resource_index = index + 1;
+                u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), resource_index, 1);
+                ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+                if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
+                {
+                    func_115C20(622, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                    if (allocation)
+                    {
+                        delete allocation;
+                    }
+
+                    return 0;
+                }
+
+                u8 attached = buffer_slots->attach_allocation(allocation, slot);
+                secondary_index++;
+
+                if (!attached)
+                {
+                    delete[] allocation;
+                }
+            }
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Decode the card menu's missing resource allocations into the owner's buffer slots.
+ * @param loader Completed record loader.
+ * @return 1 when loading completes, or 0 when the loader or decoding fails.
+ */
+s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
+{
+    if (!loader)
+    {
+        return 0;
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 9);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 1, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+            {
+                func_115C20(512, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 9);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    for (s32 slot = 0; slot < 8; slot++)
+    {
+        bool present = field_has_allocation(buffer_slots, slot + 1);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), slot + 2, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 2))
+            {
+                func_115C20(527, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, slot + 1);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    bool resource_present = field_has_resource(buffer_slots);
+
+    if (!resource_present)
+    {
+        FieldResourceRecord* source;
+        FieldResourceRequest* record = loader->requests;
+        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+        s32 size = field_resource_size(source, 10);
+        u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), 10, 1);
+        ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 10))
+        {
+            func_115C20(543, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+            if (allocation)
+            {
+                delete allocation;
+            }
+
+            return 0;
+        }
+
+        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+
+        if (!attached)
+        {
+            delete[] allocation;
+        }
+    }
+
+    s32 index;
+
+    for (s32 slot = 0; slot < 3; slot++)
+    {
+        bool present = field_has_slot_buffer(buffer_slots, slot);
+
+        if (!present)
+        {
+            index = slot + 11;
+            FieldResourceRecord* source;
+            FieldResourceRequest* record = loader->requests;
+            source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+            s32 size = field_resource_size(source, index);
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), index, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
+            {
+                func_115C20(559, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_buffer_slot(allocation, size, slot);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    buffer_slots->buffers_attached = 1;
+
+    return 1;
+}
+
+/**
+ * @brief Decode and attach the tactics menu's missing resource buffers.
+ * @param loader Completed record loader.
+ * @return 1 when loading completes, or 0 when the loader or decoding fails.
+ */
+s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* loader)
+{
+    if (!loader)
+    {
+        return 0;
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 0);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 1, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+            {
+                func_115C20(433, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 0);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 9);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 2, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
+            {
+                func_115C20(446, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 9);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    for (s32 slot = 0, index = 3; index < 11; index++, slot++)
+    {
+        bool present = field_has_allocation(buffer_slots, slot + 1);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), index, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
+            {
+                func_115C20(462, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, slot + 1);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    bool resource_present = field_has_resource(buffer_slots);
+
+    if (!resource_present)
+    {
+        FieldResourceRecord* source;
+        FieldResourceRequest* record = loader->requests;
+        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+
+        for (s32 position = 0; position < 11; position++)
+        {
+            if (!source->next_offset)
+            {
+                return 0;
+            }
+
+            source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+        }
+
+        if (!source)
+        {
+            return 0;
+        }
+
+        s32 size = source->size;
+        u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), 11, 1);
+        ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 11))
+        {
+            func_115C20(485, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+            if (allocation)
+            {
+                delete allocation;
+            }
+
+            return 0;
+        }
+
+        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+
+        if (!attached)
+        {
+            delete[] allocation;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Decode the equip and item menus' resource into buffer slot 12 unless the slot is already occupied.
+ * @param loader Completed record loader.
+ * @return 1 when loading completes, or 0 when the loader or decoding fails.
+ */
+s32 FieldResourceRequestHandler::attach_single_resource(FieldResourceLoader* loader)
+{
+    if (!loader)
+    {
+        return 0;
+    }
+
+    {
+        bool present = field_has_allocation(buffer_slots, 12);
+
+        if (!present)
+        {
+            u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 1, 1);
+            ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+            {
+                func_115C20(406, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+                if (allocation)
+                {
+                    delete allocation;
+                }
+
+                return 0;
+            }
+
+            u8 attached = buffer_slots->attach_allocation(allocation, 12);
+
+            if (!attached)
+            {
+                delete[] allocation;
+            }
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Load the extra resources a menu needs after its main resource is decoded.
+ * @param handler Request owner.
+ * @param menu Menu id.
+ * @param loader Completed record loader.
+ * @return 1 when the menu's resources are loaded, 0 when a step fails or the menu is unknown.
+ */
+static inline s32 field_load_menu_resources(FieldResourceRequestHandler* handler, u32 menu, FieldResourceLoader* loader)
+{
+    u8 loaded = 1;
+
+    switch (menu)
+    {
+        case FIELD_MENU_MAIN:
+            if (static_cast<FieldKeyedResourceLoader*>(loader)->file_key != 0x47)
+            {
+                loaded = handler->attach_resource_group(loader);
+            }
+
+            break;
+        case FIELD_MENU_EQUIP:
+            loaded = handler->attach_single_resource(loader);
+            break;
+        case FIELD_MENU_STATUS:
+            loaded = handler->attach_additional_resources(loader);
+            break;
+        case FIELD_MENU_SKILL:
+        case 9:
+        case 10:
+            break;
+        case FIELD_MENU_ITEM:
+            loaded = handler->attach_single_resource(loader);
+            break;
+        case FIELD_MENU_CONFIG:
+            loaded = 1;
+            break;
+        case FIELD_MENU_CARD:
+            loaded = handler->fill_aligned_slots(loader);
+            break;
+        case FIELD_MENU_TACTICS:
+            loaded = handler->attach_decoded_resources(loader);
+            break;
+        case FIELD_MENU_SHOP:
+            loaded = handler->attach_resource_group(loader);
+            break;
+        case FIELD_MENU_ITEM_CREATION:
+            loaded = handler->attach_resource_buffers(loader);
+            break;
+        default:
+            loaded = 0;
+            break;
+    }
+
+    return loaded;
+}
+
+/**
+ * @brief Decode the completed loader's resource for the menu being launched, reclaiming other loaders' buffers when
+ *        the first allocation fails, then load the menu's extra resources.
+ * @param loader Completed record loader.
+ * @return The decoded buffer, or null when there is no receiver or a step fails.
+ */
+u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* loader)
+{
+    ResidentResourceHeader* source;
+    u8* allocation;
+    FieldResourceLoaderList* manager;
+    FieldListLinks* node;
+    u32 menu_id;
+
+    if (!g_menu_runtime)
+    {
+        return 0;
+    }
+
+    receiver = g_menu_runtime->manager->controller;
+
+    if (!unk24 || !receiver)
+    {
+        return 0;
+    }
+
+    menu_id = menu;
+
+    if (!menu_id)
+    {
+        return 0;
+    }
+
+    notification_pending = 0;
+    request_mode = 0;
+    // TODO: resource_header() here changes the register allocation of the whole function.
+    source = reinterpret_cast<ResidentResourceHeader*>(loader->requests->buffer_address());
+    allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+
+    if (!allocation)
+    {
+        manager = g_field_context_ref->context->loader_list;
+        node = manager->list_head();
+
+        for (;;)
+        {
+            node = node->next;
+
+            if (static_cast<void*>(&manager->sentinel) == node)
+            {
+                break;
+            }
+
+            if (this == node)
+            {
+                continue;
+            }
+
+            FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(node);
+
+            if (task->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || task->get_load_kind() == FIELD_LOAD_KIND_BATTLE)
+            {
+                task->poll_request_release();
+            }
+        }
+
+        allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+
+        if (!allocation)
+        {
+            func_115C20(334, D_334B98, 0xEA85, (u8)menu_id, source->decoded_size, 0, 0);
+            return 0;
+        }
+    }
+
+    ResidentResourceHeader* decoded_source = loader->requests->resource_header();
+
+    if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 0))
+    {
+        func_115C20(338, D_334B98, 0xEA85, 0, 0, 0, 0);
+
+        if (allocation)
+        {
+            delete allocation;
+        }
+
+        return 0;
+    }
+
+    u8 loaded = field_load_menu_resources(this, menu_id, loader);
+
+    if (!loaded)
+    {
+        func_115C20(385, D_334B98, 0xEA85, 0, 0, 0, 0);
+        return 0;
+    }
+
+    return allocation;
+}
+
+/**
+ * @brief Notify the request receiver when a completed buffer is present.
+ * @param object Request owner.
+ * @param buffer Completed buffer.
+ */
+static inline void notify_request_buffer(FieldResourceRequestHandler* object, u8* buffer)
+{
+    if (buffer)
+    {
+        FieldMenuController* receiver = object->receiver;
+        receiver->on_resource_loaded(buffer);
+        object->notification_pending = 0;
+    }
+}
+
+/**
+ * @brief Pass a completed request buffer to its receiver, then release its loader.
+ */
+void FieldResourceRequestHandler::deliver_completed_request()
+{
+    u8* buffer = decode_request_resources(completed_loader);
+
+    if (!buffer)
+    {
+        func_115C20(285, D_334B98, 0xEA85, 0, 0, 0, 0);
+        return;
+    }
+
+    notify_request_buffer(this, buffer);
+    delete[] buffer;
+    FieldResourceLoader* loader = completed_loader;
+
+    if (loader)
+    {
+        lib_object_detach_owner(loader);
+        loader->release();
+    }
+
+    FlushCache(0);
+}
+
 
 extern void* g_menu_overlay_slot[];
 
@@ -273,13 +1459,186 @@ void func_00227BC0(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00227BE0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00227F40);
-
-void func_00228020(void* object)
+/**
+ * @brief Allocate storage for the next keyed request and advance its loader state.
+ * @param cancel_request One requests cancellation; zero advances reads.
+ */
+void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 {
-    ((u8*)object)[0x48] = 1;
+    advance_requests();
+
+    if (request_state == FIELD_REQUEST_IDLE)
+    {
+        if (cancel_request == 0)
+        {
+            if (current_request == 0)
+            {
+                if (start_delay)
+                {
+                    start_delay--;
+                    return;
+                }
+
+                u8 menu = g_menu_runtime->manager->menu;
+
+                if (menu == FIELD_MENU_ITEM_CREATION || menu == FIELD_MENU_CARD)
+                {
+                    FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+                    FieldListLinks* node = manager->list_head();
+                    u8 busy = 0;
+
+                    for (;;)
+                    {
+                        node = node->next;
+
+                        if (manager->list_head() == node)
+                        {
+                            break;
+                        }
+
+                        FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(node);
+
+                        if (this != loader && (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && loader->poll_request_release() == 1)
+                        {
+                            busy = 1;
+                        }
+                    }
+
+                    if (busy)
+                    {
+                        return;
+                    }
+                }
+            }
+
+            u32 allocation_size = requests[current_request].byte_capacity + 0x80;
+            s32 field_free = 0;
+            s32 battle_free = 0;
+            s32 used = 0;
+            ResidentHeap* heap = g_field_context_ref->context->field_heap;
+
+            if (heap)
+            {
+                heap->get_usage(&field_free, &used);
+            }
+
+            heap = g_field_context_ref->context->resident_heap;
+
+            if (heap)
+            {
+                heap->get_usage(&used, &battle_free);
+            }
+
+            buffer_allocation = malloc(allocation_size + 0x7D000);
+
+            if (buffer_allocation)
+            {
+                free(buffer_allocation);
+                buffer_allocation = new (140, D_334B98) u8[allocation_size];
+            }
+            else
+            {
+                FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+                FieldListLinks* node = manager->list_head();
+                u8 busy = 0;
+
+                for (;;)
+                {
+                    node = node->next;
+
+                    if (manager->list_head() == node)
+                    {
+                        break;
+                    }
+
+                    FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(node);
+
+                    if (this != loader && (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE))
+                    {
+                        if (loader->poll_request_release() == 1)
+                        {
+                            busy = 1;
+                        }
+
+                        if (busy)
+                        {
+                            return;
+                        }
+                    }
+                }
+            }
+
+            FieldResourceRequest* record = &requests[current_request];
+            record->buffer_base = (u32)buffer_allocation;
+            record->borrows_buffer = 0;
+            start_current_read();
+
+            if (heap)
+            {
+                heap->get_usage(&field_free, &used);
+            }
+
+            heap = g_field_context_ref->context->resident_heap;
+
+            if (heap)
+            {
+                heap->get_usage(&used, &battle_free);
+            }
+        }
+    }
+    else
+    {
+        FieldResourceLoader::update_requests(cancel_request);
+    }
+}
+
+/**
+ * @brief Advance a completed keyed request and notify its owner when the batch finishes.
+ */
+void FieldKeyedResourceLoader::advance_requests()
+{
+    if (!completion_ready)
+    {
+        return;
+    }
+
+    completion_ready = 0;
+
+    if (request_state == FIELD_REQUEST_READING)
+    {
+        for (; current_request < request_count; )
+        {
+            current_request++;
+
+            if (!requests[current_request].is_loaded)
+            {
+                break;
+            }
+        }
+
+        if (current_request >= request_count)
+        {
+            request_state = FIELD_REQUEST_COMPLETE;
+
+            if (completion_callback)
+            {
+                completion_callback->on_notify(this);
+            }
+        }
+        else
+        {
+            request_state = FIELD_REQUEST_IDLE;
+        }
+    }
+}
+
+/**
+ * @brief Mark the current request ready to advance.
+ * @param arg Unused secondary-interface argument.
+ */
+void FieldKeyedResourceLoader::on_notify(void* arg)
+{
+    completion_ready = 1;
 }
 
 /**
@@ -327,6 +1686,41 @@ FieldKeyedResourceLoader::~FieldKeyedResourceLoader()
     lib_object_detach_owner(this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_00228190);
+/**
+ * @brief Replace a loader's requests with fresh ones.
+ * @param loader Loader to change.
+ * @param count Number of requests.
+ */
+static inline void allocate_loader_requests(FieldResourceLoader* loader, s32 count)
+{
+    if (loader->requests != 0)
+    {
+        delete[] loader->requests;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/resource_requests", func_002283A0);
+    loader->requests = ::new FieldResourceRequest[count];
+
+    if (!loader->requests)
+    {
+        func_115C20(209, D_3348C0, 0xA119, 0, 0, 0, 0);
+        return;
+    }
+
+    loader->request_capacity = count;
+}
+
+/**
+ * @brief Create the keyed loader's record array and prepare its first record.
+ * @param key Request key.
+ */
+FieldKeyedResourceLoader::FieldKeyedResourceLoader(s32 key)
+{
+    reset_requests();
+    allocate_loader_requests(this, FIELD_KEYED_REQUEST_CAPACITY);
+    file_key = key;
+    FieldResourceRequest* record = append_resource_request(file_key, 0);
+    initial_request_slot = record->slot_index;
+    resident_get_resource_size(g_resource_archive, file_key);
+    u32 aligned_size = (resident_get_resource_size(g_resource_archive, file_key) + 0x7FF) & ~0x7FF;
+    record->set_capacity(aligned_size);
+}

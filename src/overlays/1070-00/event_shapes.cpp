@@ -90,6 +90,20 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
+#include "overlays/1067-00/transform_list.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/debug_lines.h"
+
+extern const char D_334CC8[];
+
+/** Sine and cosine of one of the directions a ring is drawn through. */
+struct FieldRingDirection
+{
+    float sine;
+    float cosine;
+};
+
+extern const FieldRingDirection D_00327680[9];
 
 /** @brief Subtract position components while preserving the left vector's fourth component. */
 static inline FieldVec4A field_difference(const FieldVec4B& left, const FieldVec4B& right)
@@ -97,6 +111,18 @@ static inline FieldVec4A field_difference(const FieldVec4B& left, const FieldVec
     FieldVec4A value;
     *(unsigned __int128*)&value = *(const unsigned __int128*)&left;
     value.x -= right.x;
+    value.y -= right.y;
+    value.z -= right.z;
+    return value;
+}
+
+/** @brief Subtract the position components of vectors with different value representations. */
+static inline FieldVec4A field_difference(const FieldVec4B& left, const FieldVec4A& right)
+{
+    FieldVec4A value;
+    *(unsigned __int128*)&value = *(const unsigned __int128*)&left;
+    float x = value.x;
+    value.x = x - right.x;
     value.y -= right.y;
     value.z -= right.z;
     return value;
@@ -133,57 +159,267 @@ static inline bool field_inside_geometry(FieldRectShapeBase* object, const Field
     }
 }
 
-void func_00234930(void* object);
-
-extern void* D_001B6620;
-
-void func_4D7EB0(void* object);
-
-void func_121E80(void* owner, void* object);
-
-/** Partial receiver with an optional child pointer at offset 0x90. */
-struct FieldOptionalChild90
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
 {
-    u8 unk00[0x90];
-    void* unk90;
-};
-
-/** Partial callback interface with a method at vtable offset 0x10. */
-class FieldCallbackDispatch10Local
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void callback();
-};
-
-/** Partial receiver with an optional callback object at offset 0x44. */
-struct FieldOptionalCallback44
-{
-    u8 unk00[0x44];
-    void* callback;
-};
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00234310);
-
-/** Initialize the receiver, then process it through the shared owner. */
-void func_002343C0(void* object)
-{
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002343F0);
+/** @brief Detach the outline and add it to the resident release queue. */
+void FieldRectOutline::release()
+{
+    detach_owner();
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002346B0);
+/**
+ * @brief Append a line between two points, unless either one is off the screen.
+ * @param packet Packet to append to.
+ * @param from First point.
+ * @param to Second point.
+ */
+void FieldRectOutline::draw_line(ResidentPacket* packet, const FieldVec4B* from, const FieldVec4B* to)
+{
+    LibVector4 start;
+    LibVector4 end;
+    vu0_start_microprogram_vf5(from);
+    vu0_wait_microprogram();
+    vu0_read_vf6(&start);
+    vu0_start_microprogram_vf5(to);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00234930);
+    if (start.x < 1728.0f || start.x > 2368.0f || start.y < 1728.0f || start.y > 2368.0f || start.z < 0.0f)
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00234B10);
+    vu0_wait_microprogram();
+    vu0_read_vf6(&end);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002352D0);
+    if (end.x < 1728.0f || end.x > 2368.0f || end.y < 1728.0f || end.y > 2368.0f || end.z < 0.0f)
+    {
+        return;
+    }
+
+    u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 3));
+
+    if (!cursor)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 1, 3, this);
+        return;
+    }
+
+    *cursor++ = GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+    *cursor = 0;
+    reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_RGBAQ;
+    reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register1 = GIF_REGISTER_XYZ2;
+    reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register2 = GIF_REGISTER_XYZ2;
+    reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register3 = GIF_REGISTER_NOP;
+    cursor++;
+    *reinterpret_cast<u32*>(cursor) = color;
+    cursor++;
+    *cursor++ = (s64)(s32)(16.0f * start.x) | ((s64)(s32)(16.0f * start.y) << 16) | ((s64)(s32)start.z << 32);
+    *cursor++ = (s64)(s32)(16.0f * end.x) | ((s64)(s32)(16.0f * end.y) << 16) | ((s64)(s32)end.z << 32);
+    resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+}
+
+/**
+ * @brief Draw the box's edges while the debug option for it is on.
+ * @param packet Packet to append to.
+ */
+void FieldRectOutline::add_gs_registers(ResidentPacket* packet)
+{
+    if (!(shape_line_options() & 0x800))
+    {
+        return;
+    }
+
+    resident_packet_set_prim(packet, 0x201);
+    s32 i;
+    const FieldVec4B* centre = &shape->centre;
+
+    for (i = 0; i < 4; i++)
+    {
+        FieldVec4B from;
+        FieldVec4B to;
+        from = FieldVec4A(corners[i].x, centre->y, corners[i].z, 1.0f);
+        to = FieldVec4A(corners[i + 1].x, centre->y, corners[i + 1].z, 1.0f);
+        draw_line(packet, &from, &to);
+        from = FieldVec4A(corners[i].x, centre->y - shape->height, corners[i].z, 1.0f);
+        to = FieldVec4A(corners[i + 1].x, centre->y - shape->height, corners[i + 1].z, 1.0f);
+        draw_line(packet, &from, &to);
+        from = FieldVec4A(corners[i].x, centre->y, corners[i].z, 1.0f);
+        to = FieldVec4A(corners[i].x, centre->y - shape->height, corners[i].z, 1.0f);
+        draw_line(packet, &from, &to);
+    }
+}
+
+/** @brief Work out the corners from the box's size and rotation, and pick the colour. */
+void FieldRectOutline::update_corners()
+{
+    float cosine = lib_cosine(0.5f * shape->angle);
+    FieldVec4B quaternion(0.0f, lib_sine(0.5f * shape->angle), 0.0f, cosine);
+    lib_normalize_quaternion(&quaternion);
+    LibMatrix44Value rotation = lib_quaternion_to_matrix(quaternion);
+    float half_width = shape->width / 2.0f;
+    float half_depth = shape->depth / 2.0f;
+    FieldVec4B points[4];
+    points[0] = FieldVec4A(-half_width, 0.0f, -half_depth, 1.0f);
+    points[1] = FieldVec4A(half_width, 0.0f, -half_depth, 1.0f);
+    points[2] = FieldVec4A(half_width, 0.0f, half_depth, 1.0f);
+    points[3] = FieldVec4A(-half_width, 0.0f, half_depth, 1.0f);
+    const FieldVec4B* centre = &shape->centre;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        points[i] = lib_multiply_matrix_vector(rotation, reinterpret_cast<const FieldVec4A&>(points[i]));
+        corners[i].x = centre->x + points[i].x;
+        corners[i].z = centre->z + points[i].z;
+    }
+
+    corners[4].x = corners[0].x;
+    corners[4].z = corners[0].z;
+    color = (shape->shape_kind & EVENT_SHAPE_CONDITIONAL) ? 0xFF008000 : 0xFF0040E0;
+}
+
+/**
+ * @brief Append the top and bottom rings and dashed lines between them.
+ * @param packet Packet to append to.
+ * @param centre Centre of the bottom ring.
+ * @param radius Radius of the rings.
+ * @param height Height of the cylinder.
+ */
+void FieldCylinderOutline::draw_cylinder(ResidentPacket* packet, const FieldVec4B* centre, float radius, float height)
+{
+    resident_packet_set_prim(packet, 0x201);
+    FieldVec4B from(0.0f, 0.0f, 0.0f, 1.0f);
+    FieldVec4B to(centre->x + radius, 0.0f, centre->z, 1.0f);
+
+    for (s32 i = 0; i < 8; i++)
+    {
+        FieldVec4B bottom(0.0f, 0.0f, 0.0f, 1.0f);
+        FieldVec4B top(0.0f, 0.0f, 0.0f, 1.0f);
+        from = to;
+        from.y = centre->y;
+        bottom = from;
+        to.x = centre->x + radius * D_00327680[i + 1].cosine;
+        to.y = centre->y;
+        to.z = centre->z + radius * D_00327680[i + 1].sine;
+
+        for (s32 ring = 0; ring < 2; ring++)
+        {
+            if (ring == 1)
+            {
+                from.y -= height;
+                to.y -= height;
+                top = from;
+            }
+
+            LibVector4 start;
+            LibVector4 end;
+            vu0_start_microprogram_vf5(&from);
+            vu0_wait_microprogram();
+            vu0_read_vf6(&start);
+            vu0_start_microprogram_vf5(&to);
+
+            if (start.x < 1728.0f || start.x > 2368.0f || start.y < 1728.0f || start.y > 2368.0f || start.z < 0.0f)
+            {
+                continue;
+            }
+
+            vu0_wait_microprogram();
+            vu0_read_vf6(&end);
+
+            if (end.x < 1728.0f || end.x > 2368.0f || end.y < 1728.0f || end.y > 2368.0f || end.z < 0.0f)
+            {
+                continue;
+            }
+
+            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 3));
+
+            if (!cursor)
+            {
+                func_002BB300(g_field_context_ref->context->debug_state, 1, 3, this);
+                return;
+            }
+
+            *cursor++ = GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+            *cursor = 0;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_RGBAQ;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register1 = GIF_REGISTER_XYZ2;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register2 = GIF_REGISTER_XYZ2;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register3 = GIF_REGISTER_NOP;
+            cursor++;
+            *reinterpret_cast<u32*>(cursor) = color;
+            cursor++;
+            *cursor++ = (s64)(s32)(16.0f * start.x) | ((s64)(s32)(16.0f * start.y) << 16) | ((s64)(s32)start.z << 32);
+            *cursor++ = (s64)(s32)(16.0f * end.x) | ((s64)(s32)(16.0f * end.y) << 16) | ((s64)(s32)end.z << 32);
+            resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+        }
+
+        for (s32 step = 0; step < 8; step++)
+        {
+            LibVector4 start;
+            LibVector4 end;
+            FieldVec4B point(0.0f, 0.0f, 0.0f, 1.0f);
+            float ratio = step / 8.0f;
+            point.x = bottom.x + ratio * (top.x - bottom.x);
+            point.y = bottom.y + ratio * (top.y - bottom.y);
+            point.z = bottom.z + ratio * (top.z - bottom.z);
+            vu0_start_microprogram_vf5(&point);
+            ratio = (1.0f + step) / 8.0f;
+            point.x = bottom.x + ratio * (top.x - bottom.x);
+            point.y = bottom.y + ratio * (top.y - bottom.y);
+            point.z = bottom.z + ratio * (top.z - bottom.z);
+            vu0_wait_microprogram();
+            vu0_read_vf6(&start);
+            vu0_start_microprogram_vf5(&point);
+
+            if (start.x < 1728.0f || start.x > 2368.0f || start.y < 1728.0f || start.y > 2368.0f || start.z < 0.0f)
+            {
+                continue;
+            }
+
+            vu0_wait_microprogram();
+            vu0_read_vf6(&end);
+
+            if (end.x < 1728.0f || end.x > 2368.0f || end.y < 1728.0f || end.y > 2368.0f || end.z < 0.0f)
+            {
+                continue;
+            }
+
+            u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 3));
+
+            if (!cursor)
+            {
+                func_002BB300(g_field_context_ref->context->debug_state, 1, 3, this);
+                return;
+            }
+
+            *cursor++ = GIF_TAG_NREG(4) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
+            *cursor = 0;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register0 = GIF_REGISTER_RGBAQ;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register1 = GIF_REGISTER_XYZ2;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register2 = GIF_REGISTER_XYZ2;
+            reinterpret_cast<GsGifTag*>(cursor - 1)->fields.register3 = GIF_REGISTER_NOP;
+            cursor++;
+            *reinterpret_cast<u32*>(cursor) = color;
+            cursor++;
+            *cursor++ = (s64)(s32)(16.0f * start.x) | ((s64)(s32)(16.0f * start.y) << 16) | ((s64)(s32)start.z << 32);
+            *cursor++ = (s64)(s32)(16.0f * end.x) | ((s64)(s32)(16.0f * end.y) << 16) | ((s64)(s32)end.z << 32);
+            resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
+        }
+    }
+}
+
+/**
+ * @brief Draw the cylinder's edges while the debug option for it is on.
+ * @param packet Packet to append to.
+ */
+void FieldCylinderOutline::add_gs_registers(ResidentPacket* packet)
+{
+    if (shape_line_options() & 0x800)
+    {
+        draw_cylinder(packet, &shape->centre, shape->radius, shape->height);
+    }
+}
 
 /**
  * @brief Test the shape condition and its expanded rectangular bounds.
@@ -204,9 +440,43 @@ bool test_rect_bounds(FieldMaskedRectShape* object, const FieldVec4B* input, u32
     return false;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002354D0);
+/**
+ * @brief Initialize the fields shared by the shape families.
+ * @param object Shape to initialize.
+ * @param owner Associated owner.
+ * @param position Shape position.
+ * @param height Vertical extent.
+ * @param arg Argument packed into the event the shape sends.
+ * @param offset Script offset of the event.
+ * @param kind Shape family mask.
+ */
+static inline void field_initialize_shape(FieldEventShape* object, void* owner, FieldVec4A position, float height, u32 arg, u32 offset, u8 kind)
+{
+    object->owner_key = owner;
+    object->centre = position;
+    object->height = height;
+    object->shape_kind = kind;
+    object->event_arg = arg;
+    object->script_offset = offset;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002356D0);
+FieldMaskedRectShape::FieldMaskedRectShape(void* owner, FieldVec4A position, FieldVec4A dimensions, FieldVec4A angles, u32 arg, u32 offset, u32 mask,
+                                           u8 flags)
+{
+    field_initialize_shape(this, owner, position, dimensions.z, arg, offset, EVENT_SHAPE_RECT | EVENT_SHAPE_CONDITIONAL);
+    width = dimensions.x;
+    depth = dimensions.y;
+    angle = dimensions.w;
+    condition.facing = angles.x;
+    condition.facing_range = angles.y;
+    condition.buttons = mask;
+    condition.flags = flags;
+    float cosine = lib_cosine(0.5f * angle);
+    FieldVec4B quaternion(0.0f, -lib_sine(0.5f * angle), 0.0f, cosine);
+    lib_normalize_quaternion(&quaternion);
+    frame_matrix = lib_quaternion_to_matrix(quaternion);
+    update_outline();
+}
 
 /**
  * @brief Test the flag selected by a shape evaluation kind.
@@ -261,9 +531,50 @@ bool FieldScriptRectShape::test_rect_shape(const FieldVec4B* input, u8 kind, flo
     return false;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00235940);
+/** @brief Initialize the rectangular shape and its optional script condition. */
+FieldScriptRectShape::FieldScriptRectShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u8 flags, u32 arg, u32 offset)
+{
+    u8 mode = flags;
+    field_initialize_shape(this, owner, position, dimensions.z, arg, offset, EVENT_SHAPE_RECT);
+    skip_preload = 0;
+    script_flags = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00235BD0);
+    if (mode & EVENT_TRIGGER_SCRIPT_POSITION)
+    {
+        mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | 0x1 | EVENT_TRIGGER_PLAYER;
+        u32 packed;
+
+        if (!find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed))
+        {
+            func_115C20(500, D_334CC8, 0xA034, 0, 0, 0, 0);
+        }
+
+        script_flags = packed;
+        skip_preload = (packed & 0xFF000000) != 0;
+    }
+
+    triggers = mode;
+    width = dimensions.x;
+    depth = dimensions.y;
+    angle = dimensions.w;
+    float cosine = lib_cosine(0.5f * angle);
+    FieldVec4B quaternion(0.0f, -lib_sine(0.5f * angle), 0.0f, cosine);
+    lib_normalize_quaternion(&quaternion);
+    frame_matrix = lib_quaternion_to_matrix(quaternion);
+    update_outline();
+}
+
+/** @brief Initialize the cylindrical shape and its angular condition. */
+FieldMaskedCylinderShape::FieldMaskedCylinderShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u32 arg, u32 offset, u32 mask, u8 flags)
+{
+    field_initialize_shape(this, owner, position, dimensions.y, arg, offset, EVENT_SHAPE_CONDITIONAL);
+    radius = dimensions.x;
+    condition.buttons = mask;
+    condition.flags = flags;
+    condition.facing = dimensions.z;
+    condition.facing_range = dimensions.w;
+    update_outline();
+}
 
 /**
  * @brief Test the flag selected by a shape evaluation kind.
@@ -342,7 +653,32 @@ bool FieldScriptCylinderShape::test_cylinder_shape(const FieldVec4B* input, u8 k
     return false;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00235EA0);
+/** @brief Initialize the cylinder and its optional script condition. */
+FieldScriptCylinderShape::FieldScriptCylinderShape(void* owner, FieldVec4A position, FieldVec4A dimensions, u8 flags, u32 arg, u32 offset)
+{
+    u8 mode = flags;
+    field_initialize_shape(this, owner, position, dimensions.y, arg, offset, 0);
+    skip_preload = 0;
+    script_flags = 0;
+
+    if (mode & EVENT_TRIGGER_SCRIPT_POSITION)
+    {
+        mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | 0x1 | EVENT_TRIGGER_PLAYER;
+        u32 packed;
+
+        if (!find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed))
+        {
+            func_115C20(500, D_334CC8, 0xA034, 0, 0, 0, 0);
+        }
+
+        script_flags = packed;
+        skip_preload = (packed & 0xFF000000) != 0;
+    }
+
+    triggers = mode;
+    radius = dimensions.x;
+    update_outline();
+}
 
 /**
  * @brief Test a shape condition's buttons and facing range.
@@ -446,76 +782,129 @@ s32 test_angular_interval(FieldButtonCondition* condition, u32 mask, const Field
     return 0;
 }
 
-void func_002362D0(void* receiver)
+/** @brief Fit the outline to the box. */
+void FieldRectShapeBase::update_outline()
 {
-    FieldOptionalChild90* object = (FieldOptionalChild90*)receiver;
-
-    if (object->unk90 != 0)
+    if (outline)
     {
-        func_00234930(object->unk90);
+        outline->update_corners();
     }
 }
 
-void func_00236300(void* receiver)
+/** @brief Release the outline. */
+void FieldRectShapeBase::release_outline()
 {
-    FieldOptionalChild90* object = (FieldOptionalChild90*)receiver;
-
-    if (object->unk90 != 0)
+    if (outline)
     {
-        ((FieldCallbackDispatch10Local*)object->unk90)->callback();
-        object->unk90 = 0;
+        outline->release();
+        outline = 0;
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00236340);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00236410);
-
-void func_002364C0(FieldOptionalColor44* object)
+/** @brief Create the outline and add it to the debug display. */
+void FieldRectShapeBase::create_outline()
 {
-    FieldColorState30* state = object->unk44;
-
-    if (state != 0)
+    if (!outline)
     {
-        state->unk34 = (state->unk30->unk1c & 1) != 0 ? 0xFF008000 : 0xFF0040E0;
+        outline = new (418, D_334CC8) FieldRectOutline(this);
+
+        if (outline)
+        {
+            g_field_context_ref->context->debug_state->display->append_node(outline, -1);
+        }
     }
 }
 
-void func_00236500(void* receiver)
+/** @brief Pick the outline's colour. */
+void FieldCylinderShapeBase::update_outline()
 {
-    FieldOptionalCallback44* object = (FieldOptionalCallback44*)receiver;
-
-    if (object->callback != 0)
+    if (outline)
     {
-        ((FieldCallbackDispatch10Local*)object->callback)->callback();
-        object->callback = 0;
+        outline->update_color();
     }
 }
 
-/** Initialize the receiver, then process it through the shared owner. */
-void func_00236540(void* object)
+/** @brief Release the outline. */
+void FieldCylinderShapeBase::release_outline()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    if (outline)
+    {
+        outline->release();
+        outline = 0;
+    }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00236570);
+/** @brief Detach the outline and add it to the resident release queue. */
+void FieldCylinderOutline::release()
+{
+    detach_owner();
+    resident_enqueue_object(g_resident_release_queues, this);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00236620);
+/** @brief Create the outline and add it to the debug display. */
+void FieldCylinderShapeBase::create_outline()
+{
+    if (!outline)
+    {
+        outline = new (358, D_334CC8) FieldCylinderOutline;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002366D0);
+        if (outline)
+        {
+            outline->shape = this;
+            g_field_context_ref->context->debug_state->display->append_node(outline, -1);
+        }
+    }
+}
 
-void func_00236740(void* object)
+/** @brief Create and fit the outline of every listed shape. */
+void FieldEventShapeList::func_002366D0()
+{
+    LibListNode* node = (LibListNode*)this;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if ((LibListNode*)this == node)
+        {
+            break;
+        }
+
+        ((FieldEventShape*)node)->create_outline();
+        ((FieldEventShape*)node)->update_outline();
+    }
+}
+
+/** @brief Create the outline the debug options show; a plain shape has none. */
+void FieldEventShape::create_outline()
 {
 }
 
-void func_00236750(void* object)
+/** @brief Fit the outline to the shape; a plain shape has none. */
+void FieldEventShape::update_outline()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00236760);
+/** @brief Release the outline of every listed shape. */
+void FieldEventShapeList::func_00236760()
+{
+    LibListNode* node = (LibListNode*)this;
 
-void func_002367C0(void* object)
+    for (;;)
+    {
+        node = node->next;
+
+        if ((LibListNode*)this == node)
+        {
+            break;
+        }
+
+        ((FieldEventShape*)node)->release_outline();
+    }
+}
+
+/** @brief Release the outline; a plain shape has none. */
+void FieldEventShape::release_outline()
 {
 }
 
@@ -562,7 +951,95 @@ static inline bool field_at_sentinel(FieldListLinks* head, FieldListLinks* node)
     return false;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", test_conditional_shapes__19FieldEventShapeListFP10FieldActorUi);
+/**
+ * @brief Send the event of the first button-press shape the actor is in, facing and pressing the right button for,
+ *        and push the actor toward its centre when the shape asks for it.
+ * @param actor Actor supplying position, radius, height and direction.
+ * @param mask Buttons pressed.
+ * @return One when a shape the actor wasn't already in fired, otherwise zero.
+ */
+s32 FieldEventShapeList::test_conditional_shapes(FieldActor* actor, u32 mask)
+{
+    FieldListLinks* current = list_head();
+
+    for (;;)
+    {
+        current = current->next;
+
+        if (field_at_sentinel(list_head(), current))
+        {
+            break;
+        }
+
+        FieldEventShape* shape = static_cast<FieldEventShape*>(current);
+
+        if (!(shape->shape_kind & EVENT_SHAPE_CONDITIONAL))
+        {
+            continue;
+        }
+
+        FieldVec4B input(actor->position);
+        input.w = actor->radius;
+        float tolerance = actor->height;
+        float heading = actor->get_heading();
+        bool hit;
+        bool moves;
+        FieldVec4B* position;
+        void* receiver = shape;
+
+        if (shape->shape_kind & EVENT_SHAPE_RECT)
+        {
+            FieldMaskedRectShape* rectangle = static_cast<FieldMaskedRectShape*>(receiver);
+            hit = test_rect_bounds(rectangle, &input, mask, heading, tolerance);
+            moves = field_condition_moves(&rectangle->condition);
+            position = &rectangle->centre;
+        }
+        else
+        {
+            FieldMaskedCylinderShape* cylinder = static_cast<FieldMaskedCylinderShape*>(receiver);
+            hit = field_inside_conditional_cylinder(cylinder, &input, mask, heading, tolerance);
+            moves = field_condition_moves(&cylinder->condition);
+            position = &cylinder->centre;
+        }
+
+        if (!hit)
+        {
+            continue;
+        }
+
+        if (!static_cast<FieldCharacterActor*>(actor)->record_overlapping_shape(shape))
+        {
+            continue;
+        }
+
+        u32 packet;
+
+        if ((shape->event_arg & 0xFF) == 2)
+        {
+            packet = (actor->object_id << 16) | 0x202;
+        }
+        else
+        {
+            packet = (shape->event_arg << 8) | 2;
+        }
+
+        FieldScript* context = g_field_context_ref->context->script;
+        context->select_packet(shape->script_offset, packet);
+
+        if (moves)
+        {
+            input = field_difference(*position, actor->position);
+            input.y = 0;
+            input.w = 0;
+            actor->face_direction(&input, 0.25f);
+            field_clear_actor_vector(actor);
+        }
+
+        return 1;
+    }
+
+    return 0;
+}
 
 /**
  * @brief Test the listed script shapes and dispatch commands for newly overlapping entries.
@@ -631,7 +1108,25 @@ bool test_script_shapes(LibUpdateList* list, FieldActor* actor, u8 kind)
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00236CB0);
+/** @brief Release the shapes' outlines, delete the shapes and destroy the inherited list. */
+FieldEventShapeList::~FieldEventShapeList()
+{
+    LibListNode* node = (LibListNode*)this;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if ((LibListNode*)this == node)
+        {
+            break;
+        }
+
+        ((FieldEventShape*)node)->release_outline();
+    }
+
+    release_nodes();
+}
 
 /**
  * @brief Script command: remove and release the event shapes added with the owner key in the next script word.
@@ -667,25 +1162,180 @@ s32 FieldDisplayScript::remove_owner_shapes(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00236E10);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00237120);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002373D0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00237650);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00237800);
-
-/** Initialize the receiver, then process it through the shared owner. */
-void func_002378C0(void* object)
+/**
+ * @brief Create a conditional rectangular shape and append it to the script shape list.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::create_conditional_rect_shape(u32 count)
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    void* owner = (void*)*current++;
+    u32 offset;
+    u32 mask;
+    u32 arg;
+    u8 flags;
+    FieldVec4A position;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    position.w = 1.0f;
+    FieldVec4A dimensions;
+    dimensions.x = (float)(s32)*current++;
+    dimensions.y = (float)(s32)*current++;
+    dimensions.z = (float)(s32)*current++;
+    dimensions.w = (6.2831855f * (float)*current++) / 360.0f;
+    FieldVec4A angles;
+    angles.x = (6.2831855f * (float)*current++) / 360.0f;
+    angles.y = (6.2831855f * (float)*current++) / 360.0f;
+    mask = *current & 0xFFFFFF;
+    flags = *current++ >> 24;
+    arg = *current++;
+    offset = *current;
+    FieldMaskedRectShape* shape = new FieldMaskedRectShape(owner, position, dimensions, angles, arg, offset, mask, flags);
+
+    if (!shape)
+    {
+        func_115C20(151, D_334CC8, 0xA066, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    g_field_context_ref->context->event_shapes->append_node(shape, -1);
+    return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002378F0);
+/**
+ * @brief Create a rectangular script shape and append it to the shape list.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::create_rect_script_shape(u32 count)
+{
+    void* owner = (void*)*current++;
+    FieldVec4A position;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    position.w = 1.0f;
+    FieldVec4A dimensions;
+    dimensions.x = (float)*current++;
+    dimensions.y = (float)*current++;
+    dimensions.z = (float)*current++;
+    dimensions.w = (3.1415927f * (2.0f * (float)*current++)) / 360.0f;
+    u32 offset;
+    u32 arg;
+    u8 flags = *(u8*)current++;
+    arg = *current++;
+    offset = *current;
+    FieldScriptRectShape* shape = new FieldScriptRectShape(owner, position, dimensions, flags, arg, offset);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_002379B0);
+    if (!shape)
+    {
+        func_115C20(110, D_334CC8, 0xA065, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/event_shapes", func_00237A70);
+    g_field_context_ref->context->event_shapes->append_node(shape, -1);
+    return 1;
+}
+
+/**
+ * @brief Create a conditional cylindrical shape and append it to the script shape list.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::create_conditional_cylinder_shape(u32 count)
+{
+    void* owner = (void*)*current++;
+    u32 offset;
+    u32 mask;
+    u32 arg;
+    u8 flags;
+    FieldVec4A position;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    position.w = 1.0f;
+    FieldVec4A dimensions;
+    dimensions.x = (float)(s32)*current++;
+    dimensions.y = (float)(s32)*current++;
+    dimensions.z = (6.2831855f * (float)*current++) / 360.0f;
+    dimensions.w = (6.2831855f * (float)*current++) / 360.0f;
+    mask = *current & 0xFFFFFF;
+    flags = *current++ >> 24;
+    arg = *current++;
+    offset = *current;
+    FieldMaskedCylinderShape* shape = new FieldMaskedCylinderShape(owner, position, dimensions, arg, offset, mask, flags);
+
+    if (!shape)
+    {
+        func_115C20(78, D_334CC8, 0xA064, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    g_field_context_ref->context->event_shapes->append_node(shape, -1);
+    return 1;
+}
+
+/**
+ * @brief Create a cylindrical script shape and append it to the shape list.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::create_cylinder_script_shape(u32 count)
+{
+    void* owner = (void*)*current++;
+    FieldVec4A position;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    position.w = 1.0f;
+    FieldVec4A dimensions;
+    dimensions.x = (float)(s32)*current++;
+    dimensions.y = (float)(s32)*current++;
+    u32 offset;
+    u32 arg;
+    u8 flags = *(u8*)current++;
+    arg = *current++;
+    offset = *current;
+    FieldScriptCylinderShape* shape = new FieldScriptCylinderShape(owner, position, dimensions, flags, arg, offset);
+
+    if (!shape)
+    {
+        func_115C20(39, D_334CC8, 0xA063, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    g_field_context_ref->context->event_shapes->append_node(shape, -1);
+    return 1;
+}
+
+/** @brief Destroy the cylinder and detach its inherited node. */
+FieldScriptCylinderShape::~FieldScriptCylinderShape()
+{
+}
+
+/** @brief Detach the shape and queue it for release. */
+void FieldEventShape::release()
+{
+    detach_owner();
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+/** @brief Destroy the cylinder and its inherited state. */
+FieldMaskedCylinderShape::~FieldMaskedCylinderShape()
+{
+}
+
+/** @brief Destroy the script-conditioned shape and detach it from its owner. */
+FieldScriptRectShape::~FieldScriptRectShape()
+{
+}
+
+/** @brief Destroy the conditional shape and its inherited state. */
+FieldMaskedRectShape::~FieldMaskedRectShape()
+{
+}

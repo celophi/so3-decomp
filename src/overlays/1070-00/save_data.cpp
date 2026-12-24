@@ -42,8 +42,23 @@
 #include "main/resource_queue.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/1067-00/camera_shake.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/pad_vibration.h"
+#include "overlays/lib/character.h"
+#include "main/sound.h"
+#include "main/sound_set.h"
+#include "vu0.h"
+#include "overlays/lib/image_capture.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/script_party_commands.h"
 
 extern const char D_3367A0[];
+extern const char D_336C58[];
+
+void func_001158F0(LibDisplay* display);
 
 /**
  * @brief Point the memory card request at the first files of the object's file list, in its save directory.
@@ -149,7 +164,520 @@ void func_0030B080(void* object)
     func_137F40(state->object, 0, 0x80);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030B0B0);
+extern const char g_full_width_space[];
+extern const char g_full_width_exclamation[];
+extern const char g_full_width_quote[];
+extern const char g_full_width_hash[];
+extern const char g_full_width_dollar[];
+extern const char g_full_width_percent[];
+extern const char g_full_width_ampersand[];
+extern const char g_full_width_apostrophe[];
+extern const char g_full_width_left_paren[];
+extern const char g_full_width_right_paren[];
+extern const char g_full_width_asterisk[];
+extern const char g_full_width_plus[];
+extern const char g_full_width_comma[];
+extern const char g_full_width_hyphen[];
+extern const char g_full_width_period[];
+extern const char g_full_width_slash[];
+extern const char g_full_width_digit_0[];
+extern const char g_full_width_digit_1[];
+extern const char g_full_width_digit_2[];
+extern const char g_full_width_digit_3[];
+extern const char g_full_width_digit_4[];
+extern const char g_full_width_digit_5[];
+extern const char g_full_width_digit_6[];
+extern const char g_full_width_digit_7[];
+extern const char g_full_width_digit_8[];
+extern const char g_full_width_digit_9[];
+extern const char g_full_width_colon[];
+extern const char g_full_width_semicolon[];
+extern const char g_full_width_less[];
+extern const char g_full_width_equals[];
+extern const char g_full_width_greater[];
+extern const char g_full_width_question[];
+extern const char g_full_width_at[];
+extern const char g_full_width_upper_a[];
+extern const char g_full_width_upper_b[];
+extern const char g_full_width_upper_c[];
+extern const char g_full_width_upper_d[];
+extern const char g_full_width_upper_e[];
+extern const char g_full_width_upper_f[];
+extern const char g_full_width_upper_g[];
+extern const char g_full_width_upper_h[];
+extern const char g_full_width_upper_i[];
+extern const char g_full_width_upper_j[];
+extern const char g_full_width_upper_k[];
+extern const char g_full_width_upper_l[];
+extern const char g_full_width_upper_m[];
+extern const char g_full_width_upper_n[];
+extern const char g_full_width_upper_o[];
+extern const char g_full_width_upper_p[];
+extern const char g_full_width_upper_q[];
+extern const char g_full_width_upper_r[];
+extern const char g_full_width_upper_s[];
+extern const char g_full_width_upper_t[];
+extern const char g_full_width_upper_u[];
+extern const char g_full_width_upper_v[];
+extern const char g_full_width_upper_w[];
+extern const char g_full_width_upper_x[];
+extern const char g_full_width_upper_y[];
+extern const char g_full_width_upper_z[];
+extern const char g_full_width_left_bracket[];
+extern const char g_full_width_yen[];
+extern const char g_full_width_right_bracket[];
+extern const char g_full_width_caret[];
+extern const char g_full_width_underscore[];
+extern const char g_full_width_backquote[];
+extern const char g_full_width_lower_a[];
+extern const char g_full_width_lower_b[];
+extern const char g_full_width_lower_c[];
+extern const char g_full_width_lower_d[];
+extern const char g_full_width_lower_e[];
+extern const char g_full_width_lower_f[];
+extern const char g_full_width_lower_g[];
+extern const char g_full_width_lower_h[];
+extern const char g_full_width_lower_i[];
+extern const char g_full_width_lower_j[];
+extern const char g_full_width_lower_k[];
+extern const char g_full_width_lower_l[];
+extern const char g_full_width_lower_m[];
+extern const char g_full_width_lower_n[];
+extern const char g_full_width_lower_o[];
+extern const char g_full_width_lower_p[];
+extern const char g_full_width_lower_q[];
+extern const char g_full_width_lower_r[];
+extern const char g_full_width_lower_s[];
+extern const char g_full_width_lower_t[];
+extern const char g_full_width_lower_u[];
+extern const char g_full_width_lower_v[];
+extern const char g_full_width_lower_w[];
+extern const char g_full_width_lower_x[];
+extern const char g_full_width_lower_y[];
+extern const char g_full_width_lower_z[];
+extern const char g_full_width_left_brace[];
+extern const char g_full_width_bar[];
+extern const char g_full_width_right_brace[];
+
+/**
+ * @brief Convert ASCII text in place to full-width Shift-JIS.
+ * @param text Text to convert.
+ * @return Zero when the work buffer cannot be allocated.
+ */
+s32 FieldSaveData::ascii_to_full_width(char* text)
+{
+    char* write;
+    char* read;
+    char* converted = new (1950, D_3367A0) char[strlen(text) * 2 + 1];
+
+    if (!converted)
+    {
+        func_115C20(1953, D_3367A0, 0xEA79, 0, 0, 0, 0);
+        return 0;
+    }
+
+    memset(converted, 0, strlen(text) * 2 + 1);
+    read = text;
+    write = converted;
+
+    while (*read)
+    {
+        switch (*read)
+        {
+        case ' ':
+            strcpy(write, g_full_width_space);
+            write += 2;
+            break;
+        case '!':
+            strcpy(write, g_full_width_exclamation);
+            write += 2;
+            break;
+        case '"':
+            strcpy(write, g_full_width_quote);
+            write += 2;
+            break;
+        case '#':
+            strcpy(write, g_full_width_hash);
+            write += 2;
+            break;
+        case '$':
+            strcpy(write, g_full_width_dollar);
+            write += 2;
+            break;
+        case '%':
+            strcpy(write, g_full_width_percent);
+            write += 2;
+            break;
+        case '&':
+            strcpy(write, g_full_width_ampersand);
+            write += 2;
+            break;
+        case '\'':
+            strcpy(write, g_full_width_apostrophe);
+            write += 2;
+            break;
+        case '(':
+            strcpy(write, g_full_width_left_paren);
+            write += 2;
+            break;
+        case ')':
+            strcpy(write, g_full_width_right_paren);
+            write += 2;
+            break;
+        case '*':
+            strcpy(write, g_full_width_asterisk);
+            write += 2;
+            break;
+        case '+':
+            strcpy(write, g_full_width_plus);
+            write += 2;
+            break;
+        case ',':
+            strcpy(write, g_full_width_comma);
+            write += 2;
+            break;
+        case '-':
+            strcpy(write, g_full_width_hyphen);
+            write += 2;
+            break;
+        case '.':
+            strcpy(write, g_full_width_period);
+            write += 2;
+            break;
+        case '/':
+            strcpy(write, g_full_width_slash);
+            write += 2;
+            break;
+        case '0':
+            strcpy(write, g_full_width_digit_0);
+            write += 2;
+            break;
+        case '1':
+            strcpy(write, g_full_width_digit_1);
+            write += 2;
+            break;
+        case '2':
+            strcpy(write, g_full_width_digit_2);
+            write += 2;
+            break;
+        case '3':
+            strcpy(write, g_full_width_digit_3);
+            write += 2;
+            break;
+        case '4':
+            strcpy(write, g_full_width_digit_4);
+            write += 2;
+            break;
+        case '5':
+            strcpy(write, g_full_width_digit_5);
+            write += 2;
+            break;
+        case '6':
+            strcpy(write, g_full_width_digit_6);
+            write += 2;
+            break;
+        case '7':
+            strcpy(write, g_full_width_digit_7);
+            write += 2;
+            break;
+        case '8':
+            strcpy(write, g_full_width_digit_8);
+            write += 2;
+            break;
+        case '9':
+            strcpy(write, g_full_width_digit_9);
+            write += 2;
+            break;
+        case ':':
+            strcpy(write, g_full_width_colon);
+            write += 2;
+            break;
+        case ';':
+            strcpy(write, g_full_width_semicolon);
+            write += 2;
+            break;
+        case '<':
+            strcpy(write, g_full_width_less);
+            write += 2;
+            break;
+        case '=':
+            strcpy(write, g_full_width_equals);
+            write += 2;
+            break;
+        case '>':
+            strcpy(write, g_full_width_greater);
+            write += 2;
+            break;
+        case '?':
+            strcpy(write, g_full_width_question);
+            write += 2;
+            break;
+        case '@':
+            strcpy(write, g_full_width_at);
+            write += 2;
+            break;
+        case 'A':
+            strcpy(write, g_full_width_upper_a);
+            write += 2;
+            break;
+        case 'B':
+            strcpy(write, g_full_width_upper_b);
+            write += 2;
+            break;
+        case 'C':
+            strcpy(write, g_full_width_upper_c);
+            write += 2;
+            break;
+        case 'D':
+            strcpy(write, g_full_width_upper_d);
+            write += 2;
+            break;
+        case 'E':
+            strcpy(write, g_full_width_upper_e);
+            write += 2;
+            break;
+        case 'F':
+            strcpy(write, g_full_width_upper_f);
+            write += 2;
+            break;
+        case 'G':
+            strcpy(write, g_full_width_upper_g);
+            write += 2;
+            break;
+        case 'H':
+            strcpy(write, g_full_width_upper_h);
+            write += 2;
+            break;
+        case 'I':
+            strcpy(write, g_full_width_upper_i);
+            write += 2;
+            break;
+        case 'J':
+            strcpy(write, g_full_width_upper_j);
+            write += 2;
+            break;
+        case 'K':
+            strcpy(write, g_full_width_upper_k);
+            write += 2;
+            break;
+        case 'L':
+            strcpy(write, g_full_width_upper_l);
+            write += 2;
+            break;
+        case 'M':
+            strcpy(write, g_full_width_upper_m);
+            write += 2;
+            break;
+        case 'N':
+            strcpy(write, g_full_width_upper_n);
+            write += 2;
+            break;
+        case 'O':
+            strcpy(write, g_full_width_upper_o);
+            write += 2;
+            break;
+        case 'P':
+            strcpy(write, g_full_width_upper_p);
+            write += 2;
+            break;
+        case 'Q':
+            strcpy(write, g_full_width_upper_q);
+            write += 2;
+            break;
+        case 'R':
+            strcpy(write, g_full_width_upper_r);
+            write += 2;
+            break;
+        case 'S':
+            strcpy(write, g_full_width_upper_s);
+            write += 2;
+            break;
+        case 'T':
+            strcpy(write, g_full_width_upper_t);
+            write += 2;
+            break;
+        case 'U':
+            strcpy(write, g_full_width_upper_u);
+            write += 2;
+            break;
+        case 'V':
+            strcpy(write, g_full_width_upper_v);
+            write += 2;
+            break;
+        case 'W':
+            strcpy(write, g_full_width_upper_w);
+            write += 2;
+            break;
+        case 'X':
+            strcpy(write, g_full_width_upper_x);
+            write += 2;
+            break;
+        case 'Y':
+            strcpy(write, g_full_width_upper_y);
+            write += 2;
+            break;
+        case 'Z':
+            strcpy(write, g_full_width_upper_z);
+            write += 2;
+            break;
+        case '[':
+            strcpy(write, g_full_width_left_bracket);
+            write += 2;
+            break;
+        case '\\':
+            strcpy(write, g_full_width_yen);
+            write += 2;
+            break;
+        case ']':
+            strcpy(write, g_full_width_right_bracket);
+            write += 2;
+            break;
+        case '^':
+            strcpy(write, g_full_width_caret);
+            write += 2;
+            break;
+        case '_':
+            strcpy(write, g_full_width_underscore);
+            write += 2;
+            break;
+        case '`':
+            strcpy(write, g_full_width_backquote);
+            write += 2;
+            break;
+        case 'a':
+            strcpy(write, g_full_width_lower_a);
+            write += 2;
+            break;
+        case 'b':
+            strcpy(write, g_full_width_lower_b);
+            write += 2;
+            break;
+        case 'c':
+            strcpy(write, g_full_width_lower_c);
+            write += 2;
+            break;
+        case 'd':
+            strcpy(write, g_full_width_lower_d);
+            write += 2;
+            break;
+        case 'e':
+            strcpy(write, g_full_width_lower_e);
+            write += 2;
+            break;
+        case 'f':
+            strcpy(write, g_full_width_lower_f);
+            write += 2;
+            break;
+        case 'g':
+            strcpy(write, g_full_width_lower_g);
+            write += 2;
+            break;
+        case 'h':
+            strcpy(write, g_full_width_lower_h);
+            write += 2;
+            break;
+        case 'i':
+            strcpy(write, g_full_width_lower_i);
+            write += 2;
+            break;
+        case 'j':
+            strcpy(write, g_full_width_lower_j);
+            write += 2;
+            break;
+        case 'k':
+            strcpy(write, g_full_width_lower_k);
+            write += 2;
+            break;
+        case 'l':
+            strcpy(write, g_full_width_lower_l);
+            write += 2;
+            break;
+        case 'm':
+            strcpy(write, g_full_width_lower_m);
+            write += 2;
+            break;
+        case 'n':
+            strcpy(write, g_full_width_lower_n);
+            write += 2;
+            break;
+        case 'o':
+            strcpy(write, g_full_width_lower_o);
+            write += 2;
+            break;
+        case 'p':
+            strcpy(write, g_full_width_lower_p);
+            write += 2;
+            break;
+        case 'q':
+            strcpy(write, g_full_width_lower_q);
+            write += 2;
+            break;
+        case 'r':
+            strcpy(write, g_full_width_lower_r);
+            write += 2;
+            break;
+        case 's':
+            strcpy(write, g_full_width_lower_s);
+            write += 2;
+            break;
+        case 't':
+            strcpy(write, g_full_width_lower_t);
+            write += 2;
+            break;
+        case 'u':
+            strcpy(write, g_full_width_lower_u);
+            write += 2;
+            break;
+        case 'v':
+            strcpy(write, g_full_width_lower_v);
+            write += 2;
+            break;
+        case 'w':
+            strcpy(write, g_full_width_lower_w);
+            write += 2;
+            break;
+        case 'x':
+            strcpy(write, g_full_width_lower_x);
+            write += 2;
+            break;
+        case 'y':
+            strcpy(write, g_full_width_lower_y);
+            write += 2;
+            break;
+        case 'z':
+            strcpy(write, g_full_width_lower_z);
+            write += 2;
+            break;
+        case '{':
+            strcpy(write, g_full_width_left_brace);
+            write += 2;
+            break;
+        case '|':
+            strcpy(write, g_full_width_bar);
+            write += 2;
+            break;
+        case '}':
+            strcpy(write, g_full_width_right_brace);
+            write += 2;
+            break;
+        default:
+            *write++ = *read;
+            *write = 0;
+            break;
+        }
+
+        read++;
+    }
+
+    strcpy(text, converted);
+
+    if (converted)
+    {
+        delete[] converted;
+    }
+
+    return 1;
+}
 
 u16 func_0030BAC0(const FieldHalfword1050* object)
 {
@@ -294,51 +822,137 @@ u8 func_0030BE80(const FieldByte121E* object)
     return object->unk121e;
 }
 
-void* func_0030BE90(const FieldHalfwordByteState105A* object, s16 index)
+/**
+ * @brief Get a save header from the header list.
+ * @param object Save state.
+ * @param index Zero-based header index.
+ * @return The header, or null when the index is negative or past the count.
+ */
+FieldSaveHeader* get_save_header(FieldSaveData* object, s16 index)
 {
-    s32 count = object->unk1050;
+    s32 count = object->headers.count;
 
-    if (index < 0 || count < index)
+    if (index < 0 || index > count)
     {
         return 0;
     }
 
-    return func_003100B0(&object->unk104c, index)->value;
+    return *(FieldSaveHeader**)counted_list_node_at(&object->headers, index);
 }
 
-void func_0030BEF0(FieldHalfwordByteState105A* object, void* value)
+/**
+ * @brief Append a save header to the header list.
+ * @param object Save state.
+ * @param header Header to append.
+ */
+void append_save_header(FieldSaveData* object, FieldSaveHeader* header)
 {
-    func_0030FED0(&object->unk104c, value);
+    object->headers.append_save_header_node(header);
 }
 
-void func_0030BF10(FieldHalfwordByteState105A* object, s16 value, u8 state)
+/**
+ * @brief Set the number of the save to write, shown in the icon title and the save directory name.
+ * @param object Save state.
+ * @param save_number Save number.
+ * @param kind Kind of save the card menu writes.
+ */
+void set_save_number(FieldSaveData* object, s16 save_number, u8 kind)
 {
-    object->unk105e = value;
-    object->unk1060 = state;
+    object->save_number = save_number;
+    object->save_kind = kind;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030BF20);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030BF80);
-
-void* func_0030C120(void* object)
+/**
+ * @brief Get a stored character name from the resident save section.
+ * @param index One-based character slot.
+ * @return The slot's fixed-width name.
+ */
+char* FieldDisplayScript::get_character_name(s32 index)
 {
-    return (u8*)object + 0xFF8;
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return section->names[index - 1];
 }
 
-void func_0030C130(FieldHalfwordByteState105A* object, s16 value)
+/**
+ * @brief Get the name of a save in the card directory listing.
+ * @param object Save state holding the listing.
+ * @param index Index of the save in the listing.
+ * @return Save directory name.
+ */
+static inline const char* listed_save_name(const FieldSaveData* object, s16 index)
 {
-    if (value > 50)
+    return reinterpret_cast<const LibCardDirectoryEntry*>(object->directory)[index].name;
+}
+
+/**
+ * @brief Set up a one-file request that reads a listed save's header into the file header.
+ * @param object Save state.
+ * @param index Index of the save in the card directory listing.
+ * @return 1 once set up, 0 when the index is out of range.
+ */
+u8 request_save_header(FieldSaveData* object, s16 index)
+{
+    if (index < 0 || index > object->directory_count)
     {
-        object->unk105a = 50;
+        func_115C20(1579, D_3367A0, 0xEA81, 0, 0, 0, 0);
+        return 0;
     }
 
-    object->unk105a = value;
+    memset(object->save_name, 0, sizeof(object->save_name));
+    field_save_set_name(object, listed_save_name(object, index), 0);
+    field_save_clear_files(object);
+    memset(object->file_header, 0, sizeof(FieldSaveHeader));
+    object->files[0].name = object->save_name;
+    object->files[0].data = object->file_header;
+    object->files[0].size = sizeof(FieldSaveHeader);
+    object->files[0].offset = 0;
+    set_card_request(object, 1);
+    object->header_requested = 1;
+    return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030C150);
+/**
+ * @brief Get the memory card request the save state has set up.
+ * @param object Save state.
+ * @return The request.
+ */
+LibCardFileRequest* get_file_request(FieldSaveData* object)
+{
+    return &object->request;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030C1C0);
+/**
+ * @brief Set how many saves the card directory listing holds; the SAVE_MAX_FILES clamp is overwritten right away.
+ * @param object Save state.
+ * @param count Number of listed saves.
+ */
+void set_directory_count(FieldSaveData* object, s16 count)
+{
+    if (count > SAVE_MAX_FILES)
+    {
+        object->directory_count = SAVE_MAX_FILES;
+    }
+
+    object->directory_count = count;
+}
+
+/**
+ * @brief Select a save of the card directory listing to load.
+ * @param object Save state.
+ * @param index Index of the save in the listing; the listed count itself is accepted too.
+ * @return One if selected, or zero if outside the range.
+ */
+s32 select_within_limit(FieldSaveData* object, s16 index)
+{
+    if (index < 0 || index > object->directory_count)
+    {
+        func_115C20(1539, D_3367A0, 0xEA81, 0, 0, 0, 0);
+        return 0;
+    }
+
+    object->selected_index = index;
+    return 1;
+}
 
 /**
  * @brief Compare the first bytes of two strings.
@@ -403,6 +1017,49 @@ static inline bool header_valid(FieldSaveHeader* header)
 }
 
 /**
+ * @brief Validate the loaded header and the loaded data's CRC, then decode it; the buffer is freed on failure.
+ * @return One when the data decoded completely, zero otherwise.
+ */
+u8 FieldSaveData::validate_and_decode()
+{
+    if (header_valid(&loaded_header) == 0)
+    {
+        return 0;
+    }
+
+    u32 crc = loaded_header.data_crc;
+    u32 actual = save_crc32(loaded_data, loaded_header.data_size);
+
+    if (actual != crc)
+    {
+        if (loaded_data)
+        {
+            delete[] loaded_data;
+            loaded_data = 0;
+        }
+
+        return 0;
+    }
+
+    scramble_seed = loaded_header.scramble_seed;
+
+    s32 size = scramble_save_data(loaded_data, data_size, 0);
+
+    if (size != data_size)
+    {
+        if (loaded_data)
+        {
+            delete[] loaded_data;
+            loaded_data = 0;
+        }
+
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
  * @brief Validate the loaded header and the second buffer's CRC, then decode it; the buffer is freed on failure.
  * @param mode Unused.
  * @return One when the data decoded completely, zero otherwise.
@@ -462,9 +1119,223 @@ u8 validate_file_header(FieldSaveData* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030C830);
+/** Sizes of the blocks that make up the save data, in the order they're saved. */
+enum
+{
+    SAVE_SETTINGS_SIZE = 0x140,
+    SAVE_CHARACTER_COUNT = LIB_CHARACTER_RECORD_COUNT,
+    SAVE_CHARACTER_SIZE = 0xC4,
+    SAVE_EQUIPMENT_SIZE = 0x114,
+    SAVE_RUNTIME_VALUES_SIZE = 0xBAE0,
+    SAVE_LOADER_STORAGE_SIZE = 0x17E0,
+    SAVE_ENTRY_9525090_SIZE = 0x5C,
+    SAVE_GAME_STATE_SIZE = 0x117A8,
+    SAVE_ENTRY_76505730_SIZE = 0xA0
+};
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", request_selected_save__FP13FieldSaveData);
+/**
+ * @brief Seal a record: encode its fields, then give it a new key and checksum. A record already sealed is kept, and
+ * one with any other mark is cleared.
+ * @param record Record to seal.
+ */
+static inline void reseal_record(LibSealedRecord* record)
+{
+    if (record->sealed == 0)
+    {
+        record->sealed = LIB_RECORD_SEALED;
+        record->game_cleared ^= LIB_RECORD_XOR_BYTE;
+        record->encoded_encounters ^= LIB_RECORD_XOR_WORD;
+        record->unk08 ^= LIB_RECORD_XOR_WORD;
+        record->unk0C ^= LIB_RECORD_XOR_WORD;
+        record->unk10 ^= LIB_RECORD_XOR_WORD;
+        record->unk14 ^= LIB_RECORD_XOR_WORD;
+        record->unk18 ^= LIB_RECORD_XOR_WORD;
+        record->unk1C ^= LIB_RECORD_XOR_WORD;
+        record->unk20 ^= LIB_RECORD_XOR_WORD;
+        record->unk24 ^= LIB_RECORD_XOR_WORD;
+        record->unk28 ^= LIB_RECORD_XOR_WORD;
+        record->unk2C ^= LIB_RECORD_XOR_WORD;
+        record->unk30 ^= LIB_RECORD_XOR_WORD;
+        record->unk34 ^= LIB_RECORD_XOR_WORD;
+        record->unk38 ^= LIB_RECORD_XOR_WORD;
+        record->unk3C ^= LIB_RECORD_XOR_WORD;
+        record->unk40 ^= LIB_RECORD_XOR_WORD;
+        record->unk44 ^= LIB_RECORD_XOR_WORD;
+        record->unk48 ^= LIB_RECORD_XOR_WORD;
+
+        record->key = resident_next_random_word();
+        record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record);
+    }
+    else if (record->sealed != LIB_RECORD_SEALED)
+    {
+        memset(record, 0, sizeof(LibSealedRecord));
+    }
+}
+
+/**
+ * @brief Read the play time when the settings block passes its checksum.
+ * @param settings System settings.
+ * @return Play time in seconds, or zero when the checksum fails.
+ */
+static inline u32 checked_seconds(LibSystemSettings* settings)
+{
+    u16 checksum = settings->checksum;
+
+    if (checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->encoded_play_time ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Reset resident entry 6 and add back the positions saved with it.
+ * @param object Save state.
+ */
+static inline void restore_positions(FieldSaveData* object)
+{
+    object->loader_storage->reset();
+    FieldLoaderStorage* saved = reinterpret_cast<FieldLoaderStorage*>(object->read_data);
+    u8 count = saved->position_count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        object->loader_storage->add_position(saved->positions[i]);
+    }
+}
+
+/**
+ * @brief Load the decoded save data: the sealed record alone when only that was saved, otherwise the system settings,
+ * character records, party data, resident entries and loader positions.
+ * @param object Save state.
+ * @return One when the data was loaded, zero when it failed to decode.
+ */
+u8 load_save_data(FieldSaveData* object)
+{
+    s32 i;
+    LibSealedRecord* record;
+    s32 record_offset;
+    s32 j;
+    s32 party_offset;
+
+    if (object->validate_and_decode_second(0) == 0)
+    {
+        return 0;
+    }
+
+    u8* data = object->read_data;
+
+    if (object->record_only)
+    {
+        object->read_data += 0xD0;
+        record = &object->settings->sealed_record;
+        memcpy(record, object->read_data, sizeof(LibSealedRecord));
+        reseal_record(record);
+        u16 checksum = record->checksum;
+        s32 length = (u8*)&record->checksum - (u8*)record;
+
+        if (checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, length))
+        {
+            record->game_cleared = 0 ^ LIB_RECORD_XOR_BYTE;
+            record->key = resident_next_random_word();
+            record->checksum = lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, length);
+        }
+    }
+    else
+    {
+        memcpy(object->settings, data, SAVE_SETTINGS_SIZE);
+        record = &object->settings->sealed_record;
+        reseal_record(record);
+        resident_input_set_seconds(g_input_system, checked_seconds((LibSystemSettings*)data));
+        object->read_data += SAVE_SETTINGS_SIZE;
+
+        for (i = 0, record_offset = 0; i < SAVE_CHARACTER_COUNT; i++, record_offset += SAVE_CHARACTER_SIZE)
+        {
+            memcpy((u8*)object->characters + record_offset, object->read_data, SAVE_CHARACTER_SIZE);
+            object->read_data += SAVE_CHARACTER_SIZE;
+        }
+
+        for (j = 0, party_offset = 0; j < SAVE_CHARACTER_COUNT; j++, party_offset += SAVE_EQUIPMENT_SIZE)
+        {
+            memcpy((u8*)object->equipment + party_offset, object->read_data, SAVE_EQUIPMENT_SIZE);
+            object->read_data += SAVE_EQUIPMENT_SIZE;
+        }
+
+        FieldRuntimeValues* world = (FieldRuntimeValues*)object->read_data;
+        memcpy(object->runtime_values, world, SAVE_RUNTIME_VALUES_SIZE);
+        object->read_data += SAVE_RUNTIME_VALUES_SIZE;
+        object->loaded_map_index = object->loaded_header.map_index;
+        float* position = &world->saved_position.x;
+        object->loaded_position.x = position[0];
+        object->loaded_position.y = position[1];
+        object->loaded_position.z = position[2];
+        object->loaded_position.w = 1.0f;
+        object->loaded_camera_angle = world->camera_angle;
+        object->loaded_heading = world->saved_position.w;
+        object->loaded_map_flags = world->map_flags;
+        restore_positions(object);
+
+        object->read_data += SAVE_LOADER_STORAGE_SIZE;
+        memcpy((void*)object->resident_entry_9525090, object->read_data, SAVE_ENTRY_9525090_SIZE);
+        object->read_data += SAVE_ENTRY_9525090_SIZE;
+        memcpy(object->game_state, object->read_data, SAVE_GAME_STATE_SIZE);
+        object->read_data += SAVE_GAME_STATE_SIZE;
+        memcpy((void*)object->resident_entry_76505730, object->read_data, SAVE_ENTRY_76505730_SIZE);
+        object->read_data += SAVE_ENTRY_76505730_SIZE;
+    }
+
+    object->settings->save_id = object->loaded_header.save_id;
+    lib_apply_system_settings(object->settings);
+    return 1;
+}
+
+/**
+ * @brief Set up the request that reads the selected save's header and data.
+ * @param object Save state.
+ * @return Nonzero when the transfer can start.
+ */
+u8 request_selected_save(FieldSaveData* object)
+{
+    if (object->selected_index < 0 || object->selected_index > 48)
+    {
+        return 0;
+    }
+
+    FieldSaveHeader* entry = listed_header(object, object->selected_index);
+
+    if (entry == 0)
+    {
+        return 0;
+    }
+
+    object->load_size = entry->data_size;
+    memset(object->save_name, 0, sizeof(object->save_name));
+    field_save_set_name(object, listed_save_name(object, object->selected_index), 0);
+    memset(&object->loaded_header, 0, sizeof(object->loaded_header));
+    memset(object->icon_sys_copy, 0, sizeof(LibIconSys));
+    memset(object->read_data, 0, object->data_size);
+    object->files[0].name = object->save_name;
+    object->files[0].data = &object->loaded_header;
+    object->files[0].size = sizeof(object->loaded_header);
+    object->files[0].offset = 0;
+    object->files[1].name = object->save_name;
+
+    if (object->restore_loaded)
+    {
+        object->files[1].data = object->loaded_data;
+    }
+    else
+    {
+        object->files[1].data = object->read_data;
+    }
+
+    object->files[1].size = object->load_size;
+    object->files[1].offset = sizeof(object->loaded_header);
+    set_card_request(object, 2);
+    object->load_requested = 1;
+    return 1;
+}
 
 /** Words in a subtractive random table, numbered from 1. */
 enum
@@ -512,7 +1383,194 @@ void FieldSaveData::seed_random(u32 seed)
     random.index = RANDOM_WORDS;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030D590);
+/**
+ * @brief Advance the object's subtractive random sequence and return its next word.
+ * @param random Random state.
+ * @return Next word.
+ */
+static inline u32 next_random_word(FieldRandomTable* random)
+{
+    if (++random->index > RANDOM_WORDS)
+    {
+        refresh_random_table(random);
+        random->index = 1;
+    }
+
+    return random->table[random->index];
+}
+
+/**
+ * @brief Fold a random word into the byte the save data is scrambled with.
+ * @param random Random state.
+ * @return Scramble byte.
+ */
+static inline u8 next_scramble_byte(FieldRandomTable* random)
+{
+    u32 word = next_random_word(random);
+    return word ^ (word >> 8) ^ (word >> 16) ^ (word << 24) ^ 0xAA;
+}
+
+/**
+ * @brief Encode or decode the save data: zero runs are packed as (0, 0, length - 2) and every byte is scrambled
+ * with the seeded random sequence. Data that would not shrink is kept unpacked.
+ * @param data Save data buffer, rewritten in place.
+ * @param length Buffer size.
+ * @param encode One to encode with a new seed, zero to decode with the stored one.
+ * @return Resulting byte count, or -1 when the work buffer cannot be allocated.
+ */
+s32 FieldSaveData::scramble_save_data(u8* data, u32 length, u8 encode)
+{
+    func_00460080();
+
+    if (encode == 1)
+    {
+        scramble_seed = resident_next_random_word();
+        seed_random(scramble_seed);
+    }
+    else
+    {
+        seed_random(scramble_seed);
+    }
+
+    u8* buffer = new (1033, D_3367A0) u8[data_size];
+
+    if (buffer == 0)
+    {
+        func_115C20(1035, D_3367A0, 0xea83, 0, 0, 0, 0);
+        return -1;
+    }
+
+    memset(buffer, 0, data_size);
+    s32 count = 0;
+    s32 size = length;
+
+    if (encode)
+    {
+        bool packed = true;
+        s32 zeros = 0;
+
+        for (s32 i = 0; i < size; i++)
+        {
+            if (data[i] == 0)
+            {
+                zeros++;
+
+                if (zeros >= 0x101)
+                {
+                    buffer[count] = 0;
+                    buffer[count + 1] = 0;
+                    buffer[count + 2] = zeros - 2;
+                    count += 3;
+                    zeros = 0;
+                }
+            }
+            else
+            {
+                if (zeros >= 2)
+                {
+                    buffer[count] = 0;
+                    buffer[count + 1] = 0;
+                    buffer[count + 2] = zeros - 2;
+                    count += 3;
+                    zeros = 0;
+                }
+                else if (zeros == 1)
+                {
+                    zeros = 0;
+                    buffer[count] = 0;
+                    count++;
+                }
+
+                buffer[count] = data[i];
+                count++;
+            }
+
+            if (count >= size - 8)
+            {
+                memcpy(buffer, data, size);
+                packed = false;
+                count = size;
+                break;
+            }
+        }
+
+        if (packed == true)
+        {
+            if (zeros >= 2)
+            {
+                buffer[count++] = 0;
+                buffer[count++] = 0;
+                buffer[count++] = zeros - 2;
+            }
+            else if (zeros == 1)
+            {
+                buffer[count] = 0;
+                count++;
+            }
+        }
+
+        for (s32 i = 0; i < size; i++)
+        {
+            u8 mask = next_scramble_byte(&random);
+            data[i] = mask ^ buffer[i];
+        }
+
+        save_header.packed = packed;
+    }
+    else
+    {
+        bool packed = loaded_header.packed != 0;
+
+        for (s32 i = 0; i < size; i++)
+        {
+            u8 mask = next_scramble_byte(&random);
+            buffer[i] = mask ^ data[i];
+        }
+
+        if (packed)
+        {
+            s32 i = 0;
+
+            do
+            {
+                if (buffer[i] == 0 && buffer[i + 1] == 0)
+                {
+                    s32 length = buffer[i + 2] + 2;
+                    i += 3;
+
+                    for (s32 j = 0; j < length; j++)
+                    {
+                        data[count++] = 0;
+
+                        if (count >= size)
+                        {
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    data[count] = buffer[i];
+                    i++;
+                    count++;
+                }
+            } while (count < size);
+        }
+        else
+        {
+            memcpy(data, buffer, size);
+        }
+
+        count = size;
+    }
+
+    if (buffer)
+    {
+        delete[] buffer;
+    }
+
+    return count;
+}
 
 /**
  * @brief Check a save header's signature and CRC.
@@ -525,27 +1583,351 @@ bool is_header_valid(FieldSaveData* object, FieldSaveHeader* record)
     return header_valid(record);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030DD60);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030E0A0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030E5F0);
+extern const char g_icon_sys_title[];
+extern const char g_icon_sys_number_format[];
+extern const char g_icon_sys_time_format[];
+extern const char g_icon_sys_area_names[][36];
+extern const s32 g_icon_sys_background_colors[4][4];
+extern const float g_icon_sys_light_directions[3][4];
+extern const float g_icon_sys_light_colors[3][4];
+extern const float g_icon_sys_ambient_color[4];
+extern const char g_save_icon_file_name[];
 
 /**
- * @brief Set up a one-segment write of the save header under the object's save name.
- * @param object Field object to save.
+ * @brief Fill the icon.sys buffer: header, title with the slot number, play time and area name, lights and icons.
+ * @return One.
+ */
+s32 FieldSaveData::fill_icon_sys()
+{
+    memset(icon_sys, 0, sizeof(LibIconSys));
+    icon_sys->magic[0] = 'P';
+    icon_sys->magic[1] = 'S';
+    icon_sys->magic[2] = '2';
+    icon_sys->magic[3] = 'D';
+    char title[sizeof(icon_sys->title)];
+    char text[sizeof(icon_sys->title)];
+    memset(title, 0, sizeof(title));
+    memset(text, 0, sizeof(text));
+    strcpy(title, g_icon_sys_title);
+    memset(text, 0, sizeof(text));
+    sprintf(text, g_icon_sys_number_format, save_number);
+    ascii_to_full_width(text);
+    strcat(title, text);
+    memset(text, 0, sizeof(text));
+    FieldDuration duration;
+    u32 seconds = resident_input_get_seconds(g_input_system);
+    duration.set_seconds(seconds);
+    LibSystemSettings* settings = this->settings;
+    u16 checksum = settings->checksum;
+    s32 size = (u8*)&settings->checksum - &settings->checksum_start;
+
+    if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, size))
+    {
+        settings->encoded_play_time = seconds ^ LIB_RECORD_XOR_WORD;
+        settings->key = resident_next_random_word();
+        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, size);
+    }
+
+    s16 hours = duration.hour_digit(0);
+    s16 minutes = duration.minute_digit(0);
+    sprintf(text, g_icon_sys_time_format, hours, minutes);
+    ascii_to_full_width(text);
+    strcat(title, text);
+    strcat(title, g_icon_sys_area_names[(s16)g_field_context_ref->context->loader->map_index]);
+
+    if (strlen(title) >= 0x40)
+    {
+        func_115C20(954, D_3367A0, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    strcpy(icon_sys->title, title);
+    icon_sys->title_line_offset = 0x1E;
+    icon_sys->background_alpha = 0x40;
+    memcpy(icon_sys->background_colors, g_icon_sys_background_colors, sizeof(icon_sys->background_colors));
+    memcpy(icon_sys->light_directions, g_icon_sys_light_directions, sizeof(icon_sys->light_directions));
+    memcpy(icon_sys->light_colors, g_icon_sys_light_colors, sizeof(icon_sys->light_colors));
+    memcpy(icon_sys->ambient_color, g_icon_sys_ambient_color, sizeof(icon_sys->ambient_color));
+    memcpy(icon_sys->list_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    memcpy(icon_sys->copy_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    memcpy(icon_sys->delete_icon, g_save_icon_file_name, strlen(g_save_icon_file_name));
+    return 1;
+}
+
+/**
+ * @brief Test bits of the runtime flag byte the save code sets for the 0x321 area.
+ * @param values Runtime values.
+ * @param mask Bits to test.
+ * @return Whether any is set.
+ */
+static inline s32 area_flags_set(const FieldRuntimeValues* values, u8 mask)
+{
+    return (values->flags[0x8A] & mask) != 0;
+}
+
+/**
+ * @brief Get resident entry 4.
+ * @return Entry 4.
+ */
+static inline FieldRuntimeValues* save_entry4()
+{
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+}
+
+/**
+ * @brief Read the settings' play time when its block passes its checksum.
+ * @param settings System settings.
+ * @return Play time in seconds, or zero when the checksum fails.
+ */
+static inline u32 save_settings_seconds(LibSystemSettings* settings)
+{
+    if (settings->checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    {
+        return 0;
+    }
+
+    return settings->encoded_play_time ^ LIB_RECORD_XOR_WORD;
+}
+
+/**
+ * @brief Reset resident entry 6 and add back the positions saved with it.
+ * @param object Save state.
+ */
+static inline void restore_saved_positions(FieldSaveData* object)
+{
+    object->loader_storage->reset();
+    FieldLoaderStorage* saved = reinterpret_cast<FieldLoaderStorage*>(object->loaded_data);
+    u8 count = saved->position_count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        object->loader_storage->add_position(saved->positions[i]);
+    }
+}
+
+/**
+ * @brief Write the save data that follows the header: the system settings, character records, party data, the
+ * resident entries and the loader positions. When saving over a loaded game, the loaded settings and entries come
+ * back first.
+ * @param data Save data buffer.
+ * @return Byte count written, or -1 when the work buffer cannot be allocated.
+ */
+s32 FieldSaveData::write_save_body(u8* data)
+{
+    u8* cursor;
+    u8* buffer;
+    LibSystemSettings* settings;
+    LibSystemSettings* current;
+    u32 seconds;
+    s32 size;
+
+    if ((u16)g_field_context_ref->context->loader->map_index == 0x321 && !area_flags_set(save_entry4(), 8))
+    {
+        // TODO: Only matches with the cursor reused here; find the real local.
+        cursor = (u8*)save_entry4();
+        ((FieldRuntimeValues*)cursor)->flags[0x8A] = (((FieldRuntimeValues*)cursor)->flags[0x8A] & ~8) | 8;
+    }
+
+    void* block = new (737, D_3367A0) u8[this->data_size];
+    buffer = static_cast<u8*>(block);
+
+    if (!buffer)
+    {
+        func_115C20(739, D_3367A0, 0xEA82, 0, 0, 0, 0);
+        return -1;
+    }
+
+    memset(block, 0, this->data_size);
+    cursor = data;
+
+    if (this->restore_loaded && this->loaded_data)
+    {
+        LibSystemSettings* loaded = (LibSystemSettings*)this->loaded_data;
+        memcpy(this->settings, loaded, SAVE_SETTINGS_SIZE);
+        resident_input_set_seconds(g_input_system, save_settings_seconds(loaded));
+        this->loaded_data += SAVE_SETTINGS_SIZE;
+
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
+        {
+            memcpy(&this->characters[i], this->loaded_data, SAVE_CHARACTER_SIZE);
+            this->loaded_data += SAVE_CHARACTER_SIZE;
+        }
+
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
+        {
+            memcpy((u8*)this->equipment + i * SAVE_EQUIPMENT_SIZE, this->loaded_data, SAVE_EQUIPMENT_SIZE);
+            this->loaded_data += SAVE_EQUIPMENT_SIZE;
+        }
+
+        memcpy(this->runtime_values, this->loaded_data, SAVE_RUNTIME_VALUES_SIZE);
+        this->loaded_data += SAVE_RUNTIME_VALUES_SIZE;
+        restore_saved_positions(this);
+        this->loaded_data += SAVE_LOADER_STORAGE_SIZE;
+        memcpy((void*)this->resident_entry_9525090, this->loaded_data, SAVE_ENTRY_9525090_SIZE);
+        this->loaded_data += SAVE_ENTRY_9525090_SIZE;
+        memcpy(this->game_state, this->loaded_data, SAVE_GAME_STATE_SIZE);
+        this->loaded_data += SAVE_GAME_STATE_SIZE;
+        memcpy((void*)this->resident_entry_76505730, this->loaded_data, SAVE_ENTRY_76505730_SIZE);
+        this->loaded_data += SAVE_ENTRY_76505730_SIZE;
+    }
+
+    if (!this->settings_size)
+    {
+        this->settings_size = SAVE_SETTINGS_SIZE;
+    }
+
+    if (this->restore_loaded)
+    {
+        settings = this->settings;
+
+        if (settings->sealed_record.checksum == lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
+                                                                     (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record))
+        {
+            settings->sealed_record.game_cleared = 1 ^ LIB_RECORD_XOR_BYTE;
+            settings->sealed_record.key = resident_next_random_word();
+            settings->sealed_record.checksum = lib_compute_checksum(settings->sealed_record.key * LIB_RECORD_CHECKSUM_KEY_FACTOR, &settings->sealed_record,
+                                                                    (u8*)&settings->sealed_record.checksum - (u8*)&settings->sealed_record);
+        }
+    }
+
+    seconds = resident_input_get_seconds(g_input_system);
+    current = this->settings;
+    u16 checksum = current->checksum;
+    size = (u8*)&current->checksum - &current->checksum_start;
+
+    if (checksum == lib_compute_checksum(current->key, &current->checksum_start, size))
+    {
+        current->encoded_play_time = seconds ^ LIB_RECORD_XOR_WORD;
+        current->key = resident_next_random_word();
+        current->checksum = lib_compute_checksum(current->key, &current->checksum_start, size);
+    }
+
+    memcpy(cursor, this->settings, this->settings_size);
+    cursor += this->settings_size;
+
+    for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
+    {
+        memcpy(cursor, &this->characters[i], SAVE_CHARACTER_SIZE);
+        cursor += SAVE_CHARACTER_SIZE;
+    }
+
+    for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
+    {
+        memcpy(cursor, (u8*)this->equipment + i * SAVE_EQUIPMENT_SIZE, SAVE_EQUIPMENT_SIZE);
+        cursor += SAVE_EQUIPMENT_SIZE;
+    }
+
+    memcpy(cursor, this->runtime_values, SAVE_RUNTIME_VALUES_SIZE);
+    cursor += SAVE_RUNTIME_VALUES_SIZE;
+    memcpy(cursor, this->loader_storage, SAVE_LOADER_STORAGE_SIZE);
+    cursor += SAVE_LOADER_STORAGE_SIZE;
+    memcpy(cursor, (void*)this->resident_entry_9525090, SAVE_ENTRY_9525090_SIZE);
+    cursor += SAVE_ENTRY_9525090_SIZE;
+    memcpy(cursor, this->game_state, SAVE_GAME_STATE_SIZE);
+    cursor += SAVE_GAME_STATE_SIZE;
+    memcpy(cursor, (void*)this->resident_entry_76505730, SAVE_ENTRY_76505730_SIZE);
+    cursor += SAVE_ENTRY_76505730_SIZE;
+    s32 written = cursor - data;
+
+    if (buffer)
+    {
+        delete[] buffer;
+    }
+
+    return written;
+}
+
+/**
+ * @brief Fill the save header (signature, leader name, seed, slot, play time, party codes and file CRCs) and write
+ * the save data after it.
+ * @param data Save data buffer.
+ * @return Byte count written.
+ */
+s32 FieldSaveData::write_save(u8* data)
+{
+    FieldDuration duration;
+    duration.load_play_time();
+    strcpy(save_header.signature, (const char*)g_save_signature);
+    strcpy(save_header.name, get_character_name(1));
+    save_header.header_crc = 0;
+    save_header.data_crc = 0;
+    save_header.body_size = 0;
+    u32 seed;
+    u8 code;
+
+    do
+    {
+        seed = resident_next_random_word();
+    } while (seed == 0);
+
+    settings->save_id = seed;
+    save_header.save_id = seed;
+    save_header.save_number = save_number;
+    written_save_number = save_header.save_number;
+    save_header.play_seconds = duration.get_seconds();
+    save_header.save_count = save_count;
+
+    if (!restore_loaded)
+    {
+        save_header.map_index = g_field_context_ref->context->loader->map_index;
+
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
+        {
+            LibCharacterRecord* record = &characters[i];
+            s32 id = record->character_id;
+
+            if (record->stat_limit_type == 0 && id != 0)
+            {
+                code = id;
+            }
+            else
+            {
+                code = 0;
+            }
+
+            save_header.party_codes[i] = code;
+        }
+    }
+    else
+    {
+        save_header.map_index = loaded_header.map_index;
+        save_header.play_seconds = loaded_header.play_seconds;
+        memcpy(save_header.name, loaded_header.name, sizeof(save_header.name));
+
+        for (s32 i = 0; i < SAVE_CHARACTER_COUNT; i++)
+        {
+            save_header.party_codes[i] = loaded_header.party_codes[i];
+        }
+    }
+
+    save_header.header_size = sizeof(save_header);
+    u8* cursor = data;
+    s32 size = write_save_body(cursor);
+    save_header.body_size = size;
+    cursor += size;
+    s32 written = cursor - data;
+
+    if (!restore_loaded)
+    {
+        save_header.icon_sys_crc = save_crc32((u8*)icon_sys_copy, sizeof(LibIconSys));
+        save_header.icon_crc = save_crc32((u8*)icon_data, icon_size);
+    }
+
+    return written;
+}
+
+/**
+ * @brief Set up a one-file write of the save header under the save name.
+ * @param object Save state.
  * @return Always 1.
  */
-u8 func_0030E8C0(FieldSaveData* object)
+u8 request_header_write(FieldSaveData* object)
 {
     object->files[0].name = object->save_name;
     object->files[0].data = &object->save_header;
     object->files[0].size = sizeof(object->save_header);
     object->files[0].offset = 0;
-    object->request.directory = object->save_name;
-    object->request.file_count = 1;
-    object->request.unk08 = 0;
-    object->request.files = object->files;
+    set_card_request(object, 1);
     return 1;
 }
 
@@ -615,8 +1997,6 @@ u8 FieldSaveData::pack_save_data()
 }
 
 extern char g_icon_sys_file_name[];
-
-extern const char g_save_icon_file_name[];
 
 /**
  * @brief Read whether the settings' sealed record says the game was cleared, when the record passes its checksum.
@@ -788,15 +2168,6 @@ void func_0030F200(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030F210);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030F520);
-
-u8 func_0030F690(void)
-{
-    return ((FieldStatusRoot64BC*)D_001B64BC)->unk20->unk140;
-}
-
 /**
  * @brief Delete every save header read from the card and empty the header list.
  * @param object Save state.
@@ -816,6 +2187,98 @@ static inline void delete_entries(FieldSaveData* object)
 
     object->headers.clear_save_header_nodes();
 }
+
+extern const char g_save_name_wildcard[];
+
+/**
+ * @brief Size and allocate the save data buffers, empty the header list and set the save name pattern.
+ * @param object Save state.
+ * @param mode Nonzero to also allocate the loaded data buffer, for saving over a loaded game.
+ * @return One when the resident entries were found, otherwise zero.
+ */
+u8 setup_save_buffers(FieldSaveData* object, u8 mode)
+{
+    u8 found = object->look_up_resident_entries();
+
+    object->data_size = 0;
+    object->settings_size = 0;
+    object->settings_size = SAVE_SETTINGS_SIZE;
+    object->data_size += object->settings_size;
+    object->data_size += SAVE_CHARACTER_COUNT * SAVE_CHARACTER_SIZE;
+    object->data_size += SAVE_CHARACTER_COUNT * SAVE_EQUIPMENT_SIZE;
+    object->data_size += SAVE_RUNTIME_VALUES_SIZE;
+    object->data_size += SAVE_LOADER_STORAGE_SIZE;
+    object->data_size += SAVE_ENTRY_9525090_SIZE;
+    object->data_size += SAVE_GAME_STATE_SIZE;
+    object->data_size += SAVE_ENTRY_76505730_SIZE;
+
+    if (!found)
+    {
+        func_115C20(264, D_3367A0, 0xea8a, 0, 0, 0, 0);
+        return 0;
+    }
+
+    object->icon_sys = new (268, D_3367A0) LibIconSys;
+    object->icon_sys_copy = new (269, D_3367A0) u8[sizeof(LibIconSys)];
+    object->data_buffer = new (270, D_3367A0) u8[object->data_size];
+    object->file_header = new (271, D_3367A0) FieldSaveHeader;
+
+    if (mode)
+    {
+        object->restore_loaded = 1;
+        object->loaded_buffer = new (275, D_3367A0) u8[object->data_size];
+        memset(object->loaded_buffer, 0, object->data_size);
+        object->loaded_data = object->loaded_buffer;
+    }
+
+    memset(object->icon_sys, 0, sizeof(LibIconSys));
+    memset(object->icon_sys_copy, 0, sizeof(LibIconSys));
+    memset(object->data_buffer, 0, object->data_size);
+    object->write_data = object->read_data = object->data_buffer;
+    field_save_clear_files(object);
+    delete_entries(object);
+    field_save_set_name(object, g_save_directory_name, g_save_name_wildcard);
+    memset(object->file_header, 0, sizeof(FieldSaveHeader));
+    return 1;
+}
+
+/**
+ * @brief Look up the resident entries and game state that make up the save data.
+ * @return One when every entry was found, otherwise zero.
+ */
+s32 FieldSaveData::look_up_resident_entries()
+{
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+
+    if (!table)
+    {
+        func_115C20(226, D_3367A0, 0x57, 0, 0, 0, 0);
+        func_001158F0(0);
+    }
+
+    settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
+    characters = (LibCharacterRecord*)resident_find_entry(table, 2);
+    equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    runtime_values = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    loader_storage = (FieldLoaderStorage*)resident_find_entry(table, 6);
+    resident_entry_9525090 = resident_find_entry(table, 0x9525090);
+    game_state = g_game_state;
+    resident_entry_76505730 = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
+
+    if (settings == 0 || characters == 0 || equipment == 0 || runtime_values == 0 ||
+        loader_storage == 0 || resident_entry_9525090 == 0 || game_state == 0 || resident_entry_76505730 == 0)
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+u8 func_0030F690(void)
+{
+    return ((FieldStatusRoot64BC*)D_001B64BC)->unk20->unk140;
+}
+
 
 /**
  * @brief Delete every save header read from the card and empty the header list.
@@ -913,11 +2376,99 @@ FieldSaveData::~FieldSaveData()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030F930);
+/** @brief Clear the buffers and state, and allocate the trophy flags. */
+FieldSaveData::FieldSaveData()
+{
+    memset(&save_header, 0, sizeof(save_header));
+    settings = 0;
+    characters = 0;
+    equipment = 0;
+    runtime_values = 0;
+    loader_storage = 0;
+    resident_entry_9525090 = 0;
+    game_state = 0;
+    settings_size = 0;
+    data_size = 0;
+    data_buffer = 0;
+    write_data = 0;
+    read_data = 0;
+    memset(directory_storage, 0, sizeof(directory_storage));
+    directory = (u8*)(((u32)directory_storage + 0x3F) & ~0x3F);
+    icon_sys = 0;
+    icon_sys_copy = 0;
+    field_save_clear_files(this);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", __dt__14LibTrophyFlagsFv);
+    save_packed = 0;
+    load_requested = 0;
+    unk100a = 0;
+    memset(save_name, 0, sizeof(save_name));
+    selected_index = -1;
+    directory_count = 0;
+    unk105c = -1;
+    save_number = -1;
+    written_save_number = 0;
+    save_count = 0;
+    loaded_map_index = 0;
+    *(unsigned __int128*)&loaded_position = 0;
+    loaded_camera_angle = 0.0f;
+    loaded_heading = 0.0f;
+    loaded_map_flags = 0;
+    bit_masks[0] = 1;
+    bit_masks[1] = 2;
+    bit_masks[2] = 4;
+    bit_masks[3] = 8;
+    bit_masks[4] = 0x10;
+    bit_masks[5] = 0x20;
+    bit_masks[6] = 0x40;
+    bit_masks[7] = 0x80;
+    unk10a0 = 0;
+    unk10a4 = 0;
+    memset(unk10a8, 0, sizeof(unk10a8));
+    unk1100 = 0;
+    unk1104 = 0x40;
+    unk1108 = 0x18;
+    unk1100 = unk1104 + unk1108;
+    unk110c = 0;
+    unk1110 = 0;
+    unk1114 = 0;
+    unk1118 = 0;
+    unk111c = 0;
+    icon_data = 0;
+    icon_size = 0;
+    file_header = 0;
+    header_requested = 0;
+    unk1214 = 0;
+    unk1218 = 0;
+    memset(&loaded_header, 0, sizeof(loaded_header));
+    trophy_requested = 0;
+    trophy_data = 0;
+    trophy_flags.flags.resize(LIB_TROPHY_COUNT);
+    trophy_flags.flags.clear();
+    lib_trophy_flags_update_checksum(&trophy_flags);
+    create_file = 0;
+    load_size = 0;
+    record_only = 1;
+    memset(&pending_header, 0, sizeof(pending_header));
+    loaded_buffer = 0;
+    loaded_data = 0;
+    restore_loaded = 0;
+    written_size = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030FDB0);
+/** @brief Allocate the head node and initialize the empty list. */
+FieldSaveHeaderList::FieldSaveHeaderList()
+{
+    head = new (85, D_336C58) FieldListNode;
+
+    if (head == 0)
+    {
+        func_115C20(87, D_336C58, 0xEA7B, 0, 0, 0, 0);
+        throw;
+    }
+
+    head->next = 0;
+    count = 0;
+}
 
 /** @brief Release the list nodes and head node storage. */
 FieldSaveHeaderList::~FieldSaveHeaderList()
@@ -931,7 +2482,34 @@ FieldSaveHeaderList::~FieldSaveHeaderList()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data", func_0030FED0);
+/**
+ * @brief Append a value at the tail of the list.
+ * @param value Value to append.
+ */
+void FieldCountedList::append_save_header_node(void* value)
+{
+    FieldListNode* node = new (116, D_336C58) FieldListNode;
+
+    if (node == 0)
+    {
+        func_115C20(118, D_336C58, 0xEA65, 0, 0, 0, 0);
+    }
+    else
+    {
+        FieldListNode* tail;
+        node->value = value;
+        node->next = 0;
+        tail = head;
+
+        while (tail->next != 0)
+        {
+            tail = tail->next;
+        }
+
+        tail->next = node;
+        count++;
+    }
+}
 
 /**
  * @brief Unlink and delete the node at an index.

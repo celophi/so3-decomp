@@ -436,7 +436,13 @@ struct LibNumberWidget : public LibDrawWidget
         kind = 13;
     }
 
+#ifdef SO3_FIELD_1070
+    virtual ~LibNumberWidget()
+    {
+    }
+#else
     virtual ~LibNumberWidget();
+#endif
 
     /** @brief Draw the numeric widget. */
     virtual void draw();
@@ -459,6 +465,16 @@ struct LibNumberWidget : public LibDrawWidget
      * @return Extent of the laid-out number.
      */
     LibTextExtent* measure();
+
+    /**
+     * @brief Set the number shown and mark the widget for redraw.
+     * @param value Number to show.
+     */
+    void set_value(u32 value)
+    {
+        numeric_value = value;
+        needs_redraw = 1;
+    }
 
     u32 numeric_value;
 };

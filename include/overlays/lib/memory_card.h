@@ -211,8 +211,11 @@ class LibMemoryCard : public LibListObject
         u32 open_mode;
         u8 write_finished;
         u8 unk29[3];
+        // The older Field build's library (1070-00) keeps no read sizes.
+#ifndef SO3_FIELD_1070
         s32 read_sizes[LIB_MEMORY_CARD_READ_SIZE_COUNT];
         s32 read_size_index;
+#endif
 };
 
 /** One entry of a memory card directory listing (Sony's sceMcTblGetDir). */

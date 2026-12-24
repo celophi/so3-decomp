@@ -613,13 +613,6 @@ void func_0020C120(FieldRecordQueue18* object);
 void func_00209230(FieldContext58* object, u32 key);
 
 /**
- * @brief Initialize a 24-byte queue record's word values, flags, and byte fields.
- * @param record Record to initialize.
- * @return The initialized record.
- */
-FieldRecord18* func_002096A0(FieldRecord18* record);
-
-/**
  * @brief Reinitialize 24-byte queue records and clear word and byte state.
  * @param object Queue whose records and state are reset.
  */

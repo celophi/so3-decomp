@@ -235,13 +235,6 @@ void func_002B3410(void* object);
 void func_002B4540(void* object);
 
 /**
- * @brief Initialize the observed state fields and return the receiver.
- * @param object Receiver to initialize.
- * @return object.
- */
-FieldResetState24* func_002B47D0(FieldResetState24* object);
-
-/**
  * @brief Set bit zero of the child halfword at offset 0x6C when present.
  * @param object Receiver containing the child pointer at offset 0x1B4.
  */

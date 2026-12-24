@@ -42,6 +42,12 @@
 #include "main/resource_queue.h"
 #include "overlays/lib/field_runtime.h"
 
+extern const char D_336760[];
+extern const char g_save_directory_prefix[];
+extern const char g_save_directory_wildcard[];
+
+extern u8 setup_save_buffers(FieldSaveData* object, u8 mode);
+
 s32 func_0030A180(void* object)
 {
     return 4;
@@ -187,7 +193,10 @@ s32 FieldSaveLoadTask::advance_save()
     return result;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data_inherit", func_0030A450);
+enum
+{
+    SAVE_MAX_FILES = 50
+};
 
 /** Steps of FieldSaveLoadTask::update. */
 enum
@@ -199,6 +208,226 @@ enum
     SAVE_TASK_WRITE,
     SAVE_TASK_READ
 };
+
+/** Results FieldSaveLoadTask records for a memory card slot. */
+enum
+{
+    SAVE_RESULT_DONE = 1,
+    SAVE_RESULT_FAILED = -1,
+    SAVE_RESULT_UNFORMATTED = -2,
+    SAVE_RESULT_NO_MATCH = -2,
+    SAVE_RESULT_BAD_MATCH = -3,
+    SAVE_RESULT_NO_CARD = -10,
+    SAVE_RESULT_NO_SAVES = -12
+};
+
+/** @brief Run the card state machine: probe the card, read every save header, then load the matching save. */
+void FieldSaveLoadTask::update()
+{
+    if (card && card->ready && slot != -1)
+    {
+        s32 card_type = this->card_type;
+
+        if (finished != 1)
+        {
+            s32 previous = card_type;
+            card_type = card->slots[slot].card_type;
+
+            if (card_type != (s16)previous)
+            {
+                this->card_type = card_type;
+                step = SAVE_TASK_PROBE;
+            }
+        }
+
+        s32 result = 0;
+
+        switch ((u16)step)
+        {
+        case SAVE_TASK_IDLE:
+            break;
+
+        case SAVE_TASK_PROBE:
+            if (card_type != LIB_MEMORY_CARD_TYPE_PS2)
+            {
+                record_slot_result(slot, SAVE_RESULT_NO_CARD);
+                break;
+            }
+
+            if (!card->slots[slot].formatted)
+            {
+                record_slot_result(slot, SAVE_RESULT_UNFORMATTED);
+                break;
+            }
+
+            if (card->start_list_directory(slot, directory_pattern, 0, SAVE_MAX_FILES, save_data->directory) != -1)
+            {
+                step = SAVE_TASK_LIST;
+            }
+
+            break;
+
+        case SAVE_TASK_LIST:
+        {
+            s32 status = card->get_result(slot, &result);
+
+            if (status == 0 || status != 1)
+            {
+                break;
+            }
+
+            if (result == 0)
+            {
+                record_slot_result(slot, SAVE_RESULT_NO_SAVES);
+                break;
+            }
+
+            if (result > 0)
+            {
+                if (!load_mode)
+                {
+                    record_slot_result(slot, SAVE_RESULT_DONE);
+                    break;
+                }
+
+                header_count = result;
+                header_index = 0;
+                found_save = 0;
+                set_directory_count(save_data, header_count);
+                clear_save_headers(save_data);
+
+                if (request_save_header(save_data, header_index) == 0)
+                {
+                    record_slot_result(slot, SAVE_RESULT_FAILED);
+                    break;
+                }
+
+                if (card->start_read(slot, get_file_request(save_data)) == 0)
+                {
+                    step = SAVE_TASK_READ_HEADERS;
+                    break;
+                }
+
+                record_slot_result(slot, SAVE_RESULT_FAILED);
+                break;
+            }
+
+            record_slot_result(slot, SAVE_RESULT_FAILED);
+            break;
+        }
+
+        case SAVE_TASK_READ_HEADERS:
+            if (card->get_result(slot, &result) == 0)
+            {
+                return;
+            }
+
+            if (result == 0)
+            {
+                FieldSaveHeader* header = new (328, D_336760) FieldSaveHeader;
+                memset(header, 0, sizeof(*header));
+                memcpy(header, save_data->files[0].data, sizeof(*header));
+                append_save_header(save_data, header);
+
+                if (save_id == header->save_id)
+                {
+                    found_save = 1;
+                    found_save_number = header->save_number;
+                    found_index = header_index;
+                }
+
+                header_index++;
+
+                if (header_index < header_count)
+                {
+                    if (request_save_header(save_data, header_index) == 0)
+                    {
+                        record_slot_result(slot, SAVE_RESULT_FAILED);
+                        return;
+                    }
+
+                    if (card->start_read(slot, get_file_request(save_data)) == 0)
+                    {
+                        step = SAVE_TASK_READ_HEADERS;
+                    }
+                    else
+                    {
+                        record_slot_result(slot, SAVE_RESULT_FAILED);
+                        return;
+                    }
+
+                    return;
+                }
+
+                if (header_index == header_count)
+                {
+                    if (found_save)
+                    {
+                        if (is_header_valid(save_data, get_save_header(save_data, found_index)) != 0)
+                        {
+                            select_within_limit(save_data, found_index);
+                            save_data->load_requested = 0;
+                            transfer_step = 0;
+                            step = SAVE_TASK_READ;
+                            return;
+                        }
+
+                        record_slot_result(slot, SAVE_RESULT_BAD_MATCH);
+                        return;
+                    }
+
+                    record_slot_result(slot, SAVE_RESULT_NO_MATCH);
+                    return;
+                }
+
+                break;
+            }
+
+            record_slot_result(slot, SAVE_RESULT_FAILED);
+            return;
+
+        case SAVE_TASK_WRITE:
+            if (!advance_save())
+            {
+                break;
+            }
+
+            if (transfer_result >= 0)
+            {
+                record_slot_result(slot, SAVE_RESULT_DONE);
+                break;
+            }
+
+            record_slot_result(slot, SAVE_RESULT_FAILED);
+            break;
+
+        case SAVE_TASK_READ:
+            if (!advance_load())
+            {
+                break;
+            }
+
+            if (transfer_result >= 0)
+            {
+                if (save_data->validate_and_decode() != 0)
+                {
+                    save_data->save_packed = 0;
+                    save_data->restore_loaded = 1;
+                    set_save_number(save_data, found_save_number, 0);
+                    transfer_step = 0;
+                    step = SAVE_TASK_WRITE;
+                    break;
+                }
+
+                record_slot_result(slot, SAVE_RESULT_FAILED);
+                break;
+            }
+
+            record_slot_result(slot, SAVE_RESULT_FAILED);
+            return;
+        }
+    }
+}
 
 /**
  * @brief Pick the slot to use after a slot reported its result, or start another round of checks.
@@ -282,7 +511,59 @@ void FieldSaveLoadTask::record_slot_result(s32 slot, s16 result)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/save_data_inherit", func_0030ABC0);
+/**
+ * @brief Create the memory card object and the save data object, and set the directory pattern.
+ * @param mode 1 to also load the matching save (and allocate the loaded data buffer), 0 to only look for saves.
+ * @return 1 once set up, 0 when an allocation failed.
+ */
+u8 FieldSaveLoadTask::create_card_objects(u8 mode)
+{
+    card = new (90, D_336760) LibMemoryCard;
+
+    if (!card)
+    {
+        func_115C20(92, D_336760, 0xFF98, 0, 0, 0, 0);
+        return 0;
+    }
+
+    card->init(g_update_list);
+    card->open_slot(0, 0, 0);
+    card->open_slot(1, 1, 0);
+    save_data = new (99, D_336760) FieldSaveData;
+
+    if (!save_data)
+    {
+        func_115C20(101, D_336760, 0xFF98, 0, 0, 0, 0);
+        return 0;
+    }
+
+    u8 load = 0;
+
+    if (mode == 1)
+    {
+        load = 1;
+    }
+
+    s32 ok = setup_save_buffers(save_data, load);
+
+    if (!ok)
+    {
+        return 0;
+    }
+
+    step = SAVE_TASK_IDLE;
+    load_mode = mode;
+
+    for (s32 i = 0; i < 0x40; i++)
+    {
+        directory_pattern[i] = 0;
+    }
+
+    strcpy(directory_pattern, g_save_directory_prefix);
+    strcat(directory_pattern, g_save_directory_wildcard);
+    slot = 0;
+    return 1;
+}
 
 /** @brief Delete the save data, destroy the memory card object and queue this object for release. */
 void FieldSaveLoadTask::release()

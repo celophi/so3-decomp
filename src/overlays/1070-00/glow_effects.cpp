@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_00234310.h"
 #include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1067-00/particle_effects.h"
@@ -87,6 +88,10 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"
+
+extern const char D_335200[];
+extern const char D_335238[];
+extern const char D_335220[];
 
 FieldGlowParticles::~FieldGlowParticles()
 {
@@ -334,9 +339,75 @@ void func_00274DB0(FieldUpdateComplete20* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/glow_effects", func_00274DE0);
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Set up the linked image model: primitive 2, fog off, flags.
+ * @param target Linked image model.
+ */
+void FieldDebrisEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(2, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
+}
+#pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/glow_effects", func_00274E50);
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Release the object once the field is suspended; otherwise start the sound and fade, burst the glows once the
+ *        child is live, and release the object when its glows are gone.
+ */
+void FieldGlowBurst::update()
+{
+    if (g_field_context_ref->context->is_suspended)
+    {
+        release();
+        return;
+    }
+
+    switch (step)
+    {
+    case 0:
+        step++;
+
+        if (!silent)
+        {
+            FieldPlacedSound* sound = new (41, D_335200) FieldPlacedSound;
+
+            if (!sound)
+            {
+                return;
+            }
+
+            sound->place_sound(-1, &position, 0x136, 0x7F, -0x180, 0);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
+        }
+
+        start_screen_transition(g_field_context_ref->context->script, 0, 0x20FFFFFF, 0xFFFFFF, 0, 0, 0, 20.0f, 0.0f, 0.0f);
+        break;
+    case 1:
+        if (glow_effect != 0 && static_cast<FieldEffect*>(glow_effect)->model_created)
+        {
+            static_cast<FieldEffect*>(glow_effect)->burst_glows(&position, &angles);
+            step++;
+        }
+
+        break;
+    case 2:
+        if (release_when_done && !static_cast<FieldEffect*>(glow_effect)->has_set_bits())
+        {
+            release();
+        }
+
+        break;
+    }
+}
+#pragma pop
 
 void FieldGlowBurst::release()
 {
@@ -398,8 +469,6 @@ FieldGlowBurst::FieldGlowBurst()
     silent = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/glow_effects", func_002752C0);
-
 FieldGlowEffect::~FieldGlowEffect()
 {
 }
@@ -408,7 +477,17 @@ void func_00275390(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/glow_effects", func_002753A0);
+/** @brief Create the grid for this object. */
+void FieldGlowEffect::create_grid()
+{
+    FieldGlowParticles* grid = new (78, D_335238) FieldGlowParticles;
+
+    if (grid)
+    {
+        grid->resize(150, 2);
+        particle_grid = grid;
+    }
+}
 
 FieldGlowBurst::~FieldGlowBurst()
 {
@@ -615,7 +694,15 @@ void func_002757F0(void* object, const void* source)
     ((FieldCallbackDispatch58Local*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/glow_effects", func_00275830);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldGlowParticleArray::resize(s32 rows, s32 columns)
+{
+    resize_particle_grid<FieldGlowParticle>(this, rows, columns, D_335220);
+}
 
 FieldGlowParticle::FieldGlowParticle()
 {

@@ -97,7 +97,11 @@ public:
         request_priority = FIELD_RESOURCE_PRIORITY;
         requests = 0;
         callback_ready = 0;
+#ifdef SO3_FIELD_1070
+        debug_watch = -1;
+#else
         uses_current_heap = 0;
+#endif
         reset_requests();
     }
 
@@ -253,16 +257,20 @@ public:
     s32 request_capacity;
     s32 request_priority;
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) has a word here, as in FieldResourceLoader.
-    u32 unk2c_1070;
+    s32 debug_watch;
 #endif
     u8 unk2c;
     u8 request_count;
     u8 current_request;
     u8 keep_buffer;
+#ifdef SO3_FIELD_1070
+    u8 callback_ready : 1;
+    u8 unk34_1_7 : 7;
+#else
     u8 uses_current_heap : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
+#endif
 };
 
 /** Object a script keeps in its own update list, found again by its key (find_attached_object). */

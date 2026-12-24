@@ -82,6 +82,7 @@
 #include "overlays/1070-00/debug_build.h"
 
 extern const char D_334D90[];
+extern const char D_334DC0[];
 
 /** Bit 31 of a shape owner operand: the id belongs to box and plane shapes rather than capsules. */
 enum
@@ -843,7 +844,89 @@ s32 FieldDisplayScript::set_scene_entry_visibility(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", func_0024AD80);
+/**
+ * @brief Script command: add map flags to the current map object and apply the newly set ones.
+ *
+ * Bit 3 rebuilds the field's model entries, bit 4 those of every listed actor that wants it, bit 6 goes to the
+ * context's FieldItemPanel, bit 8 turns on the model lights, bit 11 sets the clear colour from the model, and
+ * bits 24 and 25 move the sound listener.
+ * @param count Argument count (unused).
+ * @return 1, or 0 with the wait cleared when there is no current field.
+ */
+s32 FieldDisplayScript::add_map_flags(u32 count)
+{
+    u32 old_flags;
+    u32 flags;
+    FieldListLinks* head;
+    FieldListLinks* link;
+    FieldMapObject* field;
+
+    field = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
+
+    if (!field)
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    old_flags = field->map_flags;
+    flags = *current;
+    set_map_flags(field, flags | old_flags);
+
+    if (!(old_flags & 0x8) && (flags & 0x8))
+    {
+        lib_scene_set_part_markers(static_cast<LibEntryManager*>(field->scene));
+    }
+
+    if (!(old_flags & 0x10) && (flags & 0x10))
+    {
+        head = g_field_context_ref->context->object_manager->list_head();
+        link = head;
+
+        while (true)
+        {
+            link = link->next;
+
+            if (head == link)
+            {
+                break;
+            }
+
+            FieldObject* actor = static_cast<FieldObject*>(link);
+
+            if ((actor->type_flags & FIELD_TYPE_CHARACTER) && !(actor->type_flags & FIELD_TYPE_PLAYER) && actor->is_active() && actor->scene)
+            {
+                lib_scene_set_part_markers(static_cast<LibEntryManager*>(actor->scene));
+            }
+        }
+    }
+
+    g_field_context_ref->context->item_panel->on_map_load((flags & 0x40) != 0);
+
+    if (flags & 0x100)
+    {
+        field->enable_model_lights();
+    }
+
+    if (flags & 0x800)
+    {
+        u32 color = static_cast<LibScene*>(field->scene)->unk98;
+        g_display->set_clear_color(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, 0x7F);
+        g_field_context_ref->context->loader->uses_scene_clear_color = 1;
+    }
+
+    if (flags & 0x10000)
+    {
+        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->active_camera, 0.0f, 0.0f);
+    }
+
+    if (flags & 0x20000)
+    {
+        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->motion.attached_transform, 300.0f, 1000.0f);
+    }
+
+    return 1;
+}
 
 /**
  * @brief Script command: set the map's step ground kind and step sound bank, leaving either alone when negative.
@@ -1021,23 +1104,278 @@ void FieldMapTint::start_tint(u32 colour, float duration)
     this->duration = duration;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", func_0024B5B0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", func_0024B730);
-
-void func_0024B9A0(void)
+/** Script attachment key of the map tint. */
+enum
 {
-    func_4F87D0();
+    MAP_TINT_KEY = 0x39
+};
+
+/** @brief Use the map tint key and copy the ambient colour and the field object's colour. */
+inline FieldMapTint::FieldMapTint()
+{
+    key = MAP_TINT_KEY;
+    FieldMapObject* field = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
+
+    if (field)
+    {
+        start_ambient.set(reinterpret_cast<const FieldVec4A&>(g_light_list->ambient));
+        start_colour.set(field->color_modulation);
+    }
+
+    elapsed = 0;
 }
 
-void func_0024B9C0(FieldLinkState41* object, FieldLinkTarget44* target)
+/**
+ * @brief Script command: tint the map toward a colour over a duration, reusing the script's tint if it has one.
+ * @param count Argument count (unused).
+ * @return One, or zero (waiting a frame) when there is no memory for the tint.
+ */
+s32 FieldDisplayScript::tint_map(u32 count)
 {
-    object->unk41_0 = 1;
-    object->target = target;
-    object->target->unk44 = object->unk3c;
+    FieldMapTint* object = static_cast<FieldMapTint*>(find_attached_object(this, MAP_TINT_KEY));
+
+    if (!object)
+    {
+        object = new FieldMapTint;
+
+        if (!object)
+        {
+            func_115C20(371, D_334D90, 0xA068, 0, 0, 0, 0);
+            delay = 1.0f;
+            return 0;
+        }
+
+        static_cast<FieldUpdateList&>(*this).append_node(object, -1);
+    }
+
+    object->start_tint(current[0], current[1]);
+    return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", func_0024B9F0);
+/**
+ * @brief Advance the scene-change callback: wait for the loader, let the sound list and sound system settle, start
+ *        the scene load, then restore the camera heading, save the player's position for the script context and
+ *        release the callback. After 900 frames the step it hangs in is reported.
+ */
+void FieldMapChange::update_map_change()
+{
+    wait_time += 1.0f;
+
+    if (wait_time > 900.0f)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 0x76, step, 0);
+    }
+
+    FieldActor* player = g_field_context_ref->context->player;
+
+    switch (step)
+    {
+    case 0:
+        step = 1;
+    case 1:
+        if (!request_done)
+        {
+            break;
+        }
+
+        step = 2;
+    case 2:
+        if (g_field_context_ref->context->sounds->node_count)
+        {
+            break;
+        }
+
+        step = 3;
+    case 3:
+    {
+        ResidentSound* sound = g_sound;
+        resident_sound_update(sound, 0);
+
+        if (sound->state == 9)
+        {
+            break;
+        }
+
+        step = 4;
+    }
+    case 4:
+        g_field_context_ref->context->debug_state->missing_records.release_nodes();
+        g_field_context_ref->context->loader
+            ->start_scene(loader, &position, camera_name[0] == 0 ? (char*)0 : camera_name, start_heading);
+        step = 5;
+        break;
+    case 5:
+        if (g_field_context_ref->context->loader->is_loading)
+        {
+            break;
+        }
+
+        step = 6;
+    case 6:
+    {
+        loader->request_removal();
+        FieldCamera* owner = g_field_context_ref->context->camera;
+
+        if (!(heading < 0.0f))
+        {
+            FieldVec4A rotation(0.0f, TWO_PI * heading / 360.0f, 0.0f, 1.0f);
+            owner->motion.set_rotation(rotation);
+        }
+
+        g_field_context_ref->context->update_callback = 0;
+        float camera_heading = owner->motion.rotation.y - owner->motion.heading;
+        FieldDisplayScript* script = g_field_context_ref->context->script;
+        script->return_position = player->position;
+        script->return_rotation = player->rotation;
+        script->return_camera_heading = camera_heading;
+        g_field_context_ref->context->is_suspended = 0;
+        release_map_change();
+    }
+    }
+}
+
+/** @brief Free the map change through the Lib heap. */
+void FieldMapChange::release_map_change()
+{
+    lib_free(this);
+}
+
+/**
+ * @brief Take the loader the change request finished with and hand it the change mode.
+ * @param arg Loader of the finished change request.
+ */
+void FieldMapChange::on_notify(void* arg)
+{
+    request_done = 1;
+    loader = static_cast<FieldContextResourceLoader*>(arg);
+    loader->load_options = mode;
+}
+
+/** @brief Clear the retained resource selection and reset the loader. */
+inline FieldContextResourceLoader::FieldContextResourceLoader()
+{
+    resource_index = 0;
+    load_options = 0;
+    load_kind = 1;
+    reset_requests();
+}
+
+/**
+ * @brief Start changing the map: queue the change request, release the field's objects, sounds and requests,
+ * and suspend the field until the new map starts.
+ * @param map_index Resource index of the map to load.
+ * @param position Player start position.
+ * @param heading Camera heading in degrees once the map starts, or negative to keep it.
+ * @param start_heading Player heading passed to FieldLoader::start_scene.
+ * @param mode Mode bits; bits 16-23 keep the loaded resources.
+ * @param camera_name Name of the map's camera, 16 characters, or null for "Camera01".
+ * @param after_movie Nonzero when a movie just finished.
+ */
+void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position, float heading, float start_heading,
+                                             u32 mode, const void* camera_name, u32 after_movie)
+{
+    this->map_index = map_index;
+    this->position = *reinterpret_cast<const FieldVec4A*>(position);
+    this->heading = heading;
+    this->start_heading = start_heading;
+    request_done = 0;
+    this->mode = mode;
+
+    if (camera_name)
+    {
+        strncpy(this->camera_name, static_cast<const char*>(camera_name), 0x10);
+    }
+    else
+    {
+        strcpy(this->camera_name, D_334DC0);
+    }
+
+    if (after_movie)
+    {
+        keep_resources = 0;
+    }
+    else
+    {
+        keep_resources = (mode & 0xFF0000) != 0;
+    }
+
+    FieldChangeRequest* change =
+        new FieldChangeRequest(map_index, ((!after_movie ? 4 : 0) | 2) | (keep_resources ? 8 : 0));
+
+    if (!change)
+    {
+        func_115C20(237, D_334D90, 0xA0F9, 0, 0, 0, 0);
+        return;
+    }
+
+    if (after_movie)
+    {
+        unload_player = 1;
+    }
+    else if (change->loader)
+    {
+        unload_player = change->loader->load_auxiliary;
+    }
+    else
+    {
+        unload_player = 0;
+    }
+
+    change->done_callback = this;
+    g_update_list->append_node(change, -1);
+
+    g_field_context_ref->context->object_manager->release_character_shadows();
+    g_field_context_ref->context->object_manager->list_head()->release_objects(1);
+    g_field_context_ref->context->effects->release_nodes();
+    g_field_context_ref->context->is_suspended = 1;
+
+    if (keep_resources)
+    {
+        FieldContextResourceLoader* loader = new FieldContextResourceLoader;
+
+        if (!loader)
+        {
+            return;
+        }
+
+        loader->resource_index = this->map_index;
+        loader->request_state = 5;
+        change->loader = loader;
+    }
+
+    FieldSharedCameraImage* held = g_shared_camera_image;
+
+    if (held)
+    {
+        lib_object_detach_owner(held);
+        reinterpret_cast<FieldListObject*>(held)->release();
+    }
+
+    g_shared_camera_image = 0;
+    FieldLoaderStorage* storage =
+        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
+
+    storage->reset();
+    storage->state = 5;
+    g_field_context_ref->context->camera->reset_to_default(0);
+    g_field_context_ref->context->sounds->stop_sounds();
+    g_field_context_ref->context->script->stop_voices(-1, 1);
+    g_field_context_ref->context->player->set_visible(0, 1);
+    release_resource_buffers(g_field_context_ref->context->loader, keep_resources, 0);
+
+    g_field_context_ref->context->item_panel->release_retained_objects();
+    g_field_context_ref->context->controllers->release_nodes();
+    release_script_label(g_field_context_ref->context->script);
+    g_field_context_ref->context->script->load_script(0, 0);
+    FieldActor* player = g_field_context_ref->context->player;
+
+    if (unload_player)
+    {
+        player->unload(0);
+    }
+
+    player->stop_motion();
+}
 
 /**
  * @brief Reset the request slots and counts as the scene loader does, then the preload area, start delay and
@@ -1064,9 +1402,28 @@ void FieldContextResourceLoader::reset_requests()
     auxiliary_policy = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", func_0024BF80);
+/** @brief Initialize the inherited resource loader. */
+FieldHeapSceneResourceLoader::FieldHeapSceneResourceLoader()
+{
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", set_map_caption__18FieldDisplayScriptFUi);
+/**
+ * @brief Script command: show the text in the operand words as the map window's caption.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::set_map_caption(u32 count)
+{
+    FieldMapWindow* map = g_field_context_ref->context->loader->map_window;
+
+    if (map == 0)
+    {
+        return 1;
+    }
+
+    map->set_caption(reinterpret_cast<const char*>(current));
+    return 1;
+}
 
 /**
  * @brief Script command: wait while one of the current map's animations plays.
@@ -1126,9 +1483,172 @@ s32 func_0024C1D0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", func_0024C210);
+/**
+ * @brief Script command: add a shape to the current map unless it has one with the key, waiting until the map is
+ * ready.
+ * @param count Argument count (unused).
+ * @return 1 once handled, or 0 to retry next frame.
+ */
+s32 FieldDisplayScript::add_map_shape(u32 count)
+{
+    FieldLoader* loader = g_field_context_ref->context->loader;
+    FieldObject* object = loader->current_object;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands", func_0024C6A0);
+    if (!object)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 5, 0, 0);
+        delay = 1.0f;
+        return 0;
+    }
+
+    if (!object->is_active())
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    FieldMapShapeChannel* shapes = static_cast<FieldMapShapeChannel*>(static_cast<FieldMapObject*>(object)->shape_channel);
+
+    if (!shapes)
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    u16 key = *(const u16*)current++;
+
+    if (has_shape_entry_with_id(shapes, key))
+    {
+        return 1;
+    }
+
+    FieldShapeEntry* entry = new FieldShapeEntry;
+
+    if (!entry)
+    {
+        func_115C20(118, D_334D90, 0xA0F8, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    entry->record.info.id = key;
+    FieldShapeDescriptor* shape = &entry->shape;
+    FieldShapeRecord* record = &entry->record;
+    FieldShapeLabel* label = &entry->label;
+    FieldShapeRecordInfo* info = &record->info;
+    info->shape_type = *current;
+    info->is_last = 1;
+    info->unk00_6 = 1;
+    info->every_third_frame = 0;
+    shape->record_index = 0;
+    shape->kind = *current >> 8;
+    shape->shape_masks[0] = *current >> 16;
+    shape->shape_masks[1] = *current >> 16;
+    shape->flags = 0x60;
+    current++;
+    label->unk00 = *(const float*)current++;
+
+    FieldVec4A position;
+    position.x = *(const s32*)current++;
+    position.y = *(const s32*)current++;
+    position.z = *(const s32*)current++;
+    position.w = 1.0f;
+
+    FieldVec4A extent;
+    FieldVec4A length;
+    extent.x = *current++;
+    extent.y = *current++;
+    extent.z = *current++;
+
+    switch (info->shape_type)
+    {
+    case 0:
+        vu0_length_xyz(&length, &extent);
+        position.w = length.x;
+        break;
+    case 1:
+        position.w = extent.x;
+        break;
+    }
+
+    record->centre = position;
+    record->half_x = extent.x;
+    record->half_y = extent.y;
+    record->half_z = extent.z;
+    // TODO: Same FieldVec4B copy as the FieldShapeEntry constructor.
+    reinterpret_cast<FieldVec4B&>(shape->bounding_sphere) = position;
+    strncpy(label->name, reinterpret_cast<const char*>(current), 0x10);
+    label->name[0x10] = 0;
+    bind_entry_transform(entry, reinterpret_cast<const char*>(current));
+    shape->children = 0;
+    add_shape_entry(shapes, entry);
+    return 1;
+}
+
+/** Argument words of the script command that changes the map. */
+struct FieldCallbackArguments
+{
+    s32 map_index;
+    u32 mode;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 camera_heading;
+    s32 start_degrees;
+    u8 camera_name[4];
+};
+
+/**
+ * @brief Script command: change to another map with the player at a position, with an optional camera heading, scene
+ * angle in degrees and camera name, and clear the context's movie-finished flag.
+ * @param count Number of argument words.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::change_map(u32 count)
+{
+    FieldMapChange* callback = new FieldMapChange;
+
+    if (!callback)
+    {
+        func_115C20(64, D_334D90, 0xA067, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 0;
+    }
+
+    const FieldCallbackArguments* arguments = reinterpret_cast<const FieldCallbackArguments*>(current);
+    s32 map_index = arguments->map_index;
+    u32 mode = arguments->mode >> 8;
+    FieldVec4B position(arguments->x, arguments->y, arguments->z, 1.0f);
+    float heading = arguments->camera_heading;
+    float start_heading = heading;
+    const void* camera_name = 0;
+
+    if (count > 6)
+    {
+        s32 degrees = reinterpret_cast<const FieldCallbackArguments*>(current)->start_degrees;
+
+        if (degrees < 0)
+        {
+            start_heading = heading;
+        }
+        else
+        {
+            start_heading = TWO_PI * degrees / 360.0f;
+        }
+
+        if (count > 7)
+        {
+            camera_name = reinterpret_cast<const FieldCallbackArguments*>(current)->camera_name;
+        }
+    }
+
+    callback->start_map_change(map_index, &position, heading, start_heading, mode, camera_name,
+                                    g_field_context_ref->context->state_flags.movie_finished);
+    field_set_update_callback(g_field_context_ref->context, callback);
+    g_field_context_ref->context->state_flags.movie_finished = 0;
+    delay = 1.0f;
+    return 1;
+}
 
 /**
  * @brief Stop the script's camera shake, if it has one.

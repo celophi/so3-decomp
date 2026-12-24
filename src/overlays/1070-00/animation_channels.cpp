@@ -104,16 +104,171 @@
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/field_duration.h"
 #include "types.h"
+#include "overlays/1070-00/debug_build.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_channels", func_00263B70);
+extern const char D_335060[];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_channels", func_00263CA0);
+extern const char D_335080[];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_channels", func_00263D30);
+/** @brief Delete the owned objects and every listed object, then destroy the list. */
+FieldMotionList::~FieldMotionList()
+{
+    if (blend)
+    {
+        LibAnimation* animation = 0;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_channels", func_00263E50);
+        if (current)
+        {
+            animation = current->animation;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_channels", func_00263EA0);
+        blend->restore_saved_entries(animation);
+
+        if (blend)
+        {
+            delete blend;
+            blend = 0;
+        }
+    }
+
+    current = 0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (cache[i])
+        {
+            cache[i]->release();
+            cache[i] = 0;
+        }
+    }
+
+    release_nodes();
+}
+
+FieldMotionList::FieldMotionList()
+{
+    current = 0;
+    channel_key = 0;
+    blend = 0;
+    cache_slot = 0;
+    request_timeout = 0.0f;
+    play_state = 2;
+    loop_count = -1;
+    speed = 1.0f;
+    end_frame = -1.0f;
+    cache[0] = 0;
+    cache[1] = 0;
+    callback = 0;
+    flags = MOTION_FLAG_100;
+}
+
+/**
+ * @brief Put the saved entries back into the blend's animation, or release the saved channels when another animation
+ * is being released, then delete the saved entry array.
+ * @param animation Animation being released.
+ */
+void FieldMotionBlend::restore_saved_entries(LibAnimation* animation)
+{
+    FieldSavedChannelEntry* entry = saved_entries;
+
+    if (entry)
+    {
+        if (animation == this->animation)
+        {
+            for (s32 i = 0; i < saved_count; i++, entry++)
+            {
+                LibTrackRoot* channel = lib_animation_channel_at(this->animation, entry->index, 0);
+
+                if (channel)
+                {
+                    free_channel_keys(channel);
+                    channel->release();
+                }
+
+                lib_animation_set_entry_channel(this->animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+            }
+        }
+        else
+        {
+            for (s32 i = 0; i < saved_count; i++, entry++)
+            {
+                LibTrackRoot* channel = entry->channel;
+                free_channel_keys(channel);
+                channel->release();
+            }
+        }
+
+        delete[] saved_entries;
+        saved_entries = 0;
+    }
+}
+
+/** @brief Destroy the object; the owner restores the saved entries first. */
+FieldMotionBlend::~FieldMotionBlend()
+{
+}
+
+enum
+{
+    MAX_SAVED_CHANNELS = 1024
+};
+
+/**
+ * @brief Save type-6 animation entries and replace their channels with pooled channels.
+ * @param animation Animation whose entries are updated.
+ * @param owner Owner argument; unused.
+ * @param duration Duration argument; unused.
+ */
+FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float duration)
+{
+    this->animation = animation;
+    saved_entries = 0;
+    FieldSavedChannelEntry* temporary = new (12, D_335060) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
+    FieldSavedChannelEntry* saved = temporary;
+    s32 count = 0;
+    s32 total = animation->entry_count;
+
+    for (s32 index = 0; index < total; index++)
+    {
+        LibTrackRoot* original = lib_animation_channel_at(animation, index, 0);
+        LibTrackRoot* replacement;
+        LibAnimationEntry14* entry = animation->cached_entry;
+
+        if (entry && entry->type == 6)
+        {
+            saved->index = index;
+            saved->type = entry->type;
+            saved->kind = entry->kind;
+            saved->flags = entry->flags;
+            saved->channel = original;
+            replacement = allocate_pooled_channel(g_slerp_quaternion_track_pool);
+            replacement->allocate_keys(1);
+            LibVector4 value;
+            original->evaluate(0.0f, &value);
+            replacement->append_key(&value, 0, 0, 0.0f);
+            lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, 4, entry->flags);
+            saved++;
+            count++;
+        }
+    }
+
+    saved_count = count;
+
+    if (count > 0)
+    {
+        void* heap = resident_exchange_allocation_heap(0);
+        u32 size = count * sizeof(FieldSavedChannelEntry);
+        saved_entries = new (43, D_335060) FieldSavedChannelEntry[count];
+        resident_exchange_allocation_heap(heap);
+
+        if (saved_entries)
+        {
+            memcpy(saved_entries, temporary, size);
+        }
+    }
+
+    operator delete(temporary);
+}
 
 /**
  * @brief Release the vector channel's owned entry array and clear its array pointer.
@@ -131,7 +286,20 @@ void free_channel_keys(LibTrackRoot* channel)
     vector->key_array = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/animation_channels", func_002640E0);
+/**
+ * @brief Acquire and reset the next available channel in the pool.
+ * @param pool Channel pool; may be null.
+ * @return Acquired channel, or null when there is no pool or none is available.
+ */
+LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
+{
+    if (pool == 0)
+    {
+        return 0;
+    }
+
+    return pool->allocate(D_335080);
+}
 
 /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
 void FieldSlerpQuaternionTrackBase::reset()

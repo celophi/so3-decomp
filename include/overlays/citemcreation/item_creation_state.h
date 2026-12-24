@@ -225,7 +225,10 @@ typedef struct ItemCreationSelectedDisplayState
     u8 unk1e1;
     s16 line_item_ids[3][2];
     u8 unk1ee[2];
+    // TODO: the older Field build (1070-00) allocates 4 fewer bytes; which member is missing is not known, so I left out this one.
+#ifndef SO3_FIELD_1070
     s32 unk1f0;
+#endif
     s32 runtime_data_update_countdown;
     s16 saved_first_plan_item_id;
     s16 saved_second_plan_item_id;

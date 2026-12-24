@@ -428,47 +428,7 @@ void func_00286230(void* object);
  * @brief Initialize the receiver, then pass it to the shared owner.
  * @param object Receiver to initialize and process.
  */
-void func_00289D10(void* object);
-
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
 void func_0028FA00(void* object);
-
-/**
- * @brief Call the shared no-argument helper at 0x004EA1E0.
- */
-void func_00289440(void);
-
-/**
- * @brief Copy four 128-bit values from the source to the destination.
- * @param destination Destination for the four values.
- * @param source Source of the four values.
- * @return The destination pointer.
- */
-void* func_00289410(void* destination, const void* source);
-
-/**
- * @brief Copy four vectors to an intermediate destination, then to the receiver.
- * @param destination Final destination for the vectors.
- * @param intermediate Destination copied from source before the final copy.
- * @param source Source of the four vectors.
- * @return The final destination pointer.
- */
-void* func_002893D0(void* destination, void* intermediate, const void* source);
-
-/**
- * @brief Forward the receiver's object at offset 0xC0 to the helper.
- * @param object Receiver containing the object pointer.
- */
-void func_002898B0(void* object);
-
-/**
- * @brief Forward the receiver's object at offset 0xC0 to the helper.
- * @param object Receiver containing the object pointer.
- */
-void func_002898F0(void* object);
 
 /**
  * @brief Copy the word at source offset 0x210, then call the shared helper.
@@ -476,21 +436,6 @@ void func_002898F0(void* object);
  * @param source Receiver supplying the word.
  */
 void func_00286210(void* destination, const void* source);
-
-/**
- * @brief Return the 64-bit table value at the supplied index.
- * @param index Zero-based table index.
- */
-u64 func_002893B0(s32 index);
-
-/**
- * @brief Compute the observed signed product-based amount with fixed additive terms.
- * @param first First signed factor; intermediate products and sums must be representable.
- * @param second Second signed factor.
- * @return Nine times the product divided by two, plus eight times the product and fixed amounts.
- * Division truncates toward zero.
- */
-s32 func_0028A250(s32 first, s32 second);
 
 /**
  * @brief Copy the pointed-to word into the receiver and return zero.
@@ -532,21 +477,6 @@ s32 func_00291530(const void* object);
  * @return Always 1.
  */
 s32 func_00292690(const FieldFloatSource10* object);
-
-/**
- * @brief Read an indexed word through the receiver's source pointer.
- * @param object Reference to the source receiver.
- * @param index Word index.
- * @return Selected word.
- */
-u32 func_00289CC0(const FieldIndexedRef* object, s32 index);
-
-/**
- * @brief Copy one 128-bit value into another location.
- * @param destination Destination value.
- * @param source Source value.
- */
-void func_002880B0(unsigned __int128* destination, const unsigned __int128* source);
 
 /**
  * @brief Set the receiver byte flag at offset 0x2F0.
@@ -613,133 +543,6 @@ s32 func_00291890(const FieldValueSource* object);
 s32 func_00292480(FieldFlagCallback10* object);
 
 /**
- * @brief Test whether a list traversal has reached its sentinel.
- * @param sentinel List sentinel.
- * @param node Current node.
- * @return 1 if node is the sentinel, otherwise 0.
- */
-s32 func_00288650(const void* sentinel, const void* node);
-
-/**
- * @brief Get the next node in a circular list traversal.
- * @param node Current node or list sentinel.
- * @return Next node, which may be the list sentinel.
- */
-FieldResourceListNode* func_00288660(const FieldResourceListNode* node);
-
-/**
- * @brief Get the referenced Field context.
- * @param ref Reference to the Field context.
- * @return The context pointer.
- */
-FieldContext* func_00288640(const FieldContextRef* ref);
-
-/**
- * @brief Return the supplied object pointer.
- * @param object Object or subobject pointer.
- * @return The same pointer.
- */
-void* func_00288670(void* object);
-
-/**
- * @brief Read the Field context pointer at offset 0xE4.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_00288690(const FieldContextRef* ref);
-
-/**
- * @brief Return the supplied object pointer.
- * @param object Object or subobject pointer.
- * @return The same pointer.
- */
-void* func_00289460(void* object);
-
-/**
- * @brief Return the supplied object pointer.
- * @param object Object or subobject pointer.
- * @return The same pointer.
- */
-void* func_002899C0(void* object);
-
-/**
- * @brief Read the Field context pointer at offset 0x58.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_00289D00(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x38.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_00289D50(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x30.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028A810(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x40.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028A820(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x2C.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028A830(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x18.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028A8C0(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x3C.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028B1A0(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x14.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028B1B0(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x54.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028B1D0(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x04.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028B1E0(const FieldContextRef* ref);
-
-/**
- * @brief Read the Field context pointer at offset 0x4C.
- * @param ref Reference to the Field context.
- * @return The stored object pointer.
- */
-void* func_0028B1F0(const FieldContextRef* ref);
-
-/**
  * @brief Set all four vector components to one value.
  * @param vector Destination vector.
  * @param value Component value.
@@ -748,318 +551,11 @@ void* func_0028B1F0(const FieldContextRef* ref);
 FieldVector* func_00286060(FieldVector* vector, float value);
 
 /**
- * @brief Get the embedded character data at offset 0x140.
- * @param object Object reached through context field 0xE4.
- * @return Start of the character data; its full extent is unknown.
- */
-char* func_00288680(FieldContextE4* object);
-
-/**
- * @brief Set the context object pointer at offset 0xE0.
- * @param ref Reference to the Field context.
- * @param object Object pointer to store.
- */
-void func_002886B0(const FieldContextRef* ref, void* object);
-
-/**
- * @brief Get an indexed four-component vector.
- * @param vectors Contiguous vector elements.
- * @param index Element index.
- * @return The selected vector.
- */
-FieldVector* func_00289830(FieldVector* vectors, s32 index);
-
-/**
- * @brief Mask the halfword flags at offset 0x6C.
- * @param object Object containing the flags.
- * @param mask Bits to retain.
- */
-void func_002899A0(FieldObjectFlags* object, u16 mask);
-
-/**
- * @brief Set the halfword value at offset 0x6E.
- * @param object Object containing the halfword.
- * @param value Value whose low 16 bits are stored.
- */
-void func_002899B0(FieldObjectFlags* object, s32 value);
-
-/**
- * @brief Clear the object pointer at offset 0x5C4.
- * @param object Object reached through context field 0x38.
- */
-void func_00289D40(FieldContext38* object);
-
-/**
- * @brief Set the state word at offset 0x2C.
- * @param object State object.
- * @param value State value to store.
- */
-void func_0028A290(FieldWordState* object, s32 value);
-
-/**
- * @brief Read the embedded state byte at offset 0x04.
- * @param object Embedded byte state.
- * @return The stored byte.
- */
-u8 func_0028A800(const FieldByteState* object);
-
-/**
- * @brief Read the object pointer at offset 0x3A0.
- * @param object Object reached through context field 0x18.
- * @return The stored object pointer.
- */
-void* func_0028A8B0(const FieldContext18* object);
-
-/**
- * @brief Get the embedded receiver at offset 0xB4.
- * @param object Object reached through context field 0xE4.
- * @return The embedded receiver.
- */
-void* func_0028A8D0(FieldContextE4* object);
-
-/**
- * @brief Test whether the state word equals the -2 sentinel.
- * @param object Object reached through context field 0x58.
- * @return One when the state is -2, otherwise zero.
- */
-s32 func_0028B150(const FieldContext58* object);
-
-/**
- * @brief Set the linked receiver pointer.
- * @param object Link object.
- * @param receiver Receiver pointer to store.
- */
-void func_0028B1C0(FieldLinkedObject* object, void* receiver);
-
-/**
- * @brief Read bit zero of the byte at offset 0x49.
- * @param object Object containing the flag byte.
- * @return The flag as zero or one.
- */
-s32 func_0028B200(const FieldFlaggedObject* object);
-
-/**
- * @brief Get the referenced object containing the flag byte.
- * @param object Reference owner.
- * @return The stored object pointer.
- */
-FieldFlaggedObject* func_0028B210(const FieldFlaggedObjectRef* object);
-
-/**
- * @brief Clear the object pointer at offset 0x5C0.
- * @param object Object reached through context field 0x38.
- */
-void func_0028B240(FieldContext38* object);
-
-/**
- * @brief Test whether the state word at offset 0x8098 is zero.
- * @param object Large target object.
- * @return One when the word is zero, otherwise zero.
- */
-s32 func_00289470(const FieldLargeTarget* object);
-
-/**
- * @brief Store the result pointer at offset 0x15E790.
- * @param object Large state object.
- * @param value Result pointer to store.
- */
-void func_00289660(FieldLargeState* object, void* value);
-
-/**
- * @brief Get the target pointer from the embedded object.
- * @param object Embedded large subobject.
- * @return The stored target pointer.
- */
-FieldLargeTarget* func_00289680(const FieldLargeSubobject* object);
-
-/**
- * @brief Get the large subobject at offset 0xC0.
- * @param object Large state object.
- * @return The embedded subobject.
- */
-FieldLargeSubobject* func_00289690(FieldLargeState* object);
-
-/**
- * @brief Read the signed halfword at offset 0x15E786.
- * @param object Large state object.
- * @return The stored signed value.
- */
-s16 func_002898D0(const FieldLargeState* object);
-
-/**
- * @brief Read the signed halfword at offset 0x15E784.
- * @param object Large state object.
- * @return The stored signed value.
- */
-s16 func_002898E0(const FieldLargeState* object);
-
-/**
- * @brief Read the state byte at offset 0x15E78C.
- * @param object Large state object.
- * @return The stored byte.
- */
-u8 func_00289CE0(const FieldLargeState* object);
-
-/**
- * @brief Read the secondary state byte at offset 0xF17B.
- * @param object Secondary state object.
- * @return The stored byte.
- */
-u8 func_00289CF0(const FieldSecondaryState* object);
-
-/**
- * @brief Set three adjacent state words.
- * @param object Large target object.
- * @param first Value for offset 0x80AC.
- * @param second Value for offset 0x80B0.
- * @param third Value for offset 0x80B4.
- */
-void func_0028A100(FieldLargeTarget* object, s32 first, s32 second, s32 third);
-
-/**
- * @brief Set the two floating-point values at offsets 0x80C4 and 0x80C8.
- * @param object Large target object.
- * @param first First value.
- * @param second Second value.
- */
-void func_0028A180(FieldLargeTarget* object, float first, float second);
-
-/**
- * @brief Set the state byte at offset 0x80D4.
- * @param object Large target object.
- * @param value Byte to store.
- */
-void func_0028A7D0(FieldLargeTarget* object, u8 value);
-
-/**
- * @brief Read the embedded state byte through its accessor.
- * @param object Owner of the byte-state subobject.
- * @return The stored byte.
- */
-u8 func_0028A7E0(const FieldByteStateOwner* object);
-
-/**
- * @brief Set the target state byte through the embedded object.
- * @param object Large state object.
- * @param value Byte to store.
- */
-void func_0028A790(FieldLargeState* object, u8 value);
-
-/**
- * @brief Set the target floating-point values through the embedded object.
- * @param object Large state object.
- * @param first First value.
- * @param second Second value.
- */
-void func_0028A130(FieldLargeState* object, float first, float second);
-
-/**
- * @brief Set three target state words through the embedded object.
- * @param object Large state object.
- * @param first First state word.
- * @param second Second state word.
- * @param third Third state word.
- */
-void func_0028A0A0(FieldLargeState* object, s32 first, s32 second, s32 third);
-
-/**
- * @brief Read the receiver word at offset 0x134.
- * @param object Receiver reached through its owner.
- * @return The stored word.
- */
-s32 func_00288180(const FieldReceiver78* object);
-
-/**
- * @brief Read the receiver state byte at offset 0x138.
- * @param object Receiver reached through its owner.
- * @return The stored state byte.
- */
-u8 func_002886A0(const FieldReceiver78* object);
-
-/**
- * @brief Set the receiver's leading word.
- * @param object Receiver to update.
- * @param value Word to store.
- */
-void func_00288820(FieldReceiver78* object, s32 value);
-
-/**
- * @brief Call the status helper with the receiver's leading pointer and normalize its result.
- * @param object Receiver containing the pointer passed to the helper.
- * @return One when the helper returns a nonzero value, otherwise zero.
- */
-s32 resident_sound_is_stream_state_set(void* object);
-
-/**
- * @brief Set the state word at offset 0x0C.
- * @param object Allocated state object.
- * @param value Word to store.
- */
-void func_0028B070(FieldAllocatedState* object, s32 value);
-
-/**
- * @brief Set the state byte at offset 0x18.
- * @param object Allocated state object.
- * @param value Byte to store.
- */
-void func_0028B080(FieldAllocatedState* object, u8 value);
-
-/**
- * @brief Read the slot object's word at offset 0xA0.
- * @param object Object obtained from an indexed slot.
- * @return The stored word.
- */
-s32 func_0028B170(const FieldSlotObject* object);
-
-/**
- * @brief Get an object from the eight indexed slots.
- * @param object Object reached through context field 0x38.
- * @param index Slot index, from 0 through 7.
- * @return The stored object pointer, which may be null.
- */
-FieldSlotObject* func_0028B180(const FieldContext38* object, u8 index);
-
-/**
- * @brief Replace bit three of the context byte at offset 0xDE.
- * @param context Field context to update.
- * @param value Value whose low bit replaces the flag.
- */
-void func_00288710(FieldContext* context, s32 value);
-
-/**
- * @brief Replace bit one of the context byte at offset 0xDC.
- * @param context Field context to update.
- * @param value Value whose low bit replaces the flag.
- */
-void func_0028B220(FieldContext* context, s32 value);
-
-/**
  * @brief Set the selected bits in the flag word at offset 0x78.
  * @param object Object containing the flag word.
  * @param mask Bits to set.
  */
 void func_00286050(FieldWordFlags* object, u32 mask);
-
-/**
- * @brief Return the fixed value 4.
- * @param object Receiver or first argument; unused.
- * @return Always 4.
- */
-s32 func_00288030(void* object);
-
-/**
- * @brief Return the fixed value 4.
- * @param object Receiver or first argument; unused.
- * @return Always 4.
- */
-s32 func_0028B460(void* object);
-
-/**
- * @brief Return the fixed value 9.
- * @param object Receiver or first argument; unused.
- * @return Always 9.
- */
-s32 func_0028B4E0(void* object);
 
 /**
  * @brief Return the fixed value 3.
@@ -1102,34 +598,6 @@ s32 func_0028FFA0(const FieldTwoFloatValueSource* object);
  * @return Always 1.
  */
 /**
- * @brief Initialize the receiver with the LibLink vtable.
- * @param object Object to initialize.
- * @return The initialized object pointer.
- */
-void* func_00288250(void* object);
-
-/**
- * @brief Initialize the receiver's base state and set its derived vtable.
- * @param object Object to initialize.
- * @return The initialized object pointer.
- */
-void* func_00288210(void* object);
-
-/**
- * @brief Initialize the receiver and install its shared value pointer.
- * @param object Receiver to initialize.
- * @return The receiver.
- */
-void* func_0028A210(void* object);
-
-/**
- * @brief Initialize the receiver fields and run its no-argument helper.
- * @param object Object to initialize.
- * @return The receiver.
- */
-void* func_0028B110(void* object);
-
-/**
  * @brief Forward the context target and two receiver values to its helper.
  * @param object Receiver containing the nested value and second helper word.
  * @return One after the helper call.
@@ -1142,13 +610,6 @@ s32 func_00291560(void* object);
  * @return One after the helper call.
  */
 s32 func_00291610(void* object);
-
-/**
- * @brief Initialize the receiver with the FieldClass16AB60 vtable.
- * @param object Object to initialize.
- * @return The initialized object pointer.
- */
-void* func_0028B380(void* object);
 
 s32 func_0028FF70(const FieldValueSource* object);
 
@@ -1165,13 +626,6 @@ s32 func_002902E0(const FieldByteValueSource10* object);
  * @return Always 1.
  */
 s32 func_00292070(const FieldTwoFloatValueSource* object);
-
-/**
- * @brief Return the shared floating-point value.
- * @param object Receiver or first argument; unused.
- * @return The value at D_001B66B4.
- */
-float func_00289670(void* object);
 
 /**
  * @brief Test whether the shared context's nested state word is nonzero.

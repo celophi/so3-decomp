@@ -186,6 +186,16 @@ bool records_touch(FieldShapeRecord* first, FieldShapeRecord* second);
  */
 bool sphere_hits_record(FieldShapeRecord* shape, const LibVector4* sphere, const void* matrix);
 
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Test whether a ray passes through a collision record.
+ * @param shape Record to test.
+ * @param ray Aligned ray: origin, then direction.
+ * @return Whether the ray passes through the record.
+ */
+s32 ray_hits_record(FieldShapeRecord* shape, const LibVector4* ray);
+#endif
+
 /**
  * @brief Bring a shape transform's matrices up to date and copy out its transpose and inverse.
  * @param transform Shape transform.

@@ -98,12 +98,6 @@ void func_00255430(void* object);
  * @brief Initialize the receiver, then pass it to the shared owner.
  * @param object Receiver to initialize and process.
  */
-void func_00257130(void* object);
-
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
 void func_0025C360(void* object);
 
 /**
@@ -170,18 +164,6 @@ void func_002614A0(void* object);
 void func_00261470(void* object);
 
 /**
- * @brief Set bit one of the receiver's flag byte at offset 0x39.
- * @param object Receiver to update.
- */
-void func_00258330(void* object);
-
-/**
- * @brief Set bit zero of the receiver's flag byte at offset 0x04.
- * @param object Receiver to update.
- */
-void func_00258310(void* object);
-
-/**
  * @brief Clear flag bit zero and the six observed word slots in the receiver.
  * @param object Receiver to reset.
  */
@@ -222,9 +204,9 @@ void func_00262060(FieldPointerReset66* object);
 /**
  * @brief Follow relative record offsets to a tag and test its word discriminator.
  * @param source Non-null starting record.
- * @return One if the first record tagged 0x53414648 has word 0x18 equal to eight, otherwise zero.
+ * @return Whether the first record tagged 0x53414648 has word 0x18 equal to eight.
  */
-s32 func_00262000(const void* source);
+bool func_00262000(const void* source);
 
 /**
  * @brief Store the data pointer and flags, clear bit zero, and mirror flag bit one.
@@ -292,13 +274,6 @@ s32 func_00255410(void* object);
  * @return Always 4.
  */
 s32 func_00255420(void* object);
-
-/**
- * @brief Return the fixed value 9.
- * @param object Receiver or first argument; unused.
- * @return Always 9.
- */
-s32 func_00257120(void* object);
 
 /**
  * @brief Return the fixed value 4.

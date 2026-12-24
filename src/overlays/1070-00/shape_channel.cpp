@@ -134,8 +134,10 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/debug_lines.h"
 
-void* func_001E4EB0(void* object);
+extern const char D_3343C0[];
 
 /**
  * @brief Store the sphere around a channel's three spheres.
@@ -203,9 +205,45 @@ void* func_001E4540(void* object)
     return (u8*)object + 0x90;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shape_channel", func_001E4550);
+/** @brief Show the lines while their debug option is on, creating them first. */
+void FieldBoundShapeChannel::update_channel()
+{
+    if (shape_lines)
+    {
+        shape_lines->visible = (shape_line_options() & 0x100) != 0;
+    }
+    else
+    {
+        create_shape_lines();
+    }
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shape_channel", func_001E45F0);
+/**
+ * @brief Replace the lines around the channel's shapes with new ones, or create the default ones.
+ * @param enabled Nonzero for new lines, zero for the default ones.
+ */
+void FieldBoundShapeChannel::set_shape_lines(u8 enabled)
+{
+    if (shape_lines)
+    {
+        shape_lines->release();
+        shape_lines = 0;
+    }
+
+    if (enabled)
+    {
+        shape_lines = new (112, D_3343C0) LibShapeLines(this);
+
+        if (shape_lines)
+        {
+            g_field_context_ref->context->debug_state->display->append_node(shape_lines, -1);
+        }
+    }
+    else
+    {
+        create_shape_lines();
+    }
+}
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
@@ -215,7 +253,25 @@ FieldGsRegisterTransform::~FieldGsRegisterTransform()
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shape_channel", func_001E4820);
+/** @brief Create the lines around the channel's shapes, then add one for each of the three spheres. */
+void FieldBoundShapeChannel::create_shape_lines()
+{
+    FieldShapeChannel::create_shape_lines();
+
+    if (shape_lines)
+    {
+        if (bound_transform)
+        {
+            for (s32 i = 0; i < 3; i++)
+            {
+                FieldChannelVolume* bounds = &volume;
+                shape_lines->func_003F95E0(&bounds->spheres[i], bound_transform);
+            }
+        }
+
+        shape_lines->unkcc_2 = false;
+    }
+}
 
 /**
  * @brief Copy a channel's volume.
@@ -377,7 +433,26 @@ void FieldBoxBounds::set_box(const FieldVec4A* min, const FieldVec4A* max)
     half_size.w = 1.0f;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shape_channel", func_001E4EB0);
+/** @brief Point the built-in shape at its data: one descriptor with three sphere records. */
+FieldBoundShapeChannel::FieldBoundShapeChannel()
+{
+    body_descriptor.shape_masks[0] = 3;
+    body_descriptor.kind = 0;
+    body_descriptor.entry_index = 0;
+    body_descriptor.record_index = -1;
+    reinterpret_cast<FieldVec4B&>(body_descriptor.bounding_sphere) = FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f);
+    body_shape.data = &body_data;
+    body_data.prefix.unk00 = 2;
+    body_data.prefix.flags = 0x80;
+    body_data.prefix.shape_count = 1;
+    body_data.prefix.unk04 = 3;
+    body_data.prefix.records = body_records;
+    body_descriptor.children = 0;
+    body_descriptor.transform = 0;
+    body_descriptor.shape_masks[1] = body_descriptor.shape_masks[0];
+    body_descriptor.flags = 0x20;
+    body_descriptor.record_index = 0;
+}
 
 /**
  * @brief Copy an aligned 16-byte value to offset 0x20.

@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_00223F90.h"
 #include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
@@ -99,6 +100,12 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
+
+extern const char D_334C10[];
+extern const char D_334988[];
+extern const char D_334C48[];
+extern const char D_334C58[];
+extern const char D_334C30[];
 
 /** Partial callback interface with a method at offset 0x58. */
 class FieldCallbackDispatch58
@@ -207,7 +214,70 @@ s32 func_0022D6C0(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/sprite_grid_effect", func_0022D6D0);
+/**
+ * @brief Reallocate the cells and the bit set for a new size, on the default heap.
+ * @param rows Bit count.
+ * @param columns Cells per row; one extra row of cells is allocated.
+ */
+void FieldPrecipitationGrid::resize(s32 rows, s32 columns)
+{
+    cells = 0;
+    sub_elements = 0;
+    void* heap = resident_exchange_allocation_heap(0);
+    delete[] cell_storage;
+    cell_storage = 0;
+    cell_storage = new (341, D_334C10) FieldPrecipitationCell[rows * columns + columns];
+
+    if (cell_storage == 0)
+    {
+        resident_exchange_allocation_heap(heap);
+        return;
+    }
+
+    delete live_cells;
+    live_cells = 0;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* previous = resident_exchange_allocation_heap(g_field_allocation_heap);
+        live_cells = new (350, D_334C10) FieldGridBitset(rows);
+
+        if (live_cells == 0)
+        {
+            func_115C20(353, D_334C10, 0xA109, 0, 0, 0, 0);
+            delete cells;
+            cells = 0;
+            return;
+        }
+
+        resident_exchange_allocation_heap(previous);
+    }
+    else
+    {
+        live_cells = new (360, D_334C10) FieldGridBitset(rows);
+
+        if (live_cells == 0)
+        {
+            resident_exchange_allocation_heap(heap);
+            delete cells;
+            cells = 0;
+            return;
+        }
+    }
+
+    resident_exchange_allocation_heap(heap);
+
+    if (cell_storage != 0)
+    {
+        cells = cell_storage + 1;
+    }
+
+    sub_elements = 0;
+    sub_element_storage = 0;
+    cell_count = rows;
+    this->columns = columns;
+    live_cells->clear();
+}
 
 /** @brief Start with a zero vector and a zero scalar. */
 FieldPrecipitationCell::FieldPrecipitationCell()
@@ -324,7 +394,154 @@ void func_0022DE80(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/sprite_grid_effect", func_0022DE90);
+/** @brief Step the effect: move its cells about with random spread and claim grid cells for them. */
+void FieldPrecipitationEffect::emit_step()
+{
+    s32 count = spawn_count;
+
+    if (count == 0)
+    {
+        return;
+    }
+
+    if (ramp_and_wind.y < ramp_and_wind.x)
+    {
+        ramp_and_wind.y += g_frame_ticks;
+
+        if (ramp_and_wind.y > ramp_and_wind.x)
+        {
+            ramp_and_wind.y = ramp_and_wind.x;
+        }
+
+        count = spawn_count * ramp_and_wind.y / ramp_and_wind.x;
+    }
+    else
+    {
+        // TODO: count already holds this; the dead store is what keeps the target's branch over this arm.
+        count = spawn_count;
+    }
+
+    count /= 2;
+
+    if (count == 0)
+    {
+        count = 1;
+    }
+
+    FieldCamera* owner = g_field_context_ref->context->camera;
+    FieldLoader* loader = g_field_context_ref->context->loader;
+    FieldCameraMotion* eye = &owner->motion;
+    FieldTransformMotion* focus = &owner->focus;
+    FieldPrecipitationCell* cell = 0;
+    float drift_x = 100.0f * (-ramp_and_wind.w * lib_cosine_degree9(wind_heading));
+    float drift_z = 100.0f * (-ramp_and_wind.w * lib_sine_degree9(wind_heading));
+    float pitch;
+
+    if (!use_fixed_centre)
+    {
+        const FieldVec4A* focus_position = &focus->current_position;
+        FieldDelta delta;
+        delta = field_delta(eye->current_position, *focus_position);
+        float distance = ee_sqrt_in_place(delta.x * delta.x + delta.z * delta.z);
+        pitch = atanf(delta.y / distance);
+        pitch = ee_abs(pitch);
+    }
+
+    FieldVec4B offset(g_field_context_ref->context->player->displacement);
+    offset *= 400.0f;
+    offset.y = 0.0f;
+    // TODO: The target keeps height_at's area loop as dead code reading a null point; a null argument is the only way
+    // I found to get it.
+    float floor = static_cast<FieldPrecipitationGrid*>(particle_grid)->height_at(0);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        FieldVec4A position;
+
+        if (use_fixed_centre)
+        {
+            position = fixed_centre;
+            position.w = 1.0f;
+            const FieldVec4A& eye_position = eye->current_position;
+            position.y = eye_position.y - 250.0f + resident_random_range(-250, 250);
+            position.x += drift_x + resident_random_range(-fixed_centre.w, fixed_centre.w);
+            position.z += drift_z + resident_random_range(-fixed_centre.w, fixed_centre.w);
+        }
+        else
+        {
+            position = focus->current_position;
+            const FieldVec4A& eye_position = eye->current_position;
+            position.y = eye_position.y - 250.0f + resident_random_range(-250, 250);
+            position.x += drift_x + resident_random_range(-3500, 3500);
+            position.z += drift_z + resident_random_range(-3500, 3500);
+
+            if (pitch < 0.25)
+            {
+                const FieldVec4A* focus_position = &focus->current_position;
+                FieldDelta spread = field_delta(position, *focus_position);
+                float drop = 0.5f * field_length(spread);
+                position.y -= drop;
+            }
+
+            reinterpret_cast<FieldVec4B&>(position) += offset;
+        }
+
+        cell = 0;
+        s32 value = 0;
+
+        if (image_model->claim_cell(reinterpret_cast<LibVector4*>(&position), reinterpret_cast<LibCommonGridCell**>(&cell), &value) != -1)
+        {
+            FieldGridFrameMotion* motion = &static_cast<FieldGridFrameMotion&>(*cell);
+            float frame_seconds = 1.0f / 60.0f;
+            FieldGridFrameState* frame = &motion->frame;
+            *reinterpret_cast<FieldQword*>(frame) = 0;
+            FieldGridFrameRecord* records = image_model->image ? reinterpret_cast<FieldGridFrameRecord*>(image_model->image->pixels) : 0;
+            frame->remaining_time = frame_seconds * records->duration_frames;
+
+            const FieldVec4B& viewer = reinterpret_cast<const FieldVec4B&>(eye->current_position);
+            reinterpret_cast<FieldVec4B&>(position) -= viewer;
+
+            if (field_vector_length(position) < 1000.0f)
+            {
+                reinterpret_cast<FieldVec4B&>(cell->color) = FieldVec4A(205.0f, 205.0f, 255.0f, 128.0f);
+            }
+            else
+            {
+                reinterpret_cast<FieldVec4B&>(cell->color) = FieldVec4A(155.0f, 155.0f, 205.0f, 108.0f);
+            }
+
+            if (land_on_ground)
+            {
+                position.y = floor;
+                float ground = loader->lowest_ground_height(&position);
+
+                if (ground < floor)
+                {
+                    cell->floor = ground;
+                }
+                else
+                {
+                    cell->floor = floor;
+                }
+            }
+            else
+            {
+                cell->floor = floor;
+            }
+
+            float velocity_x = ramp_and_wind.w * lib_cosine_degree9(wind_heading + field_random_spread(10) / 40.0f);
+            float velocity_z = ramp_and_wind.w * lib_sine_degree9(wind_heading + field_random_spread(10) / 40.0f);
+            FieldPrecipitationCell* claimed = cell;
+            claimed->velocity.x = velocity_x;
+            claimed->velocity.y = 6.0f;
+            claimed->velocity.z = velocity_z;
+            claimed->velocity.w = 3.1415927f * field_random_spread(2);
+            claimed->size = 0.4f + field_random_spread(20) / 10.0f;
+            claimed->variant = field_random_spread(3);
+            claimed->life = 1.0f;
+        }
+    }
+}
 
 /** @brief Create the linked objects once the field has a current object, then run the queued steps after the delay. */
 void FieldPrecipitationEffect::update()
@@ -414,11 +631,89 @@ void FieldPrecipitationEffect::setup_model(LibImageModel* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/sprite_grid_effect", func_0022EB80);
+/**
+ * @brief Recreate the two halo models at doubling scales and the main model, each on the grid and in the renderer.
+ * @return The main model, or null when there is no memory for a model.
+ */
+LibImageModel* FieldPrecipitationEffect::create_model()
+{
+    void* heap = resident_exchange_allocation_heap(0);
+    create_grid();
+    float scale = 32.0f;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/sprite_grid_effect", func_0022EE90);
+    for (s32 i = 0; i < GRID_EFFECT_EXTRA_MODEL_COUNT; i++)
+    {
+        if (extra_models[i])
+        {
+            lib_object_detach_owner(extra_models[i]);
+            extra_models[i]->destroy();
+            extra_models[i] = 0;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/sprite_grid_effect", func_0022F050);
+        extra_models[i] = new (25, D_334C10) FieldScaledImageModel;
+
+        if (!extra_models[i])
+        {
+            func_115C20(28, D_334C10, 0xA108, 0, 0, 0, 0);
+            return 0;
+        }
+
+        lib_image_model_hold(extra_models[i], reinterpret_cast<LibGridBase*>(particle_grid));
+        static_cast<FieldScaledImageModel*>(extra_models[i])->sprite_scale = scale;
+
+        if (i == 0)
+        {
+            extra_models[i]->unkac0 = 0.4f;
+        }
+        else
+        {
+            extra_models[i]->unkac0 = 0.3f;
+        }
+
+        static_cast<LibRenderer*>(g_renderer)->append_node(extra_models[i], -1);
+        setup_model(extra_models[i]);
+        scale *= 2.0f;
+    }
+
+    if (image_model)
+    {
+        image_model->destroy();
+        image_model = 0;
+    }
+
+    FieldScaledImageModel* model = new (45, D_334C10) FieldScaledImageModel;
+
+    if (!model)
+    {
+        func_115C20(48, D_334C10, 0xA0A0, 0, 0, 0, 0);
+        return 0;
+    }
+
+    lib_image_model_hold(model, reinterpret_cast<LibGridBase*>(particle_grid));
+    model->sprite_scale = 128.0f;
+    model->unkac0 = 0.3f;
+    static_cast<LibRenderer*>(g_renderer)->append_node(model, -1);
+    setup_model(model);
+    image_model = model;
+    resident_exchange_allocation_heap(heap);
+    return image_model;
+}
+
+/** @brief Create the grid, sized from the count, and give it the effect's size. */
+void FieldPrecipitationEffect::create_grid()
+{
+    FieldPrecipitationGrid* grid = new (152, D_334C58) FieldPrecipitationGrid;
+
+    if (grid == 0)
+    {
+        func_115C20(155, D_334C48, 0xA11A, 0, 0, 0, 0);
+        return;
+    }
+
+    grid->resize(spawn_count * 300, 3);
+    grid->default_height = floor_height;
+    particle_grid = grid;
+}
 
 FieldScaledImageModel::~FieldScaledImageModel()
 {
@@ -1018,7 +1313,105 @@ void func_0022FD50(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/sprite_grid_effect", func_0022FD90);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldPrecipitationCellArray::resize(s32 rows, s32 columns)
+{
+    cells = 0;
+    sub_elements = 0;
+    delete[] cell_storage;
+    cell_storage = new (236, D_334C30) FieldPrecipitationCell[rows + 2];
+
+    if (cell_storage == 0)
+    {
+        return;
+    }
+
+    delete live_cells;
+
+    if (g_field_allocation_heap != 0)
+    {
+        void* heap = resident_exchange_allocation_heap(g_field_allocation_heap);
+        live_cells = new (243, D_334C30) FieldGridBitset(rows);
+
+        if (live_cells == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        if (live_cells->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            resident_exchange_allocation_heap(heap);
+            return;
+        }
+
+        resident_exchange_allocation_heap(heap);
+    }
+    else
+    {
+        live_cells = new (261, D_334C30) FieldGridBitset(rows);
+
+        if (live_cells == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            return;
+        }
+
+        if (live_cells->bits == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+    }
+
+    if (columns > 1)
+    {
+        delete[] sub_element_storage;
+        sub_element_storage = new (278, D_334C30) FieldGridSubElement[rows * (columns - 1) + 2];
+
+        if (sub_element_storage == 0)
+        {
+            delete[] cell_storage;
+            cell_storage = 0;
+            delete live_cells;
+            live_cells = 0;
+            return;
+        }
+    }
+    else
+    {
+        delete[] sub_element_storage;
+        sub_element_storage = 0;
+    }
+
+    if (cell_storage != 0)
+    {
+        cells = cell_storage + 1;
+    }
+
+    if (sub_element_storage != 0)
+    {
+        sub_elements = (FieldGridSubElementData*)(sub_element_storage + 1);
+    }
+
+    cell_count = rows;
+    this->columns = columns;
+    live_cells->clear();
+}
 
 FieldPrecipitationCellArray::~FieldPrecipitationCellArray()
 {

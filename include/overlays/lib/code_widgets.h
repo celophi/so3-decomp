@@ -73,7 +73,13 @@ struct LibItemCodeWidget : public LibDrawWidget
         kind = 15;
     }
 
+#ifdef SO3_FIELD_1070
+    virtual ~LibItemCodeWidget()
+    {
+    }
+#else
     virtual ~LibItemCodeWidget();
+#endif
 
     /** @brief Draw the code widget. */
     virtual void draw();
@@ -83,6 +89,18 @@ struct LibItemCodeWidget : public LibDrawWidget
      * @return Extent of the laid-out text.
      */
     LibTextExtent* func_00413D30();
+
+    /**
+     * @brief Show an item's name and mark the widget for redraw.
+     * @param code One-based item code.
+     * @param variation Code variation.
+     */
+    void set_item(u16 code, u8 variation)
+    {
+        unkfc = code;
+        unkfe = variation;
+        needs_redraw = 1;
+    }
 
     u16 unkfc;
     u8 unkfe;

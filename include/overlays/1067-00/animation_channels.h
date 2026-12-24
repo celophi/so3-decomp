@@ -39,8 +39,17 @@ public:
     /** @brief Restore the saved entries, then destroy the object. */
     virtual ~FieldMotionBlend();
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Release the replacement channels, then delete the saved entry array.
+     * @param animation Animation being released: the saved entries go back into it when it's the blend's own; otherwise
+     * the saved channels are released too.
+     */
+    void restore_saved_entries(LibAnimation* animation);
+#else
     /** @brief Release replacement channels, restore the saved animation entries, then delete the saved entry array. */
     void restore_saved_entries();
+#endif
 };
 
 /** Shared animation channel pool. */

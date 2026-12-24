@@ -16,7 +16,11 @@ enum
 {
     LOAD_OPTION_START_AT_CAMERA = 0x4000,
     LOAD_OPTION_KEEP_STATE = 0x8000,
+#ifdef SO3_FIELD_1070
+    LOAD_OPTION_RESTORED = 0x40000
+#else
     LOAD_OPTION_RESTORED = 0x4000000
+#endif
 };
 
 /**
@@ -253,7 +257,12 @@ public:
     float start_heading;
     float preload_pause_time;
     FieldLoaderThread* thread;
+    // The older Field build (1070-00) keeps the id of its load stage watch here instead.
+#ifdef SO3_FIELD_1070
+    s32 debug_watch;
+#else
     s32 load_frames;
+#endif
     u8 is_loading : 1;
     u8 fades_in : 1;
     u8 request_complete : 1;

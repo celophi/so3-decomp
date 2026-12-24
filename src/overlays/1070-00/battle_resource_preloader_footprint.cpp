@@ -71,18 +71,17 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
 
+extern const char D_334B40[];
+
 extern void* D_001B6620;
 
 void func_121E80(void* owner, void* object);
 
-/**
- * @brief Detach the receiver, then process it through the shared owner.
- * @param object Receiver to detach and process.
- */
-void func_00221C30(void* object)
+/** @brief Detach the controller and add it to the resident release queue. */
+void FieldController::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    func_4D7EB0(this);
+    func_121E80(D_001B6620, this);
 }
 
 /** @brief Have the quad controller put a footprint under every flagged actor on the ground. */
@@ -132,4 +131,16 @@ FieldFootprintController::~FieldFootprintController()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader_footprint", func_00221DB0);
+/** @brief Create the footprint quad controller and add it to the field's controllers. */
+FieldFootprintController::FieldFootprintController()
+{
+    quads = new FieldTimedQuadController;
+
+    if (!quads)
+    {
+        func_115C20(21, D_334B40, 0xA107, 0, 0, 0, 0);
+        return;
+    }
+
+    g_field_context_ref->context->controllers->append_node(quads, -1);
+}

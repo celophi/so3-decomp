@@ -158,6 +158,11 @@ public:
     /** @brief Run the default container state hook. */
     virtual void update_state();
 
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) overrides the extra transform slot here; its use is unknown.
+    virtual void func_slot74();
+#endif
+
     /**
      * @brief Unlink a widget from the container and clear its owner.
      * @param child Widget to detach.

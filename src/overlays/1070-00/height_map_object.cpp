@@ -1,4 +1,6 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/debug_lines.h"
 #include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/lib/heap_probe.h"
@@ -105,6 +107,11 @@
 #include "overlays/1070-00/debug_build.h"
 
 extern const char D_334FA8[];
+extern const char D_334FC8[];
+extern const char D_334FD8[];
+extern const char D_334FE8[];
+extern const char D_334FF8[];
+extern const char D_335000[];
 
 void func_121E80(void* owner, void* object);
 
@@ -131,17 +138,6 @@ static inline s16 field_cell_index(s8 columns, float x, float z)
     return (s8)(s32)(x / HEIGHT_CELL_SIZE) + columns * (s8)(s32)(z / HEIGHT_CELL_SIZE);
 }
 
-/** Partial callback interface with a method at vtable offset 0x10. */
-class FieldCallbackDispatch10
-{
-public:
-    virtual void slot00();
-
-    virtual void slot04();
-
-    virtual void callback();
-};
-
 /** Partial list element with a signed key and signed state byte. */
 typedef struct FieldKeyedStateElementE4
 {
@@ -162,13 +158,87 @@ struct FieldKeyedWordElement28
     u32 unk28;
 };
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_00259260);
+/** @brief Detach the grid and add it to the resident release queue. */
+void FieldGroundGrid::release()
+{
+    detach_owner();
+    resident_enqueue_object(g_resident_release_queues, static_cast<FieldGsRegisterTransform*>(this));
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_002592B0);
+/**
+ * @brief Draw the grid's lines while the debug option for it is on.
+ * @param packet Packet to append to.
+ */
+void FieldGroundGrid::add_gs_registers(ResidentPacket* packet)
+{
+    if (!points || !(g_field_context_ref->context->debug_state->get_options() & 0x400))
+    {
+        return;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_00259450);
+    resident_packet_set_prim(packet, 0x201);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_00259600);
+    for (s32 row = 0; row < FIELD_GROUND_GRID_SIZE - 1; row++)
+    {
+        for (s32 column = 0; column < FIELD_GROUND_GRID_SIZE - 1; column++)
+        {
+            draw_line(packet, &points[column + row * FIELD_GROUND_GRID_SIZE],
+                      &points[column + row * FIELD_GROUND_GRID_SIZE + 1]);
+            draw_line(packet, &points[column + row * FIELD_GROUND_GRID_SIZE],
+                      &points[column + (row + 1) * FIELD_GROUND_GRID_SIZE]);
+        }
+
+        draw_line(packet, &points[row * FIELD_GROUND_GRID_SIZE + FIELD_GROUND_GRID_SIZE - 1],
+                  &points[(row + 1) * FIELD_GROUND_GRID_SIZE + FIELD_GROUND_GRID_SIZE - 1]);
+    }
+
+    for (s32 column = 0; column < FIELD_GROUND_GRID_SIZE - 1; column++)
+    {
+        draw_line(packet, &points[column + (FIELD_GROUND_GRID_SIZE - 1) * FIELD_GROUND_GRID_SIZE],
+                  &points[column + (FIELD_GROUND_GRID_SIZE - 1) * FIELD_GROUND_GRID_SIZE + 1]);
+    }
+}
+
+/** @brief Lay the points out around the player, just above the ground. */
+void FieldGroundGrid::update()
+{
+    if (!points || !(g_field_context_ref->context->debug_state->get_options() & 0x400))
+    {
+        return;
+    }
+
+    const FieldVec4A* centre = &g_field_context_ref->context->player->position;
+    FieldVec4B point;
+    FieldVec4B zero(0.0f, 0.0f, 0.0f, 1.0f);
+    point.set(zero);
+    point.y = centre->y;
+
+    for (s32 row = 0; row < FIELD_GROUND_GRID_SIZE; row++)
+    {
+        for (s32 column = 0; column < FIELD_GROUND_GRID_SIZE; column++)
+        {
+            point.x = centre->x + (column - 2.0f) * spacing;
+            point.z = centre->z + (row - 2.0f) * spacing;
+            points[column + row * FIELD_GROUND_GRID_SIZE] = point;
+            points[column + row * FIELD_GROUND_GRID_SIZE].y =
+                g_field_context_ref->context->loader->ground_height_at(&point, 0) - 3.0f;
+        }
+    }
+}
+
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
+{
+}
+
+#pragma push
+#pragma inline_depth(6)
+/** @brief Free the points. */
+FieldGroundGrid::~FieldGroundGrid()
+{
+    delete[] points;
+    points = 0;
+}
+#pragma pop
 
 // TODO: FieldMapObject::collect_heights inlines this but it keeps its out-of-line copy; only auto-inlining does that here.
 #pragma push
@@ -331,7 +401,35 @@ void FieldObject::enable_model_lights()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_00259AC0);
+/**
+ * @brief Unload the object and release its animation list, doors, light flickers, height entries, cell grid and ground
+ *        grid.
+ */
+void FieldMapObject::reset_and_release()
+{
+    unload(0);
+    is_unloaded = 0;
+
+    if (animations)
+    {
+        lib_object_detach_owner(animations);
+        animations->release();
+        animations = 0;
+    }
+
+    doors.release_nodes();
+    light_flickers.release_nodes();
+    delete[] height_entries;
+    height_entries = 0;
+    delete[] cell_masks;
+    cell_masks = 0;
+
+    if (ground_grid)
+    {
+        ground_grid->release();
+        ground_grid = 0;
+    }
+}
 
 extern const char g_random_light_prefix[];
 
@@ -386,7 +484,25 @@ void add_light_flickers(FieldMapObject* actor)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_00259DC0);
+/**
+ * @brief Give a map object its shape resource (its ATRM block), and report one without the map flags.
+ * @param object Map object.
+ * @param resource Shape resource.
+ * @param first Unused.
+ * @param second Unused.
+ */
+void set_map_shape_resource(void* object, void* resource, s32 first, s32 second)
+{
+    static_cast<FieldShapedObject*>(object)->FieldShapedObject::set_shape_resource(resource);
+
+    const FieldShapeAttributes* attributes = reinterpret_cast<const FieldShapeAttributes*>(
+        static_cast<const LibResourceChunkHeader*>(static_cast<FieldShapedObject*>(object)->shape_data) + 1);
+
+    if (!(attributes->prefix.flags & 0x7F))
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 87, 0, 0);
+    }
+}
 
 s32 is_map_animation_playing(const FieldKeyedFlagOwnerD8* object, u32 key)
 {
@@ -466,7 +582,28 @@ void start_map_animation(FieldKeyedFlagOwnerD8* object, u32 key, s32 value)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_00259F10);
+/**
+ * @brief Add a keyed animation entry to the map's animation list, when it has one.
+ * @param data Animation resource.
+ * @param key Key the entry is looked up by.
+ */
+void FieldMapObject::add_animation(void* data, u32 key)
+{
+    if (!animations)
+    {
+        return;
+    }
+
+    FieldKeyedAnimationEntry* entry = new (701, D_334FA8) FieldKeyedAnimationEntry(data, key);
+
+    if (!entry)
+    {
+        func_115C20(704, D_334FA8, 0xA0C7, 0, 0, 0, 0);
+        return;
+    }
+
+    animations->append_node(entry, -1);
+}
 
 /**
  * @brief Find the map object's door with a name.
@@ -538,11 +675,245 @@ s32 func_0025A040(const FieldKeyedFlagOwnerD8* object, s32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025A0C0);
+// TODO: Guessed shape. The game reads left.x before right.x and leaves two dead copies, like FieldVec4B's
+// subtract() called from operator-=; those read right.x first, so these stand-ins keep x in a local.
+/**
+ * @brief Subtract the first three components of a vector in place.
+ * @param left Vector to update.
+ * @param right Vector to subtract.
+ * @return A copy of the updated vector.
+ */
+static inline FieldVec4B field_subtract_xyz(FieldVec4B& left, const FieldVec4B& right)
+{
+    float x = left.x;
+    left.x = x - right.x;
+    left.y -= right.y;
+    left.z -= right.z;
+    return left;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025A230);
+/**
+ * @brief Subtract the first three components of a vector in place.
+ * @param left Vector to update.
+ * @param right Vector to subtract.
+ * @return A copy of the updated vector.
+ */
+static inline FieldVec4B field_subtract_assign(FieldVec4B& left, const FieldVec4B& right)
+{
+    field_subtract_xyz(left, right);
+    return left;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025A410);
+/**
+ * @brief Close at once the first driven door within 200 units of an actor.
+ * @param context Map object.
+ * @param selector Object ID of the actor.
+ * @param value Close sound passed to fade_out.
+ * @return Always 0.
+ */
+s32 close_door_near_actor(void* context, s32 selector, u32 value)
+{
+    FieldMapObject* object = static_cast<FieldMapObject*>(context);
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(selector, 8));
+
+    if (!actor->head_entry)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 2, 0, 0);
+        return 0;
+    }
+
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&object->doors.sentinel);
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node)
+        {
+            break;
+        }
+
+        bool end;
+
+        if (reinterpret_cast<FieldListLinks*>(&object->doors.sentinel) == node)
+        {
+            end = true;
+        }
+        else
+        {
+            end = false;
+        }
+
+        if (end)
+        {
+            break;
+        }
+
+        FieldDoor* element = static_cast<FieldDoor*>(node);
+
+        if (static_cast<s16>(element->key) == -1)
+        {
+            continue;
+        }
+
+        FieldVec4B delta(actor->position);
+        field_subtract_assign(delta, element->center);
+
+        if (field_vector_length(reinterpret_cast<const FieldVec4A&>(delta)) <= 200.0f)
+        {
+            close_door(element, value, 0.0f);
+            return 0;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Have an actor drive the nearest free door within 300 units.
+ * @param context Map object.
+ * @param selector Object ID of the actor.
+ * @param value Value passed to start_actor_drive.
+ * @return 1 when a door is started; otherwise 0.
+ */
+s32 drive_nearest_door(void* context, s32 selector, u32 value)
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(selector, 8));
+
+    if (!actor->head_entry)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 2, 0, 0);
+        return 0;
+    }
+
+    FieldVec4A nearest_delta;
+    float nearest_distance = 3.4028235e38f;
+    FieldMapObject* object = static_cast<FieldMapObject*>(context);
+    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&object->doors.sentinel);
+    FieldDoor* nearest = 0;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (!node)
+        {
+            break;
+        }
+
+        bool end;
+
+        if (reinterpret_cast<FieldListLinks*>(&object->doors.sentinel) == node)
+        {
+            end = true;
+        }
+        else
+        {
+            end = false;
+        }
+
+        if (end)
+        {
+            break;
+        }
+
+        FieldDoor* element = static_cast<FieldDoor*>(node);
+
+        if (static_cast<s16>(element->key) != -1)
+        {
+            continue;
+        }
+
+        setup_door_geometry(element);
+        FieldVec4B delta(actor->position);
+        field_subtract_assign(delta, element->center);
+        float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(delta));
+
+        if (distance <= 300.0f && nearest_distance > distance)
+        {
+            nearest_distance = distance;
+            nearest = element;
+            nearest_delta = reinterpret_cast<const FieldVec4A&>(delta);
+        }
+    }
+
+    if (nearest)
+    {
+        open_door_for_actor(nearest, &nearest_delta, actor, selector, value);
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Create a door state for each door node, apply its named settings, then free the settings table.
+ */
+void FieldMapObject::create_door_states()
+{
+    char name[32];
+
+    for (void* node = lib_find_renderable_entry(scene, 0); node != 0;
+         node = lib_find_next_renderable_entry(scene, node))
+    {
+        lib_copy_handle_entry_name(scene, node, name);
+        bool door = false;
+
+        if (lib_compare_bounded_strings(name, D_334FC8, 10) == 0)
+        {
+            door = true;
+        }
+        else if (lib_compare_bounded_strings(name, D_334FD8, 9) == 0)
+        {
+            door = true;
+        }
+        else if (lib_compare_bounded_strings(name, D_334FE8, 8) == 0)
+        {
+            door = true;
+        }
+
+        if (!door)
+        {
+            continue;
+        }
+
+        FieldDoor* object = new (557, D_334FA8) FieldDoor;
+
+        if (!object)
+        {
+            func_115C20(560, D_334FA8, 0xA0C6, 0, 0, 0, 0);
+            return;
+        }
+
+        if (bind_door_node(object, node, scene, animations->animation))
+        {
+            doors.append_node(object, -1);
+
+            if (door_settings)
+            {
+                for (s32 i = 0; i < FIELD_SAVED_DOOR_COUNT; i++)
+                {
+                    if (strcmp(name, door_settings[i].name) == 0)
+                    {
+                        object->frame = door_settings[i].frame;
+                        object->state = door_settings[i].state;
+                        break;
+                    }
+                }
+            }
+        }
+        else
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 9, 0, 0);
+            delete object;
+        }
+    }
+
+    delete[] door_settings;
+    door_settings = 0;
+}
 
 FieldDoor::~FieldDoor()
 {
@@ -597,11 +968,128 @@ void FieldMapObject::bind_shape_channel()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025A830);
+/**
+ * @brief Create the map shape channel unless the object has one.
+ * @return One on success, zero when there is no memory for it.
+ */
+s32 FieldMapObject::allocate_shape_channel()
+{
+    if (shape_channel)
+    {
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025A9A0);
+    shape_channel = new (496, D_334FA8) FieldMapShapeChannel;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025AA30);
+    if (!shape_channel)
+    {
+        func_115C20(499, D_334FA8, 0xA081, 0, 0, 0, 0);
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Set the colour modulation of every renderable entry, then remember it.
+ * @param color Colour modulation.
+ */
+void FieldMapObject::set_colour_modulation(const LibVector4* color)
+{
+    for (LibColorModel* entry =
+             static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
+         entry != 0;
+         entry = static_cast<LibColorModel*>(
+             lib_find_next_renderable_entry(scene, entry)))
+    {
+        copy_vector(&entry->color_modulation, color);
+        vu0_multiply_xyzw(&entry->combined_color_factor, &entry->base_color_factor, &entry->color_modulation);
+    }
+
+    copy_vector(reinterpret_cast<LibVector4*>(&color_modulation), color);
+}
+
+/**
+ * @brief Collect the names of the ground under a point: the scene names of the height grids the point is on, then
+ *        'ATR' when a ray down through the shape channel hits a shape close under it.
+ * @param point Point to test; its w is set to one when there are height entries.
+ * @param names Receives the names.
+ * @param max_count Stop once this many grid names were stored.
+ * @return How many names were stored.
+ */
+s32 FieldMapObject::collect_ground_names(FieldVec4A* point, char (*names)[17], s32 max_count)
+{
+    s32 count = 0;
+
+    if (height_entries)
+    {
+        point->w = 1.0f;
+
+        for (s32 i = 0; i < height_entry_count && count < 8; i++)
+        {
+            FieldHeightEntry* entry = &height_entries[i];
+            lib_height_grid_sample(entry->grid, reinterpret_cast<const LibVector4*>(point));
+
+            bool on_grid = !entry->grid->out_of_range;
+
+            if (on_grid)
+            {
+                lib_copy_handle_entry_name(scene, height_entries[i].grid->parent_transform, *names);
+                count++;
+                names++;
+
+                if (count >= max_count)
+                {
+                    return count;
+                }
+            }
+        }
+    }
+
+    if (shape_channel && shape_channel->data)
+    {
+        FieldHeightRay ray;
+        FieldVec4A down(0.0f, -1.0f, 0.0f, 1.0f);
+        FieldVec4A start = *point;
+        start.y += 30.0f;
+        ray.direction = down;
+        ray.start = start;
+
+        u8 hits = collision_hits_ray(shape_channel, &ray);
+        const LibShapeTestResult* hit = &g_last_shape_test;
+
+        if (hits)
+        {
+            for (s32 i = 0; i < 4; i++)
+            {
+                start.y -= 15.0f;
+                ray.start = start;
+
+                if (!(u8)ray_hits_record(hit->record, reinterpret_cast<const LibVector4*>(&ray)))
+                {
+                    start.y += 15.0f;
+
+                    for (s32 j = 0; j < 7; j++)
+                    {
+                        start.y -= 2.0f;
+                        ray.start = start;
+
+                        if (!(u8)ray_hits_record(hit->record, reinterpret_cast<const LibVector4*>(&ray)))
+                        {
+                            break;
+                        }
+                    }
+
+                    strcpy(*names, D_334FF8);
+                    count++;
+                    break;
+                }
+            }
+        }
+    }
+
+    return count;
+}
 
 s32 shape_hit_contact_points(LibVector4* points);
 
@@ -719,7 +1207,56 @@ shapes:
     return count;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025B0F0);
+
+/** @brief Allocate the points and start with half transparent black lines 120 units apart, in the debug display's list. */
+inline FieldGroundGrid::FieldGroundGrid()
+{
+    spacing = 120.0f;
+    points = new (899, D_334FA8) FieldVec4B[FIELD_GROUND_GRID_SIZE * FIELD_GROUND_GRID_SIZE];
+    color = 0x80000080;
+    g_field_context_ref->context->debug_state->display->append_node(
+        static_cast<FieldGsRegisterTransform*>(this), -1);
+}
+
+/**
+ * @brief Under the field heap, re-add the animation list, create the ground grid, replay the map animation and recreate the doors, bind the
+ *        shapes and character shadows, and add the light flickers.
+ */
+void FieldMapObject::restore_visibility()
+{
+    void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
+
+    if (animations)
+    {
+        g_update_list->append_node(animations, -1);
+    }
+
+    ground_grid = new (305, D_334FA8) FieldGroundGrid;
+
+    if (ground_grid)
+    {
+        ground_grid->spacing = ground_grid_spacing;
+    }
+
+    if (animation_data)
+    {
+        animations->load_and_play_animation(animation_data, scene);
+        create_door_states();
+    }
+
+    if (shape_data)
+    {
+        bind_shape_channel();
+    }
+
+    if (shape_channel)
+    {
+        g_field_context_ref->context->object_manager->create_character_shadows();
+    }
+
+    add_light_flickers(this);
+    resident_exchange_allocation_heap(heap);
+}
 
 /** @brief Show the scene once it is loaded and the object is active, then update the object, doors and light flickers. */
 void FieldMapObject::update()
@@ -735,7 +1272,234 @@ void FieldMapObject::update()
     light_flickers.update_nodes();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025B370);
+extern u8 g_single_payload_lists;
+
+void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check);
+
+void* lib_scene_next_height_grid(const LibEntryManager* manager, void* handle);
+
+void* lib_scene_first_height_grid(const LibEntryManager* manager);
+
+/**
+ * @brief Set a bit in every cell mask of a rectangle of the object's cell grid.
+ * @param object Object that owns the grid.
+ * @param x_start First column.
+ * @param z First row.
+ * @param x_end Column past the last one.
+ * @param z_end Row past the last one.
+ * @param bit Bit to set.
+ */
+static inline void field_mark_cells(FieldMapObject* object, s32 x_start, s32 z, s32 x_end, s32 z_end, u32 bit)
+{
+    for (; z < z_end; z++)
+    {
+        for (s32 x = x_start; x < x_end; x++)
+        {
+            object->cell_masks[x + z * object->cell_columns] |= bit;
+        }
+    }
+}
+
+/**
+ * @brief Test whether the field asks for lists with a single payload.
+ * @return One if it does, zero otherwise.
+ */
+static inline u8 uses_single_payload_lists()
+{
+    return g_field_context_ref->context->single_payload_lists;
+}
+
+/**
+ * @brief Load the object's scene, then build its height entries and the cell grid that says which entries cover
+ *        each 1000-unit cell.
+ */
+void FieldMapObject::load_scene_and_heights()
+{
+    g_single_payload_lists = 0;
+
+    if (!build_scene_objects(0, 1))
+    {
+        g_single_payload_lists = uses_single_payload_lists() != 0;
+        return;
+    }
+
+    g_single_payload_lists = uses_single_payload_lists() != 0;
+    lib_scene_enable_box_cull(scene, 0);
+
+    if (map_flags & 8)
+    {
+        lib_scene_set_part_markers(scene);
+    }
+
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, D_335000));
+    set_shadow_alpha_write(1);
+    lib_scene_set_hidden(scene, 1);
+    s32 count = scene->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+
+        if (scene->entries[i].metadata->kind == 8)
+        {
+            LibModel* model = static_cast<LibModel*>(scene->entries[i].handle);
+            LibModelEntryList* children = &model->children;
+
+            if (children)
+            {
+                children->unk88 = 2;
+            }
+
+            model->draw_flags &= ~1;
+        }
+    }
+
+    LibHeightGridTransform* grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));
+    height_entry_count = 0;
+
+    while (grid)
+    {
+        height_entry_count++;
+        grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
+    }
+
+    if (height_entry_count)
+    {
+        height_entries = new (172, D_334FA8) FieldHeightEntry[height_entry_count];
+
+        if (!height_entries)
+        {
+            func_115C20(175, D_334FA8, 0xA0C5, 0, 0, 0, 0);
+            return;
+        }
+
+        if (height_entry_count >= 32)
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 107, 0, 0);
+        }
+
+        grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));
+        s32 found = 0;
+        FieldHeightBounds total;
+        total.min_x = 3.4028235e38f;
+        total.min_z = 3.4028235e38f;
+        total.max_x = -3.4028235e38f;
+        total.max_z = -3.4028235e38f;
+        FieldHeightBounds* bounds = new (185, D_334FA8) FieldHeightBounds[height_entry_count];
+
+        while (grid)
+        {
+            height_entries[found].bind_grid(grid);
+            LibTransform* parent = grid->parent_transform;
+            lib_copy_handle_entry_name(scene, parent, height_entries[found].name);
+            s32* extent = &grid->grid->min_x;
+            grid->update_transform_matrix();
+            LibVector4 corner;
+            FieldHeightBounds box;
+            corner.x = extent[0];
+            corner.y = 0.0f;
+            corner.z = extent[1];
+            corner.w = 1.0f;
+            vu0_dot_matrix_rows(grid->get_transform_matrix(), &corner, &corner);
+            box.min_x = corner.x;
+            box.min_z = corner.z;
+            corner.x = extent[2];
+            corner.y = 0.0f;
+            corner.z = extent[3];
+            corner.w = 1.0f;
+            vu0_dot_matrix_rows(grid->get_transform_matrix(), &corner, &corner);
+            box.max_x = corner.x;
+            box.max_z = corner.z;
+
+            if (!(box.min_x <= box.max_x))
+            {
+                float swap = box.min_x;
+                box.min_x = box.max_x;
+                box.max_x = swap;
+            }
+
+            if (!(box.min_z <= box.max_z))
+            {
+                float swap = box.min_z;
+                box.min_z = box.max_z;
+                box.max_z = swap;
+            }
+
+            if (!(total.min_x <= box.min_x))
+            {
+                total.min_x = box.min_x;
+            }
+
+            if (!(total.min_z <= box.min_z))
+            {
+                total.min_z = box.min_z;
+            }
+
+            if (total.max_x < box.max_x)
+            {
+                total.max_x = box.max_x;
+            }
+
+            if (total.max_z < box.max_z)
+            {
+                total.max_z = box.max_z;
+            }
+
+            bounds[found] = box;
+            grid->transform_dirty = 1;
+            grid->matrix_ready = 0;
+            grid->unk51 = 0;
+            found++;
+            grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
+        }
+
+        cell_bounds = total;
+        cell_columns = (HEIGHT_CELL_SIZE + (total.max_x - total.min_x) - 1.0f) / HEIGHT_CELL_SIZE;
+        cell_rows = (HEIGHT_CELL_SIZE + (total.max_z - total.min_z) - 1.0f) / HEIGHT_CELL_SIZE;
+
+        if (!cell_columns)
+        {
+            cell_columns = 1;
+        }
+
+        if (!cell_rows)
+        {
+            cell_rows = 1;
+        }
+
+        cell_masks = new (239, D_334FA8) u32[cell_columns * cell_rows];
+
+        if (cell_masks)
+        {
+            memset(cell_masks, 0, cell_columns * sizeof(u32) * cell_rows);
+
+            for (s32 j = 0; j < found; j++)
+            {
+                FieldHeightBounds* box = &bounds[j];
+                s32 x_start = (box->min_x - total.min_x) / HEIGHT_CELL_SIZE;
+                s32 z = (box->min_z - total.min_z) / HEIGHT_CELL_SIZE;
+                s32 x_end = 1.0f + (box->max_x - total.min_x) / HEIGHT_CELL_SIZE;
+                s32 z_end = 1.0f + (box->max_z - total.min_z) / HEIGHT_CELL_SIZE;
+
+                if (cell_columns < x_end)
+                {
+                    x_end = cell_columns;
+                }
+
+                if (cell_rows < z_end)
+                {
+                    z_end = cell_rows;
+                }
+
+                field_mark_cells(this, x_start, z, x_end, z_end, 1 << j);
+            }
+        }
+
+        delete[] bounds;
+    }
+
+    show_scene_pending = 1;
+    is_loaded = 1;
+}
 
 FieldFloatRecord16* func_0025BB50(FieldFloatRecord16* object)
 {
@@ -757,32 +1521,78 @@ void func_0025BBA0(FieldMirroredFlags* object, void* data, u32 flags)
     object->unk1f6_1 = (flags & 0x2) != 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025BBF0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025BDD0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025BE50);
-
-/** @brief Start with no data, white colour modulation and every flag clear, and mark the type as a map object. */
-FieldMapObject::FieldMapObject()
+/**
+ * @brief Create the map object's empty scene.
+ * @param object Object to set up.
+ * @return True on success, false when there is no memory for it.
+ */
+static inline bool create_map_scene(FieldMapObject* object)
 {
-    height_entries = 0;
-    scene = 0;
-    map_data = 0;
-    script_data = 0;
-    animation_data = 0;
-    animations = 0;
-    door_settings = 0;
-    keeps_map_data = 0;
-    height_entry_count = 0;
-    map_flags = 0;
-    reinterpret_cast<FieldVec4B&>(color_modulation) = FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f);
-    shape_heights = 0;
-    show_scene_pending = 0;
-    script_buffers_taken = 0;
-    cell_masks = 0;
-    map_effect = 0;
-    type_flags |= FIELD_TYPE_MAP_OBJECT;
+    object->scene = new (268, D_334FA8) FieldScene;
+
+    if (!object->scene)
+    {
+        func_115C20(271, D_334FA8, 0xA046, 0, 0, 0, 0);
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * @brief Create the object's scene from its data, hand its script data to the field script unless asked not to, and
+ * create the animation list when the channel is created.
+ * @param object Object to set up.
+ * @param mode Mode passed to the field script.
+ * @param skip_script Nonzero to leave the field script alone.
+ */
+void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script)
+{
+    if (create_map_scene(object))
+    {
+        lib_scene_use_data(object->scene, (u8*)RESIDENT_ALIGN_RESOURCE(object->map_data));
+    }
+
+    object->load_scene_and_heights();
+
+    if (!skip_script)
+    {
+        g_field_context_ref->context->script
+            ->load_script((void*)RESIDENT_ALIGN_RESOURCE(object->script_data), mode);
+    }
+
+    if (!object->allocate_shape_channel())
+    {
+        return;
+    }
+
+    object->shape_data = (void*)RESIDENT_ALIGN_RESOURCE(object->shape_resource);
+    object->animations = new (107, D_334FA8) FieldMapAnimationList;
+
+    // TODO: This check does nothing, but the game reads the list back here; I think code after it was removed.
+    if (!object->animations)
+    {
+        return;
+    }
+}
+
+/** @brief Release the animation list, the ground grid and the base object. */
+void FieldMapObject::release()
+{
+    if (animations != 0)
+    {
+        lib_object_detach_owner(animations);
+        animations->release();
+        animations = 0;
+    }
+
+    if (ground_grid)
+    {
+        ground_grid->release();
+        ground_grid = 0;
+    }
+
+    FieldObject::release();
 }
 
 /** Field list object that owns an allocation, with vtable D_154BD0 in main data. */
@@ -803,6 +1613,72 @@ public:
     void* allocation;
 };
 
+/**
+ * @brief Release the doors, light flickers, height data, buffers and scene, and hand the map data to a release object
+ *        unless it is kept.
+ */
+FieldMapObject::~FieldMapObject()
+{
+    doors.release_nodes();
+    light_flickers.release_nodes();
+    delete[] height_entries;
+    height_entries = 0;
+    delete[] cell_masks;
+    cell_masks = 0;
+    delete static_cast<u8*>(shape_resource);
+    shape_resource = 0;
+
+    if (!script_buffers_taken)
+    {
+        delete[] reinterpret_cast<u8*>(script_data);
+        script_data = 0;
+    }
+
+    delete[] static_cast<u8*>(animation_data);
+    animation_data = 0;
+
+    if (scene)
+    {
+        scene->destroy();
+        scene = 0;
+    }
+
+    delete[] door_settings;
+    door_settings = 0;
+
+    if (!keeps_map_data && map_data)
+    {
+        FieldDelayedAllocationRelease* release = new (68, D_334FA8) FieldDelayedAllocationRelease;
+        release->allocation = reinterpret_cast<void*>(map_data);
+        g_update_list->append_node(release, -1);
+        map_data = 0;
+    }
+
+    g_field_context_ref->context->camera->reattach_motion_states();
+}
+
+/** @brief Start with no data, white colour modulation and every flag clear, and mark the type as a map object. */
+FieldMapObject::FieldMapObject()
+{
+    height_entries = 0;
+    scene = 0;
+    map_data = 0;
+    script_data = 0;
+    animation_data = 0;
+    animations = 0;
+    door_settings = 0;
+    keeps_map_data = 0;
+    height_entry_count = 0;
+    map_flags = 0;
+    reinterpret_cast<FieldVec4B&>(color_modulation) = FieldVec4B(1.0f, 1.0f, 1.0f, 1.0f);
+    shape_heights = 0;
+    show_scene_pending = 0;
+    script_buffers_taken = 0;
+    cell_masks = 0;
+    ground_grid = 0;
+    type_flags |= FIELD_TYPE_MAP_OBJECT;
+}
+
 /** @brief Queue the owned allocation for release, then destroy the object. */
 FieldDelayedAllocationRelease::~FieldDelayedAllocationRelease()
 {
@@ -812,40 +1688,32 @@ FieldDelayedAllocationRelease::~FieldDelayedAllocationRelease()
     }
 }
 
-/**
- * @brief Initialize the object, then invoke its callback at vtable offset 0x10.
- * @param object Receiver to initialize and dispatch.
- */
-void func_0025C290(FieldCallbackDispatch10* object)
+/** @brief Detach the object, then delete it through its virtual handler. */
+void FieldDelayedAllocationRelease::update()
 {
-    func_4D7EB0(object);
-    object->callback();
+    lib_object_detach_owner(this);
+    release();
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025C2D0);
-
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_0025C360(void* object)
+FieldLightFlicker::~FieldLightFlicker()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
 }
 
-s32 func_0025C390(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldLightFlicker::release()
+{
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+/**
+ * @brief Report this flicker's default list kind.
+ * @return Always 4.
+ */
+s32 FieldLightFlicker::get_default_list_kind()
 {
     return 4;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025C3A0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025C3B0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025C3C0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/height_map_object", func_0025C3D0);
 
 /**
  * @brief Build the map's line colour with the fade as its alpha.

@@ -12,7 +12,7 @@ extern FieldCameraMotion* g_saved_camera_motion;
  * @brief Opens the main menu's invention info scene, with vtable D_15B830 in main data: it keeps the field's state and
  * camera motion, releases the field, loads the scene and hands over to the object that waits to go back.
  *
- * The 0x30-byte object comes from the Lib heap. Its FieldCallback base hears when the change request finishes.
+ * The 0x30-byte object (0x2C in overlay 1070) comes from the Lib heap. Its FieldCallback base hears when the change request finishes.
  */
 class FieldInventionInfoEnter : public FieldListObject, public FieldCallback
 {
@@ -60,7 +60,9 @@ public:
     FieldInventionInfoLoader* loader;
     s32 state;
     u32 map_index;
+#ifndef SO3_FIELD_1070
     s32 music_track;
+#endif
     u8 change_done : 1;
     u8 state_saved : 1;
     u8 unk2c_2_7 : 6;

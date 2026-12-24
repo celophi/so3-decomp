@@ -116,7 +116,9 @@ struct LibMovieState
     float unk80C8;
     float unk80CC;
     s32 unk80D0;
+#ifndef SO3_FIELD_1070
     s32 unk80D4;
+#endif
     u8 widescreen;
 
     /** @brief Free the frame buffers. */
@@ -146,7 +148,11 @@ struct LibMovieState
     /** @brief Set the playback state up for a frame size. */
     void allocate_frames(s32 width, s32 height);
 
+#ifdef SO3_FIELD_1070
+    u8 unk80DC[0x24];
+#else
     u8 unk80E0[0x20];
+#endif
 };
 
 /** Timestamps of a stretch of stream data in the decoder's ring buffer. */
@@ -542,6 +548,16 @@ public:
     LibMovieThread* thread;
     LibMovieLoopListener loop_listener;
     s32 movie;
+#ifdef SO3_FIELD_1070
+    s16 width;
+    s16 height;
+
+    s32 unk15E788;
+    u8 is_playing;
+    u8 unk15E78D[3];
+    s32 frame_packet;
+    u8 unk15E794[0x2C];
+#else
     s32 unk15E784;
     u8 unk15E788[4];
     s16 width;
@@ -556,6 +572,7 @@ public:
     s32 unk15E7A0;
     s32 unk15E7A4;
     u8 unk15E7A8[0x18];
+#endif
 };
 
 struct LibMpegStreamData;

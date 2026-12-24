@@ -32,6 +32,11 @@ public:
     }
 
     virtual ~FieldScriptSound();
+#ifdef SO3_FIELD_1070
+
+    // TODO: the older Field build (1070-00) allocates 4 more bytes; nothing seen uses them.
+    u8 unk50[4];
+#endif
 };
 
 /** Partial FieldAnimatedSparkParticleBatch with vtable D_156B70 in main data. */

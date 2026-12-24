@@ -44,8 +44,58 @@
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/vector_curve.h"
+#include "overlays/1070-00/debug_build.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/hit_effects", func_002E43D0);
+extern const char D_336360[];
+
+/**
+ * @brief Bind a named actor to a transform: keep the transform's matrix relative to the current object, copy its
+ * position, rotation and scale, detach it from its parent, then run the actor's bind handler and apply the mask.
+ * @param object Actor to bind.
+ * @param current Current field object, whose transform the relative matrix is taken against.
+ * @param transform Transform to bind.
+ * @param name Actor name, up to 16 characters.
+ * @param first Passed to the bind handler.
+ * @param duration Unused.
+ * @param mask Setting mask.
+ * @return One when bound, or zero without a transform or a record matching the name.
+ */
+s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTransform* transform, const char* name,
+                             float first, float duration, u32 mask)
+{
+    strncpy(object->name, name, 0x10);
+    object->name[16] = 0;
+    object->owner_object = current;
+    object->bound_transform = transform;
+    FieldShapeAttributes** group = reinterpret_cast<FieldShapeAttributes**>(current->shape_channel);
+    FieldShapeDescriptor* record = object->find_named_record(group);
+
+    if (transform == 0 || record == 0)
+    {
+        func_002BB0E0(g_field_context_ref->context->debug_state, 60, name);
+        return 0;
+    }
+
+    LibMatrix44Value inverse;
+    vu0_start_microprogram_2d0_vf1_vf4(static_cast<LibTransform*>(current->transform)->get_transform_matrix());
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&inverse);
+    vu0_multiply_matrix_output_first(&object->relative_matrix, lib_get_parent_matrix(transform), &inverse);
+    object->position.x = matrix_row_vector(transform->base_transform, 0).w;
+    object->position.y = matrix_row_vector(transform->base_transform, 1).w;
+    object->position.z = matrix_row_vector(transform->base_transform, 2).w;
+    // TODO: The game stores w twice; my guess is a translation helper that sets it, followed by an explicit w.
+    object->position.w = 1.0f;
+    object->position.w = 1.0f;
+    lib_matrix_to_quaternion(reinterpret_cast<FieldVec4B*>(&object->rotation), transform->get_transform_matrix());
+    lib_normalize_quaternion(reinterpret_cast<FieldVec4B*>(&object->rotation));
+    object->scale = *reinterpret_cast<const FieldVec4A*>(&transform->scale);
+    transform->parent_transform = 0;
+    transform->update_transform_matrix();
+    object->bind_source(transform, record, *group, first);
+    object->apply_settings(mask);
+    return 1;
+}
 
 /**
  * @brief Create and register the field's singleton effect objects that don't exist yet.
@@ -145,7 +195,86 @@ void FieldNamedActorBase::apply_settings(u32 mask)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/hit_effects", func_002E4A00);
+/** @brief Mark the sound as an impact sound and clear the owner's actor ID. */
+inline FieldImpactSound::FieldImpactSound()
+{
+    kind_flags |= SOUND_KIND_IMPACT;
+    owner_id = -1;
+}
+
+// TODO: The sound constructors only inline all the way down with a deeper limit.
+#pragma push
+#pragma inline_depth(8)
+/**
+ * @brief Queue a placed hit sound for an impact of at least 50000, while fewer than four are playing; the sound and
+ *        volume rise with the strength, and NAMED_ACTOR_TAKES_BOMB adds a second sound.
+ * @param position Impact point.
+ * @param strength Impact strength.
+ */
+void FieldNamedActorBase::play_hit_sound(const FieldVec4A* position, float strength)
+{
+    if (strength < 50000.0f)
+    {
+        return;
+    }
+
+    if (hit_sound_count >= 4)
+    {
+        return;
+    }
+
+    FieldImpactSound* sound = new (97, D_336360) FieldImpactSound;
+
+    if (sound == 0)
+    {
+        return;
+    }
+
+    strength = strength >= 450000.0f ? 449999.0f : strength;
+
+    u32 step = (u32)((strength - 50000.0f) / 100000.0f);
+    u32 id;
+
+    if (settings & NAMED_ACTOR_ALT_HIT_SOUNDS)
+    {
+        if (step > 1)
+        {
+            id = step + 0x21A;
+        }
+        else
+        {
+            id = step + 0x21E;
+        }
+    }
+    else
+    {
+        id = step + 0x21A;
+    }
+
+    s32 volume = (s32)(1e-5f * (64.0f * (strength - 50000.0f - 100000.0f * step))) + 0x3F;
+
+    if (volume > 0x7F)
+    {
+        volume = 0x7F;
+    }
+
+    sound->place_sound(-1, position, id, volume, 0, 0);
+    sound->owner_id = object_id;
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    hit_sound_count++;
+
+    if (settings & NAMED_ACTOR_TAKES_BOMB)
+    {
+        FieldPlacedSound* echo = new (119, D_336360) FieldPlacedSound;
+
+        if (echo != 0)
+        {
+            echo->place_sound(-1, position, step + 0x1A6, volume, 0, 0);
+            g_field_context_ref->context->sounds->append_node(echo, -1);
+        }
+    }
+}
+#pragma pop
 
 /**
  * @brief Read a vector's length through the VU0 helper.

@@ -48,6 +48,52 @@ class ResidentHeap
 
         /** @brief Release heap storage and child heaps. */
         virtual ~ResidentHeap();
+
+#ifdef SO3_FIELD_1070
+        /**
+         * @brief Allocate the heap's memory from the current allocation heap.
+         * @param size Size in bytes.
+         * @return Nonzero on success, zero when the memory can't be allocated.
+         */
+        virtual u32 create_memory(u32 size);
+
+        /**
+         * @brief Make the heap manage a memory range.
+         * @param base Start of the range.
+         * @param size Size of the range in bytes.
+         */
+        virtual void set_range(void* base, u32 size);
+
+        /**
+         * @brief Allocate a block.
+         * @param size Requested payload size in bytes.
+         * @param value Unclear; always zero.
+         * @return Allocation base, or null when no block is available.
+         */
+        virtual void* allocate(s32 size, u32 value);
+
+        virtual void func_slot18();
+
+        virtual void func_slot1c();
+
+        /**
+         * @brief Release a block.
+         * @param block Allocation base.
+         */
+        virtual void release(void* block);
+
+        virtual void func_slot24();
+
+        /**
+         * @brief Report how much of the heap is free and how much is still allocated.
+         * @param free_size Receives the free size in bytes.
+         * @param used_size Receives the allocated size in bytes.
+         */
+        virtual void get_usage(s32* free_size, s32* used_size);
+
+        /** @brief Print the blocks that are still allocated. */
+        virtual void report_used_blocks();
+#endif
 };
 #endif
 

@@ -1,107 +1,21 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002B4F20.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/boot/title_menu.h"
-#include "overlays/1067-00/ray_sphere_vu0.h"
-#include "overlays/1067-00/segment_closest_vu0.h"
-#include "overlays/1067-00/tangent_vu0.h"
-#include "overlays/1067-00/hp_mp_gauge.h"
-#include "overlays/1067-00/arc_effect.h"
-#include "overlays/1067-00/rigid_body.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/target_shapes.h"
 #include "main/resident_data.h"
-#include "vu0.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/camera_context.h"
-#include "main/utility.h"
-#include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/corner_boxes.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/lib/counted_list.h"
-#include "overlays/lib/transform.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/plane_intersect_vu0.h"
-#include "overlays/1067-00/project_triangle_vu0.h"
-#include "overlays/lib/model.h"
-#include "overlays/lib/scene.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "overlays/1067-00/point_velocity_vu0.h"
-#include "overlays/1067-00/triangle_plane_vu0.h"
-#include "ee.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/model_entries.h"
-#include "overlays/1067-00/segment_clamp_vu0.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/shape.h"
-#include "overlays/lib/shape_vu0.h"
-#include "overlays/lib/transform_inlines.h"
-#include "overlays/1067-00/rigid_step_vu0.h"
-#include "overlays/1067-00/triangle_overlap_vu0.h"
-#include "overlays/1067-00/segment_midpoint_vu0.h"
-#include "overlays/1067-00/contact_impulse_vu0.h"
-#include "overlays/1067-00/rigid_integrate_vu0.h"
-#include "overlays/lib/quaternion_vu0.h"
-#include "overlays/lib/heap_probe.h"
-#include "overlays/1067-00/dust_effect.h"
-#include "overlays/1067-00/character_actor.h"
-#include "overlays/lib/image_model.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/1067-00/menu_screen.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_packet.h"
-#include "overlays/lib/render_channels.h"
-#include "sdk/main/libgraph_0012EAC8.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/lib.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/camera.h"
-#include "gs.h"
-#include "overlays/lib/color_fade.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/skill_status.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/text_widget.h"
-#include "main/heap.h"
-#include "overlays/lib/tooltip_frame.h"
 #include "overlays/1067-00/screen_drawer.h"
 #include "overlays/1067-00/screen_transitions.h"
+#include "overlays/1067-00/hp_mp_gauge.h"
+#include "overlays/1067-00/menu_runtime.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/camera_context.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/experience_table.h"
+#include "gs.h"
+#include "overlays/lib/panel.h"
 #include "overlays/lib/label_widgets.h"
-#include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1070-00/debug_build.h"
 
-extern u8 D_173ED0[];
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-void func_43AC90(void* object);
-
-/** Partial initialized object with its table pointer at offset 0x10. */
-struct FieldStateTableAt10
-{
-    u32 unk00;
-    u32 unk04;
-    u8 unk08;
-    u8 unk09;
-    u8 unk0a[2];
-    u32 unk0c;
-    void* table;
-};
-
-void func_4EABF0(void);
+extern const char D_335990[];
 
 extern FieldMenuRuntime* g_menu_runtime;
 
@@ -115,30 +29,39 @@ FieldMenuDisplay::~FieldMenuDisplay()
     }
 }
 
-void* func_002B5C80(void* object)
+/** @brief Start with no display and every state clear. */
+FieldMenuDisplay::FieldMenuDisplay()
 {
-    FieldStateTableAt10* state = (FieldStateTableAt10*)object;
-    state->table = D_173ED0;
-    state->unk00 = 0;
-    state->unk04 = 0;
-    state->unk08 = 0;
-    state->unk09 = 0;
-    state->unk0c = 0;
-    return object;
+    display = 0;
+    field_camera = 0;
+    mode_done = 0;
+    menu_display_ready = 0;
+    saved_heap = 0;
 }
 
-void func_002B5CB0(FieldFourValueState48* object, s32 first, s32 second, s32 third, s32 fourth)
+/**
+ * @brief Clip the drawing to a rectangle.
+ * @param x Left edge.
+ * @param y Top edge.
+ * @param width Rectangle width.
+ * @param height Rectangle height.
+ */
+void FieldStatusGaugeBuilder::set_scissor(s32 x, s32 y, s32 width, s32 height)
 {
-    object->unk44 = 1;
-    object->unk48 = first;
-    object->unk4c = second;
-    object->unk50 = third;
-    object->unk54 = fourth;
+    scissor_enabled = 1;
+    scissor_x = x;
+    scissor_y = y;
+    scissor_width = width;
+    scissor_height = height;
 }
 
-void func_002B5CD0(void)
+/**
+ * @brief Finish the transform's packet.
+ * @param value Notification value; unused.
+ */
+void FieldStatusGauges::on_packet_complete(u32 value)
 {
-    func_4EABF0();
+    lib_finish_packet(this);
 }
 
 /** @brief Mark the window pending and submit its packet for DMA notification. */
@@ -209,18 +132,24 @@ s32 FieldStatusGauges::init_at_origin(s32 code, u32 first, u32 second, float x, 
     return 1;
 }
 
-/**
- * @brief Mark the receiver active, initialize it, and pass it to the owner.
- * @param object Receiver to initialize and process.
- */
-void func_002B5E20(void* object)
+/** @brief Mark the transform closed, then queue it for release. */
+void FieldStatusGauges::destroy()
 {
-    ((u8*)object)[0x11C] = 1;
-    func_43AC90(object);
-    func_121E80(D_001B6620, object);
+    closed = 1;
+    lib_callback_transform_detach(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/screen_drawer", __dt__17FieldStatusGaugesFv);
+// TODO: FieldStatusGauges's destructor inlines this one, yet it still has an out-of-line copy here, so it's only
+// inline in this unit.
+inline FieldStatusGaugeBuilder::~FieldStatusGaugeBuilder()
+{
+}
+
+/** @brief Destroy the packet drawer and the transform. */
+FieldStatusGauges::~FieldStatusGauges()
+{
+}
 
 /** @brief Start open, with the packet drawer cleared. */
 FieldStatusGauges::FieldStatusGauges()
@@ -228,7 +157,269 @@ FieldStatusGauges::FieldStatusGauges()
     closed = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/screen_drawer", func_002B5FA0);
+#define GAUGE_RESERVED_QUADWORDS 33
+#define GAUGE_PRIM 0x24C
+#define GAUGE_SHADOW_COLOR 0x70101010
+#define GAUGE_EMPTY_COLOR 0x80082550
+
+extern const u32 g_gauge_edge_colors[];
+extern const u32 g_gauge_fill_colors[][4];
+
+/** One corner of a gauge's filled part: RGBAQ, then XYZ2. */
+struct FieldGaugeVertex
+{
+    u32 rgba;
+    u32 q;
+    u64 position;
+};
+
+/** Packed GIF tag, PRIM and four coloured vertices drawing a gauge's filled part, padded to whole quadwords. */
+struct FieldGaugeBarPacket
+{
+    GsGifTag tag;
+    u64 prim;
+    FieldGaugeVertex vertices[4];
+    u64 padding;
+};
+
+/** One gauge's drawing data: the shadow, edge and empty strips, then the filled part. */
+struct FieldGaugePacket
+{
+    ResidentRectanglePacket strips[3];
+    FieldGaugeBarPacket bar;
+};
+
+/**
+ * @brief Get the Z bits of an XYZ2 register value.
+ * @param depth Depth.
+ * @return Z bits.
+ */
+static inline s64 field_gauge_z(s32 depth)
+{
+    return (s64)depth << 32;
+}
+
+/**
+ * @brief Get the X and Y bits of an XYZ2 register value.
+ * @param x Horizontal GS coordinate.
+ * @param y Vertical GS coordinate.
+ * @return X and Y bits.
+ */
+static inline u64 field_gauge_xy(s32 x, s32 y)
+{
+    return (u64)x | (u64)y << 16;
+}
+
+/**
+ * @brief Build an XYZ2 register value.
+ * @param x Horizontal GS coordinate.
+ * @param y Vertical GS coordinate.
+ * @param depth Depth.
+ * @return Packed XYZ2 value.
+ */
+static inline u64 field_gauge_xyz(s32 x, s32 y, s32 depth)
+{
+    return field_gauge_z(depth) | field_gauge_xy(x, y);
+}
+
+/** @brief Draw the character's HP and MP gauges and, left of the MP gauge, the experience gauge into the packet. */
+void FieldStatusGaugeBuilder::draw_gauges()
+{
+    LibExperienceTable* table = new (260, D_335990) LibExperienceTable;
+    ResidentPacket* packet = gs_packet;
+
+    if (packet == 0)
+    {
+        return;
+    }
+
+    float last_y = 0.0f;
+    float last_x = 0.0f;
+
+    for (s32 row = 0; row < 3; row++)
+    {
+        s32 x = (s32)(origin.x + parent_container->translation.x);
+        s32 y = (s32)(parent_container->translation.y + (origin.y + row_spacing * row));
+        s32 depth = draw_depth + 4;
+        s32 width = row == 2 ? 0x72 : 0x84;
+
+        if (row == 1)
+        {
+            last_x = x;
+            last_y = y;
+        }
+
+        if (row == 2)
+        {
+            width = 100;
+            x = (s32)(last_x - 140.0f);
+            y = (s32)last_y;
+        }
+
+        FieldRuntime* runtime = g_field_runtime;
+        float scale_x = runtime->screen_scale_x;
+        float scale_y = runtime->screen_scale_y;
+        float offset_x = runtime->screen_offset_x;
+        float offset_y = runtime->screen_offset_y;
+        s32 x0 = (s32)(offset_x + x * scale_x);
+        s32 top = (s32)(offset_y + y * scale_y);
+        s32 x1 = (s32)(offset_x + scale_x * (x + width));
+        s32 x2 = (s32)(offset_x + (x - 6) * scale_x);
+        s32 bottom = (s32)(offset_y + scale_y * (y + 6));
+        s32 x2_end = (s32)(offset_x + scale_x * (x - 6 + width));
+        s32 x3 = (s32)(offset_x + (x - 7) * scale_x);
+        s32 x3_end = (s32)(offset_x + scale_x * (x - 7 + width));
+        FieldGaugePacket* data = reinterpret_cast<FieldGaugePacket*>(resident_packet_reserve(packet, GAUGE_RESERVED_QUADWORDS));
+
+        if (data == 0)
+        {
+            func_115C20(310, D_335990, 0xEA90, 0, 0, 0, 0);
+        }
+
+        ResidentRectanglePacket* strip = &data->strips[0];
+        strip->tag.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | 1;
+        strip->tag.registers = 0;
+        strip->tag.fields.register0 = GIF_REGISTER_PRIM;
+        strip->tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        strip->tag.fields.register2 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register3 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register4 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register5 = GIF_REGISTER_XYZ2;
+        strip->prim = GAUGE_PRIM;
+        strip->rgba = GAUGE_SHADOW_COLOR;
+        strip->vertices[0] = field_gauge_xyz(x0, top, depth);
+        strip->vertices[1] = field_gauge_xyz(x1, top, depth);
+        strip->vertices[2] = field_gauge_xyz(x2, bottom, depth);
+        strip->vertices[3] = field_gauge_xyz(x2_end, bottom, depth);
+
+        strip = &data->strips[1];
+        strip->tag.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | 1;
+        strip->tag.registers = 0;
+        strip->tag.fields.register0 = GIF_REGISTER_PRIM;
+        strip->tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        strip->tag.fields.register2 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register3 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register4 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register5 = GIF_REGISTER_XYZ2;
+        strip->prim = GAUGE_PRIM;
+        strip->rgba = g_gauge_edge_colors[row];
+        strip->vertices[0] = field_gauge_xyz(x0, top, depth);
+        strip->vertices[1] = field_gauge_xyz(x1, top, depth);
+        strip->vertices[2] = field_gauge_xyz(x3, bottom, depth);
+        strip->vertices[3] = field_gauge_xyz(x3_end, bottom, depth);
+
+        strip = &data->strips[2];
+        strip->tag.tag = GIF_TAG_NREG(6) | GIF_TAG_FLG_REGLIST | 1;
+        strip->tag.registers = 0;
+        strip->tag.fields.register0 = GIF_REGISTER_PRIM;
+        strip->tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        strip->tag.fields.register2 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register3 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register4 = GIF_REGISTER_XYZ2;
+        strip->tag.fields.register5 = GIF_REGISTER_XYZ2;
+        strip->prim = GAUGE_PRIM;
+        strip->rgba = GAUGE_EMPTY_COLOR;
+        strip->vertices[0] = field_gauge_xyz(x0, top, depth);
+        strip->vertices[1] = field_gauge_xyz(x1, top, depth);
+        strip->vertices[2] = field_gauge_xyz(x2, bottom, depth);
+        strip->vertices[3] = field_gauge_xyz(x2_end, bottom, depth);
+
+        *reinterpret_cast<s64*>(&data->bar.tag.tag) = GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | 1;
+        data->bar.tag.registers = 0;
+        data->bar.tag.fields.register0 = GIF_REGISTER_PRIM;
+        data->bar.tag.fields.register1 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register2 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register3 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register4 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register5 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register6 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register7 = GIF_REGISTER_RGBAQ;
+        data->bar.tag.fields.register8 = GIF_REGISTER_XYZ2;
+        data->bar.tag.fields.register9 = GIF_REGISTER_NOP;
+
+        LibCharacterRecord* entry = party_records;
+        LibCharacterRecord* record;
+
+        for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, entry++)
+        {
+            record = entry;
+
+            if (entry->character_id == character_id)
+            {
+                break;
+            }
+        }
+
+        s32 current;
+        s32 maximum;
+        s32 level_total = 0;
+        s32 next_total = 0;
+
+        if (row == 0)
+        {
+            current = character_hp(record);
+            maximum = character_max_hp(record);
+        }
+        else if (row == 1)
+        {
+            current = character_mp(record);
+            maximum = character_max_mp(record);
+        }
+        else
+        {
+            s32 level = lib_character_level(record);
+            lib_experience_needed(table, level, record, &level_total);
+            s32 remaining = lib_experience_needed(table, level + 1, record, &next_total);
+            maximum = next_total - level_total;
+            current = maximum - remaining;
+
+            if (level == 255)
+            {
+                current = 0;
+            }
+        }
+
+        float span = (float)(x1 - x0);
+        float filled;
+
+        if (row == 2)
+        {
+            if (maximum == 0)
+            {
+                maximum = 1;
+            }
+
+            filled = span * ((float)current / (float)maximum);
+        }
+        else
+        {
+            if (maximum == 0)
+            {
+                maximum = 1;
+            }
+
+            filled = span * (float)current / (float)maximum;
+        }
+
+        s32 pixels = (s32)filled;
+        data->bar.prim = GAUGE_PRIM;
+        data->bar.vertices[0].rgba = g_gauge_fill_colors[row][0];
+        data->bar.vertices[0].position = field_gauge_xyz(x0, top, depth);
+        data->bar.vertices[1].rgba = g_gauge_fill_colors[row][1];
+        data->bar.vertices[1].position = field_gauge_xyz(x0 + pixels, top, depth);
+        data->bar.vertices[2].rgba = g_gauge_fill_colors[row][2];
+        data->bar.vertices[2].position = field_gauge_xyz(x2, bottom, depth);
+        data->bar.vertices[3].rgba = g_gauge_fill_colors[row][3];
+        data->bar.vertices[3].position = field_gauge_xyz(x2 + pixels, bottom, depth);
+        data->bar.padding = 0;
+        resident_packet_align_cursor(packet, reinterpret_cast<u8*>(data + 1));
+    }
+
+    if (table)
+    {
+        delete table;
+    }
+}
 
 /**
  * @brief Rebuild the packet: the contents, clipped to the scissor rectangle when one is set.
@@ -286,10 +477,15 @@ void FieldStatusGaugeBuilder::draw_packet(u32 first, u32 depth, float value)
     }
 }
 
-void func_002B6BC0(FieldFloatPair30* object, float first, float second)
+/**
+ * @brief Place the gauges.
+ * @param x Left edge of the HP and MP gauges.
+ * @param y Top of the HP gauge.
+ */
+void FieldStatusGaugeBuilder::set_gauge_origin(float x, float y)
 {
-    object->unk30 = first;
-    object->unk34 = second;
+    origin.x = x;
+    origin.y = y;
 }
 
 /**
@@ -315,9 +511,3 @@ bool FieldStatusGaugeBuilder::set_gauge_character(u16 id, float x, float y)
     screen_bottom = GS_COORDINATE_CENTRE + display->display_area.height / 2;
     return true;
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/screen_drawer", func_002B6C80);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/screen_drawer", func_002B6CE0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/screen_drawer", func_002B6CF0);

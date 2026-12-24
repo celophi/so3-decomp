@@ -89,6 +89,13 @@
 #include "main/entry_table.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_335378[];
+extern const char D_3353C8[];
+extern const char D_3353D8[];
+extern const char D_3353E8[];
+extern const char D_3353F8[];
 
 extern void* D_001B6620;
 
@@ -412,7 +419,289 @@ void play_open_sound(FieldDoor* object)
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/door_state", func_00286CA0);
+static const float DOOR_SHUT_FRAME = 60.0f;
+
+extern const char g_right_hand_bone_name[];
+
+enum DoorMotions
+{
+    DOOR_MOTION_SLIDE_FRONT = 0x3C,
+    DOOR_MOTION_SLIDE_BACK = 0x3D,
+    DOOR_MOTION_NORMAL_BACK = 0x3E,
+    DOOR_MOTION_NORMAL_FRONT = 0x3F,
+    DOOR_MOTION_FIRST = DOOR_MOTION_SLIDE_FRONT
+};
+
+#pragma push
+#pragma inline_depth(6)
+/**
+ * @brief Step a door: when an actor opens it, face the actor to the knob, play its open motion, wait for the grab,
+ * turn the door while the hand follows the knob, then hand the actor back to its idle motion; a script's swing moves
+ * the door at its swing speed.
+ */
+void FieldDoor::update()
+{
+    void pose_scene_node(FieldDoor* object, u32 node, float time, s32 flag);
+
+    switch (state)
+    {
+    case DOOR_STATE_CLOSED:
+    case DOOR_STATE_IDLE:
+        break;
+    case DOOR_STATE_APPROACH:
+    {
+        if (static_cast<FieldCharacterActor*>(actor)->move_mode == MOVE_MODE_TRACK)
+        {
+            break;
+        }
+
+        FieldVec4B face_point;
+        knob = 0;
+
+        if (front_knob || back_knob)
+        {
+            if (!front_knob)
+            {
+                knob = back_knob;
+                face_point.set(back_face_point);
+            }
+            else if (!back_knob)
+            {
+                knob = front_knob;
+                face_point.set(front_face_point);
+            }
+            else if (!on_back_side)
+            {
+                knob = front_knob;
+                face_point.set(front_face_point);
+            }
+            else
+            {
+                knob = back_knob;
+                face_point.set(back_face_point);
+            }
+        }
+        else
+        {
+            LibTransform* transform = reinterpret_cast<LibTransform*>(door_node);
+            face_point.x = transform->base_transform.m[0][3];
+            face_point.y = transform->base_transform.m[1][3];
+            face_point.z = transform->base_transform.m[2][3];
+            face_point.w = 1.0f;
+        }
+
+        face_point -= reinterpret_cast<const FieldVec4B&>(actor->position);
+        face_point.y = 0.0f;
+        actor->velocity = reinterpret_cast<const FieldVec4A&>(face_point);
+        state = DOOR_STATE_FACE_KNOB;
+        break;
+    }
+    case DOOR_STATE_FACE_KNOB:
+    {
+        if (frame > 0.0f)
+        {
+            frame -= g_frame_ticks;
+            break;
+        }
+
+        frame = 0.0f;
+
+        if (kind == DOOR_KIND_AUTO)
+        {
+            break;
+        }
+
+        state = DOOR_STATE_REACH;
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
+        bind_motion_target(motion, static_cast<FieldCharacterActor*>(actor)->head_entry);
+
+        FieldMotionNode* node = motion->current;
+
+        if (node)
+        {
+            node->root_motion.set(FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        }
+
+        s32 motion_key;
+
+        if (kind == DOOR_KIND_NORMAL)
+        {
+            if (on_back_side)
+            {
+                motion_key = DOOR_MOTION_NORMAL_BACK;
+            }
+            else
+            {
+                motion_key = DOOR_MOTION_NORMAL_FRONT;
+            }
+        }
+        else
+        {
+            if (on_back_side)
+            {
+                motion_key = DOOR_MOTION_SLIDE_BACK;
+            }
+            else
+            {
+                motion_key = DOOR_MOTION_SLIDE_FRONT;
+            }
+        }
+
+        FieldStartAnimationCommand* command =
+            new FieldStartAnimationCommand(motion_key, static_cast<FieldAnimatedActor*>(actor)->motion_set, 1, 1.0f, 0.0f, -1.0f, 10.0f, 0);
+
+        if (!command)
+        {
+            func_115C20(273, D_335378, 0xA0C8, 0, 0, 0, 0);
+            return;
+        }
+
+        static_cast<FieldAnimatedActor*>(actor)->idle_commands->append_node(command, -1);
+        start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_MOTION_FLAG_100);
+        static_cast<FieldAnimatedActor*>(actor)->motion_options = 2;
+        break;
+    }
+    case DOOR_STATE_REACH:
+    {
+        if (!channel)
+        {
+            state = DOOR_STATE_OPENING;
+            break;
+        }
+
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
+        float value = motion->current ? motion->current->evaluate_channel() : 0.0f;
+
+        if (value == 0.0f)
+        {
+            break;
+        }
+
+        float motion_frame;
+
+        if (motion->current)
+        {
+            float length = motion->current->animation->length;
+            motion_frame = field_wrap(motion->current->frame, length);
+        }
+        else
+        {
+            motion_frame = 0.0f;
+        }
+
+        if (motion_frame < 0.0f)
+        {
+            break;
+        }
+
+        hand = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_right_hand_bone_name)) : 0;
+        state = DOOR_STATE_OPENING;
+        play_open_sound(this);
+    }
+    case DOOR_STATE_OPENING:
+    {
+        frame += g_frame_ticks;
+        float weight;
+
+        if (channel)
+        {
+            channel->evaluate(frame, &weight);
+        }
+        else
+        {
+            weight = 1.0f;
+        }
+
+        pose_scene_node(this, door_node, frame, 1);
+
+        if (weight < 1.0f)
+        {
+            if (hand && kind != DOOR_KIND_AUTO)
+            {
+                LibTransform* knob_transform = static_cast<LibTransform*>(knob);
+
+                if (!knob_transform->matrix_ready)
+                {
+                    knob_transform->update_transform_matrix();
+                }
+
+                knob_transform = static_cast<LibTransform*>(knob);
+                FieldVec4A point;
+                point.x = knob_transform->base_transform.m[0][3];
+                point.y = knob_transform->base_transform.m[1][3];
+                point.z = knob_transform->base_transform.m[2][3];
+                point.w = 1.0f;
+                lib_solve_ik_chain(reinterpret_cast<LibTransform*>(hand), reinterpret_cast<const LibVector4*>(&point), 3, 4, 0, 0.34f);
+            }
+        }
+        else
+        {
+            state = DOOR_STATE_RELEASE;
+        }
+
+        break;
+    }
+    case DOOR_STATE_RELEASE:
+    {
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
+
+        if (motion->current && static_cast<u32>(motion->current->key) >> 16 < DOOR_MOTION_FIRST)
+        {
+            bind_motion_target(motion, static_cast<FieldAnimatedActor*>(actor)->root_entry);
+            actor->actor_flags &= ~0x10000;
+            state = DOOR_STATE_OPEN;
+        }
+    }
+    case DOOR_STATE_OPEN:
+        pose_scene_node(this, door_node, frame, 0);
+
+        if (open_timer > 0.0f)
+        {
+            open_timer -= g_frame_ticks;
+        }
+
+        break;
+    case DOOR_STATE_SWING_OPEN:
+        frame += swing_speed * g_frame_ticks;
+
+        if (!(frame < DOOR_OPEN_FRAME))
+        {
+            frame = DOOR_OPEN_FRAME;
+            state = DOOR_STATE_OPEN;
+        }
+
+        pose_scene_node(this, door_node, frame, 1);
+
+        if (open_timer > 0.0f)
+        {
+            open_timer -= g_frame_ticks;
+        }
+
+        break;
+    case DOOR_STATE_SWING_SHUT:
+        frame += swing_speed * g_frame_ticks;
+
+        if (!(frame < DOOR_SHUT_FRAME))
+        {
+            frame = 0.0f;
+            state = DOOR_STATE_CLOSED;
+
+            if (kind != DOOR_KIND_AUTO)
+            {
+                play_close_sound(this);
+            }
+        }
+
+        pose_scene_node(this, door_node, frame, 1);
+        break;
+    }
+
+    if (state != DOOR_STATE_OPEN && state != DOOR_STATE_SWING_OPEN)
+    {
+        open_timer = 0.0f;
+    }
+}
+#pragma pop
 
 /**
  * @brief Set up a door's geometry once: its centre, its world-to-door matrix, and the stand and face points of each
@@ -572,4 +861,80 @@ void setup_door_geometry(FieldDoor* object)
 
 void setup_door_geometry(FieldDoor* object);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/door_state", func_00287DD0);
+/**
+ * @brief Bind the door to its scene node, read the door kind from the node's name and find its knobs.
+ * @param object Door to set up.
+ * @param node Door node.
+ * @param entries Entry manager that owns the node.
+ * @param animation Animation driving the node.
+ * @return One when the door is automatic or has a knob, otherwise zero.
+ */
+s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibAnimation* animation)
+{
+    char name[32];
+
+    if (animation == 0 || entries == 0 || node == 0)
+    {
+        return 0;
+    }
+
+    object->door_node = reinterpret_cast<u32>(node);
+    object->animation = animation;
+    object->entries = entries;
+    object->channel = lib_animation_find_channel(animation, reinterpret_cast<void*>(object->door_node), 10, 0);
+
+    if (!object->channel)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 10, 0, 0);
+    }
+
+    lib_copy_handle_entry_name(entries, node, name);
+    memcpy(object->name, name, 16);
+    object->name[16] = 0;
+
+    if (lib_compare_bounded_strings(name, D_3353C8, 10) == 0)
+    {
+        object->kind = DOOR_KIND_NORMAL;
+    }
+    else if (lib_compare_bounded_strings(name, D_3353D8, 9) == 0)
+    {
+        object->kind = DOOR_KIND_SLIDE;
+    }
+    else if (lib_compare_bounded_strings(name, D_3353E8, 8) == 0)
+    {
+        object->kind = DOOR_KIND_AUTO;
+    }
+    else
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 8, 0, 0);
+    }
+
+    s32 index = lib_find_entry_index(entries, node);
+    s32 count = lib_get_entry_child_count(entries, index);
+
+    for (s32 i = 0; i < count; i++)
+    {
+        void* child = lib_get_entry_child(entries, index, i);
+
+        lib_copy_handle_entry_name(entries, child, name);
+
+        if (lib_compare_bounded_strings(name, D_3353F8, 8) == 0)
+        {
+            if (object->front_knob == 0)
+            {
+                object->front_knob = child;
+            }
+            else if (object->back_knob == 0)
+            {
+                object->back_knob = child;
+            }
+        }
+    }
+
+    if (object->kind != DOOR_KIND_AUTO && object->front_knob == 0 && object->back_knob == 0)
+    {
+        return 0;
+    }
+
+    return 1;
+}

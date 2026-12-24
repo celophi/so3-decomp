@@ -114,6 +114,8 @@
 #include "overlays/1067-00/status_camera.h"
 #include "overlays/1067-00/retained_field.h"
 
+extern const char D_334D80[];
+
 /**
  * @brief Set one of the numbers the screen text can print.
  * @param index Number to set.
@@ -1593,7 +1595,49 @@ s32 FieldScript::game_flag_command(u32 first, u32 second)
     return item_type_record(g_game_state, first)->inventory_count;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_script", func_00248D80);
+/**
+ * @brief Find a record in the script resource's sentinel-terminated table.
+ * @param key Record key to find, or -1 to return the first record.
+ * @return Matching record, or null when the table is absent or the key is missing.
+ */
+FieldScriptRecord* FieldScript::find_resource_record(s32 key)
+{
+    FieldScriptRecord* record;
+    u32 offset;
+    FieldScriptData* data;
+
+    data = static_cast<FieldScriptData*>(script_data);
+    offset = data->record_offset;
+
+    if (offset == 0)
+    {
+        func_115C20(195, D_334D80, 0xA071, 0, 0, 0, 0);
+        return 0;
+    }
+
+    record = (FieldScriptRecord*)((u8*)data + offset);
+
+    if (key == -1)
+    {
+        return record;
+    }
+
+    if (record->key != -1)
+    {
+        do
+        {
+            if (record->key == key)
+            {
+                return record;
+            }
+
+            record++;
+        } while (record->key != -1);
+    }
+
+    func_115C20(204, D_334D80, 0xA083, key, 0, 0, 0);
+    return 0;
+}
 
 /**
  * @brief Read a script variable word or a packed runtime flag.
@@ -1717,7 +1761,50 @@ FieldKeyedListElement18* func_002492E0(FieldContext38* object, u32 key)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_script", load_script__11FieldScriptFPvPvi);
+/**
+ * @brief Reset the script to new data: release its resource slot and windows, take the data and load its
+ *        resource slot, and unless kept, clear the script state.
+ * @param data Script data; its second word is the offset of its resource data, zero for none.
+ * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
+ */
+void FieldScript::load_script(void* data, s32 keep_state)
+{
+    if (static_cast<s32>(resource_slot) > 0)
+    {
+        lib_release_resource_slot(g_field_runtime, resource_slot);
+        resource_slot = 0;
+    }
+
+    release_attachments(this);
+    release_nodes();
+    script_data = 0;
+    halted = false;
+    locked_messages = false;
+
+    if (data)
+    {
+        script_data = data;
+
+        if (script_data && static_cast<s32>(resource_slot) <= 0)
+        {
+            u32 offset = static_cast<FieldScriptData*>(script_data)->resource_offset;
+
+            if (offset)
+            {
+                resource_slot = func_00460B50(g_field_runtime, static_cast<u8*>(script_data) + offset);
+            }
+        }
+    }
+
+    if (!keep_state)
+    {
+        delay = 0;
+        stack_depth = 0;
+        instruction_index = 0;
+        event_active = false;
+        active_packet = 0;
+    }
+}
 
 void func_00249490(FieldByteTargets548* object, u8 value)
 {

@@ -137,7 +137,15 @@ u32 create_field_block_entry()
     return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, 0x9525090);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_resource_loader", __dt__24FieldInventionInfoLoaderFv);
+/** @brief Destroy the context loader. */
+inline FieldContextResourceLoader::~FieldContextResourceLoader()
+{
+}
+
+/** @brief Destroy the invention info loader. */
+FieldInventionInfoLoader::~FieldInventionInfoLoader()
+{
+}
 
 /**
  * @brief Store ten in the receiver word when its predicate returns one.
@@ -151,113 +159,81 @@ void func_00294BA0(FieldConditionalWord40* object)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_resource_loader", func_00294BE0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_resource_loader", func_00294DA0__FP23FieldRequestState294DA0);
-
-void func_00294FE0(FieldFlagState34* object)
+/**
+ * @brief Mark the field context busy once, then start reads only while the field is idle.
+ * @param cancel_request One requests cancellation; zero advances loading.
+ */
+void FieldInventionInfoLoader::update_requests(s32 cancel_request)
 {
-    if ((*(const u8*)&object->unk34 & 1) != 0)
+    if (!paused_preload)
     {
-        object->unk34.bits.bit0 = 0;
-
-        if (object->unk15 == 1)
-        {
-            while (object->unk32 < object->unk31)
-            {
-                object->unk32++;
-
-                if (!object->unk1c[object->unk32].unk16_0)
-                {
-                    break;
-                }
-            }
-
-            if (object->unk32 >= object->unk31)
-            {
-                object->unk15 = 5;
-            }
-            else
-            {
-                object->unk15 = 0;
-            }
-        }
-    }
-}
-
-/** Release the allocation prefix of a nonnull entry buffer. */
-static inline void release_buffer(void* buffer)
-{
-    if (buffer)
-    {
-        func_100CB0((u8*)buffer - 0x10);
-    }
-}
-
-FieldClass16C970::~FieldClass16C970()
-{
-    if (unk1c)
-    {
-        func_slot48();
-        release_buffer(unk1c);
-        unk1c = 0;
+        g_field_context_ref->context->loader->preload_paused = 1;
+        paused_preload = 1;
     }
 
-    if (unk2c != -1)
+    switch (request_state)
     {
-        func_002BAF30(D_001B64B0->context->unke4, unk2c);
-    }
-}
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_resource_loader", func_slot1c__16FieldClass16C970Fi);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_resource_loader", func_slot20__16FieldClass16C970Fv);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_resource_loader", func_slot24__16FieldClass16C970Fv);
-
-void func_00295A10(FieldEntryArray295A10* object)
-{
-    s32 i;
-
-    for (i = 0; i < object->unk24; i++)
+    case FIELD_REQUEST_IDLE:
     {
-        func_0021A970(&object->unk1c[i]);
-    }
-}
-
-void func_00295A80(FieldFlagState34* object)
-{
-    object->unk34.bits.bit0 = 1;
-}
-
-s32 func_00295AA0(FieldRetryState295AA0* object, u32 value, s32 mode)
-{
-    FieldReceiver21AB20* receiver = static_cast<FieldReceiver21AB20*>(object->unk10);
-
-    for (s32 attempt = 0; attempt < 8; attempt++)
-    {
-        s32 result;
-
-        if (mode)
-        {
-            lib_settle_c_heap();
-            result = (s32)lib_allocate_highest(value, 0x40);
-        }
-        else
-        {
-            result = (s32)lib_memalign(0x80, value);
-        }
-
-        if (result)
-        {
-            return result;
-        }
-
-        if (receiver->unk0c == 1 || !func_0021AB20(receiver, object))
+        if (cancel_request)
         {
             break;
         }
+
+        if (!(g_field_context_ref->context->sounds->music_delay <= 0.0f))
+        {
+            break;
+        }
+
+        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
+        {
+            break;
+        }
+
+        for (; current_request < request_count; current_request++)
+        {
+            if (!requests[current_request].is_loaded)
+            {
+                break;
+            }
+        }
+
+        lib_settle_c_heap();
+        FlushCache(0);
+        void* buffer = lib_allocate_highest(requests[current_request].byte_capacity + 0x80, 0);
+        FieldSceneResourceRequest* record = &requests[current_request];
+        record->buffer_base = (u32)buffer;
+        record->borrows_buffer = 0;
+        start_current_read();
+        break;
     }
 
-    return 0;
+    case 2:
+        request_state = FIELD_REQUEST_COMPLETE;
+        break;
+    default:
+        FieldSceneResourceLoader::update_requests(cancel_request);
+        break;
+    case FIELD_REQUEST_COMPLETE:
+        break;
+    }
 }
+
+extern const char D_335660[];
+extern const char D_335680[];
+extern const char D_335690[];
+extern const char D_3356B0[];
+extern const char D_3356D0[];
+extern const char D_3356F0[];
+
+#define FIELD_LOADER_READ_MESSAGE D_335660
+#define FIELD_LOADER_WATCH_NAME D_335680
+#define FIELD_LOADER_RECLAIMED_MESSAGE D_335690
+#define FIELD_LOADER_REMOVED_MESSAGE D_3356B0
+#define FIELD_LOADER_RELEASED_MESSAGE D_3356D0
+#define FIELD_LOADER_DELETED_MESSAGE D_3356F0
+#define FIELD_LOADER FieldSceneResourceLoader
+#define FIELD_LOADER_REQUEST FieldSceneResourceRequest
+#define FIELD_LOADER_ALLOCATE allocate_scene_buffer
+#include "overlays/1070-00/resource_loader_methods.h"
+#include "overlays/1070-00/resource_loader_allocate.h"

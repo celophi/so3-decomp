@@ -514,6 +514,16 @@ public:
      */
     virtual void update();
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Copy the shattered model of a piece type in place of the captured piece's actor and start the timer.
+     * @param target Actor of the captured piece.
+     * @param type Piece type, 0-5.
+     * @param position Point the parts fly away from, raised by 50.
+     */
+    void start(FieldObject* target, s8 type, const FieldVec4B* position);
+#endif
+
     u8 unk24[0xC];
     FieldVec4A burst_centre;
     FieldPieceFragment* parts[5];
@@ -560,6 +570,9 @@ public:
     u8 captures : 1;
     u8 unk4d_1_7 : 7;
     u8 unk4e[2];
+#ifdef SO3_FIELD_1070
+    FieldVec4A hit_offset;
+#endif
 };
 
 /** Clash of piece types 2 and 5; vtable D_15A780 in main data. */
@@ -793,6 +806,11 @@ public:
      * @param time Timer to start the clash with.
      */
     void start_clash(FieldBoardPiece* other, s32 counter, float time);
+
+#ifdef SO3_FIELD_1070
+    /** @brief Make a marker copy above the piece's square and post the marker's script record. */
+    void spawn_marker();
+#endif
 
     /** @brief Release the attachment, then detach the piece and queue it for release. */
     virtual void release();

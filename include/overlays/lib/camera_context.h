@@ -691,6 +691,10 @@ public:
     /** @brief Destroy the display. */
     virtual ~LibDisplay();
 
+#ifdef SO3_FIELD_1070
+    u8 unk3ef8[8];
+#endif
+
     /**
      * @brief Queue the packets that draw a rectangle into both draw buffers, using the next free pair of packets.
      * @param x Rectangle left edge.

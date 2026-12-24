@@ -270,13 +270,6 @@ typedef struct FieldByteStateAD
     u8 unkad;
 } FieldByteStateAD;
 
-/** Partial receiver whose unsigned halfword is at offset 0x94. */
-typedef struct FieldHalfwordState94
-{
-    u8 unk00[0x94];
-    u16 unk94;
-} FieldHalfwordState94;
-
 /** Leading word and signed time components used by the time-state helpers. */
 typedef struct FieldTimeState
 {
@@ -307,14 +300,6 @@ void* func_001EF980(void* object);
  * @param object Receiver with the callback dispatch table at offset zero.
  */
 void func_001EE7D0(void* object);
-
-/**
- * @brief Initialize the receiver's child at 0x14 when enabled.
- * @param object Receiver containing the child storage.
- * @param enabled Whether the child should be initialized.
- * @return One when initialized, otherwise zero.
- */
-s32 func_001EE530(void* object, s32 enabled);
 
 /**
  * @brief Call the shared helper with value one.
@@ -596,13 +581,6 @@ s32 func_001ED5D0(FieldDimensionUpdateState* object, float first, float second);
  * @param value Byte to store.
  */
 void func_001ED5C0(FieldByteStateAD* object, u8 value);
-
-/**
- * @brief Read the unsigned halfword at offset 0x94.
- * @param object Receiver to inspect.
- * @return The stored halfword.
- */
-u16 func_001EB720(const FieldHalfwordState94* object);
 
 /**
  * @brief Clear the observed byte at offset 0x60.

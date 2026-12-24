@@ -98,8 +98,7 @@ struct FieldHeightEntry
     s16 top;
     s16 bottom;
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) steps its height entries 0x1C apart; what the extra bytes hold isn't known.
-    u8 unk08[0x14];
+    char name[0x11];
 #endif
 };
 
@@ -232,6 +231,18 @@ public:
      */
     s32 collect_heights(const FieldVec4A* point, float* heights, s16 range, bool use_shapes);
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Collect the names of the ground under a point: the scene names of the height grids the point is on, then
+     *        'ATR' when a ray down through the shape channel hits a shape close under it.
+     * @param point Point to test; its w is set to one when there are height entries.
+     * @param names Receives the names.
+     * @param max_count Stop once this many grid names were stored.
+     * @return How many names were stored.
+     */
+    s32 collect_ground_names(FieldVec4A* point, char (*names)[17], s32 max_count);
+#endif
+
     FieldVec4A color_modulation;
     FieldHeightEntry* height_entries;
     s32 height_entry_count;
@@ -257,10 +268,8 @@ public:
     u8 script_buffers_taken : 1;
     u8 unk1fa_4_7 : 4;
 #ifdef SO3_FIELD_1070
-    // TODO: The older Field build (1070-00) also creates a GS register effect object for the map and passes it this
-    // value; what the effect draws isn't known yet.
-    void* map_effect;
-    float map_effect_value;
+    class FieldGroundGrid* ground_grid;
+    float ground_grid_spacing;
 #endif
 };
 

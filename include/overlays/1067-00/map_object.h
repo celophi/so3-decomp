@@ -8,6 +8,8 @@
 struct FieldShapeResource;
 class FieldBoundShapeChannel;
 class FieldShapeChannel;
+class LibTransform;
+class LibShapeLines;
 
 /**
  * @brief Fit three spheres in the channel shape's box, describe them as shape records, then store the sphere around
@@ -22,10 +24,22 @@ class FieldVec4B;
 class FieldShapeChannel : public FieldShapeResource
 {
 public:
+#ifdef SO3_FIELD_1070
+    /** @brief Start without a bound transform. */
+    FieldShapeChannel() : shape_lines(0), bound_transform(0)
+    {
+    }
+#endif
+
     virtual ~FieldShapeChannel();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Create the lines around the channel's shapes, hidden, and add them to the debug display. */
+    virtual void create_shape_lines();
+#else
     /** @brief Update the channel once a frame; the default does nothing. */
     virtual void update_channel();
+#endif
 
     /**
      * @brief Copy the source channel.
@@ -34,8 +48,8 @@ public:
     virtual void copy_channel(FieldShapeChannel* other);
 
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) calls get_shape one slot later; nothing it calls shows this slot's use.
-    virtual void func_slot14();
+    /** @brief Update the channel once a frame. */
+    virtual void update_channel();
 #endif
 
     /**
@@ -65,8 +79,8 @@ public:
     s32 test_resource(FieldShapeResource* other);
 
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) has two more words here; nothing it uses reads them.
-    u8 unk10[8];
+    LibShapeLines* shape_lines;
+    LibTransform* bound_transform;
 #endif
 };
 

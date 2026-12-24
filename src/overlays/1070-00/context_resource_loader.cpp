@@ -109,7 +109,18 @@
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/context_resource_loader", __dt__26FieldContextResourceLoaderFv);
+extern const char D_335950[];
+
+/** Request state between FIELD_REQUEST_READING and FIELD_REQUEST_COMPLETE: every request is read, the callback is due. */
+enum
+{
+    CONTEXT_REQUESTS_READ = 2
+};
+
+/** @brief Destroy the context loader. */
+FieldContextResourceLoader::~FieldContextResourceLoader()
+{
+}
 
 /** @brief Notify the context callback and finish the loader requests. */
 void FieldContextResourceLoader::finish_requests()
@@ -124,9 +135,159 @@ void FieldContextResourceLoader::finish_requests()
     request_state = FIELD_REQUEST_COMPLETE;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/context_resource_loader", func_002B4910);
+/**
+ * @brief Advance retained resource reads and handle cancellation or field-state changes.
+ *
+ * The first read waits for the start delay and for any other scene loader that still holds
+ * buffers; a finished set of requests notifies the completion callback.
+ * @param cancel_request One requests cancellation; zero advances loading.
+ */
+void FieldContextResourceLoader::update_requests(s32 cancel_request)
+{
+    switch (request_state)
+    {
+    case FIELD_REQUEST_IDLE:
+        if (g_field_context_ref->context->state_flags.menu_open)
+        {
+            break;
+        }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/context_resource_loader", func_002B4C50);
+        if (!cancel_request)
+        {
+            if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
+            {
+                return;
+            }
+
+            if (current_request == 0)
+            {
+                if (start_delay != 0)
+                {
+                    start_delay--;
+                    return;
+                }
+
+                FieldResourceLoaderList* list = static_cast<FieldResourceLoaderList*>(owner);
+                LibListSentinel* node = &list->sentinel;
+                u8 busy = 0;
+
+                for (;;)
+                {
+                    node = node->next;
+
+                    if (&list->sentinel == node)
+                    {
+                        break;
+                    }
+
+                    FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(node);
+
+                    if ((loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && this != loader && loader->poll_request_release() == 1)
+                    {
+                        busy = 1;
+                    }
+                }
+
+                if (busy)
+                {
+                    return;
+                }
+            }
+
+            for (; current_request < request_count; current_request++)
+            {
+                if (!requests[current_request].is_loaded)
+                {
+                    break;
+                }
+            }
+
+            if (current_request >= request_count)
+            {
+                request_state = CONTEXT_REQUESTS_READ;
+                return;
+            }
+
+            lib_settle_c_heap();
+            FlushCache(0);
+            void* buffer = lib_allocate_highest(requests[current_request].byte_capacity + 0x80, 0x40);
+
+            if (!buffer)
+            {
+                return;
+            }
+
+            FieldSceneResourceRequest* record = &requests[current_request];
+            record->buffer_base = (u32)buffer;
+            record->borrows_buffer = 0;
+            start_current_read();
+        }
+        else
+        {
+            start_delay = 10;
+        }
+
+        return;
+    case FIELD_REQUEST_READING:
+        if (g_field_context_ref->context->state_flags.menu_open)
+        {
+            return;
+        }
+
+        break;
+    case CONTEXT_REQUESTS_READ:
+        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
+        {
+            return;
+        }
+
+        {
+            FieldCallback* child = completion_callback;
+
+            if (child != 0)
+            {
+                child->on_notify(this);
+            }
+        }
+
+        request_state = FIELD_REQUEST_COMPLETE;
+        break;
+    }
+
+    if (request_state != FIELD_REQUEST_IDLE && request_state != CONTEXT_REQUESTS_READ)
+    {
+        FieldSceneResourceLoader::update_requests(cancel_request);
+    }
+}
+
+/** @brief Move on to the next request that isn't loaded once the current read finishes. */
+void FieldContextResourceLoader::advance_requests()
+{
+    if (!static_cast<const FieldContextResourceLoader*>(this)->callback_ready)
+    {
+        return;
+    }
+
+    callback_ready = 0;
+
+    if (request_state == FIELD_REQUEST_READING)
+    {
+        do
+        {
+            current_request++;
+        } while (current_request < request_count && requests[current_request].is_loaded);
+
+        if (current_request >= request_count)
+        {
+            printf(D_335950, resource_index);
+            request_state = CONTEXT_REQUESTS_READ;
+        }
+        else
+        {
+            request_state = FIELD_REQUEST_IDLE;
+        }
+    }
+}
 
 /**
  * @brief Queue the base file (when it holds more than one sector), map file and optional auxiliary file requests for a
@@ -180,27 +341,18 @@ void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 pol
  * @param kind Resource kind stored in the request.
  * @return Appended request, or null when the array is full.
  */
-FieldResourceRequest* FieldResourceLoader::append_resource_request(s32 file_key, u8 kind)
+FieldSceneResourceRequest* FieldContextResourceLoader::append_file_request(s32 file_key, s32 kind)
 {
     if (request_count >= request_capacity)
     {
         return 0;
     }
 
-    FieldResourceRequest* record = requests + request_count;
-    record->file_key = -1;
-    record->buffer_base = 0;
-    record->request_address = 0;
-    record->is_loaded = 0;
-    record->release_when_done = 1;
-    record->borrows_buffer = 0;
-    record->is_unaligned = 0;
-    record->slot_index = 0;
-    record->kind = 0;
+    requests[request_count].reset_request();
     requests[request_count].file_key = file_key;
     requests[request_count].set_capacity(resident_get_resource_size(g_resource_archive, requests[request_count].file_key));
     requests[request_count].slot_index = request_count;
     requests[request_count].kind = kind;
     request_count++;
-    return requests + (request_count - 1);
+    return &requests[request_count - 1];
 }

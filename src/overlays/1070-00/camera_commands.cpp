@@ -87,6 +87,11 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/particle_effects.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_334510[];
+
+extern const char D_334530[];
 
 /**
  * @brief Return the field camera.
@@ -124,7 +129,43 @@ void func_001FAC00(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/camera_commands", func_001FAC30);
+/**
+ * @brief Rebuild the camera's zoom curve from the borrowed points, framed by (0, 0) and (1, 1), and start easing the
+ * zoom along it.
+ * @return Always one.
+ */
+s32 FieldZoomCurveCommand::execute()
+{
+    FieldCamera* camera = field_camera();
+    s32 count = point_count + 2;
+    FieldEasedValue* curve = camera->motion.zoom_curve;
+    FieldTimingPoint* point;
+    s32 i;
+    FieldCameraMotion* zoom_motion = &camera->motion;
+    curve->FieldComponentCurve::count = 0;
+    delete[] curve->FieldComponentCurve::points;
+    curve->FieldComponentCurve::points = 0;
+    curve->FieldComponentCurve::points = new (37, D_334530) FieldVec4B[count];
+
+    if (!curve->FieldComponentCurve::points)
+    {
+        func_115C20(40, D_334510, 0xA11E, 0, 0, 0, 0);
+    }
+
+    (&curve->curve())->add_point(0.0f, 0.0f);
+    point = points;
+
+    for (i = 0; i < point_count; i++)
+    {
+        (&curve->curve())->add_point(point->position, point->value);
+        point++;
+    }
+
+    (&curve->curve())->add_point(1.0f, 1.0f);
+    (&curve->curve())->build_spline();
+    curve->start(zoom_motion->zoom, zoom, duration);
+    return 1;
+}
 
 FieldVector1FAD90::FieldVector1FAD90()
 {
@@ -232,7 +273,17 @@ s32 func_001FAFD0(const FieldFloatPair1C* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/camera_commands", func_001FB010);
+/**
+ * @brief Turn the camera's yaw by the angle and put the camera back in its default mode.
+ * @return Always one.
+ */
+s32 FieldTurnYawCommand::execute()
+{
+    FieldCamera* camera = field_camera();
+    turn_yaw(&camera->motion, angle, duration);
+    camera->mode = 0;
+    return 1;
+}
 
 /**
  * @brief Wait for an event, then hold the list for the stored number of frames.
@@ -418,7 +469,10 @@ FieldStartMotionTrackCommand::~FieldStartMotionTrackCommand()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/camera_commands", func_001FBAB0);
+/** @brief Destroy the keys command and its inherited node. */
+FieldSetMotionTrackCommand::~FieldSetMotionTrackCommand()
+{
+}
 
 /** @brief Destroy the vector command and its inherited node. */
 FieldSetTargetPositionCommand::~FieldSetTargetPositionCommand()

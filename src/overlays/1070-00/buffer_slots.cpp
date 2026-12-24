@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_002E55F0.h"
 #include "overlays/1070-00/text_002649B0.h"
 #include "overlays/1070-00/text_001E2B40.h"
@@ -88,6 +89,11 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
+
+extern const char D_336490[];
+extern const char D_336498[];
+extern const char D_3364A0[];
+extern const char D_3364B0[];
 
 extern void* D_001B6620;
 
@@ -408,7 +414,189 @@ void func_002EBFC0(void* object)
     state->unk3c4 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/buffer_slots", func_002EBFF0);
+/**
+ * @brief Test the actor's flags.
+ * @param actor Actor to test.
+ * @param mask Flags to test.
+ * @return One when any flag in the mask is set, otherwise zero.
+ */
+static inline u8 actor_test_flags(FieldAnimatedActor* actor, u32 mask)
+{
+    return (actor->actor_flags & mask) ? 1 : 0;
+}
+
+/**
+ * @brief Store a model's color modulation and recompute its combined color factor.
+ * @param model Model to tint.
+ * @param modulation Color modulation to store.
+ */
+static inline void set_model_color_modulation(LibColorModel* model, const LibVector4* modulation)
+{
+    copy_vector(&model->color_modulation, modulation);
+    vu0_multiply_xyzw(&model->combined_color_factor, &model->base_color_factor, &model->color_modulation);
+}
+
+/**
+ * @brief Animate the actor near the player: fade its two named models in while the player is close and out
+ *        otherwise, spread them apart, bob the third model, play the approach sound once and record whether the
+ *        player is near a save point.
+ */
+void FieldSavePoint::update()
+{
+    if (g_field_context_ref->context->state_flags.menu_open || field_event_skip_prompt_open(g_field_context_ref))
+    {
+        return;
+    }
+
+    if (!is_active())
+    {
+        if (motions_pending)
+        {
+            if (!FieldAnimatedActor::load_next_animations() && !actor_test_flags(this, ACTOR_FLAG_FLYING))
+            {
+                position.y = query_ground_height();
+            }
+            else
+            {
+                FieldMotionList* list = motion_list;
+                list->loop_count = -1;
+                list->callback = 0;
+            }
+        }
+
+        FieldObject::update();
+        return;
+    }
+
+    FieldAnimatedActor::update();
+
+    if (!scene)
+    {
+        return;
+    }
+
+    FieldMotionNode* node = motion_list->current;
+
+    if (node && node->animation)
+    {
+        lib_animation_apply_frame(node->animation, animation_frame, 0);
+        animation_frame = animation_frame + field_frame_ticks();
+    }
+
+    bool near = false;
+    FieldObject* player = g_field_context_ref->context->player;
+
+    FieldDelta delta = field_delta(player->position, position);
+
+    if (field_length(delta) < 90.0f)
+    {
+        near = true;
+    }
+
+    if (!metal00_model && scene)
+    {
+        metal00_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_336490));
+    }
+
+    if (!metal01_model && scene)
+    {
+        metal01_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_336498));
+    }
+
+    if (near)
+    {
+        if (metal_alpha < 1.0f)
+        {
+            metal_alpha += 0.075f * field_frame_ticks();
+        }
+
+        if (metal_spread < 30.0f)
+        {
+            metal_spread += 1.5f * field_frame_ticks();
+        }
+    }
+    else
+    {
+        if (metal_alpha > 0.5f)
+        {
+            metal_alpha -= 0.075f * field_frame_ticks();
+        }
+
+        if (metal_spread > 0.0f)
+        {
+            metal_spread -= 1.5f * field_frame_ticks();
+        }
+    }
+
+    if (metal00_model && metal01_model)
+    {
+        FieldVec4A vector(1.0f, 1.0f, 1.0f, metal_alpha);
+        set_model_color_modulation(metal00_model, reinterpret_cast<const LibVector4*>(&vector));
+        set_model_color_modulation(metal01_model, reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&metal00_model->translation);
+        vector.y = -metal_spread - 5.0f;
+        metal00_model->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+        vector = *reinterpret_cast<const FieldVec4A*>(&metal01_model->translation);
+        vector.y = 5.0f + metal_spread;
+        metal01_model->set_translation_vector(reinterpret_cast<const LibVector4*>(&vector));
+    }
+
+    if (!pitching_model)
+    {
+        if (scene)
+        {
+            pitching_model = static_cast<LibColorModel*>(lib_find_named_entry(static_cast<LibEntryManager*>(scene), D_3364A0));
+        }
+    }
+    else
+    {
+        if (near)
+        {
+            if (pitching_offset > -130.0f)
+            {
+                pitching_offset -= 8.0f * field_frame_ticks();
+
+                if (pitching_offset < -130.0f)
+                {
+                    pitching_offset = -130.0f;
+                }
+            }
+        }
+        else if (pitching_offset < 0.0f)
+        {
+            pitching_offset += 8.0f * field_frame_ticks();
+
+            if (pitching_offset > 0.0f)
+            {
+                pitching_offset = 0.0f;
+            }
+        }
+
+        bob_phase += 0.0628318548f * field_frame_ticks();
+
+        if (bob_phase > 6.2831855f)
+        {
+            bob_phase = 0.0f;
+        }
+
+        FieldVec4A pitching_position = *reinterpret_cast<const FieldVec4A*>(&pitching_model->translation);
+        pitching_position.y = pitching_offset + (-10.0f + 10.0f * lib_sine_degree9(bob_phase));
+        pitching_model->set_translation_vector(reinterpret_cast<const LibVector4*>(&pitching_position));
+    }
+
+    if (near && !approach_sound_played)
+    {
+        approach_sound_played = 1;
+        resident_sound_play(g_sound, 0xB, 0, 0, 0x7F, 0x40, 0);
+    }
+
+    if (approach_sound_played && pitching_offset >= 0.0f)
+    {
+        approach_sound_played = false;
+    }
+
+    g_field_context_ref->context->near_save_point = near;
+}
 
 /** @brief Detach and destroy the renderer occluder, if there is one. */
 void FieldOccluder::release_renderer_occluder()
@@ -421,9 +609,71 @@ void FieldOccluder::release_renderer_occluder()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/buffer_slots", func_002EC670);
+/**
+ * @brief Create the node's occluder, place it and add it to the renderer's occluder list.
+ * @param node Node receiving the occluder.
+ * @param translation Occluder position.
+ * @param orientation Occluder rotation quaternion.
+ * @param half_width Half the occluder's width.
+ * @param half_depth Half the occluder's depth.
+ * @param one_sided Whether the occluder hides only what is behind its front face.
+ */
+static inline void create_occluder(FieldOccluder* node, const LibVector4* translation,
+                                   const LibVector4* orientation, float half_width, float half_depth, u8 one_sided)
+{
+    node->occluder = new (89, D_3364B0) LibOccluder;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/buffer_slots", func_002EC7B0);
+    if (node->occluder != 0)
+    {
+        node->occluder->set_translation_vector(translation);
+        node->occluder->set_orientation(orientation);
+        node->occluder->half_width = half_width;
+        node->occluder->half_depth = half_depth;
+        node->occluder->one_sided = one_sided;
+        lib_occluder_update_corners(node->occluder);
+        static_cast<LibRenderer*>(g_renderer)->unk40d8.append_node(node->occluder, -1);
+    }
+}
+
+/**
+ * @brief Create the node's occluder and remember its placement.
+ * @param id Id that release_by_id matches.
+ * @param translation Occluder position.
+ * @param orientation Occluder rotation quaternion.
+ * @param half_width Half the occluder's width.
+ * @param half_depth Half the occluder's depth.
+ * @param one_sided Whether the occluder hides only what is behind its front face.
+ */
+void FieldOccluder::build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 one_sided)
+{
+    create_occluder(this, translation, orientation, half_width, half_depth, one_sided);
+    this->id = id;
+    copy_vector(&this->translation, translation);
+    copy_vector(&this->orientation, orientation);
+    this->half_width = half_width;
+    this->half_depth = half_depth;
+    this->one_sided = one_sided;
+}
+
+/** @brief Rebuild every listed occluder's renderer occluder from its remembered placement. */
+void FieldOccluderList::rebuild_occluders()
+{
+    FieldListLinks* link = list_head();
+
+    for (;;)
+    {
+        link = link->next;
+
+        if (list_head() == link)
+        {
+            break;
+        }
+
+        FieldOccluder* current = static_cast<FieldOccluder*>(link);
+        create_occluder(current, &current->translation, &current->orientation, current->half_width,
+                        current->half_depth, current->one_sided);
+    }
+}
 
 /** @brief Drop every listed occluder's renderer occluder, keeping the nodes so it can be rebuilt. */
 void FieldOccluderList::release_occluders()

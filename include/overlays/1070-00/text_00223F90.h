@@ -244,12 +244,6 @@ u32 func_00224030(const void* object);
 s32 func_00224DF0(void* object);
 
 /**
- * @brief Set the receiver's byte at offset 0x48 to one.
- * @param object Receiver.
- */
-void func_00228020(void* object);
-
-/**
  * @brief Detach the receiver, then process it through the shared owner.
  * @param object Receiver to detach and process.
  */

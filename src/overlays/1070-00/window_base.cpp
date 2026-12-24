@@ -488,19 +488,75 @@ void FieldMenuListNavigator::step_scroll()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_base", func_002E60E0);
-
-void func_002E62E0(FieldFloatResetState* object, u8 first, u8 second, u16 third, u16 fourth)
+/**
+ * @brief Store the selector coordinates and enable position updates.
+ * @param selector Selector widget to update.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ */
+static inline void set_selector_position(LibMovingWidget* selector, float x, float y)
 {
-    object->unk26 = first;
-    object->unk27 = second;
-    object->unk1a = third;
-    object->unk1c = fourth;
-    object->unk08 = object->unk34;
-    object->unk0c = object->unk38;
-    object->unk22 = 0;
-    object->unk28 = 0;
-    object->unk2c = 0;
+    selector->LibMovementState::position.x = x;
+    selector->LibMovementState::position.y = y;
+    selector->arrived = 1;
+    selector->needs_redraw = 1;
+}
+
+/**
+ * @brief Set the entry count, scroll to a row and place the cursor on a cell.
+ * @param count Number of entries.
+ * @param start Top row.
+ * @param selected Cursor cell within the visible rows.
+ */
+void FieldMenuListNavigator::configure_selection(s32 count, s32 start, s32 selected)
+{
+    this->entry_count = count;
+    this->total_rows = (this->entry_count + this->columns - 1) / this->columns;
+    this->max_scroll = this->total_rows - this->visible_rows;
+
+    if (this->max_scroll < 0)
+    {
+        this->max_scroll = 0;
+    }
+
+    this->top_row = start;
+    this->refresh_rows(this->top_row);
+    this->scroll_progress = 0.0f;
+    this->scroll_offset = 0.0f;
+    this->pad29[1] = 0;
+    this->set_scroll_position(this->scroll_offset);
+    this->cursor_cell = selected;
+    set_selector_position((LibMovingWidget*)this->list_cursor,
+                          this->cursor_x + (float)(this->column_width * (this->cursor_cell % this->columns)),
+                          this->cursor_y + (float)(this->row_height * (this->cursor_cell / this->columns)));
+    this->list_cursor->needs_redraw = 1;
+    LibListIndicator* indicator = (LibListIndicator*)this->scroll_indicator;
+    indicator->extent = 100.0f * (u32)this->visible_rows / (u32)this->total_rows;
+    indicator->needs_redraw = 1;
+    indicator = (LibListIndicator*)this->scroll_indicator;
+    indicator->position = 100.0f * (this->scroll_progress + (float)(this->top_row * this->row_height)) / (float)(this->total_rows * this->row_height);
+    indicator->needs_redraw = 1;
+}
+
+/**
+ * @brief Set the list's grid layout and put the cursor on the first entry.
+ * @param object List state.
+ * @param columns Number of columns.
+ * @param visible_rows Number of rows shown at once; its low byte is stored.
+ * @param column_width Horizontal distance between columns.
+ * @param row_height Vertical distance between rows.
+ */
+void configure_list_layout(FieldMenuListState* object, u8 columns, u32 visible_rows, u16 column_width, u16 row_height)
+{
+    object->columns = columns;
+    object->visible_rows = visible_rows;
+    object->column_width = column_width;
+    object->row_height = row_height;
+    object->cursor_x = object->cursor_origin_x;
+    object->cursor_y = object->cursor_origin_y;
+    object->top_row = 0;
+    object->cursor_cell = 0;
+    object->page_delay = 0;
 }
 
 /**
@@ -534,13 +590,15 @@ void FieldMenuWindow::set_state(u8 code, u16 flags)
     menu_argument = flags;
 }
 
-void func_002E63D0(FieldByteTargetOwner10* object, u8 value)
+/**
+ * @brief Show or hide the window's container.
+ * @param flag Visibility flag.
+ */
+void FieldMenuWindow::set_visible(u32 flag)
 {
-    FieldByteTargetCB* target = object->unk10;
-
-    if (target != 0)
+    if (window_container)
     {
-        target->unkCB = value;
+        window_container->visible = flag;
     }
 }
 
@@ -634,9 +692,71 @@ void FieldMenuWindow::set_lists_visible(u32 flag, u32 list_mask)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_base", func_002E6620);
+/**
+ * @brief Allocate the window's container and queue it for display.
+ * @param window Window to give a container.
+ * @return Zero when the allocation failed, otherwise one.
+ */
+static inline u8 create_window_container(FieldMenuWindow* window)
+{
+    window->window_container = new (60, D_336390) LibContainer;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/window_base", func_002E67B0);
+    if (!window->window_container)
+    {
+        func_115C20(62, D_336390, 0xEA7F, 0, 0, 0, 0);
+        return 0;
+    }
+
+    lib_queue_display_object(g_field_runtime, window->window_container);
+    return 1;
+}
+
+/**
+ * @brief Create the window's container with the given settings and remember the resource slot.
+ * @param associated Resource slot the window's widgets are created from.
+ * @param first Container transform code.
+ * @param second Container byte setting.
+ * @param third Container word setting.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param z Depth.
+ * @return One when the container exists and the slot is nonzero, otherwise zero.
+ */
+s32 FieldMenuWindow::create_placed_container(u32 associated, s32 first, s32 second, s32 third, float x, float y, float z)
+{
+    if (create_window_container(this) == 0 || !associated)
+    {
+        return 0;
+    }
+
+    lib_container_init(window_container, first, x, y, second, z, third);
+    set_resource_slot(associated);
+    container_x = x;
+    container_y = y;
+    return 1;
+}
+
+/**
+ * @brief Create the window's container with default settings and remember the resource slot.
+ * @param associated Resource slot the window's widgets are created from.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ * @param code Container transform code.
+ * @return One when the container exists and the slot is nonzero, otherwise zero.
+ */
+s32 FieldMenuWindow::create_container(u32 associated, float x, float y, s32 code)
+{
+    if (create_window_container(this) == 0 || !associated)
+    {
+        return 0;
+    }
+
+    lib_container_init(window_container, code, x, y, 0, 0.0f, 0);
+    set_resource_slot(associated);
+    container_x = x;
+    container_y = y;
+    return 1;
+}
 
 /** @brief Destroy the window's grids, steppers and container, then queue the window for release. */
 void FieldMenuWindow::destroy_window()

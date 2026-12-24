@@ -615,7 +615,11 @@ typedef struct LibGameState
      *        unsigned_inventions.
      * @return One when the inventor was recorded; zero for an unlimited-stock item type or one that already has an inventor.
      */
+#ifdef SO3_FIELD_1070
+    s32 record_invention(u16 item_type, u8 inventor_id, u8 set_flag04);
+#else
     s32 record_invention(u16 item_type, u8 inventor_id, u8 set_flag04, s32 set_flag08);
+#endif
 
     /**
      * @brief Pay the player the g_inventor_ranking_rewards ranking reward of each ranked inventor who is signed or in the party.
@@ -895,36 +899,38 @@ struct LibResourceRecordC4
 struct ItemCreationCategoryDefinition
 {
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) packs its definitions differently. Only unlimited_stock, category,
-    // creation_difficulty, unsellable and synthesis_material are placed from its code; the rest are guesses.
+    // TODO: the older Field build (1070-00) packs its definitions differently. equipment_mask, unlimited_stock,
+    // sort_order, model_index, category, unused, creation_difficulty, unsellable, synthesis_material and the eight
+    // factors are placed from its code; the rest are guesses.
+    u32 equipment_mask : 8;
     u32 base_price : 24;
-    u32 stamina : 8;
     u32 unlimited_stock : 1;
-    u32 unk04_1 : 3;
+    u32 sort_order : 10;
+    u32 unk05_3 : 7;
     u32 attack : 14;
-    u32 hit : 14;
-    u32 equipment_mask : 10;
+    u32 model_index : 10;
     u32 category : 3;
-    u32 unused : 1;
+    u32 unk09_5 : 1;
     u32 weapon_variant : 4;
     u32 defense : 14;
     u32 agility : 14;
-    u32 intelligence : 14;
-    u32 creation_skill_id : 3;
-    u32 unk0f_7 : 1;
-    u32 luck : 8;
-    u32 sort_order : 10;
-    u32 model_index : 10;
-    u32 usage_flags : 2;
-    u32 unk13_6 : 2;
-    u32 creation_difficulty : 7;
+    u32 unk0d_6 : 8;
     u32 initial_factor : 10;
+    u32 creation_skill_id : 3;
+    u32 unk10_3 : 1;
     u32 factor1 : 10;
-    u32 unk17_3 : 5;
+    u32 intelligence : 14;
+    u32 usage_flags : 2;
+    u32 unk13_6 : 1;
+    u32 unused : 1;
+    u32 creation_difficulty : 7;
+    u32 luck : 8;
+    u32 stamina : 8;
+    u32 unk16_7 : 9;
+    u32 unk18_0 : 2;
     u32 factor2 : 10;
     u32 factor3 : 10;
     u32 factor4 : 10;
-    u32 unk1b_high : 2;
     u32 unsellable : 1;
     u32 factor5 : 10;
     u32 factor6 : 10;

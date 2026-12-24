@@ -38,6 +38,8 @@
 #include "overlays/lib/message_window.h"
 #include "overlays/1067-00/event_shapes.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/1070-00/debug_build.h"
+#include "main/resident_data.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "angle.h"
 #include "overlays/1067-00/script_object.h"
@@ -91,6 +93,7 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 
+extern const char D_334D00[];
 extern FieldContextRef* D_001B64B0;
 
 void func_001E30E0(void* object, float value, s32 first, s32 second);
@@ -150,12 +153,68 @@ void func_00238420(void* receiver)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_message", func_00238460);
+/**
+ * @brief Replace the script's fade label with a new one showing a text of the script's text slot.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::show_script_label(u32 count)
+{
+    u32 style = *current++;
+    u32 key = *current;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_message", func_00238670);
+    if (resource_slot == 0)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 0x53, key, 0);
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_message", func_002386E0);
+    if (label != 0)
+    {
+        label->destroy();
+        label = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_message", __dt__16FieldScriptLabelFv);
+    label = new (36, D_334D00) FieldScriptLabel;
+    static_cast<LibFadeLabel*>(label)->init(style & 0xFF, (style >> 8) & 0xFF, resource_slot, key);
+    lib_queue_display_object(g_field_runtime, label);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_message", func_00238840);
+inline LibGrowQuadWidget::~LibGrowQuadWidget()
+{
+}
+
+/**
+ * @brief Record the message for the movie manager, if there is one, and run the base message-window command.
+ * @param count Number of command operand words.
+ * @return The base command's result.
+ */
+s32 FieldDisplayScript::show_message(u32 count)
+{
+    FieldMovieManager* movie_manager = g_field_context_ref->context->movie_manager;
+
+    if (movie_manager)
+    {
+        movie_manager->record_message(current[4]);
+    }
+
+    return FieldScript::show_message(count);
+}
+
+// TODO: Lib keeps this destructor out of line; this unit inlines it into the field label's destructor.
+/** @brief Destroy the text, the frame and the container. */
+inline LibFadeLabel::~LibFadeLabel()
+{
+}
+
+/** @brief Clear the field script's pointer to this label. */
+FieldScriptLabel::~FieldScriptLabel()
+{
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+
+    if (script != 0)
+    {
+        script->label = 0;
+    }
+}

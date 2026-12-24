@@ -88,7 +88,19 @@
 #include "sdk/main/libc_guess_0013C948.h"
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "angle.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/lib/save_data.h"
+
+extern const char D_3349F0[];
+extern const char D_334A08[];
+extern const char D_334A20[];
+extern const char D_334A40[];
+extern const char D_334A60[];
+extern const char D_334A80[];
+extern const char D_334A90[];
+extern const char D_334AB0[];
+extern const char D_334AD0[];
+extern const char D_334AF0[];
 
 /** @brief Clear the field context's pointer to this object, then destroy it. */
 FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
@@ -105,7 +117,7 @@ FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
  * @brief Reset request slots, counts, and the completion callback.
  * Existing buffer addresses are cleared without freeing their storage.
  */
-void FieldResourceLoader::reset_requests()
+void FieldResourcePreloader::reset_requests()
 {
     s32 i;
 
@@ -113,7 +125,7 @@ void FieldResourceLoader::reset_requests()
     {
         for (i = 0; i < request_capacity; i++)
         {
-            FieldResourceRequest* record = &requests[i];
+            FieldPreloadRequest* record = &requests[i];
             record->file_key = -1;
             record->buffer_base = 0;
             record->request_address = 0;
@@ -146,50 +158,380 @@ void FieldBattleResourcePreloader::forget_unbuffered_reads()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021B180);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021B290);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021B490);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021B940);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", set_resource_selection__28FieldBattleResourcePreloaderFiiUcScb);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021BC00);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021BFC0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021C200);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021C310);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021C7B0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021CA40);
-
-#pragma push
-#pragma inline_depth(5)
 /**
- * @brief Release resources in every allocated request slot.
+ * @brief Free the buffer of the last request record, other than the current one, that can release it.
+ * @return 1 when a record was freed and reset, otherwise 0.
  */
-void FieldSceneResourceLoader::release_requests_copy()
+s32 FieldResourcePreloader::free_last_request_buffer()
 {
-    for (s32 index = 0; index < request_capacity; index++)
+    for (s32 i = 25; i > 0; i--)
     {
-        requests[index].release_buffer();
+        if (i == current_request)
+        {
+            continue;
+        }
+
+        if (!requests[i].release_buffer())
+        {
+            continue;
+        }
+
+        requests[i].read_complete = 0;
+        requests[i].FieldResourceRequest::reset_request();
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Build the LibBattleSetup option bits from the field context's battle options.
+ * @return Bits 0, 1, 2, 4 and 3 for context bits 1, 2, 3, 4 and 5.
+ */
+static inline u8 settings_option_flags()
+{
+    u32 bits;
+    u32 options = g_field_context_ref->context->battle_options;
+    bits = 0;
+    bits |= (options & 0x2) != 0;
+    bits |= (options & 0x4) ? 0x2 : 0;
+    bits |= (options & 0x8) ? 0x4 : 0;
+    bits |= (options & 0x10) ? 0x10 : 0;
+    bits |= (options & 0x20) ? 0x8 : 0;
+    return bits;
+}
+
+/**
+ * @brief Skip the requests that are loaded or have no file, and finish the preload when none is left.
+ * @return True when every request is done.
+ */
+inline bool FieldBattleResourcePreloader::skip_finished_requests()
+{
+    for (; current_request < request_count; current_request++)
+    {
+        FieldPreloadRequest* next = &requests[current_request];
+
+        if (!next->is_loaded && !next->read_complete && next->file_key != -1)
+        {
+            break;
+        }
+    }
+
+    if (current_request >= request_count)
+    {
+        request_state = FIELD_REQUEST_COMPLETE;
+        printf(D_3349F0);
+        return true;
+    }
+
+    request_state = FIELD_REQUEST_IDLE;
+    return false;
+}
+
+/** @brief Mark the current read complete, rebuild the requests when the selection changed, and go to the next one. */
+void FieldBattleResourcePreloader::advance_requests()
+{
+    if (!static_cast<const FieldBattleResourcePreloader*>(this)->callback_ready)
+    {
+        return;
+    }
+
+    callback_ready = 0;
+
+    if (request_state == FIELD_REQUEST_READING)
+    {
+        requests[current_request].read_complete = 1;
+
+        if (refresh_pending)
+        {
+            u8 flags = settings_option_flags();
+            refresh_pending = 0;
+            LibBattleSetup source;
+            source.prepare(battle_id, battle_formation, battle_level, flags);
+            reconcile_requests(&source);
+            resource_plan.reset();
+            resource_plan.prepare(battle_id, battle_formation, battle_level, flags);
+        }
+
+        skip_finished_requests();
     }
 }
-#pragma pop
 
-void func_0021CBD0(void* object)
+/**
+ * @brief Reconcile request records with the supplied resource plan.
+ * @param source Plan whose file keys replace the current selection.
+ */
+void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
 {
-    FieldByteFlags34* state = (FieldByteFlags34*)object;
-    state->unk34_0 = 1;
+    for (s32 i = 0; i < BATTLE_PRELOAD_REQUEST_COUNT; i++)
+    {
+        FieldPreloadRequest* record = &requests[i];
+
+        if (i == 0)
+        {
+            record->file_key = FIELD_BATTLE_RESOURCE_MAIN;
+            record->set_capacity(sum_aligned_resource_sizes());
+            record->slot_index = i;
+            record->kind = 3;
+            record->is_unaligned = 1;
+            continue;
+        }
+
+        if (i == 2 && !include_optional_resource)
+        {
+            if (record->buffer_address())
+            {
+                printf(D_334A08, record->file_key);
+            }
+
+            record->release();
+            record->is_loaded = 1;
+            continue;
+        }
+
+        if (source->get_file_key(i) == -1)
+        {
+            if (record->buffer_address())
+            {
+                printf(D_334A20, record->file_key);
+            }
+
+            record->release();
+            record->is_loaded = 1;
+            // The original reads the member's entry here too and ignores it.
+            resource_plan.get_file_key(i);
+            continue;
+        }
+
+        record->is_loaded = 0;
+
+        if (resource_plan.get_file_key(i) != source->get_file_key(i))
+        {
+            if (record->buffer_address())
+            {
+                printf(D_334A20, record->file_key);
+            }
+
+            record->read_complete = 0;
+            record->release();
+            s32 size = -1;
+
+            if (i == 2)
+            {
+                size = 0x9C000;
+            }
+
+            requests[i].file_key = source->get_file_key(i);
+
+            if (size <= 0)
+            {
+                requests[i].set_capacity(resident_get_resource_size(g_resource_archive, requests[i].file_key));
+            }
+            else
+            {
+                requests[i].set_capacity(size);
+            }
+
+            requests[i].slot_index = i;
+            requests[i].kind = 3;
+            requests[i].is_unaligned = 1;
+        }
+    }
+
+    current_request = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021CBF0);
+/** @brief Rebuild the requests from the current settings, or cancel the outdated ones when a read is running. */
+void FieldBattleResourcePreloader::rebuild_requests()
+{
+    start_delay = 0x1E;
+    LibBattleSetup source;
+    u8 flags = settings_option_flags();
+    source.prepare(battle_id, battle_formation, battle_level, flags);
+    request_count = request_capacity = BATTLE_PRELOAD_REQUEST_COUNT;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021CCC0);
+    if (request_state == FIELD_REQUEST_READING)
+    {
+        refresh_pending = 1;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/battle_resource_preloader", func_0021CDA0);
+        for (s32 i = 1; i < BATTLE_PRELOAD_REQUEST_COUNT; i++)
+        {
+            FieldPreloadRequest* record = &requests[i];
+
+            if (resource_plan.get_file_key(i) != source.get_file_key(i))
+            {
+                u32 byte_count = record->byte_capacity;
+                u32 buffer_address = record->buffer_address();
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+            }
+        }
+    }
+    else
+    {
+        reconcile_requests(&source);
+        resource_plan.reset();
+        resource_plan.prepare(battle_id, battle_formation, battle_level, flags);
+        skip_finished_requests();
+    }
+}
+
+/**
+ * @brief Select the battle to preload and rebuild the requests for it.
+ * @param id Battle id.
+ * @param level Battle level.
+ * @param formation Enemy formation.
+ * @param mode Battle mode, or -1 for none.
+ * @param include_optional Whether to load the optional resource in slot 2.
+ */
+void FieldBattleResourcePreloader::set_resource_selection(s32 id, s32 level, u8 formation, s8 mode, bool include_optional)
+{
+    battle_id = id;
+    battle_level = level;
+    battle_formation = formation;
+    include_optional_resource = include_optional;
+    battle_mode = mode;
+    rebuild_requests();
+}
+
+/**
+ * @brief Start pending battle reads when the field state and available memory permit.
+ * @param flag One to request cancellation, zero to continue loading.
+ */
+void FieldBattleResourcePreloader::update_requests(s32 flag)
+{
+    ResidentContext* context = g_field_context_ref->context;
+    ResidentContextStateFlags* flags = &context->state_flags;
+
+    if (flags->battle_starting && current_request > 0)
+    {
+        if (request_state == FIELD_REQUEST_IDLE)
+        {
+            request_state = FIELD_REQUEST_COMPLETE;
+            printf(D_334A40);
+        }
+        else
+        {
+            FieldResourcePreloader::update_requests(flag);
+        }
+
+        return;
+    }
+
+    if (flags->menu_open)
+    {
+        if (request_state == FIELD_REQUEST_RECLAIMING)
+        {
+            FieldResourcePreloader::update_requests(flag);
+            return;
+        }
+
+        if (request_state == FIELD_REQUEST_READING)
+        {
+            flag = 1;
+        }
+        else
+        {
+            return;
+        }
+    }
+
+    if (request_state == FIELD_REQUEST_IDLE && flag == 0)
+    {
+        if (!(context->sounds->music_delay <= 0.0f))
+        {
+            return;
+        }
+
+        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
+        {
+            return;
+        }
+
+        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->sound_banks))
+        {
+            return;
+        }
+
+        if (current_request == 0)
+        {
+            if (start_delay)
+            {
+                start_delay--;
+                return;
+            }
+
+            FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(this->owner);
+            FieldListLinks* link = owner->list_head();
+            u8 busy = 0;
+
+            for (;;)
+            {
+                link = link->next;
+
+                if (owner->list_head() == link)
+                {
+                    break;
+                }
+
+                FieldResourceLoadTask* item = static_cast<FieldResourceLoadTask*>(link);
+
+                if (item->get_load_kind() == FIELD_LOAD_KIND_CONTEXT && this != item && item->poll_request_release() == 1)
+                {
+                    busy = 1;
+                }
+            }
+
+            if (busy)
+            {
+                return;
+            }
+        }
+
+        if (func_00460080() < 0x177000)
+        {
+            return;
+        }
+
+        if (skip_finished_requests())
+        {
+            return;
+        }
+
+        const FieldPreloadRequest* next = &requests[current_request];
+
+        if (!next->buffer_address())
+        {
+            u32 byte_count = next->byte_capacity;
+            FlushCache(0);
+            void* buffer = lib_allocate_highest(byte_count, 0x40);
+
+            if (!buffer)
+            {
+                return;
+            }
+
+            FieldPreloadRequest* record = &requests[current_request];
+            record->buffer_base = reinterpret_cast<u32>(buffer);
+            record->borrows_buffer = 0;
+        }
+
+        start_current_read();
+        return;
+    }
+
+    FieldResourcePreloader::update_requests(flag);
+}
+
+
+#define FIELD_LOADER_READ_MESSAGE D_334A60
+#define FIELD_LOADER_WATCH_NAME D_334A80
+#define FIELD_LOADER_RECLAIMED_MESSAGE D_334A90
+#define FIELD_LOADER_REMOVED_MESSAGE D_334AB0
+#define FIELD_LOADER_RELEASED_MESSAGE D_334AD0
+#define FIELD_LOADER_DELETED_MESSAGE D_334AF0
+#define FIELD_LOADER FieldResourcePreloader
+#define FIELD_LOADER_REQUEST FieldPreloadRequest
+#define FIELD_LOADER_ALLOCATE allocate_preload_buffer
+#define FIELD_LOADER_ADVANCE_LAST
+#include "overlays/1070-00/resource_loader_methods.h"
+#include "overlays/1070-00/resource_loader_allocate.h"

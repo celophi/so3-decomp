@@ -46,6 +46,9 @@
 #include "overlays/1067-00/vector_curve.h"
 #include "overlays/1070-00/debug_build.h"
 
+extern const char D_336348[];
+extern const char D_336330[];
+
 /** Board square record: its position and heading in degrees; kind 1 starts a corner/corner/size grid triple. */
 struct FieldBoardSquareRecord
 {
@@ -77,13 +80,26 @@ public:
     virtual void update();
 
     /**
-     * @brief Create a copy of an actor, allocated from the field heap when the list asks for it, and add it to the
-     *        update list.
+     * @brief Create a copy of an actor and add it to the update list.
      * @param source Actor to copy.
      * @param value Object ID for the copy.
      * @return The copy.
      */
-    FieldCharacterActor* copy_actor(FieldAnimatedActor* source, s32 value);
+    FieldCharacterActor* copy_actor(FieldAnimatedActor* source, s32 value)
+    {
+        FieldCharacterActor* actor = new FieldCharacterActor;
+        actor->object_id = value;
+        actor->motion_set = source->motion_set;
+        actor->shared_motion_set = source->motion_set;
+        actor->load_resource(source->resource_key);
+        actor->actor_flags = source->actor_flags;
+        actor->play_idle_motion();
+        const FieldVec4A& position = source->scale;
+        actor->set_scale(position);
+        actor->set_models_visible(!source->models_hidden);
+        g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
+        return actor;
+    }
 
     /**
      * @brief Get the list's sentinel as a board object.
@@ -262,14 +278,11 @@ FieldPieceShatter::~FieldPieceShatter()
 {
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_002DCB80(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldBoardObject::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTransform* transform, const char* name, float first, float duration, u32 mask);
@@ -297,6 +310,26 @@ static inline s32 next_copy_id(FieldBoardGame* controller)
     }
 
     return id;
+}
+
+/**
+ * @brief Get the running field script.
+ * @return The context's script.
+ */
+static inline FieldScript* current_script()
+{
+    return g_field_context_ref->context->script;
+}
+
+/**
+ * @brief Run a script record's packet on an actor copy, found by its object ID.
+ * @param script Script to run the packet in.
+ * @param record Record holding the packet.
+ * @param actor Actor the packet is aimed at.
+ */
+static inline void post_actor_record(FieldScript* script, FieldScriptRecord* record, FieldCharacterActor* actor)
+{
+    script->select_packet(record->offset, ((record->packet & 0xFF0000FF) << 8 | actor->object_id << 16) | 2);
 }
 
 extern const char g_fragment_part_name[];
@@ -444,25 +477,353 @@ FieldPieceFragment::~FieldPieceFragment()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DD220);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DD3F0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DD8D0);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DDB60);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DDC00);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DDC90);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DDF90);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DE220);
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DE6B0);
-
 extern s8 g_piece_beaten_types[];
+
+/**
+ * @brief Copy the shattered model of a piece type in place of the captured piece's actor and start the timer.
+ * @param target Actor of the captured piece.
+ * @param type Piece type, 0-5.
+ * @param position Point the parts fly away from, raised by 50.
+ */
+void FieldPieceShatter::start(FieldObject* target, s8 type, const FieldVec4B* position)
+{
+    FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+    s32 value = next_copy_id(controller);
+    FieldCharacterActor* actor = controller->copy_actor(controller->templates[type + 17], value);
+    actor->set_position(&target->position);
+    actor->rotation = target->rotation;
+    this->actor = actor;
+    source = target;
+    piece_type = type;
+    burst_centre = *reinterpret_cast<const FieldVec4A*>(position);
+    burst_centre.y += 50.0f;
+    timer = 8.0f;
+}
+
+/**
+ * @brief Count down the timer; after 90 ticks either place the effects or make two actor copies, and release the
+ * node unless a script record is missing.
+ */
+void FieldPieceClash2::update()
+{
+    if (!(timer <= 0.0f))
+    {
+        timer -= g_frame_ticks;
+    }
+
+    switch (step)
+    {
+    case 0:
+        timer = 90.0f;
+        step = 1;
+        break;
+    case 1:
+        if (timer <= 0.0f)
+        {
+            if (captures)
+            {
+                direction.w = 1.0f;
+                lib_normalize4(&direction.x);
+                FieldVec4B position;
+                lib_transform_vector(static_cast<LibTransformOwner*>(defender->actor->transform)->get_transform_matrix(), &hit_offset, &position);
+                defender->capture(&direction, &position);
+            }
+            else
+            {
+                FieldScript* script = current_script();
+                FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+                s32 value = next_copy_id(controller);
+                FieldCharacterActor* actor = controller->copy_actor(controller->templates[11], value);
+                actor->set_position(&defender->actor->position);
+                actor->rotation = defender->actor->rotation;
+                FieldScriptRecord* record = script->find_resource_record(0x3F8);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                post_actor_record(script, record, actor);
+                value = next_copy_id(controller);
+
+                this->actor = controller->copy_actor(controller->templates[12], value);
+                FieldCharacterActor* target = defender->actor;
+                FieldVec4B position;
+                lib_transform_vector(static_cast<LibTransformOwner*>(target->transform)->get_transform_matrix(), &hit_offset, &position);
+                this->actor->set_position(reinterpret_cast<const FieldVec4A*>(&position));
+                FieldVec4B heading = reinterpret_cast<const FieldVec4B&>(target->position);
+                heading.y = position.y;
+                heading = position - heading;
+                heading.w = 1.0f;
+                lib_normalize4(&heading.x);
+                heading.w = 0.0f;
+                this->actor->face_direction(&heading, 0.0f);
+                record = script->find_resource_record(0x3FA);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                post_actor_record(script, record, this->actor);
+            }
+
+            step = 2;
+            lib_object_detach_owner(this);
+            release();
+        }
+
+        break;
+    }
+}
+
+/**
+ * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
+ * @param first First linked node; its field object places the copy.
+ * @param second Second linked node.
+ */
+void FieldPieceClash2::link(FieldBoardPiece* first, FieldBoardPiece* second)
+{
+    this->attacker = first;
+    this->defender = second;
+
+    if (this->defender->piece_type == g_piece_beaten_types[this->attacker->piece_type * 16])
+    {
+        captures = 1;
+    }
+    else
+    {
+        captures = 0;
+    }
+
+    FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+
+    if (controller)
+    {
+        bool second_side = (first->kind & BOARD_KIND_SECOND) ? true : false;
+        s32 value = next_copy_id(controller);
+
+        actor = controller->copy_actor(controller->templates[second_side ? 25 : 10], value);
+        actor->set_position(&first->actor->position);
+        actor->rotation = first->actor->rotation;
+        FieldScript* script = g_field_context_ref->context->script;
+        FieldScriptRecord* record = script->find_resource_record(second_side ? 0x40F : 0x40C);
+
+        if (record)
+        {
+            post_actor_record(script, record, actor);
+        }
+    }
+}
+
+/**
+ * @brief Count down the timer; once the actor copy is ready, wait 80 ticks, then either place the effects or make a
+ * second actor copy, and release the node.
+ */
+void FieldPieceClash1::update()
+{
+    if (!(timer <= 0.0f))
+    {
+        timer -= g_frame_ticks;
+    }
+
+    switch (step)
+    {
+    case 0:
+        if (this->actor->is_active())
+        {
+            timer = 80.0f;
+            step = 1;
+        }
+
+        break;
+    case 1:
+        if (timer <= 0.0f)
+        {
+            if (captures)
+            {
+                direction.w = 1.0f;
+                lib_normalize4(&direction.x);
+                FieldVec4B position(FieldVec4A(0.0f, -190.0f, 82.0f, 1.0f));
+                lib_transform_vector(static_cast<LibTransformOwner*>(defender->actor->transform)->get_transform_matrix(), &position, &position);
+                defender->capture(&direction, &position);
+            }
+            else
+            {
+                FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+                s32 value = next_copy_id(controller);
+
+                FieldCharacterActor* actor = controller->copy_actor(controller->templates[11], value);
+                actor->set_position(&defender->actor->position);
+                actor->rotation = defender->actor->rotation;
+                FieldScript* script = g_field_context_ref->context->script;
+                FieldScriptRecord* record = script->find_resource_record(0x3F8);
+
+                if (record)
+                {
+                    post_actor_record(script, record, actor);
+                }
+            }
+
+            step = 2;
+            lib_object_detach_owner(this);
+            release();
+        }
+
+        break;
+    }
+}
+
+/**
+ * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
+ * @param first First linked node; its field object places the copy.
+ * @param second Second linked node.
+ */
+void FieldPieceClash1::link(FieldBoardPiece* first, FieldBoardPiece* second)
+{
+    this->attacker = first;
+    this->defender = second;
+
+    if (this->defender->piece_type == g_piece_beaten_types[this->attacker->piece_type * 16])
+    {
+        captures = 1;
+    }
+    else
+    {
+        captures = 0;
+    }
+
+    FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+
+    if (controller)
+    {
+        bool second_side = (first->kind & BOARD_KIND_SECOND) ? true : false;
+        s32 value = next_copy_id(controller);
+
+        actor = controller->copy_actor(controller->templates[second_side ? 24 : 9], value);
+        actor->set_position(&first->actor->position);
+        actor->rotation = first->actor->rotation;
+        FieldScript* script = g_field_context_ref->context->script;
+        FieldScriptRecord* record = script->find_resource_record(second_side ? 0x40E : 0x40B);
+
+        if (record)
+        {
+            post_actor_record(script, record, actor);
+        }
+    }
+}
+
+/**
+ * @brief Count down the timer; once the actor copy is ready, wait 37 ticks, then either place the effects or make
+ * two more actor copies, and release the node unless a script record is missing.
+ */
+void FieldPieceClash0::update()
+{
+    if (!(timer <= 0.0f))
+    {
+        timer -= g_frame_ticks;
+    }
+
+    switch (step)
+    {
+    case 0:
+        if (this->actor->is_active())
+        {
+            timer = 37.0f;
+            step = 1;
+        }
+
+        break;
+    case 1:
+        if (timer <= 0.0f)
+        {
+            if (captures)
+            {
+                direction.w = 1.0f;
+                lib_normalize4(&direction.x);
+                FieldObject* target = defender->actor;
+                FieldVec4B position(FieldVec4A(0.0f, -190.0f, 82.0f, 1.0f));
+                lib_transform_vector(static_cast<LibTransformOwner*>(target->transform)->get_transform_matrix(), &position, &position);
+                defender->capture(&direction, &position);
+            }
+            else
+            {
+                FieldScript* script = current_script();
+                FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+                s32 value = next_copy_id(controller);
+                FieldCharacterActor* actor = controller->copy_actor(controller->templates[11], value);
+                actor->set_position(&defender->actor->position);
+                actor->rotation = defender->actor->rotation;
+                FieldScriptRecord* record = script->find_resource_record(0x3F8);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                post_actor_record(script, record, actor);
+                value = next_copy_id(controller);
+
+                actor = controller->copy_actor(controller->templates[12], value);
+                actor->set_position(&this->actor->position);
+                actor->rotation = defender->actor->rotation;
+                record = script->find_resource_record(0x3FA);
+
+                if (!record)
+                {
+                    return;
+                }
+
+                post_actor_record(script, record, actor);
+            }
+
+            step = 1;
+            lib_object_detach_owner(this);
+            release();
+        }
+
+        break;
+    }
+}
+
+/**
+ * @brief Link two nodes, then make the controller's actor copy for them and post its script event.
+ * @param first First linked node; its field object places the copy.
+ * @param second Second linked node.
+ */
+void FieldPieceClash0::link(FieldBoardPiece* first, FieldBoardPiece* second)
+{
+    this->attacker = first;
+    this->defender = second;
+
+    if (this->defender->piece_type == g_piece_beaten_types[this->attacker->piece_type * 16])
+    {
+        captures = 1;
+    }
+    else
+    {
+        captures = 0;
+    }
+
+    FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+
+    if (controller)
+    {
+        bool second_side = (first->kind & BOARD_KIND_SECOND) ? true : false;
+        s32 value = next_copy_id(controller);
+
+        actor = controller->copy_actor(controller->templates[second_side ? 23 : 8], value);
+        actor->set_position(&first->actor->position);
+        actor->rotation = first->actor->rotation;
+        FieldScript* script = g_field_context_ref->context->script;
+        FieldScriptRecord* record = script->find_resource_record(second_side ? 0x40D : 0x3F9);
+
+        if (record)
+        {
+            post_actor_record(script, record, actor);
+        }
+    }
+}
 
 /**
  * @brief Attach the effect to a node and its partner.
@@ -764,7 +1125,59 @@ void FieldBoardPiece::start_move(u8 to_square, s16 to_heading, float time)
     timer = time;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DF000);
+/**
+ * @brief Capture the piece unless it already is: place the capture effect, post its script records and shatter it.
+ * @param orientation Orientation for the effects.
+ * @param position Position for the effects.
+ */
+void FieldBoardPiece::capture(const FieldVec4A* orientation, const FieldVec4B* position)
+{
+    if (state.captured)
+    {
+        return;
+    }
+
+    FieldGlowBurst* effect = new (1073, D_3362A0) FieldGlowBurst;
+
+    if (effect == 0)
+    {
+        return;
+    }
+
+    effect->angles = *orientation;
+    FieldVec4A point(0.0f, -190.0f, 20.0f, 1.0f);
+    lib_transform_vector(static_cast<LibTransformOwner*>(this->actor->transform)->get_transform_matrix(), &point, &point);
+    effect->position = point;
+    g_update_list->append_node(effect, -1);
+    bool first_side = !(kind & BOARD_KIND_SECOND);
+    FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+    s32 value = next_copy_id(controller);
+
+    FieldCharacterActor* actor = controller->copy_actor(controller->templates[first_side ? 15 : 16], value);
+    actor->set_position(&this->actor->position);
+    FieldScript* script = current_script();
+    FieldScriptRecord* record = script->find_resource_record(first_side ? 0x3F6 : 0x3F7);
+
+    if (record == 0)
+    {
+        return;
+    }
+
+    post_actor_record(script, record, actor);
+    FieldPieceShatter* spark = new FieldPieceShatter;
+
+    if (spark == 0)
+    {
+        return;
+    }
+
+    owner->append_node(spark, -1);
+    spark->start(this->actor, piece_type, position);
+    spark->kind = (kind & ~BOARD_KIND_PIECE) | 0x80000;
+    state.captured = 1;
+    timer = 12.0f;
+    capture_step = 0;
+}
 
 /**
  * @brief Start the piece clashing with an opponent, unless it is captured or already clashing.
@@ -786,7 +1199,25 @@ void FieldBoardPiece::start_clash(FieldBoardPiece* other, s32 counter, float tim
     timer = time;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DF440);
+/** @brief Make a marker copy above the piece's square and post the marker's script record. */
+void FieldBoardPiece::spawn_marker()
+{
+    bool first_side = !(kind & BOARD_KIND_SECOND);
+    FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+    s32 value = next_copy_id(controller);
+
+    FieldCharacterActor* actor = controller->copy_actor(controller->templates[first_side ? 13 : 14], value);
+    FieldVec4A position = square->position;
+    position.y += 25.0f;
+    actor->set_position(&position);
+    FieldScript* script = g_field_context_ref->context->script;
+    FieldScriptRecord* record = script->find_resource_record(first_side ? 0x3FB : 0x3FC);
+
+    if (record)
+    {
+        post_actor_record(script, record, actor);
+    }
+}
 
 /** @brief Release the attachment, then detach the piece and queue it for release. */
 void FieldBoardPiece::release()
@@ -801,7 +1232,487 @@ void FieldBoardPiece::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002DF6B0);
+/**
+ * @brief Find the first square with a key.
+ * @param list Board game whose list is searched.
+ * @param key Square key.
+ * @return The square, or null.
+ */
+static inline FieldBoardSquare* find_board_square(FieldBoardGame* list, s8 key)
+{
+    FieldBoardObject* node = list->board_head();
+
+    for (;;)
+    {
+        node = node->get_next();
+
+        if (list->board_head() == node)
+        {
+            break;
+        }
+
+        if ((node->kind & BOARD_KIND_SQUARE) && key == node->key)
+        {
+            return static_cast<FieldBoardSquare*>(node);
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Turn a node's actor, and its target's actor, to face another node's actor.
+ * @param node Node to turn.
+ * @param other Node to face.
+ */
+static inline void face_node(FieldBoardPiece* node, FieldBoardPiece* other)
+{
+    FieldVec4B direction;
+    direction = reinterpret_cast<const FieldVec4B&>(other->actor->position) -
+                reinterpret_cast<const FieldVec4B&>(node->actor->position);
+    direction.w = 1.0f;
+    lib_normalize4(&direction.x);
+    direction.w = 0.0f;
+    node->actor->face_direction(&direction, 0.5f);
+
+    if (node->square)
+    {
+        node->square->actor->face_direction(&direction, 0.5f);
+    }
+}
+
+/**
+ * @brief Attach smoke to an anchor for a limited time.
+ * @param smoke Smoke to place.
+ * @param offset Offset from the anchor.
+ * @param ticks Time the smoke keeps rising, in ticks.
+ * @param anchor Transform the smoke follows.
+ */
+static inline void place_smoke(FieldCaptureSmokeEffect* smoke, const FieldVec4A& offset, float ticks, LibTransformOwner* anchor)
+{
+    smoke->remaining_ticks = ticks;
+    smoke->anchor = anchor;
+    smoke->offset = offset;
+}
+
+/**
+ * @brief Set an actor's velocity.
+ * @param actor Actor to change.
+ * @param velocity New velocity.
+ */
+static inline void set_velocity(FieldCharacterActor* actor, const FieldVec4B& velocity)
+{
+    reinterpret_cast<FieldVec4B&>(actor->color) = velocity;
+}
+
+extern s32 g_piece_clash_records[];
+
+extern float g_piece_clash_durations[];
+
+extern const char g_smoke_anchor_name[];
+
+// TODO: The game inlines the six-level effect constructor chains here, one more than the unit allows.
+#pragma push
+#pragma inline_depth(6)
+/** @brief Run the piece's clash, move, capture, leave and appear steps, then count its timer down. */
+void FieldBoardPiece::update()
+{
+    if (!actor)
+    {
+        return;
+    }
+
+    if (appear_delay <= 0.0f)
+    {
+        FieldVec4A position = square->actor->position;
+        position.y -= 52.0f;
+        actor->set_position(&position);
+    }
+
+    if (state.clashing)
+    {
+        FieldBoardPiece* partner;
+        FieldScript* script = g_field_context_ref->context->script;
+
+        switch (clash_step)
+        {
+        case 0:
+            if (timer <= 0.0f)
+            {
+                if (!state.counter_clash)
+                {
+                    face_node(this, opponent);
+                    partner = opponent;
+                    face_node(partner, this);
+                }
+
+                FieldScriptRecord* record = script->find_resource_record(10000);
+
+                if (!record)
+                {
+                    break;
+                }
+
+                script->select_packet(record->offset,
+                                      (((s32)record->packet & 0xFF0000FF) << 8 | actor->object_id << 16) | 2);
+                timer = 30.0f;
+                clash_step = 1;
+            }
+
+            break;
+        case 1:
+            if (timer <= 0.0f)
+            {
+                square->return_actor(1, 0);
+                clash_step = 2;
+            }
+
+            break;
+        case 2:
+            if (!actor->is_moving())
+            {
+                clash_step = 3;
+            }
+
+            break;
+        case 3:
+        {
+            FieldScriptRecord* record = script->find_resource_record(g_piece_clash_records[piece_type * 4]);
+
+            if (record)
+            {
+                script->select_packet(record->offset,
+                                      (((s32)record->packet & 0xFF0000FF) << 8 | actor->object_id << 16) | 2);
+            }
+
+            timer = g_piece_clash_durations[piece_type * 4];
+            clash_step = 4;
+            state.impact_reached = false;
+
+            switch (piece_type)
+            {
+            case 0:
+            case 3:
+            {
+                FieldPieceClash0* effect = new FieldPieceClash0;
+
+                if (!effect)
+                {
+                    break;
+                }
+
+                owner->append_node(effect, -1);
+                effect->link(this, opponent);
+                break;
+            }
+            case 1:
+            case 4:
+            {
+                FieldCaptureSmokeEffect* smoke = new FieldCaptureSmokeEffect;
+
+                if (smoke)
+                {
+                    LibTransformOwner* anchor = static_cast<LibTransformOwner*>(
+                        lib_find_named_entry(actor->scene, g_smoke_anchor_name));
+
+                    if (piece_type == 1)
+                    {
+                        place_smoke(smoke, FieldVec4A(0.0f, 0.0f, 60.0f, 1.0f), 60.0f, anchor);
+                    }
+                    else
+                    {
+                        place_smoke(smoke, FieldVec4A(-6.0f, 0.0f, 34.0f, 1.0f), 59.0f, anchor);
+                    }
+
+                    g_field_context_ref->context->effects->append_node(smoke, -1);
+                    FieldPieceClash1* effect = new FieldPieceClash1;
+
+                    if (!effect)
+                    {
+                        break;
+                    }
+
+                    owner->append_node(effect, -1);
+                    effect->link(this, opponent);
+                }
+
+                state.impact_reached = false;
+                break;
+            }
+            case 2:
+            case 5:
+            {
+                FieldPieceClash2* effect = new FieldPieceClash2;
+
+                if (!effect)
+                {
+                    break;
+                }
+
+                owner->append_node(effect, -1);
+                effect->link(this, opponent);
+                break;
+            }
+            }
+
+            break;
+        }
+        case 4:
+        {
+            float duration = g_piece_clash_durations[piece_type * 4];
+
+            switch (piece_type)
+            {
+            case 0:
+            case 3:
+                if (!state.impact_reached && timer <= duration - 21.0f)
+                {
+                    state.impact_reached = 1;
+                }
+
+                break;
+            case 1:
+            case 4:
+                if (!state.impact_reached && timer <= duration - 66.0f)
+                {
+                    state.impact_reached = 1;
+                }
+
+                break;
+            }
+
+            if (timer <= 0.0f)
+            {
+                square->return_actor(0, 0);
+                timer = 90.0f;
+
+                const s8* kind = &g_piece_beaten_types[piece_type * 16];
+
+                if (*kind == opponent->piece_type)
+                {
+                    clash_step = 6;
+                }
+                else
+                {
+                    clash_step = 5;
+                }
+            }
+
+            break;
+        }
+        case 5:
+            if (timer <= 0.0f)
+            {
+                if (!state.counter_clash)
+                {
+                    partner = opponent;
+
+                    if (!partner->state.captured && !partner->state.clashing)
+                    {
+                        partner->state.clashing = 1;
+                        partner->state.counter_clash = 1;
+                        partner->clash_step = 0;
+                        partner->opponent = this;
+                        partner->timer = 0.0f;
+                    }
+                }
+
+                state.clashing = false;
+            }
+
+            break;
+        case 6:
+            if (timer <= 0.0f)
+            {
+                state.clashing = false;
+            }
+
+            break;
+        }
+    }
+
+    if (state.moving)
+    {
+        switch (move_step)
+        {
+        case 0:
+            if (timer <= 0.0f)
+            {
+                timer = 15.0f;
+
+                if (!state.captured)
+                {
+                    spawn_marker();
+                }
+
+                move_step = 1;
+                actor->commands.append_node(new FieldAlphaFadeCommand(0.0f, 2, 30.0f), -1);
+                actor->commands.append_node(new FieldWaitAlphaFadeCommand, -1);
+            }
+
+            break;
+        case 1:
+            if (timer <= 0.0f)
+            {
+                square->return_actor(1, 0);
+                float angle = record_heading(static_cast<FieldBoardGame*>(owner), square->key, 0);
+                update_heading(square->actor, angle, 0.0f);
+                timer = 15.0f;
+                move_step = 2;
+            }
+
+            break;
+        case 2:
+            if (timer <= 0.0f)
+            {
+                FieldBoardGame* controller = static_cast<FieldBoardGame*>(owner);
+                float angle = record_heading(controller, next_square, next_heading_offset);
+                square = find_board_square(controller, next_square);
+                square->return_actor(0, 0);
+                update_heading(square->actor, angle, 0.0f);
+                update_heading(actor, angle, 0.0f);
+                key = next_square;
+                actor->commands.append_node(new FieldAlphaFadeCommand(1.0f, 2, 30.0f), -1);
+                actor->commands.append_node(new FieldWaitAlphaFadeCommand, -1);
+                actor->commands.append_node(new FieldAlphaFadeCommand(1.0f, 0, 0.0f), -1);
+                spawn_marker();
+                timer = 30.0f;
+                move_step = 3;
+            }
+
+            break;
+        case 3:
+            if (timer <= 0.0f)
+            {
+                state.captured = false;
+                state.moving = false;
+                heading_offset = next_heading_offset;
+            }
+
+            break;
+        }
+    }
+
+    if (state.captured)
+    {
+        switch (capture_step)
+        {
+        case 0:
+            if (timer <= 0.0f)
+            {
+                FieldVec4B velocity = actor->color;
+                velocity.w = 0.0f;
+                set_velocity(actor, velocity);
+                actor->apply_blend_mode((void*)2);
+                timer = 110.0f;
+
+                if (attachment)
+                {
+                    attachment->release();
+                    attachment = 0;
+                }
+
+                capture_step = 1;
+            }
+
+            break;
+        case 1:
+            if (timer <= 0.0f)
+            {
+                update_heading(square->actor, record_heading(static_cast<FieldBoardGame*>(owner), key, 0), 0.0f);
+                square->return_actor(1, 0);
+                capture_step = 2;
+            }
+
+            break;
+        case 2:
+            break;
+        }
+    }
+
+    if (state.leaving)
+    {
+        switch (leave_step)
+        {
+        case 0:
+            timer = 60.0f;
+
+            if (!state.captured)
+            {
+                spawn_marker();
+            }
+
+            leave_step = 1;
+            actor->commands.append_node(new FieldAlphaFadeCommand(0.0f, 2, 60.0f), -1);
+            actor->commands.append_node(new FieldWaitAlphaFadeCommand, -1);
+            break;
+        case 1:
+            if (timer <= 0.0f)
+            {
+                update_heading(square->actor, record_heading(static_cast<FieldBoardGame*>(owner), key, 0), 0.5f);
+                square->return_actor(1, 0);
+
+                if (actor)
+                {
+                    field_detach_and_release(g_field_context_ref->context->object_manager, actor);
+                    actor = 0;
+                }
+
+                release();
+                return;
+            }
+
+            break;
+        }
+    }
+
+    if (state.appearing)
+    {
+        switch (appear_step)
+        {
+        case 0:
+        {
+            if (!(appear_delay <= 0.0f))
+            {
+                appear_delay -= g_frame_ticks;
+                break;
+            }
+
+            FieldScript* script = g_field_context_ref->context->script;
+            FieldScriptRecord* record = script->find_resource_record(piece_type + 0x3FD);
+
+            if (!record)
+            {
+                break;
+            }
+
+            script->select_packet(record->offset, (((s32)record->packet & 0xFF0000FF) << 8 | actor->object_id << 16) | 2);
+            appear_step = 1;
+            timer = 2.0f;
+            break;
+        }
+        case 1:
+            if (timer <= 0.0f)
+            {
+                spawn_marker();
+                square->return_actor(0, 0);
+                actor->commands.append_node(new FieldAlphaFadeCommand(1.0f, 2, 60.0f), -1);
+                actor->commands.append_node(new FieldWaitAlphaFadeCommand, -1);
+                actor->commands.append_node(new FieldAlphaFadeCommand(1.0f, 0, 0.0f), -1);
+                state.appearing = false;
+                appear_step = 1;
+            }
+
+            break;
+        }
+    }
+
+    if (!(timer <= 0.0f))
+    {
+        timer -= g_frame_ticks;
+    }
+}
+#pragma pop
 
 /**
  * @brief Destroy the square's display object, then delete its attachment unless it is shared.
@@ -894,7 +1805,26 @@ void FieldBoardSquare::return_actor(s32 keep_height, s32 snap)
     actor->set_motion_state(1, 0.0f);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", update__16FieldBoardSquareFv);
+void func_34A0D0(FieldBoardSquare* square);
+
+void func_34A2B0(FieldBoardSquare* square);
+
+/** @brief Count the delay down; once it has run out, run the handler the square's state picks. */
+void FieldBoardSquare::update()
+{
+    if (countdown > 0.0f)
+    {
+        countdown -= g_frame_ticks;
+    }
+    else if (marked != 0)
+    {
+        func_34A0D0(this);
+    }
+    else if (unk65_1)
+    {
+        func_34A2B0(this);
+    }
+}
 
 /** @brief Remove the actor from the field's object manager and forget it. */
 void FieldBoardObject::release_actor()
@@ -904,34 +1834,6 @@ void FieldBoardObject::release_actor()
         field_detach_and_release(g_field_context_ref->context->object_manager, actor);
         actor = 0;
     }
-}
-
-/**
- * @brief Find the first square with a key.
- * @param list Board game whose list is searched.
- * @param key Square key.
- * @return The square, or null.
- */
-static inline FieldBoardSquare* find_board_square(FieldBoardGame* list, s8 key)
-{
-    FieldBoardObject* node = list->board_head();
-
-    for (;;)
-    {
-        node = node->get_next();
-
-        if (list->board_head() == node)
-        {
-            break;
-        }
-
-        if ((node->kind & BOARD_KIND_SQUARE) && key == node->key)
-        {
-            return static_cast<FieldBoardSquare*>(node);
-        }
-    }
-
-    return 0;
 }
 
 /**
@@ -1117,7 +2019,133 @@ void FieldBoardGame::add_pieces(const s8* type_counts, const s8* squares, s32 tu
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002E1250);
+/**
+ * @brief Place an actor at a point.
+ * @param actor Actor to place.
+ * @param position Point; its w is set to one.
+ */
+static inline void place_actor(FieldCharacterActor* actor, FieldVec4B position)
+{
+    position.w = 1.0f;
+    actor->set_position(reinterpret_cast<FieldVec4A*>(&position));
+}
+
+/**
+ * @brief Copy a slot's actor for a list.
+ * @param list List the copy is made for.
+ * @param slot Slot whose actor is copied.
+ * @param value Value stored in the copy.
+ * @return The copy.
+ */
+static inline FieldCharacterActor* copy_slot_actor(FieldBoardGame* list, s8 slot, u32 value)
+{
+    return list->copy_actor(list->templates[slot], value);
+}
+
+/** Node kind table entry, one per slot. */
+struct FieldSlotKind
+{
+    u32 flags;
+    u32 unk04;
+};
+
+extern FieldSlotKind g_board_template_kinds[];
+
+void func_3499D0(FieldBoardPiece* node, u8 flag);
+
+/**
+ * @brief Pick the next object ID above every listed actor's.
+ * @param board Board game whose list is searched.
+ * @return The ID, 1001 or higher.
+ */
+static inline u32 next_board_id(FieldBoardGame* board)
+{
+    FieldBoardObject* node = board->board_head();
+    u32 value = BOARD_ID_FIRST;
+
+    for (;;)
+    {
+        node = node->get_next();
+
+        if (board->board_head() == node)
+        {
+            break;
+        }
+
+        u32 next = node->actor->object_id;
+
+        if (value < next)
+        {
+            value = next;
+        }
+    }
+
+    return value + 1;
+}
+
+/**
+ * @brief Add a piece of a type on a square: copy the type's template with the next object ID above every listed
+ *        actor's, park it off the board beside the square, and stand a new piece on the square.
+ * @param type Piece type, 0-5.
+ * @param square Square key.
+ * @param turned Nonzero to turn the piece round.
+ */
+void FieldBoardGame::add_piece(s8 type, s8 square, s32 turned)
+{
+    piece_count++;
+    s32 value = next_board_id(this);
+    u32 kind = g_board_template_kinds[type].flags;
+    FieldCharacterActor* actor = copy_slot_actor(this, type, value);
+    actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
+    FieldBoardSquareRecord* record = &square_records[square];
+    place_actor(actor, FieldVec4A(100000.0f, record->y - 52.0f, record->z, 1.0f));
+    s16 angle = turned ? 180 : 0;
+    update_heading(actor, 3.1415927f * (2.0f * (record->heading + angle)) / 360.0f, 0.0f);
+
+    FieldBoardPiece* added = new FieldBoardPiece;
+
+    if (added)
+    {
+        append_node(added, -1);
+        FieldBoardSquare* found = find_board_square(this, square);
+        FieldBoardPiece* fresh = added;
+        fresh->actor = actor;
+        fresh->kind = kind;
+        fresh->key = square;
+        fresh->heading_offset = angle;
+
+        switch (fresh->kind)
+        {
+        case BOARD_KIND_PIECE | BOARD_KIND_TYPE0:
+            fresh->piece_type = 0;
+            break;
+        case BOARD_KIND_PIECE | BOARD_KIND_TYPE1:
+            fresh->piece_type = 1;
+            break;
+        case BOARD_KIND_PIECE | BOARD_KIND_TYPE2:
+            fresh->piece_type = 2;
+            break;
+        case BOARD_KIND_PIECE | BOARD_KIND_SECOND | BOARD_KIND_TYPE0:
+            fresh->piece_type = 3;
+            break;
+        case BOARD_KIND_PIECE | BOARD_KIND_SECOND | BOARD_KIND_TYPE1:
+            fresh->piece_type = 4;
+            break;
+        case BOARD_KIND_PIECE | BOARD_KIND_SECOND | BOARD_KIND_TYPE2:
+            fresh->piece_type = 5;
+            break;
+        }
+
+        fresh->square = found;
+        fresh->start_appearing();
+        u8 linked = unk12c_2;
+
+        if (linked)
+        {
+            func_3499D0(fresh, linked);
+        }
+    }
+}
 
 /**
  * @brief Keep the piece counts and a copy of their squares for the next update to place, and mark them pending.
@@ -1266,7 +2294,518 @@ void FieldBoardGame::build_squares(FieldBoardSquareRecord* records, s8** mask)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002E1C10);
+/** Node kinds the turn looks for. */
+enum FieldNodeKind
+{
+    FIELD_NODE_DARK_SQUARE = BOARD_KIND_SQUARE | BOARD_KIND_SECOND
+};
+
+/**
+ * @brief Test whether a node is a dark square.
+ * @param node Node to test.
+ * @return True for kind FIELD_NODE_DARK_SQUARE.
+ */
+static inline bool is_dark_square(FieldBoardObject* node)
+{
+    // TODO: I keep the kind in an enum local; compared as a literal it takes the register the load needs.
+    FieldNodeKind kind = FIELD_NODE_DARK_SQUARE;
+    return node->kind == kind;
+}
+
+/**
+ * @brief Read the end of a controller's node list.
+ * @param list Controller.
+ * @return The list's sentinel.
+ */
+static inline FieldBoardObject* list_end(FieldBoardGame* list)
+{
+    // TODO: The local is needed, read through list_head(); returned directly or read through board_head(), the end
+    // copy is coloured after the kind.
+    FieldBoardObject* end = static_cast<FieldBoardObject*>(list->list_head());
+    return end;
+}
+
+/** Slot table entry: the actor kind for the slot and the node flags. */
+struct FieldSlotActorKind
+{
+    s32 kind;
+    u32 flags;
+};
+
+extern FieldSlotActorKind g_board_templates[];
+
+s32 func_3496D0(FieldBoardGame* object);
+
+s32 func_349670(FieldBoardGame* object);
+
+s32 func_3495E0(FieldBoardGame* object);
+
+s32 func_347620(LibContainer* container, s32 side, s32 flag);
+
+void func_3492E0(LibContainer* container, s32 flag);
+
+void func_349480(LibContainer* container);
+
+s32 func_3487F0(LibContainer* container, s32 side);
+
+void func_349130(LibContainer* container);
+
+/** @brief Run the setup steps and the turn states, then update the listed nodes. */
+void FieldBoardGame::update()
+{
+    float ticks = g_frame_ticks;
+
+    if (0.0f == ticks)
+    {
+        return;
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (!context->loader || !context->loader->map_ready)
+    {
+        return;
+    }
+
+    FieldDisplayScript* script = context->script;
+
+    if (!(turn_delay <= 0.0f))
+    {
+        turn_delay -= ticks;
+
+        if (board_ready && !pieces_pending)
+        {
+            update_nodes();
+        }
+
+        return;
+    }
+
+    FieldRuntimeValues* entry =
+        reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+
+    if (!board_ready)
+    {
+        switch (setup_step)
+        {
+        case 0:
+        {
+            if (!test_script_flag(script, 0x546))
+            {
+                return;
+            }
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                templates[i] = 0;
+            }
+
+            FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+            FieldListLinks* link = head;
+
+            for (;;)
+            {
+                link = link->next;
+
+                if (head == link)
+                {
+                    break;
+                }
+
+                FieldAnimatedActor* node = static_cast<FieldAnimatedActor*>(link);
+
+                if (!(node->type_flags & FIELD_TYPE_CHARACTER))
+                {
+                    continue;
+                }
+
+                for (s32 k = 0; g_board_templates[k].kind != -1; k++)
+                {
+                    FieldSlotActorKind* kind = &g_board_templates[k];
+
+                    if (kind->kind == node->resource_key)
+                    {
+                        templates[k] = node;
+                        break;
+                    }
+                }
+            }
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                if (!templates[i])
+                {
+                    return;
+                }
+            }
+
+            setup_step = 1;
+            setup_delay = 5.0f;
+            break;
+        }
+        case 1:
+        {
+            if (!(setup_delay <= 0.0f))
+            {
+                setup_delay -= g_frame_ticks;
+                return;
+            }
+
+            FieldBoardSquareRecord* record = square_records;
+
+            if (!record)
+            {
+                return;
+            }
+
+            s32 value = BOARD_ID_FIRST;
+            s8* enabled = 0;
+
+            if (square_mask)
+            {
+                enabled = *square_mask;
+            }
+
+            for (s32 i = 0; i < square_count; i++, record++)
+            {
+                if (enabled && !enabled[i])
+                {
+                    continue;
+                }
+
+                FieldAnimatedActor* source = record->flag0 ? templates[7] : templates[6];
+                FieldCharacterActor* actor;
+
+                if (!i)
+                {
+                    actor = reinterpret_cast<FieldCharacterActor*>(source);
+                }
+                else
+                {
+                    actor = copy_actor(source, value);
+                    value++;
+                }
+
+                actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
+                FieldVec4B position(FieldVec4A(record->x, record->y - 30.0f, record->z, 1.0f));
+                position.w = 1.0f;
+                actor->set_position(reinterpret_cast<FieldVec4A*>(&position));
+                update_heading(actor, 3.1415927f * (2.0f * record->heading) / 360.0f, 0.0f);
+
+                FieldBoardSquare* added = new FieldBoardSquare;
+
+                if (!added)
+                {
+                    return;
+                }
+
+                added->position = reinterpret_cast<FieldVec4A&>(position);
+                u32 kind = (record->flag0 ? BOARD_KIND_SECOND : 0) | BOARD_KIND_SQUARE;
+                added->actor = actor;
+                added->kind = kind;
+                added->key = i;
+                FieldScriptRecord* posted = script->find_resource_record(0x403 + (record->flag0 != 0));
+
+                if (posted)
+                {
+                    post_actor_record(script, posted, actor);
+                }
+
+                append_node(added, -1);
+            }
+
+            setup_step = 2;
+            setup_delay = 5.0f;
+            break;
+        }
+        case 2:
+        {
+            if (!(setup_delay <= 0.0f))
+            {
+                setup_delay -= g_frame_ticks;
+                return;
+            }
+
+            FieldBoardObject* node = board_head();
+
+            for (;;)
+            {
+                node = node->get_next();
+
+                if (list_end(this) == node)
+                {
+                    break;
+                }
+
+                if (!is_dark_square(node))
+                {
+                    continue;
+                }
+
+                FieldCharacterActor* actor = node->actor;
+
+                if (!actor->motion_list)
+                {
+                    return;
+                }
+
+                if (!actor->motion_list->current)
+                {
+                    return;
+                }
+
+                actor->motion_list->current->frame = 30.0f;
+            }
+
+            setup_step = 3;
+            // TODO: Written as a bitfield store this builds 0x80 with daddiu instead of ori.
+            entry->flags[0xA8] = (entry->flags[0xA8] & ~0x80) | 0x80;
+            board_ready = 1;
+            break;
+        }
+        }
+
+        return;
+    }
+
+    if (pieces_pending)
+    {
+        FieldDisplayScript* poster = g_field_context_ref->context->script;
+        s32 key_index = 0;
+        s32 value = BOARD_ID_FIRST;
+
+        for (s32 g = 0; g < 6; g++)
+        {
+            FieldAnimatedActor* base = templates[g];
+            u32 flags = g_board_templates[g].flags;
+
+            for (s32 j = 0; j < pending_counts[g]; j++, key_index++)
+            {
+                FieldCharacterActor* actor;
+
+                if (!j)
+                {
+                    actor = reinterpret_cast<FieldCharacterActor*>(base);
+                }
+                else
+                {
+                    actor = copy_actor(base, value);
+                    actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
+                    value++;
+                }
+
+                FieldBoardSquareRecord* record = &square_records[pending_keys[key_index]];
+                FieldVec4B position(FieldVec4A(record->x, record->y - 52.0f, record->z, 1.0f));
+                position.w = 1.0f;
+                actor->set_position(reinterpret_cast<FieldVec4A*>(&position));
+                s16 tilt = pending_turned ? 180 : 0;
+                update_heading(actor, 3.1415927f * (2.0f * (record->heading + tilt)) / 360.0f, 0.0f);
+
+                FieldBoardPiece* added = new FieldBoardPiece;
+
+                if (!added)
+                {
+                    return;
+                }
+
+                s8 key = pending_keys[key_index];
+                FieldBoardSquare* found = find_board_square(this, key);
+
+                added->actor = actor;
+                added->kind = flags;
+                added->key = key;
+                added->heading_offset = tilt;
+
+                switch (added->kind)
+                {
+                case BOARD_KIND_PIECE | BOARD_KIND_TYPE0:
+                    added->piece_type = 0;
+                    break;
+                case BOARD_KIND_PIECE | BOARD_KIND_TYPE1:
+                    added->piece_type = 1;
+                    break;
+                case BOARD_KIND_PIECE | BOARD_KIND_TYPE2:
+                    added->piece_type = 2;
+                    break;
+                case BOARD_KIND_PIECE | BOARD_KIND_SECOND | BOARD_KIND_TYPE0:
+                    added->piece_type = 3;
+                    break;
+                case BOARD_KIND_PIECE | BOARD_KIND_SECOND | BOARD_KIND_TYPE1:
+                    added->piece_type = 4;
+                    break;
+                case BOARD_KIND_PIECE | BOARD_KIND_SECOND | BOARD_KIND_TYPE2:
+                    added->piece_type = 5;
+                    break;
+                }
+
+                added->square = found;
+                found->return_actor(0, 1);
+                append_node(added, -1);
+
+                if (j)
+                {
+                    FieldScriptRecord* posted =
+                        poster->find_resource_record(g + 0x3FD);
+
+                    if (!posted)
+                    {
+                        break;
+                    }
+
+                    post_actor_record(poster, posted, actor);
+                }
+            }
+        }
+
+        delete[] pending_keys;
+        pending_keys = 0;
+        pieces_pending = 0;
+    }
+
+    if (playing)
+    {
+        switch (turn_step)
+        {
+        case 0:
+            turn_count++;
+
+            if (func_3496D0(this))
+            {
+                break;
+            }
+
+            turn_step = 2;
+
+            switch (func_347620(hud, 0, 0))
+            {
+            case 0:
+                turn_delay = 180.0f;
+                break;
+            case 1:
+                turn_delay = 90.0f;
+                break;
+            case 2:
+                turn_step = 1;
+                turn_count--;
+                break;
+            }
+
+            func_3492E0(hud, 0);
+            break;
+        case 1:
+            turn_count++;
+
+            if (func_3496D0(this))
+            {
+                break;
+            }
+
+            turn_step = 3;
+
+            switch (func_347620(hud, 1, 0))
+            {
+            case 0:
+                turn_delay = 180.0f;
+                break;
+            case 1:
+                turn_delay = 90.0f;
+                break;
+            case 2:
+                turn_step = 0;
+                func_349480(hud);
+                turn_count--;
+                break;
+            }
+
+            func_3492E0(hud, 0);
+            break;
+        case 2:
+            if (func_349670(this))
+            {
+                break;
+            }
+
+            if (func_3487F0(hud, 0))
+            {
+                func_3492E0(hud, 1);
+                turn_step = 4;
+            }
+            else
+            {
+                turn_step = 0;
+            }
+
+            break;
+        case 3:
+            if (func_349670(this))
+            {
+                break;
+            }
+
+            if (func_3487F0(hud, 1))
+            {
+                func_3492E0(hud, 1);
+                turn_step = 5;
+            }
+            else
+            {
+                turn_step = 1;
+            }
+
+            break;
+        case 4:
+        {
+            if (func_3495E0(this))
+            {
+                break;
+            }
+
+            func_349130(hud);
+            FieldScriptRecord* posted =
+                script->find_resource_record(unk12B + (unk13A * 5 + 0x42E));
+
+            if (posted)
+            {
+                script->select_packet(posted->offset, posted->packet);
+            }
+
+            if (!func_3496D0(this))
+            {
+                turn_step = 0;
+                turn_delay = 30.0f;
+            }
+
+            break;
+        }
+        case 5:
+        {
+            if (func_3495E0(this))
+            {
+                break;
+            }
+
+            func_349130(hud);
+            FieldScriptRecord* posted =
+                script->find_resource_record(unk12B + (unk13A * 5 + 0x42E));
+
+            if (posted)
+            {
+                script->select_packet(posted->offset, posted->packet);
+            }
+
+            if (!func_3496D0(this))
+            {
+                turn_step = 1;
+                turn_delay = 30.0f;
+            }
+
+            break;
+        }
+        }
+    }
+
+    update_nodes();
+}
 
 /** @brief Destroy the object. */
 FieldPieceClash2::~FieldPieceClash2()
@@ -1283,14 +2822,13 @@ FieldPieceClash0::~FieldPieceClash0()
 {
 }
 
-void func_002E2DB0(FieldFloatState4C* object)
+/** @brief Count the timer down. */
+void FieldPieceClash::update()
 {
-    if (object->unk48 <= 0.0f)
+    if (timer > 0.0f)
     {
-        return;
+        timer -= g_frame_ticks;
     }
-
-    object->unk48 -= D_001B66B4;
 }
 
 /** @brief Destroy the object. */
@@ -1341,7 +2879,17 @@ FieldCaptureSmokeEffect::~FieldCaptureSmokeEffect()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002E3000);
+/** @brief Create the grid for this object. */
+void FieldCaptureSmokeEffect::create_grid()
+{
+    FieldCaptureSmokeGrid* grid = new (669, D_336348) FieldCaptureSmokeGrid;
+
+    if (grid)
+    {
+        grid->resize(100, 1);
+        particle_grid = grid;
+    }
+}
 
 /** @brief Destroy the object. */
 FieldBoardPiece::~FieldBoardPiece()
@@ -1856,7 +3404,15 @@ void func_002E3C70(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/paired_actors", func_002E3CB0);
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldCaptureSmokeParticleArray::resize(s32 rows, s32 columns)
+{
+    resize_particle_grid<FieldCaptureSmokeParticle>(this, rows, columns, D_336330);
+}
 
 /** @brief Start with a 60-frame delay. */
 FieldCaptureSmokeParticle::FieldCaptureSmokeParticle()

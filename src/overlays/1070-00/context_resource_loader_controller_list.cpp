@@ -205,4 +205,15 @@ void func_002161F0(FieldFlagAt1C* object)
     object->unk1c_0 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/context_resource_loader_controller_list", func_00216210);
+/** @brief Update the controllers unless the field is suspended, in a menu, being restored, exiting or without an object. */
+void FieldControllerList::update()
+{
+    ResidentContext* ctx = g_field_context_ref->context;
+
+    if (ctx->is_suspended || ctx->unkde_2 || ctx->state_flags.menu_active || ctx->state_flags.restore_active || !ctx->loader->current_object)
+    {
+        return;
+    }
+
+    update_nodes();
+}

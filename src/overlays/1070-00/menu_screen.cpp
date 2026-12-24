@@ -1,192 +1,71 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002B4F20.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/boot/title_menu.h"
-#include "overlays/1067-00/ray_sphere_vu0.h"
-#include "overlays/1067-00/segment_closest_vu0.h"
-#include "overlays/1067-00/tangent_vu0.h"
-#include "overlays/1067-00/hp_mp_gauge.h"
-#include "overlays/1067-00/arc_effect.h"
-#include "overlays/1067-00/rigid_body.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/target_shapes.h"
 #include "main/resident_data.h"
-#include "vu0.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/camera_context.h"
-#include "main/utility.h"
-#include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/corner_boxes.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/lib/counted_list.h"
-#include "overlays/lib/transform.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/plane_intersect_vu0.h"
-#include "overlays/1067-00/project_triangle_vu0.h"
-#include "overlays/lib/model.h"
-#include "overlays/lib/scene.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "overlays/1067-00/point_velocity_vu0.h"
-#include "overlays/1067-00/triangle_plane_vu0.h"
-#include "ee.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/model_entries.h"
-#include "overlays/1067-00/segment_clamp_vu0.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/shape.h"
-#include "overlays/lib/shape_vu0.h"
-#include "overlays/lib/transform_inlines.h"
-#include "overlays/1067-00/rigid_step_vu0.h"
-#include "overlays/1067-00/triangle_overlap_vu0.h"
-#include "overlays/1067-00/segment_midpoint_vu0.h"
-#include "overlays/1067-00/contact_impulse_vu0.h"
-#include "overlays/1067-00/rigid_integrate_vu0.h"
-#include "overlays/lib/quaternion_vu0.h"
-#include "overlays/lib/heap_probe.h"
-#include "overlays/1067-00/dust_effect.h"
-#include "overlays/1067-00/character_actor.h"
-#include "overlays/lib/image_model.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/1067-00/menu_screen.h"
 #include "main/main.h"
+#include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/lib/render_channels.h"
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/render_buffer.h"
+#include "overlays/lib/camera_context.h"
 #include "overlays/lib/lib.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/camera.h"
 #include "gs.h"
+#include "ee.h"
 #include "overlays/lib/color_fade.h"
+#include "overlays/1067-00/menu_screen.h"
 #include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/skill_status.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/text_widget.h"
-#include "main/heap.h"
-#include "overlays/lib/tooltip_frame.h"
-#include "overlays/1067-00/screen_drawer.h"
-#include "overlays/1067-00/screen_transitions.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/experience_table.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "overlays/1067-00/menu_manager.h"
+#include "overlays/1070-00/debug_build.h"
 
-extern void* D_001B6620;
+extern FieldMenuRuntime* g_menu_runtime;
 
-void func_121E80(void* owner, void* object);
-
-void func_002B5200(void* object, u16 value);
-
-void func_4F4740(void* object, u32 value, u32 flags);
-
-extern void* g_quaternion_curve_track_pool;
-
-/** Partial callback interface with a method at offset 0x58. */
-class FieldCallbackDispatch58
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void callback(u32 first, u32 second);
-};
+extern const char D_334548[];
+extern const char D_335960[];
 
 FieldDisplayModeRequest::~FieldDisplayModeRequest()
 {
 }
 
-s32 func_002B5150(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 9.
+ */
+s32 FieldDisplayModeRequest::get_default_list_kind()
 {
     return 9;
 }
 
-void func_002B5160(void* object)
+/** @brief Queue the object for release instead of deleting it. */
+void FieldDisplayModeRequest::release()
 {
-    func_121E80(D_001B6620, object);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/** Receiver fields passed to func_002B5200. */
-struct FieldCallbackInput5180
+/** @brief Switch the menu display's mode, then release this request. */
+void FieldDisplayModeRequest::update()
 {
-    u8 unk00[0x14];
-    void* state;
-    u16 value;
-};
-
-/**
- * @brief Update the receiver's state and invoke its callback.
- * @param object Receiver providing the state and callback fields.
- */
-void func_002B5180(FieldCallbackInput5180* object)
-{
-    func_002B5200(object->state, object->value);
-    ((FieldCallbackDispatch58*)object)->slot10();
+    set_display_mode(menu_display, mode);
+    release();
 }
 
 /**
- * @brief Apply a shared update when its optional state is present.
- * @param object Receiver retained by the callback signature.
- * @param value Value forwarded to the shared update.
- * @return One when the shared state exists, otherwise zero.
+ * @brief Turn the display's video output on or off.
+ * @param object Unused.
+ * @param enabled Nonzero to show the picture.
+ * @return False when there is no display.
  */
-s32 func_002B51C0(void* object, u32 value)
+bool set_display_output(void* object, bool enabled)
 {
-    if (g_quaternion_curve_track_pool == 0) {
-        return 0;
+    if (g_display == 0)
+    {
+        return false;
     }
 
-    func_4F4740(g_quaternion_curve_track_pool, value, 0);
-    return 1;
+    g_display->set_output(enabled, false);
+    return true;
 }
-
-extern FieldMenuRuntime* g_menu_runtime;
 
 /**
  * @brief Enter or leave the display mode: mode 0 starts it and opens the menu runtime; mode 1 releases the display and
@@ -237,8 +116,207 @@ void set_display_mode(void* object, u16 mode)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_screen", func_002B5340);
+/**
+ * @brief Clear the used VRAM to black, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
+ */
+void FieldMenuDisplay::clear_vram()
+{
+    GsLoadImage image;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_screen", enter_menu_display__16FieldMenuDisplayFv);
+    sceGsSyncPath(0, 0);
+    u8* pixels = new (208, D_335960) u8[0x40080];
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/menu_screen", func_002B5A80);
+    if (!pixels)
+    {
+        func_115C20(210, D_335960, 0xEA93, 0, 0, 0, 0);
+        return;
+    }
+
+    memset(pixels, 0, 0x40000);
+    s32 count = (g_display->vram_free_page >> 5) + 1;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        sceGsSetDefLoadImage(&image, (i * 0x10000) / 64, 4, 1, 0, 0, 0x100, 0x100);
+        FlushCache(0);
+        sceGsExecLoadImage(&image, pixels);
+        sceGsSyncPath(0, 0);
+    }
+
+    if (pixels)
+    {
+        delete[] pixels;
+    }
+
+    FlushCache(0);
+}
+
+void lib_set_screen_clear_color(LibDisplay* display, s32 index, u8 red, u8 green, u8 blue, u8 alpha);
+
+void lib_display_set_output_alpha(LibDisplay* display, float alpha);
+
+s32 rebuild_screen_text(void* object, u16 mode);
+
+extern LibCamera* g_scene_camera;
+extern LibDebugListener* g_display_callbacks;
+
+/**
+ * @brief Replace the field display with a 640x224 one for the menu screen, then rebuild the texture cache, the field
+ *        runtime, the scene camera's screen bounds and the screen text.
+ * @return One on success, zero when the display cannot be created or the context has no character names.
+ */
+u8 FieldMenuDisplay::enter_menu_display()
+{
+    ResidentContext* context = g_field_context_ref->context;
+    delete context->display;
+    context->display = 0;
+    this->display = new (81, D_335960) LibDisplay;
+
+    if (!this->display)
+    {
+        func_115C20(83, D_335960, 0xEA93, 0, 0, 0, 0);
+        return 0;
+    }
+
+    this->display->initialize(2);
+    this->display->vram_base_page = 0;
+    this->display->set_scale(1, 1.0f, 2.0f, -1);
+    this->display->configure_screen(0, 1, 0, 0, 1, 0, 1, 1, 640, 224);
+    this->display->configure_screen(1, 1, 0, 0, 1, 1, 0, 1, 640, 224);
+    this->display->configure_screen(2, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+    this->display->configure_screen(3, 0, 0, 0, 0, 0, 0, 0, 640, 224);
+    lib_set_screen_clear_color(this->display, 0, 0, 0, 0, 0x80);
+    lib_set_screen_clear_color(this->display, 1, 0, 0, 0, 0x80);
+    this->display->configure_buffers(GS_PSMCT32, 640, 224, GS_DEPTH_TEST_GEQUAL, GS_PSMZ24);
+    this->display->configure_display(GS_PSMCT24, 640, 224);
+    LibDisplayArea* area = &this->display->display_area;
+    this->display->set_screen_view(0, 0, 0, area->width, area->height);
+    this->display->set_screen_view(1, 0, 0, area->width, area->height);
+    this->display->set_clear_color(0, 0, 0, 0x7F);
+    lib_display_set_output_alpha(this->display, 0.2f);
+    this->display->refresh_scaled_packets();
+    g_display = this->display;
+    LibDisplay* display = this->display;
+    LibRenderer* renderer = static_cast<LibRenderer*>(g_renderer);
+    renderer->set_display(display);
+    g_display_manager->effect_display = this->display;
+    g_display_callbacks->display = this->display;
+    resident_input_attach_display(g_input_system, this->display, 1);
+    lib_vram_reset(g_vram_allocator, this->display->vram_free_page);
+
+    if (g_texture_cache)
+    {
+        if (g_texture_cache != reinterpret_cast<LibTextureCache*>(EE_SCRATCHPAD))
+        {
+            ::operator delete(g_texture_cache);
+        }
+
+        g_texture_cache = 0;
+    }
+
+    g_texture_cache = new (0) LibTextureCache(0x26A00, 0x20);
+    g_texture_cache->reset();
+
+    if (g_field_runtime)
+    {
+        delete g_field_runtime;
+        g_field_runtime = 0;
+    }
+
+    g_field_runtime = new (141, D_335960) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
+    g_field_runtime->rate = g_frame_ticks;
+
+    if (!g_field_context_ref->context->script)
+    {
+        return 0;
+    }
+
+    g_field_runtime->character_names = g_field_context_ref->context->script;
+    s32 half_height = this->display->display_area.height / 2;
+    s32 half_width = this->display->display_area.width / 2;
+    LibCamera* camera = g_scene_camera;
+    camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
+    camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
+    camera->screen_min.z = 100.0f;
+    camera->screen_min.w = 1.0f;
+    camera->screen_max.x = GS_COORDINATE_CENTRE + half_width;
+    camera->screen_max.y = GS_COORDINATE_CENTRE + half_height;
+    camera->screen_max.z = 1800.0f;
+    camera->screen_max.w = 1.0f;
+    g_scene_camera->pixel_aspect = (1.3333334f * (1.0714285f * (float)this->display->display_area.height)) /
+                                   (float)this->display->display_area.width;
+    g_scene_camera->set_depth_range(0xFFFF96, 0xFFFFFA);
+    lib_set_color_fade_area(LibScreenRect(0, 0, 640, 224), 0xFFFFFA);
+    lib_vram_free_words(g_vram_allocator);
+
+    if (g_display)
+    {
+        g_display->set_output(false, false);
+    }
+
+    clear_vram();
+
+    for (; resident_input_wait_vblank(g_input_system, 0) == 0;)
+    {
+    }
+
+    rebuild_screen_text(this, 0);
+    return 1;
+}
+
+/** @brief Start without a font, with a 0x2000-quadword text packet. */
+inline FieldPacketDrawer::FieldPacketDrawer() : shared_font(0), font_image(0), packet(new (38, D_334548) FieldGsPacket(0x2000))
+{
+    unk18 = 0;
+    depth = 0xFFFF;
+}
+
+/** @brief Delete the screen text printer and clear the pointer when there is one. */
+static inline void release_screen_text()
+{
+    if (g_screen_text != 0)
+    {
+        delete g_screen_text;
+        g_screen_text = 0;
+    }
+}
+
+/**
+ * @brief Rebuild the screen text printer with the field's shared SYS font (mode 0); mode 1 does nothing.
+ * @param object Unused.
+ * @param mode Rebuild mode.
+ * @return Always 1.
+ */
+s32 rebuild_screen_text(void* object, u16 mode)
+{
+    switch (mode)
+    {
+    case 0:
+        if (g_screen_text != 0)
+        {
+            release_screen_text();
+        }
+
+        {
+            void* font = g_field_context_ref->context->archives->find_entry_data('SYS', 1, 0);
+
+            if (g_screen_text == 0)
+            {
+                g_screen_text = new (57, D_335960) FieldPacketDrawer;
+            }
+
+            FieldPacketDrawer* text = g_screen_text;
+            text->shared_font = 1;
+            text->font_image = static_cast<u8*>(font);
+            g_screen_text->depth = g_screen_overlay_depth;
+            g_screen_text->unk18 = 1;
+            g_screen_text->load_font();
+        }
+
+        break;
+    case 1:
+        break;
+    }
+
+    return 1;
+}

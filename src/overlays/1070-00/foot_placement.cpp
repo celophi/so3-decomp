@@ -90,7 +90,173 @@
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/foot_placement", func_0028D990);
+/**
+ * @brief Test a flag in the actor's surface record.
+ * @param actor Actor to test.
+ * @param mask Flag bits.
+ * @return Whether the actor has a surface record with any of the bits set.
+ */
+static inline bool field_surface_flag(const FieldCharacterActor* actor, u16 mask)
+{
+    const u16* surface = static_cast<const u16*>(actor->key_table);
+    return surface ? (surface[1] & mask) != 0 : 0;
+}
+
+/**
+ * @brief Track whether the foot has lifted off or landed, then either probe the ground under it and keep the planted
+ * point, or hold the foot and toe where they were while the step marker's channel says the foot is down.
+ * @param probe_ground Nonzero to probe the ground under the foot; zero to follow the step marker.
+ * @return One when the foot was pulled up onto a slope, otherwise zero.
+ */
+s32 FieldFootPlacement::update(s32 probe_ground)
+{
+    if (actor->scene == 0 || foot == 0)
+    {
+        return 0;
+    }
+
+    float sink = 0.0f;
+    FieldCameraShake* tremor = static_cast<FieldCameraShake*>(
+        find_attached_object(g_field_context_ref->context->script, 5));
+
+    if (tremor)
+    {
+        sink = tremor->light_offset_y;
+    }
+
+    if (!foot->matrix_ready)
+    {
+        foot->update_transform_matrix();
+    }
+
+    field_transform_position(foot, &foot_position);
+    foot_position.y += step_distance - sink;
+
+    if (!(actor->position.y - 10.0f + height_offset <= foot_position.y))
+    {
+        if (just_lifted && lifted)
+        {
+            just_lifted = 0;
+        }
+
+        if (landed)
+        {
+            if (lift_hold <= 0.0f)
+            {
+                just_landed = landed = 0;
+                land_hold = 0.0f;
+
+                if (!just_lifted && !lifted)
+                {
+                    just_lifted = lifted = 1;
+                    lift_hold = 4.0f;
+                }
+            }
+            else
+            {
+                lift_hold -= 1.0f;
+            }
+        }
+    }
+    else
+    {
+        if (just_landed && landed)
+        {
+            just_landed = 0;
+        }
+
+        if (lifted)
+        {
+            if (land_hold <= 0.0f)
+            {
+                just_lifted = lifted = 0;
+                lift_hold = 0.0f;
+
+                if (!just_landed && !landed)
+                {
+                    just_landed = landed = 1;
+                    land_hold = 4.0f;
+                }
+            }
+            else
+            {
+                land_hold -= 1.0f;
+            }
+        }
+    }
+
+    if (probe_ground)
+    {
+        holding_step = 0;
+        FieldVec4B probe = FieldVec4A(foot_position.x, ground_height, foot_position.z, 1.0f);
+        FieldLoader* scene = g_field_context_ref->context->loader;
+        g_shape_test_mask = actor->actor_kind == 0 ? 2 : 1;
+        g_second_shape_test_mask = 0xFF;
+        ground_height = scene->nearest_ground_height(reinterpret_cast<const FieldVec4A*>(&probe));
+
+        if (field_surface_flag(actor, 4) && actor->slope < -0.3f && ground_height < foot_position.y - 8.0f)
+        {
+            probe.y -= step_distance - 2.0f;
+            lib_solve_ik_chain(foot, reinterpret_cast<const LibVector4*>(&probe), 2, 5, 0, 0.4f);
+            return 1;
+        }
+
+        probe.set(foot_position);
+        probe.y -= step_distance;
+        planted_point_valid = 1;
+        planted_point = probe;
+        unk20 = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    else
+    {
+        just_lifted = just_landed = 0;
+        lifted = landed = 1;
+        ground_height = 0.0f;
+        bool release = 1;
+        FieldMotionList* motion = actor->motion_list;
+        FieldMotionNode* node;
+        LibAnimation* animation;
+
+        if (motion && step && (node = motion->current) && (animation = node->animation))
+        {
+            if (channel_key != node->key || !holding_step)
+            {
+                channel_key = node->key;
+                channel = lib_animation_find_channel(animation, step, 10, 0);
+            }
+
+            if (channel)
+            {
+                float length = node->animation->length;
+                float time = node->frame;
+                float weight;
+                float cycles = (s32)(time / length);
+                channel->evaluate(time - cycles * length, &weight);
+
+                if (weight != 0.0f)
+                {
+                    if (!holding_step)
+                    {
+                        holding_step = 1;
+                        field_transform_position(foot, &foot_target);
+                        field_transform_position(toe, &toe_target);
+                    }
+
+                    lib_solve_ik_chain(foot, reinterpret_cast<const LibVector4*>(&foot_target), 2, 2, 0, 0.5f);
+                    lib_solve_ik_chain(toe, reinterpret_cast<const LibVector4*>(&toe_target), 2, 2, 0, 0.5f);
+                    release = 0;
+                }
+            }
+        }
+
+        if (release)
+        {
+            holding_step = 0;
+        }
+    }
+
+    return 0;
+}
 
 /**
  * @brief Measure the vector's xyz length.

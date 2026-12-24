@@ -45,6 +45,9 @@
 #include "overlays/1067-00/context_resource_loader.h"
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_335900[];
 
 extern void* D_001B6620;
 
@@ -60,7 +63,50 @@ void func_002B2710(void* object)
     func_121E80(D_001B6620, object);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_field_archive_list", func_002B2740);
+/**
+ * @brief Release the loaded allocation unless it was handed over, free the part buffer, and report a resource that is
+ *        still in use.
+ */
+FieldArchiveLoader::~FieldArchiveLoader()
+{
+    if (allocation && !handed_over)
+    {
+        resident_queue_allocation_release(g_resident_release_queues, allocation);
+    }
+
+    if (buffer)
+    {
+        delete[] buffer;
+    }
+
+    if (ref_count)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 0x6D, resource_key, 0);
+    }
+    else if (kind == 'CHAR' && !persistent)
+    {
+        FieldListLinks* head = g_field_context_ref->context->object_manager->list_head();
+        FieldListLinks* node = head;
+
+        for (;;)
+        {
+            node = node->next;
+
+            if (head == node)
+            {
+                break;
+            }
+
+            FieldObject* object = static_cast<FieldObject*>(node);
+
+            if ((object->type_flags & FIELD_TYPE_CHARACTER) && resource_key == object->resource_key && object->scene)
+            {
+                func_002BB300(g_field_context_ref->context->debug_state, 0x6D, resource_key, (void*)1);
+                break;
+            }
+        }
+    }
+}
 
 /** @brief Decode the next part of the stream once it is started and ready, until it is decoded. */
 void FieldArchiveLoader::update()
@@ -198,7 +244,144 @@ void FieldArchiveList::release_character_resources(s32 character_key, u32 animat
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/retained_field_archive_list", func_002B2CC0);
+void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind);
+
+/**
+ * @brief Allocate a buffer for a packed resource entry and start decoding it as a stream, marking it loaded.
+ *
+ * When no buffer can be allocated the context's loader list gets load kinds 1 and 2.
+ * @param entry Entry to load.
+ * @return False when no buffer could be allocated or the stream did not start, otherwise true (also when the entry
+ *         has no data).
+ */
+static inline bool field_start_resource(FieldArchiveLoader* entry)
+{
+    if (!entry->buffer)
+    {
+        return true;
+    }
+
+    lib_settle_c_heap();
+    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->buffer;
+    void* heap = resident_exchange_allocation_heap(0);
+    u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+    resident_exchange_allocation_heap(heap);
+    entry->allocation = buffer;
+
+    if (!entry->allocation)
+    {
+        FieldResourceLoaderList* owner = g_field_context_ref->context->loader_list;
+        field_release_loader_buffers(owner, 1);
+        field_release_loader_buffers(owner, 2);
+        return false;
+    }
+
+    if (!resident_start_stream_decode(g_resident_resource_decoder, &entry->stream,
+                                      (ResidentResourceHeader*)entry->buffer, (u8*)RESIDENT_ALIGN_RESOURCE(entry->allocation), 0))
+    {
+        func_115C20(301, D_335900, 0xA09D, entry->resource_key, 0, 0, 0);
+        return false;
+    }
+
+    entry->ready = 1;
+    entry->decoded = 0;
+    return true;
+}
+
+/**
+ * @brief Decode a packed resource entry into a new buffer from the default heap and mark it loaded and decoded.
+ * @param entry Entry to load.
+ * @return False when no buffer could be allocated, otherwise true (also when the entry has no data).
+ */
+static inline bool field_load_resource(FieldArchiveLoader* entry)
+{
+    ResidentResourceHeader* source = (ResidentResourceHeader*)entry->buffer;
+
+    if (!source)
+    {
+        return true;
+    }
+
+    void* heap = resident_exchange_allocation_heap(0);
+    u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+    resident_exchange_allocation_heap(heap);
+    entry->allocation = buffer;
+
+    if (!entry->allocation)
+    {
+        return false;
+    }
+
+    resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->buffer,
+                                   (void*)RESIDENT_ALIGN_RESOURCE(entry->allocation), 0);
+    entry->ready = 1;
+    entry->decoded = 1;
+    return true;
+}
+
+/**
+ * @brief Load the selected character and animation resources.
+ * @param character_key Key of character resources to process.
+ * @param animation_key Key of animation resources to process.
+ * @param mode Select synchronous loading when nonzero.
+ * @return One when loading succeeds and the resident state permits it, otherwise zero.
+ */
+u8 FieldArchiveList::load_character_resources(s32 character_key, s32 animation_key, u8 mode)
+{
+    LibListSentinel* node = &sentinel;
+    bool result = true;
+
+    while (result)
+    {
+        node = node->next;
+
+        if (&sentinel == node)
+        {
+            break;
+        }
+
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
+
+        if (started && !(started ? entry->decoded : 1) &&
+            ((entry->kind == 'CHAR' && character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
+        {
+            if (!mode)
+            {
+                result = false;
+            }
+
+            if (!entry->ready)
+            {
+                if (mode)
+                {
+                    if (!field_load_resource(entry))
+                    {
+                        result = false;
+                    }
+                }
+                else if (!field_start_resource(entry))
+                {
+                    result = false;
+                }
+            }
+        }
+    }
+
+    FieldLoader* loader = g_field_context_ref->context->loader;
+
+    if (!loader)
+    {
+        result = false;
+    }
+    else if (!loader->map_ready)
+    {
+        result = false;
+    }
+
+    return result;
+}
 
 /**
  * @brief Destroy every listed object whose key matches.

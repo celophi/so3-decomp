@@ -93,8 +93,8 @@ class FieldItemPanel : public FieldListObject, public FieldCallback
         u16* table;
         FieldRisingMessageWindow* reward_window;
 #ifdef SO3_FIELD_1070
-        // TODO: the older Field build (1070-00) deletes an object kept here; its type isn't known yet.
-        void* unk24;
+        // TODO: the older Field build (1070-00) prints the drop count as plain screen text.
+        class LibScreenText* counter_text;
 #endif
         float resume_delay;
         float slide_x;

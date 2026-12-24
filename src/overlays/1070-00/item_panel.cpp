@@ -1,121 +1,64 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/1067-00/list_window.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/resource_widgets.h"
-#include "overlays/1067-00/text_transform.h"
-#include "vu0.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "overlays/1067-00/script_object.h"
-#include "main/resident_data.h"
-#include "overlays/lib/scene_objects.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/model.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/lib/animation.h"
-#include "overlays/lib/camera_context.h"
-#include "main/sound.h"
-#include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/window_base.h"
-#include "overlays/lib/field_runtime.h"
-#include "overlays/lib/panel.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/menu_manager.h"
-#include "overlays/1067-00/menu_windows.h"
-#include "overlays/lib/color_fade.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/cequip/cequip.h"
-#include "overlays/cstatus/text.h"
-#include "overlays/cskill/text.h"
-#include "overlays/citem/citem.h"
-#include "overlays/cconfig/config_controller.h"
-#include "overlays/cmc/cmc.h"
-#include "overlays/ctactics/ctactics.h"
-#include "overlays/cshop/cshop.h"
-#include "overlays/citemcreation/item_creation_state.h"
-#include "overlays/1067-00/input_state.h"
-#include "overlays/1067-00/text_marker.h"
-#include "overlays/lib/indicators.h"
-#include "overlays/lib/marker.h"
-#include "overlays/lib/moving_widget.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/1067-00/path_motion.h"
-#include "overlays/lib/vector.h"
-#include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/model_entries.h"
+#include "main/resident_data.h"
+#include "overlays/lib/panel.h"
+#include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/lib/draw_widget.h"
+#include "overlays/lib/field_runtime.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/renderer.h"
 #include "overlays/1067-00/field_random.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/render_buffer.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/string_label.h"
+#include "overlays/1067-00/script_object.h"
 #include "overlays/lib/render_channels.h"
-#include "overlays/lib/transitions.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/tooltip_frame.h"
-#include "gs.h"
-#include "overlays/1067-00/status_damage.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "main/entry_table.h"
-#include "main/system.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/game_state.h"
-#include "overlays/lib/resource_widget_inlines.h"
-#include "overlays/1067-00/resource_buffer_loader.h"
-#include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/shutdown_sequence.h"
-#include "overlays/lib/depth_of_field.h"
-#include "main/sound_set.h"
-#include "main/utility.h"
-#include "overlays/1067-00/row_containers.h"
-#include "overlays/lib/widget_aggregate.h"
-#include "overlays/1067-00/field_packet.h"
-#include "overlays/lib/list_indicator_inlines.h"
-#include "overlays/1067-00/music_loader.h"
-#include "overlays/lib/heap_probe.h"
-#include "overlays/1067-00/resource_loader_list.h"
-#include "overlays/1067-00/field_sounds.h"
-#include "sdk/main/libkernl_00121940.h"
+#include "overlays/lib/color_fade.h"
+#include "overlays/lib/transform_vu0.h"
+#include "overlays/1070-00/debug_build.h"
 
-static const float PANEL_RESUME_DELAY = 10.0f;
+extern const char D_334548[];
+extern const char D_336470[];
+extern const char D_336488[];
 
 /**
- * @brief Return resident state entry 4.
- * @return Entry 4.
+ * @brief Set the colour and size of the text printed next.
+ * @param text Text printer.
+ * @param color Packed text colour.
+ * @param width Cell width in pixels.
+ * @param height Cell height in pixels.
  */
-static inline FieldRuntimeValues* resident_entry4()
+void func_004D91E0(LibScreenText* text, u32 color, s32 width, s32 height);
+
+/**
+ * @brief Move a text printer's cursor.
+ * @param text Text printer.
+ * @param x Horizontal position in pixels.
+ * @param y Vertical position in pixels.
+ */
+void func_004D9980(LibScreenText* text, u16 x, u16 y);
+
+/**
+ * @brief Print a string at the cursor.
+ * @param text Text printer.
+ * @param string String to print.
+ */
+void func_004D9590(LibScreenText* text, const char* string);
+
+/**
+ * @brief Start without a font.
+ * @param quadwords Size of the text packet in quadwords.
+ */
+inline LibScreenText::LibScreenText(s32 quadwords) : shared_font(0), font_image(0), packet(new (38, D_334548) LibPacketBuffer(quadwords))
 {
-    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    unk18 = 0;
+    depth = 0xFFFF;
 }
-
-void func_001FDB60(void);
-
-void func_001FD9E0(void* object);
-
-void func_4D7EB0(void* object);
-
-/** Partial callback interface with a method at offset 0x10. */
-class FieldCallbackDispatch10Local
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void callback();
-};
 
 /** Dropped item that hops, spins and fades out, with vtable D_15B090 in main data. */
 class FieldItemDrop : public FieldObject
@@ -153,16 +96,20 @@ FieldItemDrop::~FieldItemDrop()
 {
 }
 
-void func_002E9AF0(void* object)
+/**
+ * @brief Run the base handler, then detach and release the object.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldItemDrop::unload(s32 value)
 {
-    func_001FD9E0(object);
-    func_4D7EB0(object);
-    ((FieldCallbackDispatch10Local*)object)->callback();
+    FieldObject::unload(value);
+    lib_object_detach_owner(this);
+    release();
 }
 
-void func_002E9B30(void)
+void FieldItemDrop::apply_motion()
 {
-    func_001FDB60();
+    push_transform();
 }
 
 void FieldItemDrop::update()
@@ -243,9 +190,23 @@ FieldItemDrop::FieldItemDrop()
     }
 }
 
-void func_002E9E80(FieldWordState20* object)
+static const s32 FIELD_FLAG_DROP_PANEL = 0x48;
+static const float CHAIN_TICKS = 540.0f;
+static const float PANEL_HIDDEN_X = -140.0f;
+static const float PANEL_RESUME_DELAY = 10.0f;
+
+enum FieldDropChainFlag
 {
-    object->unk20 = 0;
+    DROP_CHAIN_ACTIVE = 0x1
+};
+
+/**
+ * @brief Return resident state entry 4.
+ * @return Entry 4.
+ */
+static inline FieldRuntimeValues* resident_entry4()
+{
+    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
 }
 
 /**
@@ -270,6 +231,61 @@ static inline s32 pick_pair(u16*& pairs, u32* flag, s32* message)
     *flag = pair[0];
     *message = pair[1];
     return 1;
+}
+
+/**
+ * @brief Delete the panel's counter text.
+ * @param object Panel.
+ */
+static inline void release_counter(FieldItemPanel* object)
+{
+    object->widgets_created = 0;
+    delete object->counter_text;
+    object->counter_text = 0;
+}
+
+/**
+ * @brief Destroy the panel's model and draw buffer and delay its next update.
+ * @param object Panel.
+ */
+static inline void release_retained(FieldItemPanel* object)
+{
+    if (object->model != 0)
+    {
+        object->model->destroy();
+        object->model = 0;
+    }
+
+    if (!object->buffer_attached)
+    {
+        delete object->draw_buffer;
+        object->draw_buffer = 0;
+    }
+
+    object->draw_buffer = 0;
+    object->buffer_attached = 0;
+    object->resume_delay = PANEL_RESUME_DELAY;
+}
+
+/**
+ * @brief End the drop chain, forget the recent maps and hide the panel.
+ * @param object Panel.
+ */
+static inline void reset_entry_timer(FieldItemPanel* object)
+{
+    FieldRuntimeValues* entry = resident_entry4();
+    entry->fixed.chain_timer = 0.0f;
+    entry->fixed.drop_count = 0;
+    s32 flags = entry->flags[9];
+    flags &= ~DROP_CHAIN_ACTIVE;
+    entry->flags[9] = flags;
+    object->slide_x = PANEL_HIDDEN_X;
+    memset(entry->fixed.recent_maps, 0, sizeof(entry->fixed.recent_maps));
+}
+
+void FieldItemPanel::on_notify(void* arg)
+{
+    reward_window = 0;
 }
 
 s32 FieldItemPanel::pick_reward(u32* flag, s32* message, s32 level)
@@ -316,37 +332,24 @@ void FieldItemPanel::load_level_table()
     table = static_cast<u16*>(g_field_context_ref->context->archives->find_entry_data('ITEM', 0, 0));
 }
 
-void func_002EA0E0(FieldFlagOwner4C* object)
+void FieldItemPanel::skip_prompt_effect()
 {
-    if (object->unk4c != 0)
+    if (action_prompt != 0)
     {
-        object->unk4c->unk4d_4 = 1;
+        action_prompt->skip_effect = 1;
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_panel", func_002EA110);
-
-/**
- * @brief Destroy the panel's model and draw buffer and delay its next update.
- * @param object Panel.
- */
-static inline void release_retained(FieldItemPanel* object)
+void FieldItemPanel::release()
 {
-    if (object->model != 0)
-    {
-        object->model->destroy();
-        object->model = 0;
-    }
+    release_retained(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 
-    if (!object->buffer_attached)
+    if (action_prompt != 0)
     {
-        delete object->draw_buffer;
-        object->draw_buffer = 0;
+        action_prompt->release();
+        action_prompt = 0;
     }
-
-    object->draw_buffer = 0;
-    object->buffer_attached = 0;
-    object->resume_delay = PANEL_RESUME_DELAY;
 }
 
 void FieldItemPanel::release_retained_objects()
@@ -367,7 +370,28 @@ void FieldItemPanel::on_map_load(s32 flag)
     resume_delay = PANEL_RESUME_DELAY;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_panel", func_002EA320);
+s32 FieldItemPanel::spawn_item_drop(const FieldVec4A* position)
+{
+    if (table == 0)
+    {
+        return 0;
+    }
+
+    FieldItemDrop* child = new FieldItemDrop;
+
+    if (child == 0)
+    {
+        return 0;
+    }
+
+    child->set_position(position);
+    g_field_context_ref->context->object_manager->append_node(child, LibUpdateList::DEFAULT_NODE_KIND);
+    FieldRuntimeValues* entry = resident_entry4();
+    entry->flags[9] = (entry->flags[9] & ~DROP_CHAIN_ACTIVE) | DROP_CHAIN_ACTIVE;
+    entry->fixed.drop_count++;
+    entry->fixed.chain_timer = CHAIN_TICKS;
+    return 1;
+}
 
 void FieldItemPanel::step_timer()
 {
@@ -384,29 +408,518 @@ void FieldItemPanel::step_timer()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_panel", func_002EA480);
-
-static const float PANEL_HIDDEN_X = -140.0f;
-
-enum FieldDropChainFlag
+/** Cell of the panel's texture: its packed corner texture coordinates and its size on screen. */
+struct FieldItemPanelCell
 {
-    DROP_CHAIN_ACTIVE = 0x1
+    u32 uv_start;
+    u32 uv_end;
+    u16 width;
+    u16 height;
+    u8 unk0c;
+    u8 unk0d[3];
 };
 
-/**
- * @brief End the drop chain, forget the recent maps and hide the panel.
- * @param object Panel.
- */
-static inline void reset_entry_timer(FieldItemPanel* object)
+/** One piece of the panel: its texture cell, position and colour. */
+struct FieldItemPanelPiece
 {
-    FieldRuntimeValues* entry = resident_entry4();
-    entry->fixed.chain_timer = 0.0f;
-    entry->fixed.drop_count = 0;
+    s8 cell;
+    float x;
+    float y;
+    u32 color;
+};
+
+extern const FieldItemPanelCell g_item_panel_cells[];
+extern FieldItemPanelPiece g_item_panel_pieces[];
+extern FieldVec4A g_lib_negative_z_normal;
+
+/**
+ * @brief Fill draw settings with the defaults for a triangle strip.
+ * @param settings Settings to fill.
+ */
+static inline void init_panel_settings(LibDrawSettings* settings)
+{
+    settings->prim = 0xC;
+    settings->texture_index = 0;
+    settings->blend_mode = 0;
+    settings->unk04 = 0;
+    settings->unk05 = 0;
+    settings->unk06 = 1;
+    settings->unk07 = 1;
+    settings->unk08 = 1.0f;
+    settings->unk0C = 1.0f;
+    settings->unk10 = 0.5f;
+    settings->unk18 = 0;
+    settings->unk19 = 0;
+    settings->unk1A = 0;
+    settings->unk1B = 0;
+    settings->unk1C = 0;
+    settings->unk14 = 0.0f;
+}
+
+/**
+ * @brief Append one vertex to a draw buffer.
+ * @param buffer Draw buffer.
+ * @param position Vertex position.
+ * @param normal Vertex normal.
+ * @param texcoord Packed texture coordinates.
+ * @param color Vertex color.
+ */
+static inline void add_panel_vertex(LibDrawBuffer* buffer, const FieldVec4A* position, const FieldVec4A* normal, u32 texcoord, u32 color)
+{
+    *buffer->positions = *position;
+    buffer->positions++;
+    *buffer->normals = *normal;
+    buffer->normals++;
+    *buffer->texcoords++ = texcoord;
+    *buffer->colors++ = color;
+    buffer->vertex_count++;
+}
+
+/**
+ * @brief Load the script's text resource slot unless it is already loaded.
+ * @param script Script that owns the slot.
+ */
+static inline void load_text_slot(FieldScript* script)
+{
+    if ((s32)script->resource_slot > 0)
+    {
+        return;
+    }
+
+    u32* data = static_cast<u32*>(script->script_data);
+
+    if (data[1])
+    {
+        script->resource_slot = func_00460B50(g_field_runtime, reinterpret_cast<u8*>(data) + data[1]);
+    }
+}
+
+/**
+ * @brief Return the field script's text resource slot, loading it first when it isn't loaded yet.
+ * @return Resource slot.
+ */
+static inline u32 field_script_text_source()
+{
+    FieldScript* script = g_field_context_ref->context->script;
+
+    if ((s32)script->resource_slot <= 0 && script->script_data)
+    {
+        load_text_slot(script);
+    }
+
+    return script->resource_slot;
+}
+
+/**
+ * @brief Check whether the action prompt is still stepping.
+ * @param window Action prompt.
+ * @return Whether its step is above zero.
+ */
+static inline bool is_counting(const FieldActionPrompt* window)
+{
+    return window->step > 0 ? true : false;
+}
+
+/**
+ * @brief Clear flag 0 of resident entry 4.
+ * @param entry Entry to change.
+ */
+static inline void clear_timer_flag(FieldRuntimeValues* entry)
+{
     s32 flags = entry->flags[9];
     flags &= ~DROP_CHAIN_ACTIVE;
     entry->flags[9] = flags;
-    object->slide_x = PANEL_HIDDEN_X;
-    memset(entry->fixed.recent_maps, 0, sizeof(entry->fixed.recent_maps));
+}
+
+/**
+ * @brief Set a model's colour modulation and refresh its combined colour factor.
+ * @param model Model to change.
+ * @param modulation New modulation.
+ */
+static inline void set_model_color_modulation(LibColorModel* model, const LibVector4* modulation)
+{
+    copy_vector(&model->color_modulation, modulation);
+    vu0_multiply_xyzw(&model->combined_color_factor, &model->base_color_factor, &model->color_modulation);
+}
+
+/**
+ * @brief Return the field's current scene loader.
+ * @return Scene loader, or null.
+ */
+static inline FieldLoader* current_scene()
+{
+    return g_field_context_ref->context->loader;
+}
+
+// TODO: The game puts the value in its own register first, which a setter gives; I don't know what the byte is for.
+/**
+ * @brief Set a text printer's byte 0x18.
+ * @param text Text printer.
+ * @param value New value.
+ */
+static inline void set_text_unk18(LibScreenText* text, u8 value)
+{
+    text->unk18 = value;
+}
+
+/**
+ * @brief Run the drop chain: count its timer down and hand out a reward when it ends, then slide the panel in or out
+ * and rebuild its quads.
+ */
+void FieldItemPanel::update()
+{
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->unkde_2)
+    {
+        return;
+    }
+
+    if (context->is_suspended || context->state_flags.battle_starting)
+    {
+        release_counter(this);
+        return;
+    }
+
+    if (resume_delay > 0.0f)
+    {
+        resume_delay -= g_frame_ticks;
+        return;
+    }
+
+    FieldLoader* scene = current_scene();
+
+    if (!scene)
+    {
+        return;
+    }
+
+    if (!widgets_created)
+    {
+        if (g_field_context_ref->context->state_flags.menu_open)
+        {
+            return;
+        }
+
+        widgets_created = 1;
+
+        counter_text = new (110, D_336470) LibScreenText(0x80);
+
+        if (counter_text)
+        {
+            counter_text->depth = g_screen_overlay_depth - 0x70;
+            set_text_unk18(counter_text, 1);
+            counter_text->begin(0, 0);
+        }
+    }
+
+    const FieldResourceDescriptor* resource = &g_field_resources[scene->map_index];
+
+    if (map_area < 0)
+    {
+        map_area = resource->map_area;
+    }
+
+    FieldRuntimeValues* entry = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    s32* count = &entry->fixed.drop_count;
+    float* timer = &entry->fixed.chain_timer;
+    s16* history = entry->fixed.recent_maps;
+    s16 map = g_field_context_ref->context->loader->map_index;
+    bool active = true;
+
+    if (resource->map_area == 0)
+    {
+        active = false;
+    }
+
+    if (map_area != resource->map_area)
+    {
+        active = false;
+    }
+
+    if (!scene->current_object)
+    {
+        return;
+    }
+
+    if (!(static_cast<FieldMapObject*>(scene->current_object)->map_flags & 0x1000))
+    {
+        if (!scene->map_window)
+        {
+            return;
+        }
+
+        if (!scene->map_window->shows_explored_cells())
+        {
+            active = false;
+        }
+    }
+
+    if (g_field_context_ref->context->action_prompt_disabled)
+    {
+        active = false;
+    }
+
+    if (!table)
+    {
+        active = false;
+    }
+
+    if (!active)
+    {
+        memset(history, 0, sizeof(entry->fixed.recent_maps));
+        shown_count = 0;
+        map_area = -1;
+        reset_entry_timer(this);
+        return;
+    }
+
+    FieldDisplayScript* script = g_field_context_ref->context->script;
+    u8 visible = false;
+
+    if (!script->event_active && !g_field_context_ref->context->state_flags.menu_active)
+    {
+        if (*timer > 0.0f)
+        {
+            *timer -= g_frame_ticks;
+        }
+
+        if (test_script_flag(script, FIELD_FLAG_DROP_PANEL) && *timer <= 0.0f)
+        {
+            clear_timer_flag(entry);
+            memset(history, 0, sizeof(entry->fixed.recent_maps));
+            u32 reward_flag;
+            s32 reward_message;
+
+            if (pick_reward(&reward_flag, &reward_message, *count))
+            {
+                g_field_context_ref->context->script->game_flag_command(reward_flag, 1);
+                reward_window = new (169, D_336470) FieldRisingMessageWindow;
+                reward_window->init(this, field_script_text_source(), reward_message, 1, 0, 1);
+                static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(reward_window), -1);
+            }
+
+            *count = 0;
+            shown_count = 0;
+        }
+
+        visible = test_script_flag(script, FIELD_FLAG_DROP_PANEL);
+        linger_time = 10.0f;
+    }
+    else if (action_prompt && is_counting(action_prompt))
+    {
+        visible = test_script_flag(script, FIELD_FLAG_DROP_PANEL);
+    }
+    else if (linger_time > 0.0f)
+    {
+        linger_time -= g_frame_ticks;
+        visible = test_script_flag(script, FIELD_FLAG_DROP_PANEL);
+    }
+
+    bool seen = false;
+
+    if (test_script_flag(script, FIELD_FLAG_DROP_PANEL) && history[0] != map)
+    {
+        for (s32 i = 0; i < 6; i++)
+        {
+            if (map == history[i])
+            {
+                seen = true;
+                break;
+            }
+        }
+
+        if (!seen)
+        {
+            for (s32 i = 5; i > 0; i--)
+            {
+                history[i] = history[i - 1];
+            }
+
+            history[0] = map;
+        }
+    }
+
+    if (g_field_context_ref->context->transition_active || seen)
+    {
+        *timer = 0.0f;
+    }
+
+    if (g_field_context_ref->context->script->event_active || g_field_context_ref->context->state_flags.menu_active)
+    {
+        if (!model)
+        {
+            return;
+        }
+
+        if (model_hidden)
+        {
+            return;
+        }
+
+        model->draw_flags |= 1;
+        model_hidden = 1;
+        return;
+    }
+
+    if (!visible)
+    {
+        float ticks = g_frame_ticks;
+        slide_x -= 10.0f * ticks;
+
+        if (slide_x < PANEL_HIDDEN_X)
+        {
+            slide_x = PANEL_HIDDEN_X;
+        }
+    }
+    else
+    {
+        float ticks = g_frame_ticks;
+        slide_x += 10.0f * ticks;
+
+        if (slide_x > 0.0f)
+        {
+            slide_x = 0.0f;
+        }
+    }
+
+    if (slide_x <= PANEL_HIDDEN_X)
+    {
+        release_retained(this);
+    }
+    else
+    {
+        if (shown_count < *count)
+        {
+            shown_count++;
+        }
+
+        counter_text->begin(0, 0);
+        char buffer[0x28];
+        sprintf(buffer, D_336488, shown_count);
+        func_004D91E0(counter_text, 0x80FFFFFF, 24, 24);
+        func_004D9980(counter_text, static_cast<s32>(32.0f + slide_x), 50);
+        func_004D9590(counter_text, buffer);
+        resident_packet_submit(counter_text->packet, 0);
+
+        if (!model && !g_field_context_ref->context->script->event_active)
+        {
+            void* data = g_field_context_ref->context->archives->find_entry_data(0x50534946, 7, 0);
+
+            if (!data)
+            {
+                return;
+            }
+
+            draw_buffer = new (241, D_336470) LibDrawBuffer;
+            model = new (242, D_336470) LibModel;
+            LibDrawBuffer* buffer = draw_buffer;
+
+            if (!buffer || !model)
+            {
+                return;
+            }
+
+            if (!buffer->allocate_storage(2, 0x1000, 8, 8))
+            {
+                return;
+            }
+
+            texture_index = lib_draw_buffer_add_texture(buffer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
+            LibModel* object = model;
+            object->draw_flags |= LIB_DRAW_FLAG_0400;
+            object->light_mask = 0;
+            object->attach_draw_buffer(buffer);
+            copy_vector(reinterpret_cast<LibVector4*>(&object->bounding_sphere), reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 100000.0f)));
+            object->set_translation_vector(reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f)));
+            set_vector(&object->offset_translation, 0.0f, 0.0f, 0.0f, 1.0f);
+            lib_rebuild_offset_transform(object);
+            object->transform_dirty = 1;
+            set_model_color_modulation(object, reinterpret_cast<const LibVector4*>(&FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f)));
+            object->display_manager = g_scene_display_manager;
+        }
+    }
+
+    if (!model)
+    {
+        return;
+    }
+
+    if (model_hidden)
+    {
+        model->draw_flags &= ~DROP_CHAIN_ACTIVE;
+        model_hidden = 0;
+    }
+
+    LibDrawBuffer* buffer = draw_buffer;
+    lib_draw_buffer_begin(buffer, 6, 1);
+    LibDrawSettings settings;
+    init_panel_settings(&settings);
+    settings.prim |= 0x50;
+    settings.blend_mode = 2;
+    settings.unk06 = 0;
+    settings.unk05 = 1;
+    FieldVec4A position(0.0f, 0.0f, 0.0f, 1.0f);
+
+    u32 color;
+    const FieldItemPanelCell* cells = g_item_panel_cells;
+
+    for (s32 i = 0; g_item_panel_pieces[i].cell != -1; i++)
+    {
+        FieldItemPanelPiece* piece = &g_item_panel_pieces[i];
+        const FieldItemPanelCell* cell;
+
+        cell = &cells[piece->cell];
+        settings.unk04 = cell->unk0c;
+        lib_draw_buffer_apply_settings(buffer, &settings);
+        u32 uv_start = cell->uv_start;
+        u32 uv_end = cell->uv_end;
+        color = piece->color;
+        u32 uv_right = (uv_end & 0xFFFF) | (uv_start & 0xFFFF0000);
+        u32 uv_bottom = (uv_start & 0xFFFF) | (uv_end & 0xFFFF0000);
+        lib_draw_buffer_begin_primitive(buffer, 4);
+        position.x = piece->x + slide_x;
+        position.y = piece->y;
+        add_panel_vertex(buffer, &position, &FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), uv_start, color);
+        position.x = piece->x + cell->width + slide_x;
+        add_panel_vertex(buffer, &position, &FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), uv_right, color);
+        position.x = piece->x + slide_x;
+        position.y = piece->y + cell->height;
+        add_panel_vertex(buffer, &position, &FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), uv_bottom, color);
+        position.x = piece->x + cell->width + slide_x;
+        add_panel_vertex(buffer, &position, &FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), uv_end, color);
+    }
+
+    settings.prim &= ~0x10;
+    lib_draw_buffer_apply_settings(buffer, &settings);
+    float length = 85.0f * *timer / CHAIN_TICKS;
+    s32 frame = (s32)*timer % 30;
+
+    if (length < 21.25f && frame < 15)
+    {
+        color = 0x506464F9;
+    }
+    else
+    {
+        color = 0x507DDC59;
+    }
+
+    lib_draw_buffer_begin_primitive(buffer, 4);
+    add_panel_vertex(buffer, &FieldVec4A(-290.0f + slide_x, -138.0f, 0.0f, 1.0f), &g_lib_negative_z_normal, 0, color);
+    add_panel_vertex(buffer, &FieldVec4A(-290.0f + length + slide_x, -138.0f, 0.0f, 1.0f), &g_lib_negative_z_normal, 0, color);
+    add_panel_vertex(buffer, &FieldVec4A(-290.0f + slide_x, -133.0f, 0.0f, 1.0f), &g_lib_negative_z_normal, 0, color);
+    add_panel_vertex(buffer, &FieldVec4A(-290.0f + length + slide_x, -133.0f, 0.0f, 1.0f), &g_lib_negative_z_normal, 0, color);
+    LibModel* object = model;
+    lib_draw_buffer_end(buffer, 1, 50000.0f, 1);
+
+    if (!buffer_attached)
+    {
+        static_cast<LibRenderer*>(g_renderer)->append_node(object, -1);
+        object->attach_draw_buffer(buffer);
+        buffer_attached = 1;
+    }
+
+    object->invalidate();
 }
 
 void FieldItemPanel::reset_timer()
@@ -414,8 +927,34 @@ void FieldItemPanel::reset_timer()
     reset_entry_timer(this);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_panel", func_002EB7D0);
+FieldItemPanel::~FieldItemPanel()
+{
+    if (reward_window != 0)
+    {
+        reward_window->destroy();
+        reward_window = 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_panel", func_002EB8C0);
+    delete counter_text;
+    counter_text = 0;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/item_panel", func_002EBA20);
+FieldItemPanel::FieldItemPanel()
+{
+    unk55_0 = 0;
+    buffer_attached = 0;
+    model_hidden = 0;
+    widgets_created = 0;
+    resume_delay = 0.0f;
+    slide_x = PANEL_HIDDEN_X;
+    linger_time = 0.0f;
+    shown_count = 0;
+    draw_buffer = 0;
+    model = 0;
+    action_prompt = 0;
+    table = 0;
+    reward_window = 0;
+    counter_text = 0;
+    map_area = -1;
+    reset_entry_timer(this);
+}

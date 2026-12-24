@@ -11,7 +11,6 @@
 #include "ee.h"
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
-#include "overlays/lib/vector_inlines.h"
 #include "vu0.h"
 #include "overlays/1067-00/map_shapes.h"
 #include "overlays/1067-00/field_camera.h"
@@ -59,6 +58,10 @@
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/script_field_commands_inlines.h"
+
+extern const char D_335180[];
 
 extern FieldContextRef* D_001B64B0;
 
@@ -234,9 +237,39 @@ s32 FieldDisplayScript::wait_for_loader(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_sound_commands", func_0026D740);
+/**
+ * @brief Create a scene-resource loader for the script's key and register it with the field's loaders.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::create_scene_loader(u32 count)
+{
+    FieldSingleBlockLoader* loader = new FieldSingleBlockLoader;
+    point_loader_at_file(loader, *current);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_sound_commands", func_0026D820);
+    if (!loader)
+    {
+        func_115C20(232, D_335180, 0xA06D, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
+    LibUpdateList& list = *manager;
+    list.append_node(loader, -1);
+    return 1;
+}
+
+// TODO: The game inlines the whole base constructor chain here, so this constructor gets inline_depth(6).
+#pragma push
+#pragma inline_depth(6)
+/** @brief Start with no range to load. */
+FieldRangeLoader::FieldRangeLoader()
+{
+    range = 0;
+    load_kind = 4;
+}
+#pragma pop
 
 /**
  * @brief Read a target level and a duration from the script and start moving the music level.
@@ -306,23 +339,145 @@ s32 func_0026DA50(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_sound_commands", func_0026DA90);
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(5)
+/**
+ * @brief Create a sound object from six script words and add it to the field's sound list.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::create_sound_object(u32 count)
+{
+    u32 id = *current++;
+    u32 number = *current++;
+    u32 volume = *current++;
+    u32 pan = *current++;
+    u32 low = *current++;
+    u32 value = *current;
+    FieldScriptSound* sound = new FieldScriptSound;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_sound_commands", create_named_sound_object__18FieldDisplayScriptFUi);
+    if (!sound)
+    {
+        func_115C20(141, D_335180, 0xA124, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_sound_commands", create_sound_object_with_vectors__18FieldDisplayScriptFUi);
+    setup_sound(sound, id, number, volume, pan, low, value);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    return 1;
+}
+#pragma pop
 
 #pragma push
 #pragma optimization_level 4
 #pragma inline_depth(6)
+/**
+ * @brief Create a named sound object from five script words and the name that follows them, and add it to the
+ * field's sound list.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::create_named_sound_object(u32 count)
+{
+    u32 id = *current++;
+    u32 number = *current++;
+    u32 volume = *current++;
+    u32 low = *current++;
+    u32 value = *current++;
+    FieldSceneEntrySound* sound = new FieldSceneEntrySound;
+
+    if (!sound)
+    {
+        delay = 1.0f;
+        return 1;
+    }
+
+    setup_scene_entry_sound(sound, id, 0, current, number, volume, low, value);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    return 1;
+}
+#pragma pop
+
+/**
+ * @brief Create a sound object with two vectors from eleven script words and add it to the field's sound list.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::create_sound_object_with_vectors(u32 count)
+{
+    FieldSegmentSound* sound = new FieldSegmentSound;
+
+    if (!sound)
+    {
+        return 1;
+    }
+
+    u32 id = *current++;
+    u32 number = *current++;
+    FieldVec4A start;
+    start.x = (float)(s32)*current++;
+    start.y = (float)(s32)*current++;
+    start.z = (float)(s32)*current++;
+    FieldVec4A end;
+    end.x = (float)(s32)*current++;
+    end.y = (float)(s32)*current++;
+    end.z = (float)(s32)*current++;
+    u32 volume = *current++;
+    u32 low = *current++;
+    u32 value = *current++;
+    setup_segment_sound(sound, id, &start, &end, number, volume, low, value);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    return 1;
+}
+
+#pragma push
+#pragma optimization_level 4
+#pragma inline_depth(6)
+
 /** @brief Set state bit 5. */
-FieldScriptPlacedSound::FieldScriptPlacedSound()
+inline FieldScriptPlacedSound::FieldScriptPlacedSound()
 {
     keep_on_stop = 1;
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_sound_commands", func_0026E200);
+// TODO: The game inlines the whole FieldScriptPlacedSound constructor chain here, so this function gets
+// inline_depth(7).
+#pragma push
+#pragma inline_depth(7)
+/**
+ * @brief Create a positioned sound object from eight script words and add it to the field's sound list.
+ * @param count Number of command operand words; unused.
+ * @return One to advance to the following command.
+ */
+s32 FieldDisplayScript::create_positioned_sound_object(u32 count)
+{
+    u32 id = *current++;
+    u32 number = *current++;
+    FieldVec4A position;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    position.w = 1.0f;
+    u32 volume = *current++;
+    u32 low = *current++;
+    u32 value = *current;
+    FieldScriptPlacedSound* sound = new FieldScriptPlacedSound;
+
+    if (!sound)
+    {
+        func_115C20(74, D_335180, 0xA123, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    sound->place_sound(id, &position, number, volume, low, value);
+    g_field_context_ref->context->sounds->append_node(sound, -1);
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Queue the script's music track after the playing one, or start the default track when none plays.
@@ -398,4 +553,7 @@ s32 FieldDisplayScript::switch_music(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_sound_commands", func_0026E690);
+/** @brief Destroy the sound object. */
+FieldScriptSound::~FieldScriptSound()
+{
+}

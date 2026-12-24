@@ -531,7 +531,9 @@ public:
     u8 restore_loaded;
     u8 record_only;
     s32 written_size;
+#ifndef SO3_FIELD_1070
     void* owner;
+#endif
     u8 bit_masks[8];
     u8 unk1260[0x20];
 };

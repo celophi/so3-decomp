@@ -134,6 +134,9 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_334400[];
 
 /** type_id values of the reflection's model copies. */
 enum
@@ -169,7 +172,54 @@ public:
 
 void func_4E8EE0(void* object, ...);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shadow_object", __dt__26FieldReflectionShadowModelFv);
+/**
+ * Reflection's copy of a shadow model, drawn only while the reflection is shown, with vtables D_150FE0 and D_151094 in
+ * main data.
+ */
+class FieldReflectionShadowModel : public LibShadowModelCopy
+{
+public:
+    /** @brief Mark the model as a reflection copy with no reflection yet. */
+    FieldReflectionShadowModel()
+    {
+        reflection = 0;
+        mirror_matrix.set_identity();
+        type_id = REFLECTION_SHADOW_MODEL_TYPE;
+    }
+
+    /** @brief Destroy the model. */
+    virtual ~FieldReflectionShadowModel();
+
+    /**
+     * @brief Build the model's packet when the shared model has a resource and the reflection is shown.
+     * @param matrix Camera the model is drawn with.
+     * @param context Draw context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Set this shadow model up for one of the caster's lights: the shadow plane, the light's shadow matrix, the
+     *        shadow's fade, then the packet.
+     * @param index Light number in the caster's shadow light list.
+     * @param matrix Camera.
+     * @param context Packet building context.
+     * @param scale Light weight scale.
+     */
+    virtual void build_light_shadow(s32 index, void* matrix, void* context, float scale);
+
+    void* reflection;
+    u8 unk874[0xC];
+    LibMatrix44Value mirror_matrix;
+};
+
+// TODO: The original calls the LibShadowModelCopy destructor here instead of inlining it like Lib does.
+#pragma push
+#pragma dont_inline on
+/** @brief Destroy the model. */
+FieldReflectionShadowModel::~FieldReflectionShadowModel()
+{
+}
+#pragma pop
 
 s32 func_001E77E0(void* object)
 {
@@ -356,7 +406,223 @@ void func_001E7AA0(FieldFloatUpdate7AA0* object, float first, float second, floa
     object->unk48 = third;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shadow_object", func_001E7AC0);
+extern LibShadowGround* g_floor_query;
+
+/**
+ * @brief Return the shadow ground's height under a point, less an offset.
+ * @param point Point to test.
+ * @param model Model asking.
+ * @param offset Amount to subtract.
+ * @return Height less the offset.
+ */
+static inline float ground_height(FieldVec4B* point, LibModel* model, float offset)
+{
+    return g_floor_query->get_height(point, model) - offset;
+}
+
+// TODO: The rate local and the helper order the fade product's operands and FPRs; check for a nicer shape.
+/**
+ * @brief Multiply a value by a scale.
+ * @param scale Scale.
+ * @param value Value.
+ * @return Product.
+ */
+static inline float scaled(float scale, float value)
+{
+    return value * scale;
+}
+
+/**
+ * @brief Project the model onto its shadow plane for one light and fade it by weight and distance.
+ * @param index Light index.
+ * @param matrix Matrix.
+ * @param context Context.
+ * @param scale Light weight scale.
+ */
+void FieldReflectionShadowModel::build_light_shadow(s32 index, void* matrix, void* context, float scale)
+{
+    LibModel* caster = this->caster;
+    LibShadowLightList* lights = &caster->shadow_lights;
+    FieldVec4B plane;
+
+    switch (plane_mode)
+    {
+    case 1:
+    {
+        FieldVec4B origin;
+        origin.x = caster->base_transform.m[0][3];
+        origin.y = caster->base_transform.m[1][3];
+        origin.z = caster->base_transform.m[2][3];
+        origin.w = 1.0f;
+        plane.x = 0.0f;
+        plane.y = 1.0f;
+        plane.z = 0.0f;
+        float height = plane_offset;
+        plane.w = -origin.y + height;
+        break;
+    }
+    case 2:
+    {
+        if (g_floor_query == 0)
+        {
+            func_115C20(546, D_334400, 0x33, 0, 0, 0, 0);
+            break;
+        }
+
+        float spread = probe_spread;
+        float drop = probe_depth;
+
+        FieldVec4B origin;
+        FieldVec4B lowered;
+        FieldVec4B first;
+        FieldVec4B second;
+        FieldVec4B third;
+        LibMatrix44Value shadow;
+        FieldVec4B direction;
+        origin.x = caster->base_transform.m[0][3];
+        origin.y = caster->base_transform.m[1][3];
+        origin.z = caster->base_transform.m[2][3];
+        origin.w = 1.0f;
+        lowered.x = origin.x;
+        lowered.y = origin.y - drop;
+        lowered.z = origin.z;
+        lowered.w = origin.w;
+        plane.x = 0.0f;
+        plane.y = -1.0f;
+        plane.z = 0.0f;
+        plane.w = g_floor_query->get_height(&origin, this);
+        LibLight* light = lights->lights[index];
+
+        if (light->kind & 3)
+        {
+            const FieldVec4B* position = reinterpret_cast<const FieldVec4B*>(&light->position);
+            lib_build_projective_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&plane);
+            direction = origin - *position;
+            lib_normalize_vector3(&direction.x);
+        }
+        else
+        {
+            const FieldVec4B* position = reinterpret_cast<const FieldVec4B*>(&light->direction);
+            lib_build_directional_shadow_matrix(&shadow, (const FieldVec4A*)position, (const FieldVec4A*)&plane);
+            direction = *position;
+        }
+
+        vu0_dot_matrix_rows(&shadow, &origin, &first);
+        // TODO: The game divides by w here and never uses the result.
+        float inverse = 1.0f / first.w;
+        vu0_divide_by_w(&first, &first);
+        vu0_dot_matrix_rows(&shadow, &lowered, &second);
+        inverse = 1.0f / second.w;
+        vu0_divide_by_w(&second, &second);
+        float abs_x = ee_abs(direction.x);
+        third.w = 1.0f;
+        float abs_z = ee_abs(direction.z);
+
+        if (abs_x < 0.000001f && abs_z < 0.000001f)
+        {
+            third.x = first.x + spread;
+            third.y = 0.0f;
+            third.z = first.z;
+        }
+        else
+        {
+            third.x = first.x + direction.z * spread;
+            third.y = 0.0f;
+            third.z = first.z - direction.x * spread;
+        }
+
+        first.y = ground_height(&first, this, plane_offset);
+        second.y = ground_height(&second, this, plane_offset);
+        third.y = ground_height(&third, this, plane_offset);
+        lib_plane_from_points(&plane.x, &first.x, &second.x, &third.x);
+
+        if (plane.y < 0.0f)
+        {
+            plane *= -1.0f;
+        }
+
+        break;
+    }
+    }
+
+    LibMatrix44Value projection;
+    LibLight* light = lights->lights[index];
+
+    if (light->kind & 3)
+    {
+        FieldVec4B position = *reinterpret_cast<const FieldVec4B*>(&light->position);
+        position = lib_multiply_matrix_vector(mirror_matrix, reinterpret_cast<const FieldVec4A&>(position));
+        lib_build_projective_shadow_matrix(&projection, (const FieldVec4A*)&position, (const FieldVec4A*)&plane);
+    }
+    else
+    {
+        FieldVec4B direction = *reinterpret_cast<const FieldVec4B*>(&light->direction);
+        direction = lib_multiply_matrix_vector(mirror_matrix, reinterpret_cast<const FieldVec4A&>(direction));
+        lib_build_directional_shadow_matrix(&projection, (const FieldVec4A*)&direction, (const FieldVec4A*)&plane);
+    }
+
+    lib_shadow_copy_set_plane(this, reinterpret_cast<const unsigned __int128*>(&plane));
+
+    if (fades_with_weight || fades_with_distance)
+    {
+        LibVector4 color;
+        *reinterpret_cast<unsigned __int128*>(&color) = *reinterpret_cast<const unsigned __int128*>(&base_color_factor);
+        float alpha = 1.0f;
+
+        if (fades_with_weight)
+        {
+            float weight = lights->weights[index] * scale;
+            float strength = this->strength;
+            alpha = 0.01f * (weight * strength);
+
+            if (alpha <= 0.0f)
+            {
+                return;
+            }
+        }
+
+        if (fades_with_distance)
+        {
+            FieldVec4B position;
+            position.x = base_transform.m[0][3];
+            position.y = base_transform.m[1][3];
+            position.z = base_transform.m[2][3];
+            position.w = 1.0f;
+            float distance = plane.w + (plane.x * position.x + plane.y * position.y + plane.z * position.z);
+            float length_squared = plane.x * plane.x + plane.y * plane.y + plane.z * plane.z;
+
+            if (!(distance <= 0.0f) && plane_mode != 1)
+            {
+                alpha = 0.0f;
+            }
+            else
+            {
+                float rate = ee_rsqrt_in_place(length_squared, 1.0f);
+                distance = 0.001f * scaled(distance_fade, -distance * rate);
+
+                if (!(distance <= 1.0f))
+                {
+                    alpha /= distance;
+                }
+            }
+        }
+
+        if (alpha <= 0.001f)
+        {
+            return;
+        }
+
+        alpha = ee_min(alpha, 1.0f);
+        color.w = alpha;
+        *reinterpret_cast<unsigned __int128*>(&base_color_factor) = *reinterpret_cast<const unsigned __int128*>(&color);
+        vu0_multiply_xyzw(&combined_color_factor, &base_color_factor, &color_modulation);
+    }
+
+    vu0_multiply_matrix_output_first(&transform, &projection, &transform);
+    transform_dirty = 1;
+    needs_clipping = 1;
+    LibModel::build_packet(matrix, context);
+}
 
 /** What a reflection part copies and how. */
 struct FieldReflectionPartState {
@@ -385,46 +651,6 @@ struct FieldReflectionPart {
 };
 
 /**
- * Reflection's copy of a shadow model, drawn only while the reflection is shown, with vtables D_150FE0 and D_151094 in
- * main data.
- */
-class FieldReflectionShadowModel : public LibShadowModelCopy
-{
-public:
-    /** @brief Mark the model as a reflection copy with no reflection yet. */
-    FieldReflectionShadowModel()
-    {
-        reflection = 0;
-        mirror_matrix.set_identity();
-        type_id = REFLECTION_SHADOW_MODEL_TYPE;
-    }
-
-    /** @brief Destroy the model. */
-    virtual ~FieldReflectionShadowModel();
-
-    /**
-     * @brief Build the model's packet when the shared model has a resource and the reflection is shown.
-     * @param matrix Camera the model is drawn with.
-     * @param context Draw context.
-     */
-    virtual void build_packet(const void* matrix, void* context);
-
-    /**
-     * @brief Set this shadow model up for one of the caster's lights: the shadow plane, the light's shadow matrix, the
-     *        shadow's fade, then the packet.
-     * @param index Light number in the caster's shadow light list.
-     * @param matrix Camera.
-     * @param context Packet building context.
-     * @param scale Light weight scale.
-     */
-    virtual void build_light_shadow(s32 index, void* matrix, void* context, float scale);
-
-    void* reflection;
-    u8 unk874[0xC];
-    LibMatrix44Value mirror_matrix;
-};
-
-/**
  * @brief Build the model's packet when the shared model has a resource and the reflection is shown.
  * @param matrix Camera the model is drawn with.
  * @param context Draw context.
@@ -437,7 +663,36 @@ void FieldReflectionShadowModel::build_packet(const void* matrix, void* context)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shadow_object", func_001E82C0);
+/**
+ * @brief Set the blend mode, then apply it and the object's color to every model part.
+ * @param arg New blend mode, or -1 to keep the current one.
+ */
+void FieldReflectionObject::apply_blend_mode(void* arg)
+{
+    if ((s32)arg != -1)
+    {
+        blend_mode = (u32)arg;
+    }
+
+    for (int i = 0; i < count; i++)
+    {
+        if (items[i].state.is_model)
+        {
+            LibColorModel* model = static_cast<LibColorModel*>(items[i].target);
+
+            if (model->type_id == REFLECTION_SHADOW_MODEL_TYPE)
+            {
+                static_cast<LibShadowModelCopy*>(model)->opacity = color.w;
+            }
+            else
+            {
+                model->set_blend_mode(blend_mode);
+                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&color));
+                vu0_multiply_xyzw(&model->combined_color_factor, &model->base_color_factor, &model->color_modulation);
+            }
+        }
+    }
+}
 
 /**
  * @brief Show or hide the model parts that copy shadow models.
@@ -677,7 +932,63 @@ void FieldReflectionObject::update()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shadow_object", func_001E8A70);
+/**
+ * @brief Add a scene entry and its children to the parts, depth first, skipping unnamed entries and kinds
+ * 0x17-0x1E.
+ * @param manager Scene whose entries to walk.
+ * @param handle Entry to add, or null.
+ * @param count Parts already added.
+ * @return Parts added afterwards.
+ */
+s32 FieldReflectionObject::add_entry_tree(LibEntryManager* manager, void* handle, s32 count)
+{
+    if (!handle)
+    {
+        return count;
+    }
+
+    s32 index = lib_find_entry_index(manager, handle);
+
+    if (index < 0)
+    {
+        return count;
+    }
+
+    char name[0x11];
+    lib_copy_handle_entry_name(manager, handle, name);
+
+    if (name[0] == 0)
+    {
+        return count;
+    }
+
+    u8 kind = manager->entries[index].metadata->kind;
+
+    if (kind >= 0x17 && kind < 0x1F)
+    {
+        return count;
+    }
+
+    items[count].handle = handle;
+    items[count].target = new (206, D_334400) FieldExtraMatrixTransform;
+
+    if (!items[count].target)
+    {
+        func_115C20(209, D_334400, 0xA0EE, 0, 0, 0, 0);
+        return count;
+    }
+
+    items[count].index = index;
+    s32 children = lib_get_entry_child_count(manager, items[count].index);
+    count++;
+
+    for (s32 i = 0; i < children; i++)
+    {
+        count = add_entry_tree(manager, lib_get_entry_child(manager, index, i), count);
+    }
+
+    return count;
+}
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
@@ -704,7 +1015,212 @@ s32 count_entry_descendants(void* object, LibEntryManager* manager, s32 entry)
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/shadow_object", func_001E8E80);
+extern const char g_physique_name[];
+
+/**
+ * @brief Build the parts from a source object's scene: one part per named entry, then a model copy of each
+ * renderable entry, linked to its parent's copy. 'Physique' entries keep no copy.
+ * @param source Object to reflect.
+ */
+void FieldReflectionObject::build_items(FieldObject* source)
+{
+    s32 count_entry_descendants(void* object, LibEntryManager* manager, s32 entry);
+
+    source_object = source;
+    LibEntryManager* manager = source_object->scene;
+    count = count_entry_descendants(this, manager, 0) + 1;
+
+    if (count == 0)
+    {
+        return;
+    }
+
+    void* heap = resident_exchange_allocation_heap(0);
+    items = new (26, D_334400) FieldReflectionPart[count];
+    resident_exchange_allocation_heap(heap);
+
+    if (!items)
+    {
+        func_115C20(29, D_334400, 0xA0EB, 0, 0, 0, 0);
+        return;
+    }
+
+    for (s32 i = 0; i < count; i++)
+    {
+        items[i].target = 0;
+        items[i].handle = 0;
+        items[i].state.is_model = 0;
+        items[i].state.copy_kind = 0;
+        items[i].state.is_physique = 0;
+        items[i].index = -1;
+    }
+
+    add_entry_tree(manager, source->transform, 0);
+    transform = items[0].target;
+
+    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(manager, 0)); entry;
+         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(manager, entry)))
+    {
+        s32 index = lib_find_entry_index(manager, entry);
+
+        for (s32 i = 0; i < count; i++)
+        {
+            if (items[i].handle && items[i].target && index == items[i].index)
+            {
+                if (items[i].target)
+                {
+                    items[i].target->destroy();
+                    items[i].target = 0;
+                }
+
+                LibModel* model;
+
+                switch (entry->type_id)
+                {
+                case 0x110:
+                {
+                    FieldReflectionShadowModel* copy = new (58, D_334400) FieldReflectionShadowModel;
+
+                    if (!copy)
+                    {
+                        return;
+                    }
+
+                    copy->build_from(static_cast<LibUpdateList*>(g_renderer), static_cast<LibShadowModelCopy*>(entry));
+                    copy->reflection = this;
+                    items[i].state.copy_kind = 1;
+                    model = copy;
+                    break;
+                }
+                case 0x120:
+                case 0x111:
+                case 0x121:
+                    continue;
+                default:
+                {
+                    FieldReflectionModel* copy = new (89, D_334400) FieldReflectionModel;
+
+                    if (!copy)
+                    {
+                        func_115C20(92, D_334400, 0xA0ED, 0, 0, 0, 0);
+                        return;
+                    }
+
+                    copy->build_from(static_cast<LibUpdateList*>(g_renderer), entry);
+                    copy->reflection = this;
+                    model = copy;
+                    break;
+                }
+                }
+
+                model->unk797_0 = 1;
+                model->header_dirty = 1;
+                items[i].target = model;
+                items[i].state.is_model = 1;
+                break;
+            }
+        }
+    }
+
+    for (s32 i = 0; i < count; i++)
+    {
+        if (items[i].handle && items[i].target)
+        {
+            char name[0x11];
+            lib_copy_handle_entry_name(manager, items[i].handle, name);
+
+            if (strcmp(name, g_physique_name) == 0)
+            {
+                items[i].state.is_physique = 1;
+
+                if (items[i].target)
+                {
+                    items[i].target->destroy();
+                    items[i].target = 0;
+                }
+            }
+        }
+    }
+
+    for (s32 i = 0; i < count; i++)
+    {
+        if (items[i].handle && items[i].target)
+        {
+            LibModel* model = static_cast<LibModel*>(items[i].target);
+            model->transform_dirty = 1;
+            model->matrix_ready = 0;
+            model->unk51 = 0;
+
+            if (i == 0)
+            {
+                static_cast<LibModel*>(items[0].target)->parent_transform = 0;
+            }
+            else
+            {
+                static_cast<LibModel*>(items[i].target)->parent_transform =
+                    transform;
+                s32 j;
+                LibTransform* parent = static_cast<LibModel*>(items[i].handle)->parent_transform;
+
+                if (parent)
+                {
+                    for (j = 0; j < count; j++)
+                    {
+                        if (parent == items[j].handle)
+                        {
+                            static_cast<LibModel*>(items[i].target)->parent_transform =
+                                static_cast<LibModel*>(items[j].target);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            FieldReflectionPartState* state = &items[i].state;
+
+            if (state->is_model)
+            {
+                s32 mode = state->mode();
+
+                switch (mode)
+                {
+                case 1:
+                    for (s32 j = 0; j < count; j++)
+                    {
+                        if (items[j].handle && items[j].target &&
+                            items[j].handle == static_cast<LibShadowModelCopy*>(items[i].handle)->caster)
+                        {
+                            LibModel* linked = static_cast<LibModel*>(items[j].target);
+                            static_cast<LibShadowModelCopy*>(items[i].target)->caster = linked;
+                            linked->shadow_count++;
+                            break;
+                        }
+                    }
+
+                    break;
+                case 2:
+                    for (s32 j = 0; j < count; j++)
+                    {
+                        if (items[j].handle && items[j].target &&
+                            items[j].handle == static_cast<LibShadowModel*>(items[i].handle)->caster)
+                        {
+                            LibModel* linked = static_cast<LibModel*>(items[j].target);
+                            static_cast<LibShadowModel*>(items[i].target)->caster = linked;
+                            linked->shadow_count++;
+                            break;
+                        }
+                    }
+
+                    break;
+                }
+            }
+            else
+            {
+                g_update_list->insert_node_after(g_update_list, items[i].target, -1);
+            }
+        }
+    }
+}
 
 /** @brief Destroy the model. */
 FieldReflectionModel::~FieldReflectionModel()

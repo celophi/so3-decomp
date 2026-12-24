@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1070-00/text_001E2B40.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -478,7 +479,22 @@ s32 func_001E2F30(void* receiver)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/map_object", func_001E2FC0);
+/**
+ * @brief Store the shape resource and its 128-byte aligned data, and report data that isn't version 2.
+ * @param resource Shape resource.
+ */
+void FieldShapedObject::set_shape_resource(void* resource)
+{
+    shape_resource = resource;
+    shape_data = (void*)(((u32)resource + 0x7F) & ~0x7F);
+    const LibResourceChunkHeader* chunk = static_cast<const LibResourceChunkHeader*>(shape_data);
+
+    if (*reinterpret_cast<const u8*>(chunk + 1) != 2)
+    {
+        func_002BB300(g_field_context_ref->context->debug_state, 0x60, 0, 0);
+        return;
+    }
+}
 
 void* func_001E3030(void* receiver)
 {

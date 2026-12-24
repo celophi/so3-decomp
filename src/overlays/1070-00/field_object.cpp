@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/text_00202FB0.h"
 #include "overlays/1070-00/text_001F2BB0.h"
 #include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/render_channels.h"
@@ -90,6 +91,19 @@
 
 extern void* D_001B6620;
 
+extern const char D_334550[];
+extern const char D_334580[];
+extern const char D_3345A0[];
+extern const char D_3345B8[];
+extern const char D_3345D0[];
+extern const char D_3345E8[];
+
+void func_004D91E0(void* text, u32 color, s32 shadow_color, s32 depth);
+
+void func_004D9590(void* text, const char* string);
+
+void func_004D9980(void* text, u16 x, u16 y);
+
 void func_121E80(void* owner, void* object);
 
 /** @brief Destroy the printer: free the font image unless it is shared, and the packet. */
@@ -112,20 +126,248 @@ LibPacketBuffer::~LibPacketBuffer()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FBD30);
-
-void func_001FBDC0(void* object)
+/** @brief Detach the label and queue it for release. */
+void FieldObjectLabel::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    func_4D7EB0(this);
+    func_121E80(D_001B6620, this);
 }
 
-s32 func_001FBDF0(void* object)
+/**
+ * @brief Report the label's list kind.
+ * @return Fourteen.
+ */
+s32 FieldObjectLabel::get_default_list_kind()
 {
     return 14;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FBE00);
+/**
+ * @brief Test a script shape's trigger flags.
+ * @param shape Shape to test.
+ * @param mask EVENT_TRIGGER_ bits.
+ * @return True when any of the bits is set.
+ */
+template <class Shape>
+static inline bool has_triggers(const Shape* shape, u32 mask)
+{
+    return (shape->triggers & mask) ? true : false;
+}
+
+/**
+ * @brief Test whether the shape is the end of the circular list.
+ * @param list List head.
+ * @param shape Shape reached.
+ * @return True at the end.
+ */
+static inline bool is_last_shape(const FieldListLinks* list, const FieldListLinks* shape)
+{
+    return list == shape ? true : false;
+}
+
+/**
+ * @brief Read a vector's x component.
+ * @param vector Vector to read.
+ * @return The component.
+ */
+static inline float vector_x(const FieldVec4A* vector)
+{
+    return vector->x;
+}
+
+/**
+ * @brief Print the object's position beside it when the debug options show this kind of label.
+ *
+ * The player's label also has the map, heading and rotation. It turns red when a shape that triggers at a script
+ * position is near the camera's line of sight and purple when one is a bit further away.
+ */
+void FieldObjectLabel::update()
+{
+    char buffer[128];
+
+    FieldDebugState* state = g_field_context_ref->context->debug_state;
+
+    if (!state)
+    {
+        return;
+    }
+
+    if (state->paused || g_field_context_ref->context->unkde_3 || !g_screen_text)
+    {
+        return;
+    }
+
+    if (g_field_context_ref->context->state_flags.menu_active)
+    {
+        return;
+    }
+
+    if (!object)
+    {
+        return;
+    }
+
+    if (!model)
+    {
+        return;
+    }
+
+    if ((field_debug_options(state) & 0x10 && unk18 == 0) ||
+        (field_debug_options(g_field_context_ref->context->debug_state) & 0x20 && unk18 == 1) ||
+        (field_debug_options(g_field_context_ref->context->debug_state) & 0x40 && unk18 == 2))
+    {
+        const FieldVec4A* position = &object->position;
+
+        if (object->type_flags & FIELD_TYPE_PLAYER)
+        {
+            const FieldVec4A* rotation = &object->rotation;
+            LibMatrix44Value matrix;
+
+            vu0_start_microprogram_720_vf5(rotation);
+            matrix_row_vector(matrix, 3).x = 0.0f;
+            matrix_row_vector(matrix, 3).y = 0.0f;
+            matrix_row_vector(matrix, 3).z = 0.0f;
+            matrix_row_vector(matrix, 3).w = 1.0f;
+            vu0_wait_microprogram();
+            vu0_store_rows_vf8_vf10(&matrix);
+            FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
+            lib_transform_vector(&matrix, &forward, &forward);
+            float scaled = 360.0f * -atan2f(forward.x, forward.z);
+            // TODO: x is read through a helper and the context reference is kept in a local; written into the call the
+            // context load is scheduled two instructions early.
+            float x = vector_x(position);
+            ResidentContextRef* ref = g_field_context_ref;
+            float degrees = scaled / 6.2831855f;
+            u32 map_index = ref->context->loader->map_index;
+            sprintf(buffer, D_334550, (s32)x, (s32)position->y, (s32)position->z, (s32)degrees, map_index,
+                    rotation->x, rotation->y, rotation->z, rotation->w);
+
+            FieldListLinks* list = g_field_context_ref->context->event_shapes->list_head();
+            FieldListLinks* node = list;
+            FieldVec4B angles(0.0f, 0.0f, 0.0f, 1.0f);
+            lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles),
+                                    reinterpret_cast<const LibVector4*>(&g_field_context_ref->context->camera->view_direction), 0.0f);
+            FieldVec4B quaternion;
+            lib_quaternion_from_euler(&quaternion, &angles.x);
+            LibMatrix44Value view;
+            vu0_start_microprogram_720_vf5(&quaternion);
+            matrix_row_vector(view, 3).x = 0.0f;
+            matrix_row_vector(view, 3).y = 0.0f;
+            matrix_row_vector(view, 3).z = 0.0f;
+            matrix_row_vector(view, 3).w = 1.0f;
+            vu0_wait_microprogram();
+            vu0_store_rows_vf8_vf10(&view);
+            FieldMapWindow* window = g_field_context_ref->context->loader->map_window;
+            s32 explored = window ? window->shows_explored_cells() != 0 : 0;
+            bool near_shape = false;
+            bool far_shape = false;
+
+            for (;;)
+            {
+                node = node->next;
+
+                if (is_last_shape(list, node))
+                {
+                    break;
+                }
+
+                FieldEventShape* shape = static_cast<FieldEventShape*>(node);
+
+                if (shape->shape_kind & 1)
+                {
+                    continue;
+                }
+
+                if (shape->shape_kind & 2)
+                {
+                    FieldScriptRectShape* rect = static_cast<FieldScriptRectShape*>(shape);
+
+                    if (!has_triggers(rect, EVENT_TRIGGER_SCRIPT_POSITION))
+                    {
+                        continue;
+                    }
+
+                    if (!rect->skip_preload)
+                    {
+                    }
+                    else
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    FieldScriptCylinderShape* cylinder = static_cast<FieldScriptCylinderShape*>(shape);
+
+                    if (!has_triggers(cylinder, EVENT_TRIGGER_SCRIPT_POSITION) || cylinder->skip_preload)
+                    {
+                        continue;
+                    }
+                }
+
+                FieldVec4B offset;
+                const FieldVec4B* centre = &shape->centre;
+                lib_transform_vector(&view, centre, &offset);
+                offset -= reinterpret_cast<const FieldVec4B&>(object->position);
+                float distance = field_length_xyz(offset);
+                float limit = explored == 0 ? 2500.0f : 500.0f;
+
+                if (distance < limit)
+                {
+                    near_shape = true;
+                }
+                else if (distance < 1.5f * limit)
+                {
+                    far_shape = true;
+                }
+            }
+
+            if (near_shape)
+            {
+                func_004D91E0(g_screen_text, 0x804040FF, -1, -1);
+            }
+            else if (far_shape)
+            {
+                func_004D91E0(g_screen_text, 0x800080FF, -1, -1);
+            }
+        }
+        else
+        {
+            if (object->type_flags & FIELD_TYPE_ENEMY)
+            {
+                FieldEnemyActor* enemy = static_cast<FieldEnemyActor*>(object);
+                s32 kind = enemy->battle_kind;
+                s32 group = enemy->battle_group;
+                sprintf(buffer, D_334580, enemy->object_id - 10000, (s32)position->x, (s32)position->y, (s32)position->z,
+                        group, kind);
+            }
+            else if (object->type_flags & FIELD_TYPE_TREASURE_CHEST)
+            {
+                sprintf(buffer, D_3345A0, (s32)position->x, (s32)position->y, (s32)position->z,
+                        static_cast<FieldTreasureChest*>(object)->reward);
+            }
+            else
+            {
+                sprintf(buffer, D_3345B8, (s32)position->x, (s32)position->y, (s32)position->z);
+            }
+
+            func_004D91E0(g_screen_text, 0x80FFFFFF, -1, -1);
+        }
+
+        FieldVec4A screen = reinterpret_cast<const FieldVec4A&>(model->unk70);
+        screen.x += 290.0f;
+        LibDisplay* display = g_display;
+        screen.y = (250.0f + screen.y) * (1.3333334f * (1.0714285f * (float)display->display_area.height) / (float)display->display_area.width);
+
+        if (screen.x < 0.0f || screen.x > 640.0f || screen.y < 0.0f || screen.y > 448.0f)
+        {
+            return;
+        }
+
+        func_004D9980(g_screen_text, (s32)screen.x, (s32)screen.y);
+        func_004D9590(g_screen_text, buffer);
+    }
+}
 
 /** Bit of the fast-forward request's flags. */
 enum
@@ -272,10 +514,11 @@ void FieldReloadRequest::update()
     release();
 }
 
-void func_001FC8E0(void* object)
+/** @brief Detach the request and queue it for release. */
+void FieldReloadRequest::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    func_4D7EB0(this);
+    func_121E80(D_001B6620, this);
 }
 
 /**
@@ -324,7 +567,21 @@ void FieldObject::set_shadow_alpha_write(u8 enabled)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FCA80);
+/** @brief Release the debug label and the object's sounds, then queue the object for release. */
+void FieldObject::release()
+{
+    lib_object_detach_owner(this);
+
+    if (unk90)
+    {
+        lib_object_detach_owner(unk90);
+        unk90->release();
+        unk90 = 0;
+    }
+
+    func_00209230(reinterpret_cast<FieldContext58*>(g_field_context_ref->context->sounds), object_id);
+    append_to_ring(g_field_context_ref->context->release_rings, this);
+}
 
 /**
  * @brief Set the light mask of every renderable entry of the object.
@@ -492,19 +749,433 @@ bool FieldObject::is_active()
     return !(activation_delay > 0.0f);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FCF10);
+/**
+ * @brief Create the object's scene if it has none.
+ * @param object Object to check.
+ * @return True when the object has a scene.
+ */
+static inline bool field_object_ensure_scene(FieldObject* object)
+{
+    if (!object->scene)
+    {
+        object->scene = new (199, D_3345D0) FieldScene;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FD1C0);
+        if (!object->scene)
+        {
+            func_115C20(202, D_3345D0, 0xA05A, 0, 0, 0, 0);
+            return false;
+        }
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FD390);
+    return true;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FD640);
+s32 lib_scene_copy(LibEntryManager* scene, LibEntryManager* source, s32 flag);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FD930);
+/**
+ * @brief Copy another object's scene into this one through a temporary renderer and bind the copy.
+ * @param other Object whose scene is copied.
+ * @return One on success, zero when the scene cannot be created, copied or bound.
+ */
+s32 FieldObject::copy_from(void* other)
+{
+    FieldObject* source = static_cast<FieldObject*>(other);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FD9E0);
+    if (!field_object_ensure_scene(this))
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FDA90);
+    resource_key = source->resource_key;
+    LibRenderer* renderer = new (377, D_3345D0) LibRenderer(g_display);
+
+    if (!renderer)
+    {
+        func_115C20(380, D_3345D0, 0xA0E8, 0, 0, 0, 0);
+        return 0;
+    }
+
+    source->scene->renderer = renderer;
+
+    if (!lib_scene_copy(scene, source->scene, 1))
+    {
+        return 0;
+    }
+
+    LibListSentinel* entry;
+    LibListSentinel* next = renderer->sentinel.previous;
+
+    for (;;)
+    {
+        if (&renderer->sentinel == next)
+        {
+            break;
+        }
+
+        entry = next;
+        next = next->previous;
+        lib_object_detach_owner(entry);
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, entry, -1);
+    }
+
+    delete renderer;
+    scene->renderer = static_cast<LibRenderer*>(g_renderer);
+    source->scene->renderer = static_cast<LibRenderer*>(g_renderer);
+
+    s32 count = scene->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        LibTransformOwner* object =
+            static_cast<LibTransformOwner*>(scene->entries[i].handle);
+
+        if (object && object->type_id == 0x100)
+        {
+            static_cast<LibModel*>(object)->create_render_channels();
+        }
+    }
+
+    for (LibTransformOwner* object = static_cast<LibTransformOwner*>(
+             lib_find_renderable_entry(scene, 0));
+         object != 0;
+         object = static_cast<LibTransformOwner*>(
+             lib_find_next_renderable_entry(scene, object)))
+    {
+        static_cast<LibModel*>(object)->create_render_channels();
+    }
+
+    copy_source = source;
+    is_copy = 1;
+    is_loaded = 1;
+    return bind_scene_transform() != 0;
+}
+
+/**
+ * @brief Set the scene's fog, bind the object to the scene's 'Root' transform and give the object its debug label.
+ * @return One on success, zero when the scene has no such transform.
+ */
+s32 FieldObject::bind_scene_transform()
+{
+    lib_scene_set_fog(scene, g_field_context_ref->context->camera->active_camera->fog_enabled, 0);
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, D_3345E8));
+
+    if (transform)
+    {
+        transform->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
+        position.w = 1.0f;
+        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+
+        if (scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f)
+        {
+            scale_changed = 1;
+        }
+
+        if (!unk90)
+        {
+            unk90 = new (356, D_3345D0) FieldObjectLabel;
+            g_update_list->append_node(unk90, -1);
+            unk90->object = this;
+            unk90->model = static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
+        }
+    }
+    else
+    {
+        func_115C20(363, D_3345D0, 0xA033, 0, 0, 0, 0);
+        return 0;
+    }
+
+    return 1;
+}
+
+extern LibRenderer* g_active_renderer;
+
+/**
+ * @brief Build an object's scene objects, either straight into the main renderer or through a temporary one.
+ *
+ * With a temporary renderer the build runs in the resident heap when the field heap has less than 256 KB free, and
+ * the built objects are moved into the main renderer afterwards. Shadow models then get mode 2.
+ * @param separate True to build through a temporary renderer.
+ * @param flag Build flag.
+ * @return 1 on success, 0 when the renderer or the build fails.
+ */
+s32 FieldObject::build_scene_objects(bool separate, s32 flag)
+{
+    FlushCache(0);
+
+    if (separate)
+    {
+        void* heap = resident_exchange_allocation_heap(0);
+        LibRenderer* renderer = new (267, D_3345D0) LibRenderer(g_display);
+        resident_exchange_allocation_heap(heap);
+
+        if (!renderer)
+        {
+            return 0;
+        }
+
+        heap = resident_get_allocation_heap();
+        s32 free_bytes;
+        s32 used_bytes;
+        g_field_context_ref->context->resident_heap->get_usage(&free_bytes, &used_bytes);
+
+        if (free_bytes < 0x40000)
+        {
+            resident_exchange_allocation_heap(0);
+        }
+
+        g_active_renderer = renderer;
+
+        if (!lib_scene_build_objects(scene, g_display, g_update_list, g_light_list,
+                                     g_display_manager, renderer, flag != 0))
+        {
+            g_active_renderer = 0;
+            resident_exchange_allocation_heap(heap);
+            func_115C20(281, D_3345D0, 0xA031, resource_key, 0, 0, 0);
+            return 0;
+        }
+
+        resident_exchange_allocation_heap(heap);
+        g_active_renderer = 0;
+
+        LibListSentinel* entry;
+        LibListSentinel* next = renderer->sentinel.previous;
+
+        for (;;)
+        {
+            if (&renderer->sentinel == next)
+            {
+                break;
+            }
+
+            entry = next;
+            next = next->previous;
+            lib_object_detach_owner(entry);
+            static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, entry, -1);
+        }
+
+        scene->renderer = static_cast<LibRenderer*>(g_renderer);
+        delete renderer;
+    }
+    else if (!lib_scene_build_objects(scene, g_display, g_update_list, g_light_list,
+                                      g_display_manager, static_cast<LibRenderer*>(g_renderer), flag != 0))
+    {
+        func_115C20(303, D_3345D0, 0xA031, 0, 0, 0, 0);
+        ResidentHeap* heap = static_cast<ResidentHeap*>(resident_exchange_allocation_heap(0));
+        heap->report_used_blocks();
+        resident_exchange_allocation_heap(heap);
+        return 0;
+    }
+
+    (scene)->skip_static_model_updates(1);
+
+    for (LibColorModel* model =
+             static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
+         model != 0;
+         model = static_cast<LibColorModel*>(
+             lib_find_next_renderable_entry(scene, model)))
+    {
+        if (model->type_id == LIB_SHADOW_MODEL_TYPE)
+        {
+            model->dest_alpha_test = 2;
+            model->header_dirty = 1;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Set the scene's fog setting, when the object has a scene.
+ * @param object Object to update.
+ * @param enabled Nonzero to enable fog.
+ */
+static inline void field_object_apply_fog(FieldObject* object, s32 enabled)
+{
+    if (object->scene)
+    {
+        lib_scene_set_fog(object->scene, enabled != 0, 0);
+    }
+}
+
+/**
+ * @brief Load the actor resource selected by its key into a fresh scene and bind the scene.
+ *
+ * The global light colour is kept across the build, clamped to non-negative values.
+ * @param key Resource key, or -1 for no resource.
+ * @return One on success or for key -1, zero when the resource, the scene build or the binding fails.
+ */
+s32 FieldObject::load_resource(s32 key)
+{
+    if (scene)
+    {
+        lib_scene_release_entries(scene);
+    }
+
+    resource_key = key;
+
+    if (resource_key == -1)
+    {
+        return 1;
+    }
+
+    void* resource = g_field_context_ref->context->archives->find_entry_data('CHAR', key, 0);
+
+    if (!resource)
+    {
+        return 0;
+    }
+
+    if (!field_object_ensure_scene(this))
+    {
+        return 0;
+    }
+
+    lib_scene_use_data(scene, (u8*)RESIDENT_ALIGN_RESOURCE(resource));
+    float red = g_light_list->ambient.x;
+    float green = g_light_list->ambient.y;
+    float blue = g_light_list->ambient.z;
+    u8 saved_flag = g_frame_capture_mode;
+    s32 build_flag = (type_flags & (FIELD_TYPE_PLAYER | FIELD_TYPE_MAP_OBJECT)) != 0;
+    g_building_object = this;
+
+    if (!build_scene_objects(!(type_flags & FIELD_TYPE_PLAYER), build_flag))
+    {
+        return 0;
+    }
+
+    if (!(type_flags & FIELD_TYPE_PLAYER))
+    {
+        set_visible(0, 0);
+    }
+
+    g_building_object = 0;
+    is_loaded = 1;
+    LibLightList* lights = g_light_list;
+
+    if (red < 0.0f)
+    {
+        red = 0.0f;
+    }
+
+    if (green < 0.0f)
+    {
+        green = 0.0f;
+    }
+
+    if (blue < 0.0f)
+    {
+        blue = 0.0f;
+    }
+
+    lights->ambient.x = red;
+    lights->ambient.y = green;
+    lights->ambient.z = blue;
+    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved_flag;
+    field_object_apply_fog(this, g_field_context_ref->context->camera->active_camera->fog_enabled);
+
+    FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);
+
+    if (focus && (focus->map_flags & 0x10) && !(type_flags & FIELD_TYPE_PLAYER))
+    {
+        lib_scene_set_part_markers(scene);
+    }
+
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->wait_skip_count < 2)
+    {
+        context->wait_skip_count = 2;
+    }
+
+    if (!bind_scene_transform())
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Create the object's scene if it has none.
+ * @param object FieldObject to give a scene.
+ * @return 1 when the object has a scene, 0 when it cannot be allocated.
+ */
+u32 create_object_scene(void* object)
+{
+    FieldObject* owner = static_cast<FieldObject*>(object);
+
+    if (!owner->scene)
+    {
+        owner->scene = new (199, D_3345D0) FieldScene;
+
+        if (!owner->scene)
+        {
+            func_115C20(202, D_3345D0, 0xA05A, 0, 0, 0, 0);
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Destroy the scene, mark the object as unloaded and reset the activation delay to 3.0.
+ * @param value Release mode; the release ring passes zero.
+ */
+void FieldObject::unload(s32 value)
+{
+    if (scene)
+    {
+        scene->destroy();
+        scene = 0;
+    }
+
+    if (unk90)
+    {
+        lib_object_detach_owner(unk90);
+        unk90->release();
+        unk90 = 0;
+    }
+
+    is_unloaded = 1;
+    is_loaded = false;
+    transform = 0;
+    activation_delay = 3.0f;
+}
+
+/**
+ * @brief Store the blend mode unless it is -1, then apply the blend mode and the object's color to every renderable
+ *        entry of the scene; LibShadowModelCopy entries only take the color's w.
+ * @param arg Blend mode, or -1 to keep the stored one.
+ */
+void FieldObject::apply_blend_mode(void* arg)
+{
+    if ((s32)arg != -1)
+    {
+        blend_mode = (u32)arg;
+    }
+
+    if (scene)
+    {
+        for (LibColorModel* model =
+                 static_cast<LibColorModel*>(lib_find_renderable_entry(scene, 0));
+             model;
+             model = static_cast<LibColorModel*>(
+                 lib_find_next_renderable_entry(scene, model)))
+        {
+            if (model->type_id == LIB_SHADOW_MODEL_COPY_TYPE)
+            {
+                static_cast<LibShadowModelCopy*>(model)->opacity = color.w;
+            }
+            else
+            {
+                model->set_blend_mode(blend_mode);
+                copy_vector(&model->color_modulation, reinterpret_cast<const LibVector4*>(&color));
+                vu0_multiply_xyzw(&model->combined_color_factor, &model->base_color_factor, &model->color_modulation);
+            }
+        }
+    }
+}
 
 /**
  * @brief Push the object's position, rotation and scale to its bound transform.
@@ -595,7 +1266,46 @@ s32 FieldObject::reload()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FDE00);
+/**
+ * @brief Queue a reload request once the object is marked unloaded, then count the activation delay down and restore
+ *        the object's visibility when it runs out.
+ */
+void FieldObject::update()
+{
+    if (is_unloaded && !unload_pending && !g_field_context_ref->context->state_flags.menu_open &&
+        !g_field_context_ref->context->state_flags.exit_pending)
+    {
+        unload_pending = 1;
+        FieldReloadRequest* request = new (67, D_3345D0) FieldReloadRequest;
+
+        if (!request)
+        {
+            func_115C20(70, D_3345D0, 0xA0E7, 0, 0, 0, 0);
+            return;
+        }
+
+        request->target = this;
+        g_update_list->append_node(request, -1);
+    }
+
+    if (is_loaded)
+    {
+        if (activation_delay > 0.0f)
+        {
+            activation_delay -= g_frame_ticks;
+
+            if (activation_delay <= 0.0f)
+            {
+                activation_delay = 0.0f;
+                restore_visibility();
+            }
+        }
+        else
+        {
+            activation_delay -= g_frame_ticks;
+        }
+    }
+}
 
 /** @brief Destroy the scene, then the list object. */
 FieldObject::~FieldObject()
@@ -607,4 +1317,55 @@ FieldObject::~FieldObject()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/field_object", func_001FE050);
+/** @brief Set the default vectors, clear the scene pointers and flags, and set no resource and a 3.0 delay. */
+FieldObject::FieldObject()
+{
+    scene = 0;
+    transform = 0;
+    copy_source = 0;
+    position = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    scale = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+    rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    initial_color = color = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+    blend_mode = 0;
+    unk90 = 0;
+    type_flags = 0;
+    resource_key = -1;
+    activation_delay = 3.0f;
+    is_copy = 0;
+    is_unloaded = 0;
+    unload_pending = 0;
+    is_loaded = false;
+    scale_changed = 0;
+    is_hidden = 0;
+    models_hidden = 0;
+    physics_frozen = 0;
+    transform_locked = 0;
+}
+
+FieldLinkFastForwardRequest::~FieldLinkFastForwardRequest()
+{
+}
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 5.
+ */
+s32 FieldLinkFastForwardRequest::get_default_list_kind()
+{
+    return 5;
+}
+
+/** @brief Destroy the request. */
+FieldReloadRequest::~FieldReloadRequest()
+{
+}
+
+/**
+ * @brief Report this request's list kind.
+ * @return Fourteen.
+ */
+s32 FieldReloadRequest::get_default_list_kind()
+{
+    return 14;
+}

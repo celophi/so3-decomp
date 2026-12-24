@@ -89,6 +89,7 @@
 #include "main/entry_table.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
+#include "overlays/1070-00/debug_build.h"
 
 extern FieldContextRef* D_001B64B0;
 
@@ -369,7 +370,24 @@ s32 func_00290490(const FieldValueSource* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_002904C0);
+/**
+ * @brief Wait until the actor stops turning, then start its reaction.
+ * @return Zero while waiting, otherwise one.
+ */
+s32 FieldWaitThenReactCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
+
+    if (actor->is_turning())
+    {
+        list->delay = 1.0f;
+        return 0;
+    }
+
+    start_selected_reaction(actor);
+    return 1;
+}
 
 /**
  * @brief Pass four receiver words and the shared context to the helper.
@@ -404,9 +422,61 @@ s32 func_00290560(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_00290590);
+#pragma push
+#pragma inline_bottom_up on
+#pragma inline_depth(8)
+/**
+ * @brief Start the command's sound on the owning actor: a positioned sound for map actors, otherwise a sound that
+ * follows the actor, named by the command unless the actor is a plain one.
+ * @return Always one.
+ */
+s32 FieldPlaySoundCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_002909B0);
+    if (actor->type_flags & FIELD_TYPE_TRACK)
+    {
+        FieldTrackActorSound* placed = new FieldTrackActorSound;
+
+        if (!placed)
+        {
+            return 1;
+        }
+
+        placed->place_sound(this->id, &actor->position, sound, volume, play_low, play_value);
+        placed->object_id = actor->object_id;
+        g_field_context_ref->context->sounds->append_node(placed, -1);
+    }
+    else if (actor->type_flags & FIELD_TYPE_PROXY)
+    {
+        FieldSoundObject* object_sound = new FieldSoundObject;
+
+        if (!object_sound)
+        {
+            return 1;
+        }
+
+        setup_object_sound(object_sound, this->id, actor, 0,
+                      sound, volume, play_low, play_value);
+        g_field_context_ref->context->sounds->append_node(object_sound, -1);
+    }
+    else
+    {
+        FieldActorCommandSound* named = new FieldActorCommandSound;
+
+        if (!named)
+        {
+            return 1;
+        }
+
+        setup_object_sound(named, this->id, actor, name,
+                      sound, volume, play_low, play_value);
+        g_field_context_ref->context->sounds->append_node(named, -1);
+    }
+
+    return 1;
+}
+#pragma pop
 
 /**
  * @brief Set the owning actor's blend mode and rates when it has a blend state.
@@ -425,9 +495,65 @@ s32 FieldSetEyeBlendModeCommand::execute()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_00290B30);
+/**
+ * @brief Start fading the actor's numbered mouth or expression morph, or report it when an active actor has none.
+ * @return One when the morph exists, otherwise whether the actor is active.
+ */
+s32 FieldSetFaceMorphCommand::execute()
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+    FieldMorphFade* slot;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_00290BF0);
+    u32 index = this->slot;
+
+    if (index < 5)
+    {
+        index -= 1;
+        slot = actor->mouth_morphs[index];
+    }
+    else
+    {
+        index -= 5;
+        slot = actor->expression_morphs[index];
+    }
+
+    if (!slot)
+    {
+        if (actor->is_active())
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 0x48, 0, 0);
+            return 1;
+        }
+
+        return 0;
+    }
+
+    slot->start(goal_weight, frames);
+    return 1;
+}
+
+/**
+ * @brief Follow the object with the key, offset by the command's data, or release the follow for a negative key.
+ * @return Always one.
+ */
+s32 FieldFollowObjectCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldLightActor* actor = static_cast<FieldLightActor*>(list->actor);
+    FieldObject* node;
+
+    if (key < 0)
+    {
+        node = 0;
+    }
+    else
+    {
+        node = g_field_context_ref->context->object_manager->find_object_by_id(key, (u32)-1);
+    }
+
+    light_look_at_object(actor, node, &offset);
+    return 1;
+}
 
 s32 func_00290C60(const FieldTwoFloatValueSource* object)
 {
@@ -515,7 +641,241 @@ s32 FieldLookAtCommand::execute()
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_00290E20);
+/** Bits of FieldSetActorFeaturesCommand::features; those in ACTOR_FEATURE_ACTOR_FLAGS are actor_flags bits. */
+enum FieldActorFeatures
+{
+    ACTOR_FEATURE_VISIBLE = 0x1,
+    ACTOR_FEATURE_PROXY_ANIMATION = 0x40,
+    ACTOR_FEATURE_MOTION_FLAG_200 = 0x80,
+    ACTOR_FEATURE_MODELS_VISIBLE = 0x400,
+    ACTOR_FEATURE_IGNORE_PLAYER = 0x4000,
+    ACTOR_FEATURE_LOAD_RANGE_SCALE = 0x8000,
+    ACTOR_FEATURE_TRANSFORM_LOCKED = 0x10000,
+    ACTOR_FEATURE_ACTOR_FLAGS = 0xFF9E003E
+};
+
+/**
+ * @brief Set or clear the selected actor features.
+ *
+ * Each bit of the mask picks a feature: actor flag bits, visibility, motion and renderable entry settings.
+ * @return One on completion, zero while the actor is not ready.
+ */
+s32 FieldSetActorFeaturesCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldActor* actor = list->actor;
+    u32 mask = features & ACTOR_FEATURE_ACTOR_FLAGS;
+
+    if (mask)
+    {
+        if (this->enable)
+        {
+            actor->actor_flags |= mask;
+        }
+        else
+        {
+            actor->actor_flags &= ~mask;
+        }
+    }
+
+    if ((features & ACTOR_FLAG_NO_COLLISION) && enable)
+    {
+        actor->actor_flags &= ~(ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_PUSHED_OUT);
+    }
+
+    if (features & ACTOR_FEATURE_VISIBLE)
+    {
+        if (!actor->is_active())
+        {
+            list->delay = 1.0f;
+            return 0;
+        }
+
+        actor->set_visible(enable, 1);
+    }
+
+    if ((features & 0x10000000) && (actor->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        set_shadow_target_flags(static_cast<FieldCharacterActor*>(actor), !enable);
+    }
+
+    if ((features & ACTOR_FEATURE_PROXY_ANIMATION) && (actor->type_flags & FIELD_TYPE_PROXY))
+    {
+        set_animation_running(reinterpret_cast<FieldProxyActor*>(actor), enable, scalar);
+    }
+
+    if ((features & ACTOR_FEATURE_MOTION_FLAG_200) && (actor->type_flags & FIELD_TYPE_ANIMATED))
+    {
+        FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
+
+        if (enable)
+        {
+            motion->flags |= MOTION_FLAG_200;
+        }
+        else
+        {
+            motion->flags &= ~MOTION_FLAG_200;
+        }
+    }
+
+    if (features & 0x100)
+    {
+        LibEntryManager* table = static_cast<LibEntryManager*>(actor->scene);
+
+        if (table != 0)
+        {
+            s32 count = table->header->count;
+
+            for (s32 index = 0; index < count; index++)
+            {
+                LibManagedEntry* entries = table->entries;
+                LibTransformOwner* model = static_cast<LibTransformOwner*>(entries[index].handle);
+
+                if (entries[index].unk00 == 0 && entries[index].metadata->kind == 1)
+                {
+                    if (enable)
+                    {
+                        model->draw_flags |= LIB_DRAW_BUCKET_7;
+                    }
+                    else
+                    {
+                        model->draw_flags &= ~LIB_DRAW_BUCKET_7;
+                    }
+                }
+            }
+        }
+    }
+
+    if (features & ACTOR_FEATURE_MODELS_VISIBLE)
+    {
+        actor->set_models_visible(enable);
+    }
+
+    if (features & 0x800)
+    {
+        LibEntryManager* table = static_cast<LibEntryManager*>(actor->scene);
+
+        if (table != 0)
+        {
+            for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(table, 0));
+                 entry != 0;
+                 entry = static_cast<LibModel*>(lib_find_next_renderable_entry(table, entry)))
+            {
+                if (entry->type_id == 0x100)
+                {
+                    bool enabled = enable != 0;
+
+                    if (!g_renderer_extra_enabled)
+                    {
+                        entry->sets_alpha_bit = enabled;
+                        entry->header_dirty = 1;
+                    }
+                }
+            }
+        }
+    }
+
+    if (features & 0x1000)
+    {
+        actor->set_shadow_alpha_write(enable != 0);
+    }
+
+    if ((features & 0x2000) && (actor->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        LibEntryManager* table = static_cast<LibEntryManager*>(actor->scene);
+
+        if (table != 0)
+        {
+            LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(table, 0));
+
+            while (entry != 0)
+            {
+                if (entry->type_id == 0x100)
+                {
+                    LibListSentinel* link;
+                    LibListSentinel* links = &entry->children.sentinel;
+
+                    if (links == 0)
+                    {
+                        continue;
+                    }
+
+                    entry->unk638 = 0;
+                    entry->header_dirty = 1;
+
+                    link = links;
+
+                    for (;;)
+                    {
+                        link = link->next;
+
+                        if (links == link)
+                        {
+                            break;
+                        }
+
+                        LibModelEntry* child = static_cast<LibModelEntry*>(link);
+
+                        if (child->kind == 1)
+                        {
+                            child->listed = 1;
+                            child->list->unk8d_1 = 1;
+                        }
+                    }
+                }
+
+                entry = static_cast<LibModel*>(lib_find_next_renderable_entry(table, entry));
+            }
+        }
+    }
+
+    if ((features & ACTOR_FEATURE_IGNORE_PLAYER) && (actor->type_flags & FIELD_TYPE_ENEMY))
+    {
+        set_enemy_ignores_player(static_cast<FieldEnemyActor*>(actor), enable != 0);
+    }
+
+    if ((features & ACTOR_FEATURE_LOAD_RANGE_SCALE) && (actor->type_flags & FIELD_TYPE_CHARACTER))
+    {
+        static_cast<FieldCharacterActor*>(actor)->load_range_scale = scalar;
+    }
+
+    if (features & ACTOR_FEATURE_TRANSFORM_LOCKED)
+    {
+        actor->transform_locked = enable != 0;
+    }
+
+    if (features & 0x200000)
+    {
+        actor->set_shadow_draw_bucket(enable ? 2 : 4);
+    }
+
+    if (features & 0x400000)
+    {
+        LibEntryManager* table = static_cast<LibEntryManager*>(g_field_context_ref->context->player->scene);
+
+        if (table != 0)
+        {
+            for (LibShadowModel* entry = static_cast<LibShadowModel*>(lib_find_renderable_entry(table, 0));
+                 entry != 0;
+                 entry = static_cast<LibShadowModel*>(lib_find_next_renderable_entry(table, entry)))
+            {
+                if (entry->type_id == LIB_SHADOW_MODEL_TYPE)
+                {
+                    if (enable)
+                    {
+                        entry->ground_offset = scalar;
+                    }
+                    else
+                    {
+                        entry->ground_offset = 10.0f;
+                    }
+                }
+            }
+        }
+    }
+
+    return 1;
+}
 
 static inline s32 field_has_flag_n56(FieldFlagTarget204* target, u32 mask)
 {
@@ -815,11 +1175,110 @@ s32 FieldSetTrackRepeatModeCommand::execute()
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_00291AB0);
+/** One key of FieldAppendTrackKeysCommand's records: the key, then the three vectors the track node holds. */
+typedef struct FieldTrackKeyRecord
+{
+    float key;
+    float first[3];
+    float second[3];
+    float third[3];
+} FieldTrackKeyRecord;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_00291BE0);
+/**
+ * @brief Append each retained record to the actor's keyed vector list.
+ * @return One on completion, zero while the actor has no list.
+ */
+s32 FieldAppendTrackKeysCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldTrackKeyRecord* record;
+    s32 i;
+    FieldMotionTrack* track = static_cast<FieldActor*>(list->actor)->motion_track;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/actor_commands", func_00291C70);
+    if (track != 0)
+    {
+        record = static_cast<FieldTrackKeyRecord*>(records);
+        FieldVec4A first;
+        FieldVec4A second;
+        FieldVec4A third;
+
+        for (i = 0; i < record_count; i++)
+        {
+            float key = record->key;
+
+            first.x = record->first[0];
+            first.y = record->first[1];
+            first.z = record->first[2];
+            second.x = record->second[0];
+            second.y = record->second[1];
+            second.z = record->second[2];
+            third.x = record->third[0];
+            third.y = record->third[1];
+            third.z = record->third[2];
+            record++;
+            track->append(&first, &second, &third, key);
+        }
+
+        return 1;
+    }
+
+    list->delay = 1.0f;
+    return 0;
+}
+
+/**
+ * @brief Reset the actor's track and apply the setting.
+ * @return One on completion, zero while the actor has no track.
+ */
+s32 FieldStartTrackCommand::execute()
+{
+    FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
+    FieldActor* actor = static_cast<FieldActor*>(list->actor);
+    FieldMotionTrack* track = actor->motion_track;
+
+    if (track != 0)
+    {
+        track->rebuild(&actor->position.x, (setting & 4) != 0);
+        actor->set_motion_state(setting, value);
+        return 1;
+    }
+
+    list->delay = 1.0f;
+    return 0;
+}
+
+/**
+ * @brief Store the mode on a FieldEnemyActor actor and apply its scalars and optional points.
+ * @return Always one.
+ */
+s32 FieldSetEnemyBehaviorCommand::execute()
+{
+    FieldActor* actor = static_cast<FieldActor*>(static_cast<FieldActorCommandList*>(owner)->actor);
+
+    if (actor != 0)
+    {
+        if (!(actor->type_flags & FIELD_TYPE_ENEMY))
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 0x6A, code, 0);
+            return 1;
+        }
+
+        FieldEnemyActor* target = static_cast<FieldEnemyActor*>(actor);
+        target->behavior = behavior;
+
+        switch (behavior)
+        {
+        case ENEMY_BEHAVIOR_CHASE:
+            set_chase_home(target, sight_range, chase_interval, chase_speed);
+            break;
+        case ENEMY_BEHAVIOR_FLEE:
+            set_flee_points(target, sight_range, chase_interval, chase_speed, point_count, points);
+            break;
+        }
+    }
+
+    return 1;
+}
 
 /**
  * @brief Scale the actor from its scale on the first frame to the target scale over the duration.

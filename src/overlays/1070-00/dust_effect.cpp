@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_002B4F20.h"
 #include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/boot/title_menu.h"
@@ -80,6 +81,9 @@
 #include "overlays/1067-00/buffer_slots.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
+
+extern const char D_3359C8[];
+extern const char D_3359B0[];
 
 extern void* __vt__7LibLink;
 
@@ -434,18 +438,65 @@ void FieldEffect::kick_up_dust()
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/dust_effect", func_002B7560);
+/**
+ * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
+ * @param target Linked image model.
+ */
+void FieldFootstepDustEffect::setup_model(LibImageModel* target)
+{
+    target->set_primitive(3, 1, 1, 0.5f);
+    target->set_fog_enabled(0);
+    target->pauses_when_culled = 0;
+    target->culled_grace_time = 0.0f;
+    target->blend_bucket = 1;
+    target->bounds_padding = 1.0f;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/dust_effect", func_002B7610);
+    void* data = g_field_context_ref->context->archives->find_entry_data(LIB_IMAGE_SET_CHUNK_MAGIC, 0, 0);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/dust_effect", func_002B76E0);
+    if (data)
+    {
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 1);
+    }
+}
+
+/**
+ * @brief Update the controller: on the first update, create the footstep dust effect and add it to the field's
+ *        effect list; if the allocation fails, try again next update.
+ */
+void FieldFootstepDustController::update()
+{
+    if (started)
+    {
+        return;
+    }
+
+    FieldFootstepDustEffect* effect = new FieldFootstepDustEffect;
+
+    if (effect == 0)
+    {
+        return;
+    }
+
+    g_field_context_ref->context->effects->append_node(effect, -1);
+    started = 1;
+}
 
 /** @brief Destroy the object. */
 FieldFootstepDustEffect::~FieldFootstepDustEffect()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/dust_effect", func_002B7820);
+/** @brief Create a grid of 200 single-column cells. */
+void FieldFootstepDustEffect::create_grid()
+{
+    FieldFootstepDustParticles* grid = new (84, D_3359C8) FieldFootstepDustParticles;
+
+    if (grid)
+    {
+        grid->resize(200, 1);
+        particle_grid = grid;
+    }
+}
 
 FieldFootstepDustController::~FieldFootstepDustController()
 {
@@ -676,15 +727,18 @@ void func_002B8370(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/dust_effect", func_002B83B0);
-
-void* func_002B8920(void* receiver)
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldFootstepDustParticleArray::resize(s32 rows, s32 columns)
 {
-    *(void**)receiver = &__vt__7LibLink;
-    *(void**)receiver = D_16CF78;
-    *(void**)receiver = D_16D0B0;
-    *(void**)receiver = D_174280;
-    return receiver;
+    resize_particle_grid<FieldFootstepDustParticle>(this, rows, columns, D_3359B0);
+}
+
+FieldFootstepDustParticle::FieldFootstepDustParticle()
+{
 }
 
 FieldFootstepDustParticle::~FieldFootstepDustParticle()

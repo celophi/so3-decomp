@@ -102,6 +102,7 @@
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1067-00/follow_camera.h"
+#include "overlays/1070-00/debug_build.h"
 
 /**
  * @brief Put the actor back in its walking state: pick its idle key table and loop its idle animation with no
@@ -144,7 +145,95 @@ FieldStartAnimationCommand::~FieldStartAnimationCommand()
 }
 #pragma pop
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/idle_command_list", func_00261590);
+/**
+ * @brief Read the callback of the player's current animation.
+ * @param player Animation player.
+ * @return The callback, or null when nothing is playing.
+ */
+static inline FieldCallback* field_current_callback(FieldMotionList* player)
+{
+    if (player->current)
+    {
+        return player->current->callback;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Start the animation once the actor's current one has no callback; an animation that can't be found ends the
+ * list's commands instead.
+ * @return Zero while the actor is busy, otherwise one.
+ */
+s32 FieldStartAnimationCommand::execute()
+{
+    FieldIdleCommandList* list = reinterpret_cast<FieldIdleCommandList*>(owner);
+    u32 motion_key;
+    FieldAnimatedActor* actor = list->actor;
+    FieldMotionList* player = actor->motion_list;
+
+    if (!player || field_current_callback(player) || player->callback)
+    {
+        list->delay = 1.0f;
+        return 0;
+    }
+
+    motion_key = key;
+    motion_key = (motion_key & 0xFFFF) == 0xFFFF ? (motion_key & 0xFFFF0000) | actor->motion_set : motion_key;
+
+    list->current_key = motion_key;
+    list->move_flags = move_flags;
+
+    if (!player->find_by_key(motion_key)
+        && !g_field_context_ref->context->archives->find_entry_data('ANIM', motion_key, 0))
+    {
+        refresh_command_list_state(list);
+        func_002BB300(g_field_context_ref->context->debug_state, 0, motion_key, 0);
+        return 1;
+    }
+
+    float start;
+    float blend;
+
+    if (!(start_frame < 0.0f))
+    {
+        start = start_frame;
+        blend = blend_time;
+    }
+    else
+    {
+        start = 0.0f;
+        blend = -start_frame;
+    }
+
+    u16 flags = MOTION_FLAG_8;
+
+    if (loop_count != -2)
+    {
+        flags |= MOTION_REPEAT;
+    }
+
+    player->set_parameters(motion_key, flags, start, start, blend, speed, end_frame);
+
+    if (reinterpret_cast<FieldListLinks*>(owner) == next)
+    {
+        field_set_finish(player, list, loop_count);
+    }
+    else if (loop_count)
+    {
+        field_set_finish(player, list, loop_count);
+    }
+
+    FieldMotionNode* node = player->current;
+
+    if (node && node->loop_count < 0)
+    {
+        node->loop_count = 0;
+    }
+
+    reinterpret_cast<FieldIdleCommandList*>(owner)->delay = 1.0f;
+    return 1;
+}
 
 /**
  * @brief After the wait frames, take over the finished animation's root rotation or translation when asked, then run

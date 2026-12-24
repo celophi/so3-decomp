@@ -73,7 +73,7 @@ segments:
       - [0xC1E0, cpp, menu_windows]
       - [0x18060, cpp, camera_commands]
       - [0x19130, cpp, field_object]
-      - [0x1B740, cpp, camera_motion]
+      - [0x1B880, cpp, camera_motion]
       - [0x1E4E0, cpp, event_actor]
       - [0x20F00, cpp, camera_commands_transform_motion]
       - [0x218B0, cpp, character_resources]
@@ -81,7 +81,7 @@ segments:
       - [0x240D0, cpp, model_actor]
       - [0x253E0, cpp, field_sounds]
       - [0x298F0, cpp, named_actor]
-      - [0x2CB00, cpp, debug_setting]
+      - [0x2CC30, cpp, debug_setting]
       - [0x33420, cpp, context_resource_loader_controller_list]
       - [0x337B0, cpp, component_curve]
       - [0x33D70, cpp, grid_effect_cells]
@@ -94,7 +94,7 @@ segments:
       - [0x3A2B0, cpp, target_shapes]
       - [0x3EB20, cpp, field_transition]
       - [0x3F130, cpp, battle_resource_preloader_footprint]
-      - [0x3F3D0, cpp, object_lists]
+      - [0x3F460, cpp, object_lists]
       - [0x422F0, cpp, resource_requests]
       - [0x458C0, cpp, pad_vibration]
       - [0x45BE0, cpp, player_actor]
@@ -103,7 +103,7 @@ segments:
       - [0x4F190, cpp, script_camera_commands]
       - [0x50FF0, cpp, script_flow_commands_battle]
       - [0x51810, cpp, event_shapes]
-      - [0x55030, cpp, grid_effect]
+      - [0x550E0, cpp, grid_effect]
       - [0x55890, cpp, script_field_commands_message]
       - [0x55D50, cpp, script_field_commands_system]
       - [0x56D80, cpp, script_windows]
@@ -129,7 +129,7 @@ segments:
       - [0x8A930, cpp, script_sound_commands]
       - [0x8BC70, cpp, script_sound_commands_disc_notice]
       - [0x8C8E0, cpp, script_sound_commands_spark]
-      - [0x8CCA0, cpp, animated_actor]
+      - [0x8CD10, cpp, animated_actor]
       - [0x8E730, cpp, actor_base]
       - [0x90F10, cpp, attached_actor]
       - [0x915D0, cpp, script_field_commands_event_camera]
@@ -208,6 +208,54 @@ segments:
       # file really owns gets a .rodata entry; the rest stays as raw pieces.
       - [0x139580, databin, data]
       - [0x142D30, rodatabin, rodata_325830]
+      - start: 0x1519C0
+        type: .rodata
+        name: menu_windows
+        linker_section: .rodata.003344C0
+        rodata_anchors:
+          - {function: create_widgets__24FieldMainMenuPartyWindowFUi, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x1519D8, rodatabin, rodata_3344D8]
+      - start: 0x1519E0
+        type: .rodata
+        name: menu_windows
+        linker_section: .rodata.003344E0
+        rodata_anchors:
+          - {function: create_row_display__26FieldMainMenuCommandWindowFsff, offset: 0x0, size: 0x24}
+        linker_section_order: .rodata
+      - [0x151A04, rodatabin, rodata_334504]
+      - start: 0x151B20
+        type: .rodata
+        name: event_actor
+        linker_section: .rodata.00334620
+        rodata_anchors:
+          - {function: update__18FieldTreasureChestFv, offset: 0x0, size: 0x28}
+        linker_section_order: .rodata
+      - [0x151B48, rodatabin, rodata_334648]
+      - start: 0x151E30
+        type: .rodata
+        name: debug_setting
+        linker_section: .rodata.00334930
+        rodata_anchors:
+          - {function: update__17FieldDebugSettingFv, offset: 0x0, size: 0x38}
+        linker_section_order: .rodata
+      - [0x151E68, rodatabin, rodata_334968]
+      - start: 0x1520B0
+        type: .rodata
+        name: resource_requests
+        linker_section: .rodata.00334BB0
+        rodata_anchors:
+          - {function: decode_request_resources__27FieldResourceRequestHandlerFP19FieldResourceLoader, offset: 0x0, size: 0x34}
+        linker_section_order: .rodata
+      - [0x1520E4, rodatabin, rodata_334BE4]
+      - start: 0x1522A0
+        type: .rodata
+        name: script_field_commands
+        linker_section: .rodata.00334DA0
+        rodata_anchors:
+          - {function: update_map_change__14FieldMapChangeFv, offset: 0x0, size: 0x1C}
+        linker_section_order: .rodata
+      - [0x1522BC, rodatabin, rodata_334DBC]
       - start: 0x152490
         type: .rodata
         name: corner_boxes
@@ -216,6 +264,22 @@ segments:
           - {function: face_plane__16FieldBoundingBoxFi, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x1524A8, rodatabin, rodata_334FA8]
+      - start: 0x1528A0
+        type: .rodata
+        name: door_state
+        linker_section: .rodata.003353A0
+        rodata_anchors:
+          - {function: update__9FieldDoorFv, offset: 0x0, size: 0x28}
+        linker_section_order: .rodata
+      - [0x1528C8, rodatabin, rodata_3353C8]
+      - start: 0x152A30
+        type: .rodata
+        name: movie_player
+        linker_section: .rodata.00335530
+        rodata_anchors:
+          - {function: func_002899D0__Fiii, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x152A48, rodatabin, rodata_335548]
       - start: 0x152AB0
         type: .rodata
         name: script_flow_commands
@@ -224,8 +288,54 @@ segments:
           - {function: evaluate_operator__11FieldScriptFUi, offset: 0x0, size: 0x54}
         linker_section_order: .rodata
       - [0x152B04, rodatabin, rodata_335604]
-      - [0x152C50, .rodata, scene_particles]
+      - start: 0x152C50
+        type: .rodata
+        name: scene_particles
+        linker_section: .rodata.00335750
+        rodata_anchors:
+          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 3}
+        linker_section_order: .rodata
+      - [0x152C68, rodatabin, rodata_335768]
+      - start: 0x152C70
+        type: .rodata
+        name: scene_particles
+        linker_section: .rodata.00335770
+        rodata_anchors:
+          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 2}
+        linker_section_order: .rodata
+      - [0x152C88, rodatabin, rodata_335788]
+      - start: 0x152C90
+        type: .rodata
+        name: scene_particles
+        linker_section: .rodata.00335790
+        rodata_anchors:
+          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 1}
+        linker_section_order: .rodata
+      - [0x152CA8, rodatabin, rodata_3357A8]
+      - start: 0x152CB0
+        type: .rodata
+        name: scene_particles
+        linker_section: .rodata.003357B0
+        rodata_anchors:
+          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 0}
+        linker_section_order: .rodata
       - [0x152CC8, rodatabin, rodata_3357C8]
+      - start: 0x152D00
+        type: .rodata
+        name: scene_particles
+        linker_section: .rodata.00335800
+        rodata_anchors:
+          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, offset: 0x0, size: 0x28, table: 1}
+        linker_section_order: .rodata
+      - [0x152D28, rodatabin, rodata_335828]
+      - start: 0x152D30
+        type: .rodata
+        name: scene_particles
+        linker_section: .rodata.00335830
+        rodata_anchors:
+          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, offset: 0x0, size: 0xA8, table: 0}
+        linker_section_order: .rodata
+      - [0x152DD8, rodatabin, rodata_3358D8]
       - start: 0x1534F0
         type: .rodata
         name: rigid_body
@@ -256,6 +366,62 @@ segments:
           - {function: collide_boxes__14FieldRigidBodyFP16FieldBoundingBoxP16FieldBoundingBoxP20FieldShapeDescriptorP20FieldShapeDescriptorP14FieldRigidBody, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x153588, rodatabin, rodata_336088]
+      - start: 0x1535A0
+        type: .rodata
+        name: menu_runtime
+        linker_section: .rodata.003360A0
+        rodata_anchors:
+          - {function: select_menu_resources__14FieldMenuOwnerFii, offset: 0x0, size: 0x34}
+        linker_section_order: .rodata
+      - [0x1535D4, rodatabin, rodata_3360D4]
+      - start: 0x1535E0
+        type: .rodata
+        name: menu_runtime
+        linker_section: .rodata.003360E0
+        rodata_anchors:
+          - {function: step_menu_owner__14FieldMenuOwnerFv, offset: 0x0, size: 0x30}
+        linker_section_order: .rodata
+      - [0x153610, rodatabin, rodata_336110]
+      - start: 0x153690
+        type: .rodata
+        name: field_context
+        linker_section: .rodata.00336190
+        rodata_anchors:
+          - {function: field_run_shutdown_stage__FP15ResidentContexti, offset: 0x0, size: 0x20}
+        linker_section_order: .rodata
+      - [0x1536B0, rodatabin, rodata_3361B0]
+      - start: 0x1537D0
+        type: .rodata
+        name: paired_actors
+        linker_section: .rodata.003362D0
+        rodata_anchors:
+          - {function: update__15FieldBoardPieceFv, offset: 0x0, size: 0x18, table: 1}
+        linker_section_order: .rodata
+      - [0x1537E8, rodatabin, rodata_3362E8]
+      - start: 0x1537F0
+        type: .rodata
+        name: paired_actors
+        linker_section: .rodata.003362F0
+        rodata_anchors:
+          - {function: update__15FieldBoardPieceFv, offset: 0x0, size: 0x1C, table: 0}
+        linker_section_order: .rodata
+      - [0x15380C, rodatabin, rodata_33630C]
+      - start: 0x153810
+        type: .rodata
+        name: paired_actors
+        linker_section: .rodata.00336310
+        rodata_anchors:
+          - {function: update__14FieldBoardGameFv, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x153828, rodatabin, rodata_336328]
+      - start: 0x1538D0
+        type: .rodata
+        name: menu_manager
+        linker_section: .rodata.003363D0
+        rodata_anchors:
+          - {function: field_launch_menu__FP16FieldMenuManagerUc, offset: 0x0, size: 0x34}
+        linker_section_order: .rodata
+      - [0x153904, rodatabin, rodata_336404]
       - start: 0x153910
         type: .rodata
         name: menu_manager
@@ -271,6 +437,37 @@ segments:
           - {function: update__16FieldMenuManagerFv, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x153958, rodatabin, rodata_336458]
+      - start: 0x153BA0
+        type: .rodata
+        name: item_debugger
+        linker_section: .rodata.003366A0
+        rodata_anchors:
+          - {function: update_shop__17FieldItemDebuggerFv, offset: 0x0, size: 0x30}
+        linker_section_order: .rodata
+      - start: 0x153BD0
+        type: .rodata
+        name: item_debugger
+        linker_section: .rodata.003366D0
+        rodata_anchors:
+          - {function: update_items__17FieldItemDebuggerFv, offset: 0x0, size: 0x30}
+        linker_section_order: .rodata
+      - [0x153C00, rodatabin, rodata_336700]
+      - start: 0x153C80
+        type: .rodata
+        name: save_data_inherit
+        linker_section: .rodata.00336780
+        rodata_anchors:
+          - {function: update__17FieldSaveLoadTaskFv, offset: 0x0, size: 0x18}
+        linker_section_order: .rodata
+      - [0x153C98, rodatabin, rodata_336798]
+      - start: 0x153FB0
+        type: .rodata
+        name: save_data
+        linker_section: .rodata.00336AB0
+        rodata_anchors:
+          - {function: ascii_to_full_width__13FieldSaveDataFPc, offset: 0x0, size: 0x178}
+        linker_section_order: .rodata
+      - [0x154128, rodatabin, rodata_336C28]
       - start: 0x154C80
         type: .rodata
         name: credits
@@ -295,6 +492,14 @@ segments:
           - {function: cancel_request__22FieldStatusModelWindowFv, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x161C68, rodatabin, rodata_344768]
+      - start: 0x161C70
+        type: .rodata
+        name: window_model
+        linker_section: .rodata.00344770
+        rodata_anchors:
+          - {function: update__22FieldStatusModelWindowFv, offset: 0x0, size: 0x24}
+        linker_section_order: .rodata
+      - [0x161C94, rodatabin, rodata_344794]
   - name: init
     type: code
     start: 0x161d00

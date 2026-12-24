@@ -121,7 +121,10 @@ struct LibBattleSetupData
     u8 unk32C[3][0x114];
     s16 music;
     s16 unk66A;
+    // The older Field build (1070-00) doesn't have this value.
+#ifndef SO3_FIELD_1070
     s16 unk66C;
+#endif
     u8 unk66E;
     u8 unk66F;
     u8 unk670;
@@ -239,7 +242,13 @@ public:
      */
     void set_file_buffer(s32 index, u32 value, u8 state);
 
+#ifdef SO3_FIELD_1070
+    // TODO: the buffer is 16 bytes shorter in the older main the Field build (1070-00) links against; which of its
+    // fields are missing isn't known.
+    u8 unk00[0x780];
+#else
     u8 unk00[0x790];
+#endif
     LibBattleSetupData* buffer;
 };
 

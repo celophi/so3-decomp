@@ -30,6 +30,22 @@ def relocation_target(data):
             if struct.unpack_from('<10I', data, shoff + i * 40)[1] == 9][0]
 
 
+def relocated_symbols(data):
+    """The (name, section index) of the symbol each .text relocation refers to."""
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    count = struct.unpack_from('<H', data, 48)[0]
+    headers = [struct.unpack_from('<10I', data, shoff + i * 40) for i in range(count)]
+    table = next(h for h in headers if h[1] == 2)
+    strings = data[headers[table[6]][4]:]
+    found = []
+    for header in (h for h in headers if h[1] == 9):
+        for offset in range(header[4], header[4] + header[5], 8):
+            number = struct.unpack_from('<I', data, offset + 4)[0] >> 8
+            label, _, _, _, _, index = struct.unpack_from('<IIIBBH', data, table[4] + number * 16)
+            found.append((strings[label:].split(b'\0', 1)[0].decode(), index))
+    return found
+
+
 class TextOrderTests(unittest.TestCase):
     def test_only_explicit_same_address_aliases_are_selected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -109,6 +125,12 @@ class TextOrderTests(unittest.TestCase):
         self.assertEqual(text_payloads(data), [b'BBBB', b'AAAA'])
         self.assertEqual(object_functions(data)[1], {'func_00000180': b'AAAA', 'second': b'BBBB'})
 
+    def test_code_beside_a_later_copy_refers_to_the_first_copy(self):
+        data = order_text_sections(object_fixture(relocated=True), {'first': 0x500, 'second': 0x100},
+                                   {'first': (0x500, 0x180)}, keep=(0x100, 0x200))
+        self.assertEqual(text_payloads(data), [b'BBBB', b'AAAA'])
+        self.assertEqual(relocated_symbols(data), [('first', 0)])
+
     def test_first_thunk_copy_keeps_its_name_beside_a_later_copy(self):
         data = order_text_sections(thunk_fixture(), {'first': 0x180}, {'@8@fir': (0x100, 0x400)}, keep=(0x100, 0x200))
         self.assertEqual(object_functions(data)[1], {'first': b'AAAA', '@8@fir': b'TTTT'})
@@ -174,6 +196,13 @@ class TextOrderTests(unittest.TestCase):
                                    external={'second'})
         self.assertEqual(section_names(data), ['.text', '.discarded'])
         self.assertEqual(symbol_record(data, 2)[1:], (0, 0, 0x12, 0, 0))
+
+    def test_exception_table_lets_go_of_an_external_copy(self):
+        for external, size in (({'second'}, 0), (set(), 8)):
+            data = order_text_sections(exception_fixture(), {} if external else {'second': 0x300}, {},
+                                       keep=(0x100, 0x200), reorder=False, external=external)
+            shoff = struct.unpack_from('<I', data, 32)[0]
+            self.assertEqual(struct.unpack_from('<10I', data, shoff + 6 * 40)[5], size)
 
     def test_external_inline_copy_is_left_out_of_the_order(self):
         data = order_text_sections(multidef_fixture(), {'first': 0x180}, {}, keep=(0x100, 0x200),
@@ -293,6 +322,25 @@ def multidef_fixture():
     symtab = struct.unpack_from('<10I', data, shoff + 4 * 40)
     info = symtab[4] + 2 * 16 + 12
     data[info] = (13 << 4) | 2
+    return bytes(data)
+
+
+def exception_fixture():
+    """multidef_fixture, with an exception table (the third section) that names second."""
+    data = bytearray(object_fixture(relocated=True))
+    shoff = struct.unpack_from('<I', data, 32)[0]
+    symtab = struct.unpack_from('<10I', data, shoff + 4 * 40)
+    data[symtab[4] + 2 * 16 + 12] = (13 << 4) | 2
+    names = list(struct.unpack_from('<10I', data, shoff + 5 * 40))
+    strings = data[names[4]:names[4] + names[5]]
+    struct.pack_into('<I', data, shoff + 3 * 40, len(strings))
+    strings += b'.exception\0'
+    names[4], names[5] = len(data), len(strings)
+    data.extend(strings)
+    struct.pack_into('<10I', data, shoff + 5 * 40, *names)
+    relocation = struct.unpack_from('<10I', data, shoff + 6 * 40)
+    struct.pack_into('<I', data, shoff + 6 * 40 + 28, 3)
+    struct.pack_into('<II', data, relocation[4], 0, 0x202)
     return bytes(data)
 
 

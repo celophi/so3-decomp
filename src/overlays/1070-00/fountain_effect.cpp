@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/text_002D55D0.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/lib/vector.h"
@@ -44,6 +45,9 @@
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/vector_curve.h"
+
+extern const char D_336288[];
+extern const char D_336270[];
 
 /** The fields FieldFountainParticles's pass reads from each 160-byte FieldFountainParticle cell. */
 struct FieldFountainCell
@@ -349,14 +353,29 @@ void FieldFountainEffect::setup_model(LibImageModel* target)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/fountain_effect", func_002DB790);
-
 /** @brief Destroy the object. */
 FieldFountainEffect::~FieldFountainEffect()
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/fountain_effect", func_002DB8D0);
+/** @brief Create a grid big enough for every cell alive at once, capped at 500 cells. */
+void FieldFountainEffect::create_grid()
+{
+    FieldFountainParticles* grid = new (85, D_336288) FieldFountainParticles;
+
+    if (grid)
+    {
+        s32 count = (settings.fade_delay + settings.fade_time) / settings.emit_interval;
+
+        if (count > 500)
+        {
+            count = 500;
+        }
+
+        grid->resize(count, 1);
+        particle_grid = grid;
+    }
+}
 
 void func_002DB9D0(FieldPointerValueState2C* object, const u8* source, u32 value)
 {
@@ -567,15 +586,18 @@ void func_002DBD00(void* object, const void* source)
     ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/fountain_effect", func_002DBD40);
-
-void* func_002DC2B0(void* receiver)
+/**
+ * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
+ * @param rows Cell count.
+ * @param columns Secondary elements per cell plus one.
+ */
+void FieldFountainParticleArray::resize(s32 rows, s32 columns)
 {
-    *(void**)receiver = &__vt__7LibLink;
-    *(void**)receiver = D_16CF78;
-    *(void**)receiver = D_16D0B0;
-    *(void**)receiver = D_1755D0;
-    return receiver;
+    resize_particle_grid<FieldFountainParticle>(this, rows, columns, D_336270);
+}
+
+FieldFountainParticle::FieldFountainParticle()
+{
 }
 
 /** @brief Destroy the object. */

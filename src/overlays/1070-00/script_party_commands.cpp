@@ -90,6 +90,7 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
+#include "overlays/1070-00/debug_build.h"
 
 u32 func_00248B10(void* object, u32 first, u32 second);
 
@@ -145,7 +146,11 @@ static inline bool field_shape_accepts_kind(FieldScriptRectShape* object, u8 kin
     return true;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_party_commands", func_0023EC10);
+FieldMovieManager::~FieldMovieManager()
+{
+    delete movie;
+    release_nodes();
+}
 
 /**
  * @brief Find an item type's category record by its one-based item type.
@@ -478,7 +483,313 @@ s32 func_0023F940(void* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_party_commands", func_0023F950);
+/**
+ * @brief Read a character's flags after validating the flags/experience checksum.
+ * @param record Character record.
+ * @return Decoded flags, or five for an invalid checksum.
+ */
+static inline s32 character_flags(LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return 5;
+    }
+
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/** Recovery bits of the party recovery command; the bits from 0x8 to 0x80 clear status flags. */
+enum
+{
+    PARTY_RECOVER_HP = 0x1,
+    PARTY_RECOVER_MP = 0x2,
+    PARTY_RECOVER_FURY = 0x4,
+    PARTY_RECOVER_HP_PERCENT = 0x100,
+    PARTY_RECOVER_MP_PERCENT = 0x200,
+    PARTY_RECOVER_CHECK = 0x80000000
+};
+
+/**
+ * @brief Check or restore the regular party characters' HP, MP, fury and status.
+ *
+ * With bit 31 set, the script result says whether anyone needs the recovery the other bits pick. Otherwise it happens.
+ * @param object Script command receiver.
+ * @param word Recovery bits.
+ * @param value Amount or percentage for HP and MP; zero means all of it.
+ */
+void recover_party(FieldScript* object, u32 word, float value)
+{
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    bool missing = false;
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
+        {
+            if (word & PARTY_RECOVER_HP)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_hp(&records[i]) < character_max_hp(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    lower_hp(&records[i], character_max_hp(&records[i]));
+                }
+            }
+
+            if (word & PARTY_RECOVER_MP)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_mp(&records[i]) < character_max_mp(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    lower_mp(&records[i], character_max_mp(&records[i]));
+                }
+            }
+
+            if (word & PARTY_RECOVER_FURY)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_fury(&records[i]) < character_max_fury(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    set_character_fury(&records[i], character_max_fury(&records[i]));
+                }
+            }
+
+            if (word & 0x18)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_flags(&records[i]) & 1)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 1);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+
+                    if (character_mp(&records[i]) == 0)
+                    {
+                        lower_mp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x10)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_flags(&records[i]))
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    store_character_flags(&records[i], 0);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+
+                    if (character_mp(&records[i]) == 0)
+                    {
+                        lower_mp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x20)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_flags(&records[i]) & 2)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 2);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x40)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_flags(&records[i]) & 4)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 4);
+
+                    if (character_hp(&records[i]) == 0)
+                    {
+                        lower_hp(&records[i], 1);
+                    }
+
+                    if (character_mp(&records[i]) == 0)
+                    {
+                        lower_mp(&records[i], 1);
+                    }
+                }
+            }
+
+            if (word & 0x80)
+            {
+                if (word & PARTY_RECOVER_CHECK)
+                {
+                    if (character_flags(&records[i]) & 8)
+                    {
+                        missing = true;
+                    }
+                }
+                else
+                {
+                    remove_character_flags(&records[i], 8);
+                }
+            }
+
+            if (word & PARTY_RECOVER_CHECK)
+            {
+                continue;
+            }
+
+            if ((word & PARTY_RECOVER_HP_PERCENT) && !(character_flags(&records[i]) & 0x61))
+            {
+                if (value == 0.0f)
+                {
+                    value = 100.0f;
+                }
+
+                s32 amount = (s32)(value * character_max_hp(&records[i]) / 100.0f);
+
+                if (value > 0.0f && amount == 0)
+                {
+                    amount = 1;
+                }
+
+                if (value < 0.0f && amount == 0)
+                {
+                    amount = -1;
+                }
+
+                s32 total = amount + character_hp(&records[i]);
+
+                if (total <= 0)
+                {
+                    total = 1;
+                }
+
+                lower_hp(&records[i], total);
+            }
+
+            if (word & PARTY_RECOVER_MP_PERCENT)
+            {
+                if (value == 0.0f)
+                {
+                    value = 100.0f;
+                }
+
+                s32 amount = (s32)(value * character_max_mp(&records[i]) / 100.0f);
+
+                if (value > 0.0f && amount == 0)
+                {
+                    amount = 1;
+                }
+
+                if (value < 0.0f && amount == 0)
+                {
+                    amount = -1;
+                }
+
+                s32 total = amount + character_mp(&records[i]);
+
+                if (total <= 0)
+                {
+                    total = 1;
+                }
+
+                lower_mp(&records[i], total);
+            }
+
+            if (word & PARTY_RECOVER_HP)
+            {
+                s32 amount;
+
+                if (value == 0.0f)
+                {
+                    amount = character_max_hp(&records[i]);
+                }
+                else
+                {
+                    amount = (s32)value;
+                }
+
+                if (amount <= 0)
+                {
+                    amount = 1;
+                }
+
+                lower_hp(&records[i], amount + character_hp(&records[i]));
+            }
+
+            if (word & PARTY_RECOVER_MP)
+            {
+                s32 amount;
+
+                if (value == 0.0f)
+                {
+                    amount = character_max_mp(&records[i]);
+                }
+                else
+                {
+                    amount = (s32)value;
+                }
+
+                if (amount <= 0)
+                {
+                    amount = 1;
+                }
+
+                lower_mp(&records[i], amount + character_mp(&records[i]));
+            }
+        }
+    }
+
+    object->result = missing;
+}
 
 /**
  * @brief Recover or check the party with the next script word's bits and, when a second word follows, its amount.
@@ -539,7 +850,30 @@ s32 FieldScript::restore_party(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_party_commands", func_002422E0);
+/**
+ * @brief Once per script, store the party's character IDs in variables 32 to 39 and the settings byte unk21.
+ * @param count Number of command operand words.
+ * @return Always 1.
+ */
+s32 FieldScript::save_party(u32 count)
+{
+    if (party_saved)
+    {
+        return 1;
+    }
+
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
+    {
+        variables[32 + i] = records[i].character_id;
+    }
+
+    unk59c = ((LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS))->unk21;
+    party_saved = 1;
+    return 1;
+}
 
 /**
  * @brief Swap the party slot's record and equipment with the character's, searching the party first and then the
@@ -619,21 +953,6 @@ s32 FieldScript::swap_party_character(u32 count)
     }
 
     return 1;
-}
-
-/**
- * @brief Read a character's flags after validating the flags/experience checksum.
- * @param record Character record.
- * @return Decoded flags, or five for an invalid checksum.
- */
-static inline s32 character_flags(LibCharacterRecord* record)
-{
-    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
-    {
-        return 5;
-    }
-
-    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
 }
 
 /**

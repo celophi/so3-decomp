@@ -174,10 +174,18 @@ typedef struct ResidentContext
     u8 single_payload_lists : 1;
     u8 near_save_point : 1;
     u8 movie_skipped : 1;
-    u8 unkdf_3_7 : 5;
 #ifdef SO3_FIELD_1070
-    // TODO: the older Field build (1070-00) clears a word here when the context starts; its use isn't known yet.
-    u32 unke0;
+    // TODO: 1070-00 closes the action prompt and holds block loaders while this is set; the map reload sets it.
+    u8 unkde_2 : 1;
+    u8 unkde_3 : 1;
+    u8 unkde_4_7 : 4;
+#else
+    u8 unkdf_3_7 : 5;
+#endif
+#ifdef SO3_FIELD_1070
+    class FieldMovieManager* movie_manager;
+    struct FieldDebugState* debug_state;
+    s32 vblank_count;
 #endif
 } ResidentContext;
 

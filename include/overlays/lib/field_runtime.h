@@ -20,6 +20,17 @@ s32 lib_queue_display_object(FieldRuntime* runtime, LibTransformOwner* object);
  */
 s32 lib_load_resource_slot(FieldRuntime* runtime, void* data);
 
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Load resource data into a slot as lib_load_resource_slot does; the older Field build uses this one for data
+ *        inside a script or another larger block, which isn't aligned. What it does differently isn't clear yet.
+ * @param runtime Runtime manager.
+ * @param data Source resource data.
+ * @return Loaded slot identifier.
+ */
+s32 func_00460B50(FieldRuntime* runtime, void* data);
+#endif
+
 /**
  * @brief Release one slot of the manager's table of 0x50-byte slots at offset 0x14.
  *

@@ -90,7 +90,9 @@
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
+#include "overlays/1070-00/debug_build.h"
 
+extern const char D_334D20[];
 extern FieldContextRef* D_001B64B0;
 
 void func_002CE4F0(FieldContext* context, float value);
@@ -294,7 +296,30 @@ s32 FieldDisplayScript::set_transition_packet(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_system", func_00238A40);
+/**
+ * @brief Open the event-skip window when event skipping is enabled.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::open_event_skip_window(u32 count)
+{
+    void* table = resident_get_entry_table(resident_get_system());
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, 1);
+    resident_find_entry(table, 8);
+
+    if (!settings->event_skip)
+    {
+        result = 0;
+    }
+    else
+    {
+        event_skip_prompt = new (331, D_334D20) FieldEventSkipPrompt;
+        g_update_list->append_node(event_skip_prompt, -1);
+        delay = 10.0f;
+    }
+
+    return 1;
+}
 
 /**
  * @brief Script command: set the player's walk and run scales, leaving either alone unless positive.
@@ -320,9 +345,78 @@ s32 FieldDisplayScript::set_player_move_scales(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_system", func_00238B70);
+/**
+ * @brief Script command: start a 50-tick timed field transition without its effect, and wait a frame.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::run_timed_transition(u32 count)
+{
+    FieldReturnTransition* transition = new (297, D_334D20) FieldReturnTransition;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_system", func_00238CB0);
+    if (!transition)
+    {
+        func_115C20(300, D_334D20, 0xA0FA, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    if (start_timed_transition(transition, 0, 0, 0, 50.0f))
+    {
+        g_update_list->append_node(transition, -1);
+    }
+
+    delay = 1.0f;
+    return 1;
+}
+
+/** Resource of the save point add_save_point places. */
+enum
+{
+    SAVE_POINT_RESOURCE = 0xF80C
+};
+
+/**
+ * @brief Script command: place a save point at a position and rotation.
+ * @param count Number of operands (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::add_save_point(u32 count)
+{
+    FieldSavePoint* actor = new FieldSavePoint;
+
+    if (actor == 0)
+    {
+        return 1;
+    }
+
+    actor->object_id = 0x7FFFFFFF;
+    actor->resource_key = SAVE_POINT_RESOURCE;
+    actor->motion_set = SAVE_POINT_RESOURCE;
+    actor->shared_motion_set = SAVE_POINT_RESOURCE;
+    actor->actor_flags |= ACTOR_FLAG_NO_COLLISION;
+
+    if (!actor->load_resource(SAVE_POINT_RESOURCE))
+    {
+        return 1;
+    }
+
+    FieldVec4A position;
+    FieldVec4A rotation;
+    position.x = *(float*)current++;
+    position.y = *(float*)current++;
+    position.z = *(float*)current++;
+    rotation.x = *(float*)current++;
+    rotation.y = *(float*)current++;
+    rotation.z = *(float*)current++;
+    rotation.w = *(float*)current;
+
+    actor->set_position(&position);
+    actor->rotation = rotation;
+
+    g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
+    return 1;
+}
 
 /**
  * @brief Script command: set the context's script map flag from the operand. Nothing in the field reads it; a
@@ -388,7 +482,76 @@ s32 func_00238FA0(void* receiver)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_system", func_00238FE0);
+/**
+ * @brief Script command: place a treasure chest, unless a chest of the same model is still waiting to activate.
+ * @param count Argument count (unused).
+ * @return Zero while the previous chest is waiting, otherwise one.
+ */
+s32 FieldDisplayScript::add_treasure_chest(u32 count)
+{
+    u32 key = *current++;
+    s32 resource = ((*current >> 16) & 0xFF) + 0xF800;
+    FieldObject* previous = g_field_context_ref->context->object_manager->find_loaded_object_by_resource(resource);
+
+    if (previous && !(previous->activation_delay <= 0.0f))
+    {
+        delay = 1.0f;
+        return 0;
+    }
+
+    FieldTreasureChest* actor = new FieldTreasureChest;
+
+    if (!actor)
+    {
+        func_115C20(160, D_334D20, 0xA09A, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 0;
+    }
+
+    float heading = 6.2831855f * ((float)*(s16*)current++ / 360.0f);
+    u32 reward = *current++;
+    s32 opened_flag = *current++;
+    FieldVec4A position;
+    position.x = (float)(s32)*current++;
+    position.y = (float)(s32)*current++;
+    position.z = (float)(s32)*current++;
+    u32 message_key = *current++;
+    u32 flags = *current++;
+    u32 script_argument = 0;
+
+    if (flags & 8)
+    {
+        script_argument = *current;
+    }
+
+    actor->reward = reward;
+    actor->message_key = message_key;
+    actor->opened_flag = opened_flag;
+    actor->chest_flags = flags;
+    actor->script_argument = script_argument;
+    actor->object_id = key;
+
+    if (!actor->load_resource(resource))
+    {
+        delete actor;
+        func_002BB300(g_field_context_ref->context->debug_state, 0x3B, resource, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    actor->set_position(&position);
+    update_heading(actor, heading, 0.0f);
+
+    if (!create_singleton_effects())
+    {
+        func_115C20(204, D_334D20, 0xa0f4, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
+    return 1;
+}
 
 /**
  * @brief Script command: vibrate the pad.
@@ -500,7 +663,44 @@ s32 FieldDisplayScript::start_transition(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_field_commands_system", func_00239630);
+/**
+ * @brief Skip a packet aimed at an object kind-2 lookup can't find, and mark packet mode 3, before passing it on.
+ * @param offset Display offset.
+ * @param packet Packet word: mode in bits 0-7, kind in bits 8-15, object key in bits 16-31.
+ */
+void FieldDisplayScript::select_packet(u32 offset, u32 packet)
+{
+    if ((u32)stack_depth > 0x100)
+    {
+        delay = 1.0f;
+        func_115C20(44, D_334D20, 0xA02F, active_packet, packet, 0, 0);
+        return;
+    }
+
+    switch ((packet >> 8) & 0xFF)
+    {
+    case 2:
+        u32 key = (packet >> 16) & 0xFFFF;
+
+        if (key == 0xFFFF)
+        {
+            key = (active_packet >> 16) & 0xFFFF;
+        }
+
+        if (g_field_context_ref->context->object_manager->find_object_by_id(key, 2) == 0)
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 0x44, key, 0);
+            return;
+        }
+    }
+
+    if ((packet & 0xFF) == 3)
+    {
+        event_call_flags |= 1;
+    }
+
+    FieldScript::select_packet(offset, packet);
+}
 
 /**
  * @brief Return from a script call; leaving a mode-3 call refreshes the caller's object and the focus.

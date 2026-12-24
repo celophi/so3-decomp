@@ -45,12 +45,9 @@
 #include "overlays/1067-00/context_resource_loader.h"
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
+#include "overlays/1070-00/debug_build.h"
 
-extern u8 D_173E50[];
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
+extern const char D_335938[];
 
 /** Partial receiver with a state byte at offset 0x60. */
 typedef struct FieldState602B4510
@@ -65,29 +62,53 @@ void func_002B4510(void* object)
     state->unk60 = 4;
 }
 
-s32 func_002B4520(void* object)
+/**
+ * @brief Report the transform kind.
+ * @return Fourteen.
+ */
+s32 FieldPacketDrawerTransform::get_default_list_kind()
 {
     return 14;
 }
 
-void func_002B4530(void* object)
+/** @brief Leave the default update state unchanged. */
+void FieldPacketDrawerTransform::render()
 {
 }
 
-void func_002B4540(void* object)
+/** @brief Queue the receiver for release. */
+void FieldPacketDrawerTransform::destroy()
 {
-    func_121E80(D_001B6620, object);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-void func_002B4560(void* object)
+/**
+ * @brief Run the default transform update hook.
+ * @param first First state value.
+ * @param second Second state value.
+ * @param third Third state value.
+ */
+void FieldPacketDrawerTransform::update_and_draw(bool first, bool second, bool third)
 {
 }
 
-void func_002B4570(void* object)
+/**
+ * @brief Run the default DMA completion hook.
+ * @param value Notification value.
+ */
+void FieldPacketDrawerTransform::on_packet_complete(u32 value)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/packet_drawer", func_002B4580);
+// TODO: The destructor below inlines this one but other units keep it out of line, so it's only inline here.
+inline LibCallbackTransform::~LibCallbackTransform()
+{
+}
+
+/** @brief Destroy the transform and notification bases. */
+FieldPacketDrawerTransform::~FieldPacketDrawerTransform()
+{
+}
 
 /** @brief Construct the transform with its words cleared. */
 FieldPacketDrawerTransform::FieldPacketDrawerTransform()
@@ -97,7 +118,29 @@ FieldPacketDrawerTransform::FieldPacketDrawerTransform()
     unkb8 = 0;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/packet_drawer", func_002B4680);
+/**
+ * @brief Allocate the packet storage.
+ * @param size Packet size in quadwords.
+ * @return One when the packet was allocated, otherwise zero.
+ */
+s32 FieldPacketBuilder::allocate_packet(s32 size)
+{
+    if (size < 0)
+    {
+        return 0;
+    }
+
+    // TODO: This build allocates Lib's packet class here, but the member is still declared as the field's copy of it.
+    gs_packet = reinterpret_cast<FieldGsPacket*>(new (35, D_335938) LibPacketBuffer(size));
+
+    if (!gs_packet)
+    {
+        func_115C20(37, D_335938, 0xEA90, 0, 0, 0, 0);
+        return 0;
+    }
+
+    return 1;
+}
 
 /** @brief Release the packet. */
 FieldPacketBuilder::~FieldPacketBuilder()
@@ -109,25 +152,27 @@ FieldPacketBuilder::~FieldPacketBuilder()
     }
 }
 
-FieldResetState24* func_002B47D0(FieldResetState24* object)
+/** @brief Start with no packet. */
+FieldPacketBuilder::FieldPacketBuilder()
 {
-    object->unk24 = D_173E50;
-    object->unk00 = 0;
-    FieldResetState24* result = object;
-    object->unk14 = 0;
-    object->unk18 = 0;
-    object->unk1c = 0;
-    object->unk20 = 0;
-    object->unk10 = 0;
-    object->unk0e = 0;
-    object->unk0c = 0;
-    object->unk04 = 0;
-    object->unk08 = 0;
-    return result;
+    draw_depth = 0;
+    screen_left = 0;
+    screen_top = 0;
+    screen_right = 0;
+    screen_bottom = 0;
+    unk18 = 0;
+    unk16 = 0;
+    unk14 = 0;
+    parent_container = 0;
+    gs_packet = 0;
 }
 
-void func_002B4810(void* object)
+/**
+ * @brief Default packet draw hook.
+ * @param first Draw flag.
+ * @param depth Drawing depth.
+ * @param value Additional drawing value.
+ */
+void FieldPacketBuilder::draw_packet(u32 first, u32 depth, float value)
 {
 }
-
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/packet_drawer", func_002B4820);

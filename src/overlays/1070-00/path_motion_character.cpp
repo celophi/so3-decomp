@@ -97,6 +97,8 @@
 
 extern const char D_3365C0[];
 
+extern const char D_3365E0[];
+
 /** Keyed list node holding three vectors, with vtable D_15B8E0 in main data. */
 class FieldMotionKeyNode : public FieldListObject
 {
@@ -303,7 +305,156 @@ void FieldActorMotionTrack::build_track(float* key)
     }
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/path_motion_character", func_002F5470);
+/**
+ * @brief Advance a track time.
+ * @param time Time to update.
+ * @param delta Amount to add.
+ */
+static inline void add_time(float& time, float delta)
+{
+    time += delta;
+}
+
+/**
+ * @brief Rewind a track time.
+ * @param time Time to update.
+ * @param delta Amount to subtract.
+ */
+static inline void subtract_time(float& time, float delta)
+{
+    time -= delta;
+}
+
+/**
+ * @brief Length of a vector's x, y and z.
+ * @param v Vector to measure.
+ * @return The length.
+ */
+static inline float vector_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
+/**
+ * @brief Copy a vector into an output through its address.
+ * @param output Vector to replace.
+ * @param value Vector to copy.
+ */
+static inline void store_vector(FieldVec4B* output, const FieldVec4B& value)
+{
+    const FieldVec4B* source = &value;
+    output->set(*source);
+}
+
+/**
+ * @brief Step the output toward the track position, advancing the track time while the target is in reach.
+ * @param output Current position; replaced by the step to take.
+ * @param keep_height Zero to ignore the height difference.
+ * @return True when a one-shot track finished.
+ */
+bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
+{
+    if (!track || !speed_track)
+    {
+        store_vector(output, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        return true;
+    }
+
+    float ticks = g_frame_ticks;
+
+    if (ticks == 0.0f)
+    {
+        store_vector(output, FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+        return false;
+    }
+
+    bool finished = false;
+    float speed;
+    FieldVec4B target;
+
+    for (;;)
+    {
+        speed = speed_track->evaluate(time);
+        target = track->evaluate(time);
+        FieldVec4B delta = target;
+        delta -= *output;
+
+        if (!keep_height)
+        {
+            delta.y = 0.0f;
+        }
+
+        float distance = vector_length(delta);
+        float scale = speed > 1.0f ? speed : 1.0f;
+        float factor = move_speed > 0.75f ? move_speed : 0.75f;
+
+        scale *= factor;
+        float seconds = g_frame_seconds;
+        scale *= 2.5f * (138.8889f * seconds);
+
+        if (!(distance <= scale))
+        {
+            break;
+        }
+
+        if (this->finished)
+        {
+            subtract_time(time, g_frame_ticks);
+
+            if (time <= 0.0f)
+            {
+                time += g_frame_ticks;
+                this->finished = 0;
+                cycles++;
+            }
+        }
+        else
+        {
+            add_time(time, g_frame_ticks);
+
+            if (!(time < end_time))
+            {
+                time = end_time;
+
+                if (repeat_mode == LIB_TRACK_END_EXTEND_SEGMENT)
+                {
+                    target = track->evaluate(end_time);
+                    finished = true;
+                    cycles++;
+                    clear();
+                    break;
+                }
+
+                if (repeat_mode == LIB_TRACK_END_CYCLE_TO_FIRST)
+                {
+                    time -= end_time;
+                    cycles++;
+                }
+                else if (repeat_mode == LIB_TRACK_END_PING_PONG)
+                {
+                    time -= 1.0f;
+                    this->finished = 1;
+                    cycles++;
+                }
+            }
+        }
+    }
+
+    target -= *output;
+
+    if (!keep_height)
+    {
+        target.y = 0.0f;
+    }
+
+    lib_normalize_vector3(&target.x);
+    target *= speed;
+    output->set(target);
+    output->w = 1.0f;
+    return finished;
+}
 
 void func_002F5880(FieldResetState18* object)
 {
@@ -314,4 +465,62 @@ void func_002F5880(FieldResetState18* object)
     object->unk28 = -1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/path_motion_character", func_002F58A0);
+/**
+ * @brief Reset a float curve track taken from its pool.
+ * @param track Track to reset.
+ */
+static inline void reset_pooled_track(FieldPooledHermiteTrack& track)
+{
+    track.reset();
+}
+
+/**
+ * @brief Take a free track like LibTrackPool::allocate, but reset it with the field track's own reset.
+ * @param pool Pool to take from.
+ * @param file Source file name for the report when there is no free track.
+ * @return The track with its state reset, or null when every slot is used.
+ */
+template <class T> static inline T* take_free_track(LibTrackPool<T>* pool, const char* file)
+{
+    s32 index = pool->search_index;
+    s32 track_count = pool->count;
+
+    if (index >= track_count)
+    {
+        index = 0;
+    }
+
+    for (s32 i = 0; i < track_count; i++)
+    {
+        if (!((pool->slots.bits[(u32)index >> 6] >> (index & 0x3F)) & 1))
+        {
+            pool->search_index = index;
+            reset_pooled_track(pool->items[index]);
+            pool->slots.bits[(u32)index >> 6] |= 1LL << (index & 0x3F);
+            return &pool->items[index];
+        }
+
+        if (++index >= track_count)
+        {
+            index = 0;
+        }
+    }
+
+    func_115C20(109, file, 0x41, track_count, 0, 0, 0);
+    return 0;
+}
+
+/**
+ * @brief Take a free float curve track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
+ */
+FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermiteTrack>* pool)
+{
+    if (pool == 0)
+    {
+        return 0;
+    }
+
+    return take_free_track(pool, D_3365E0);
+}

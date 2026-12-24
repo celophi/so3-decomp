@@ -106,7 +106,11 @@ public:
         sway_speed = other.sway_speed;
         sway_timer = other.sway_timer;
         yaw_matrix = other.yaw_matrix;
+#ifdef SO3_FIELD_1070
+        reinterpret_cast<u8*>(this)[0x200] = reinterpret_cast<const u8*>(&other)[0x200];
+#else
         reinterpret_cast<u8*>(this)[0x210] = reinterpret_cast<const u8*>(&other)[0x210];
+#endif
         return *this;
     }
 

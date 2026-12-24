@@ -99,7 +99,11 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
+#include "overlays/1070-00/debug_build.h"
 
+extern const char D_334CA0[];
+
+extern const char D_334CB8[];
 extern FieldContextRef* D_001B64B0;
 
 void func_00248FD0(void* object, u32 value, u32 nextValue);
@@ -283,4 +287,157 @@ s32 func_00233EA0(const FieldWordSource540* object)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_flow_commands_battle", func_00233EC0);
+/**
+ * @brief Clear a vector.
+ * @param vector Vector to clear.
+ * @return The vector.
+ */
+static inline const LibVector4* script_origin(LibVector4* vector)
+{
+    set_vector(vector, 0.0f, 0.0f, 0.0f, 0.0f);
+    return vector;
+}
+
+/**
+ * @brief Read the operand count of the script's current command.
+ * @param script Script to read.
+ * @return Operand count byte of the current command word.
+ */
+static inline u32 command_operand_count(const FieldScript* script)
+{
+    return reinterpret_cast<const u8*>(script->script_data)[0x20 + script->instruction_index * 4];
+}
+
+/**
+ * @brief Start an encounter: read the battle id, level, formation and flags, roll the ambush flags from which way the
+ *        script's owner and the player face each other, then queue the battle and record the owner's group.
+ * @param count Number of operand words; a second word supplies the flags and the formation.
+ * @return Always zero.
+ */
+s32 FieldDisplayScript::start_encounter(u32 count)
+{
+    if (g_field_context_ref->context->debug_state->is_fast_forwarding())
+    {
+        return 1;
+    }
+
+    FieldScript* script = this;
+    ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    u32 word = *current;
+    u32 id = word & 0xFFFF;
+    u32 level = (u16)(word >> 16);
+
+    if (id == 0xFFFF)
+    {
+        id = values->variables[g_field_context_ref->context->script->variables[SCRIPT_VAR_SELECTED_SLOT]];
+    }
+
+    if ((u16)level == 0xFFFF || (u16)level == 1)
+    {
+        level = (u16)g_field_context_ref->context->battle_area;
+    }
+
+    u8 formation = 0;
+    u32 flags = 0;
+
+    if (count > 1)
+    {
+        current++;
+        u32 operand = *current;
+        flags = operand & 0xFFFFFF;
+        formation = operand >> 24;
+    }
+
+    printf(D_334CA0, (u16)level, id, formation);
+    script->instruction_index += command_operand_count(script) + 1;
+
+    if ((flags & 0xFF) == 0xFF)
+    {
+        FieldObject* owner =
+            reinterpret_cast<FieldObject*>(reinterpret_cast<FieldScriptContext*>(this)->find_owner());
+        flags &= ~0xFF;
+
+        if (owner)
+        {
+            FieldObject* player = g_field_context_ref->context->player;
+            LibMatrix44Value inverse;
+            LibVector4 local;
+            vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(player->transform)->base_transform);
+            vu0_wait_microprogram();
+            vu0_store_vf1_vf4(&inverse);
+            const FieldVec4A* owner_position = &owner->position;
+            lib_transform_vector(&inverse, owner_position, &local);
+            s32 roll = resident_random_range(0, 100);
+
+            if (local.z < 0.0f)
+            {
+                switch (roll)
+                {
+                case 0 ... 50:
+                    flags |= 1;
+                    break;
+                case 51 ... 75:
+                    flags |= 2;
+                    break;
+                default:
+                    flags |= 3;
+                    break;
+                }
+            }
+            else if (g_field_context_ref->context->battle_options & 1)
+            {
+                if (!test_script_flag(g_field_context_ref->context->script, 0x4C2))
+                {
+                    flags |= 3;
+                }
+            }
+            else
+            {
+                vu0_start_microprogram_2d0_vf1_vf4(&static_cast<LibTransform*>(owner->transform)->base_transform);
+                vu0_wait_microprogram();
+                vu0_store_vf1_vf4(&inverse);
+                lib_transform_vector(&inverse, &player->position, &local);
+
+                if (!(local.z < 0.0f))
+                {
+                    switch (roll)
+                    {
+                    case 0 ... 7:
+                        flags |= 2;
+                        break;
+                    case 8 ... 15:
+                        flags |= 3;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    LibVector4 origin;
+    FieldBattleStart* battle = new (115, D_334CB8) FieldBattleStart(script_origin(&origin), id, formation, (u16)level, flags);
+
+    if (!battle)
+    {
+        func_115C20(118, D_334CB8, 0xA0F0, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    g_update_list->append_node(battle, -1);
+    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(table, 5));
+    FieldObject* found = reinterpret_cast<FieldScriptContext*>(this)->find_owner();
+
+    if (found && (found->type_flags & FIELD_TYPE_ENEMY) && reinterpret_cast<FieldEnemyActor*>(found)->battle_flag != -1)
+    {
+        saved->enemy_battle_flag = reinterpret_cast<FieldEnemyActor*>(found)->battle_flag;
+    }
+    else
+    {
+        saved->enemy_battle_flag = -1;
+    }
+
+    delay = 1.0f;
+    return 0;
+}

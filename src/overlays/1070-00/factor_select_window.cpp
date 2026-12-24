@@ -1,130 +1,134 @@
-#include "include_asm.h"
-#include "overlays/1070-00/text_002F5880.h"
-#include "overlays/1067-00/item_use.h"
-#include "main/resident_data.h"
-#include "main/system.h"
-#include "main/utility.h"
-#include "main/entry_table.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/system_settings.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/sound_effects.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/1070-00/text_00305890.h"
-#include "overlays/lib/save_data.h"
-#include "overlays/lib/memory_card.h"
-#include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/lib/battle_setup.h"
-#include "main/release_queue.h"
-#include "main/input.h"
-#include "overlays/1067-00/field_duration.h"
-#include "overlays/1067-00/field_loader_storage.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_guess_0013C948.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "sdk/main/libc_0013CA60.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/credits.h"
-#include "overlays/1067-00/battle_start.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "main/dma_queue.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/list_windows.h"
 #include "overlays/lib/label_widgets.h"
 #include "overlays/lib/panel.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/transform_owner_inlines.h"
-#include "overlays/lib/transitions.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "overlays/lib/camera.h"
-#include "overlays/lib/render_buffer.h"
-#include "main/archive.h"
-#include "main/resource_queue.h"
-#include "overlays/lib/field_runtime.h"
 
-struct FieldClampState
+extern const char D_336660[];
+
+/** @brief Destroy the list. */
+FieldFactorSelectWindow::~FieldFactorSelectWindow()
 {
-    u8 unk00[0xcb];
-    u8 unkcb;
-    u8 unkcc[0x340];
-    s32 unk40c;
-    s32 unk410;
-    s32 unk414;
-    s32 unk418;
-    u8 unk41c[2];
-    u8 unk41e;
-    u8 unk41f[3];
-    s8 unk422;
-    u8 unk423[0xa1];
-    s32 unk4c4;
-};
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/factor_select_window", func_003057A0);
-
-void func_00305830(FieldClampState* object, u16 value)
+/**
+ * @brief Scroll the list to a factor and restart the selection there.
+ * @param index Factor ID.
+ */
+void FieldFactorSelectWindow::select_factor(u16 index)
 {
-    s32 span = 7;
-    s32 offset = value - 7;
-    s32 limit = object->unk40c;
+    s32 cell = 7;
+    s32 top = index - 7;
+    s32 limit = max_scroll;
 
-    if (offset < 0)
+    if (top < 0)
     {
-        span += offset;
-        offset = 0;
+        cell += top;
+        top = 0;
     }
-    else if (offset > limit)
+    else if (top > limit)
     {
-        span += offset - limit;
-        offset = limit;
+        cell += top - limit;
+        top = limit;
     }
 
-    object->unk410 = offset;
-    object->unk41e = span;
-    object->unk4c4 = 1;
-    object->unkcb = 1;
-    object->unk418 = -1;
-    object->unk414 = -1;
-    object->unk422 = -1;
+    top_row = top;
+    cursor_cell = cell;
+    list_state = 1;
+    visible = 1;
+    chosen_entry = -1;
+    selected_entry = -1;
+    chosen_button = -1;
 }
 
-struct FieldSharedStatus149
+/**
+ * @brief Create a row with its number and its name.
+ * @param index Row index; unused.
+ * @return The new row, or null when it couldn't be set up.
+ */
+void* FieldFactorSelectWindow::create_row(s32 index)
 {
-    u8 unk00[0x45];
-    u8 unk45;
-    u8 unk46[0x103];
-    u8 unk149;
-};
+    FieldFactorSelectRow* row = new (124, D_336660) FieldFactorSelectRow;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/factor_select_window", func_00305890);
+    if (row == 0)
+    {
+        return 0;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/factor_select_window", func_003059F0);
+    if (!row->number.init_numeric_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, 0x7FFFFFFF, 0, 0))
+    {
+        return 0;
+    }
 
-void func_00305A50(FieldFloatState20* object, float first, float second)
-{
-    object->unk20 = first;
-    object->unk24 = second;
-    object->unk28 = 40.0f;
-    object->unk2c = 0.0f;
-    object->unk44 = 1;
-    object->unk124 = 52.0f + first;
-    object->unk128 = second;
-    object->unk148 = 1;
+    lib_container_attach_widget(this, &row->number);
+
+    if (!row->name.init_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0))
+    {
+        return 0;
+    }
+
+    lib_container_attach_widget(this, &row->name);
+    return row;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/factor_select_window", func_00305A90);
-
-void func_00305B70(FieldSharedStatus149* object, u32 unused, u8 value)
+/**
+ * @brief Set the list up.
+ * @param source Text bank with the factor names.
+ * @return One on success, otherwise zero.
+ */
+s32 FieldFactorSelectWindow::init_list(s32 source)
 {
-    object->unk45 = value;
-    object->unk149 = value;
+    text_source = source;
+    return init(0x2C0, 0x1A, 69.0f, 21.0f, 502.0f, 437.0f, 27.0f, 3.0f);
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/factor_select_window", func_00305B80);
+/**
+ * @brief Move the number and the name.
+ * @param owner List that owns the row.
+ * @param x Horizontal position.
+ * @param y Vertical position.
+ */
+void FieldFactorSelectRow::position_row(LibRowContainer* owner, float x, float y)
+{
+    number.set_rect(x, y, 40.0f, 0.0f);
+    name.set_position(52.0f + x, y);
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/factor_select_window", func_00305C10);
+/**
+ * @brief Show a factor's number and name, in another colour when the factor is marked dropped.
+ * @param owner List that owns the row.
+ * @param index Factor ID, or zero for none.
+ */
+void FieldFactorSelectRow::refresh_row(LibRowContainer* owner, s32 index)
+{
+    u16 factor = index;
+    number.set_value(factor);
+    s32 source = static_cast<FieldFactorSelectWindow*>(owner)->text_source;
+    name.func_004C67C0(source, factor == 0 ? 0x5E9 : factor + 0x2EE, 1);
+    LibTextExtent* extent = lib_text_measure_bounds(&name);
+
+    if (extent->width > 384.0f)
+    {
+        name.set_scale(384.0f / extent->width);
+    }
+
+    u32 color = 0x808080;
+
+    if (factor != 0 && g_factor_records[factor - 1].dropped)
+    {
+        color = 0x505080;
+    }
+
+    number.set_tint(color);
+    name.set_tint(color);
+}
+
+/**
+ * @brief Show or hide the number and the name.
+ * @param owner List that owns the row.
+ * @param visible Nonzero to show the row.
+ */
+void FieldFactorSelectRow::set_visible(LibRowContainer* owner, u8 visible)
+{
+    number.enabled = visible;
+    name.enabled = visible;
+}

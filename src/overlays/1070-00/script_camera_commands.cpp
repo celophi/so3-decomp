@@ -99,6 +99,9 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char D_334C80[];
 
 /**
  * @brief Return the motion a script camera command acts on.
@@ -268,9 +271,141 @@ s32 FieldDisplayScript::set_camera_lean(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232090);
+/**
+ * @brief Subtract xyz coordinates and return the updated copy.
+ * @param value Vector to update.
+ * @param other Coordinates to subtract.
+ * @return Updated vector.
+ */
+static inline FieldVec4B field_subtract(FieldVec4B& value, const FieldVec4A& other)
+{
+    float x = value.x;
+    value.x = x - other.x;
+    value.y -= other.y;
+    value.z -= other.z;
+    FieldVec4B updated(value);
+    return updated;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232390);
+/**
+ * @brief Set the camera's range flag and copy it to the active scene camera.
+ * @param object Context receiver.
+ * @param value New flag value.
+ */
+static inline void field_range_flag(FieldCamera* object, u8 value)
+{
+    object->track_focus_distance = value;
+
+    if (object->active_camera)
+    {
+        object->active_camera->track_focus_distance = value;
+    }
+}
+
+/**
+ * @brief Set the camera range: none (mode 0), the distance to an object plus a height (mode 1), or depth of field
+ * (mode 2).
+ * @param count Operand count.
+ * @return Always one.
+ */
+s32 FieldDisplayScript::set_camera_range(u32 count)
+{
+    float duration = 0.0f;
+    FieldCamera* object = g_field_context_ref->context->camera;
+    FieldCameraMotion* motion;
+    u32 mode = *current++;
+    motion = &object->motion;
+
+    if (mode != 2 && object->depth_of_field)
+    {
+        lib_object_detach_owner(object->depth_of_field);
+        object->depth_of_field->destroy();
+        object->depth_of_field = 0;
+    }
+
+    switch (mode)
+    {
+    case 0:
+        if (count > 1)
+        {
+            duration = *(float*)current++;
+        }
+
+        field_range_flag(object, 1);
+        motion->set_range_target(0.0f, duration);
+        break;
+    case 1:
+    {
+        s32 key = *current++;
+        float height = *(float*)current++;
+
+        if (count > 3)
+        {
+            duration = *(float*)current++;
+        }
+
+        FieldObject* found = g_field_context_ref->context->object_manager->find_object_by_id(key, 0xFFFFFFFF);
+
+        if (!found)
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 0x41, key, 0);
+            break;
+        }
+
+        FieldVec4B position = found->position;
+        position.y += height;
+        field_subtract(position, object->motion.current_position);
+        field_range_flag(object, 0);
+        motion->set_range_target(field_length_xyz(position), duration);
+        break;
+    }
+    case 2:
+    {
+        float first = *(float*)current++;
+        u32 value = *current;
+        object->setup_depth_of_field(value, first);
+        break;
+    }
+    default:
+        if (count > 1)
+        {
+            duration = *(float*)current++;
+        }
+
+        field_range_flag(object, 1);
+        motion->set_range_target(0.0f, duration);
+        break;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Queue a display effect request: the operand's low byte is its level and bit 8 its mode.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_display_effect(u32 count)
+{
+    u32 operand = *current;
+    u32 value = operand & 0xFF;
+    bool mode = (operand & 0x100) != 0;
+    FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
+
+    if (!command)
+    {
+        func_115C20(338, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    command->enabled = 1;
+    command->unk19 = 1;
+    command->unk1a = mode;
+    command->level = value;
+    g_update_list->append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Set the camera's depth-of-field aperture (an f-number) at once, the active camera's copy clamped to
@@ -349,9 +484,47 @@ s32 FieldDisplayScript::wait_camera_commands(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232610);
+/**
+ * @brief Queue a zoom change on the selected motion's list.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_zoom(u32 count)
+{
+    float target = ((float*)current)[1];
+    FieldSetZoomCommand* command = new FieldSetZoomCommand((float)*current, target);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232770);
+    if (!command)
+    {
+        func_115C20(294, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a change of the camera offset's length.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_offset_length(u32 count)
+{
+    float magnitude = ((float*)current)[1];
+    FieldSetOffsetLengthCommand* command = new FieldSetOffsetLengthCommand((float)*current, magnitude);
+
+    if (!command)
+    {
+        func_115C20(278, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Refresh two embedded context objects and report success.
@@ -403,9 +576,45 @@ s32 FieldDisplayScript::clear_camera_commands(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232A20);
+/**
+ * @brief Queue a delay that starts once an event runs.
+ * @param count Argument count (unused).
+ * @return One.
+ */
+s32 FieldDisplayScript::queue_camera_delay(u32 count)
+{
+    FieldEventDelayCommand* command = new FieldEventDelayCommand(*current);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232B40);
+    if (!command)
+    {
+        func_115C20(229, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a wait until the selected motion stops moving.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_wait_camera_motion(u32 count)
+{
+    FieldWaitMotionCommand* command = new FieldWaitMotionCommand;
+
+    if (!command)
+    {
+        func_115C20(214, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Set the object the focus follows and the camera mode (default, 1, or 3 with offsets behind the object).
@@ -474,21 +683,187 @@ s32 FieldDisplayScript::set_camera_follow_target(u32 count)
     return 1;
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232ED0);
+/**
+ * @brief Queue the start of the selected motion's track, once an event runs.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_start_camera_track(u32 count)
+{
+    FieldStartMotionTrackCommand* command = new FieldStartMotionTrackCommand;
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00232FE0);
+    if (!command)
+    {
+        func_115C20(147, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00233140);
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_002332A0);
+/**
+ * @brief Queue a ground distance change on the selected motion's list.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_distance(u32 count)
+{
+    float target = ((float*)current)[1];
+    FieldSetDistanceCommand* command = new FieldSetDistanceCommand((float)*current, target);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00233430);
+    if (!command)
+    {
+        func_115C20(132, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_002335C0);
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00233850);
+/**
+ * @brief Queue a height change for the selected motion.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_height(u32 count)
+{
+    float target = ((float*)current)[1];
+    FieldSetHeightCommand* command = new FieldSetHeightCommand((float)*current, target);
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/script_camera_commands", func_00233920);
+    if (!command)
+    {
+        func_115C20(116, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a roll change, converted from script degrees.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_roll(u32 count)
+{
+    float target = 6.2831854820251465f * ((float)(s32)current[1] / 360.0f);
+    FieldSetRollCommand* command = new FieldSetRollCommand((float)*current, target);
+
+    if (!command)
+    {
+        func_115C20(100, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a yaw turn, converted from script degrees.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_turn(u32 count)
+{
+    float target = 6.2831854820251465f * ((float)(s32)current[1] / 360.0f);
+    FieldTurnYawCommand* command = new FieldTurnYawCommand((float)*current, target);
+
+    if (!command)
+    {
+        func_115C20(84, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a new track for the selected motion, copying its keys and optional timing pairs from the script.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_track(u32 count)
+{
+    FieldSetMotionTrackCommand* command = new FieldSetMotionTrackCommand;
+
+    if (!command)
+    {
+        func_115C20(59, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    s32 word_count = (s32)*current++;
+    const u32* source = current;
+    s32 byte_count = word_count * sizeof(u32);
+    command->records = g_field_context_ref->context->field_heap->allocate(byte_count, 0);
+
+    if (command->records != 0)
+    {
+        memcpy(command->records, source, byte_count);
+        command->record_count = word_count / 10;
+    }
+
+    current += word_count;
+    const u32* pairs;
+    s32 pair_byte_count;
+    s32 pair_word_count = (s32)*current++;
+
+    if (pair_word_count > 0)
+    {
+        pair_byte_count = pair_word_count * sizeof(u32);
+        float first = *(const float*)current++;
+        float second = *(const float*)current++;
+        pairs = current;
+        command->timing_pairs = g_field_context_ref->context->field_heap->allocate(pair_byte_count, 0);
+
+        if (command->timing_pairs != 0)
+        {
+            memcpy(command->timing_pairs, pairs, pair_byte_count);
+            command->timing_pair_count = pair_word_count / 2;
+            command->timing_first = first;
+            command->timing_second = second;
+        }
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
+
+/**
+ * @brief Queue a target position for the selected motion; option bit 0 eases toward it instead of jumping.
+ * @param count Argument count (unused).
+ * @return Always one.
+ */
+s32 FieldDisplayScript::queue_camera_position(u32 count)
+{
+    u8 flags = *(u8*)current++;
+    FieldVec4A value;
+    value.x = (float)*(s32*)current++;
+    value.y = (float)*(s32*)current++;
+    value.z = (float)*(s32*)current;
+    FieldSetTargetPositionCommand* command = new FieldSetTargetPositionCommand(flags, value);
+
+    if (!command)
+    {
+        func_115C20(44, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        delay = 1.0f;
+        return 1;
+    }
+
+    selected_commands(active_packet)->append_node(command, -1);
+    return 1;
+}
 
 /**
  * @brief Queue a switch to the named scene camera; a fifth operand word sets switch option 1.

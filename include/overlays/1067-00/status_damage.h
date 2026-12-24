@@ -92,7 +92,12 @@ public:
     u8 active : 1;
     u8 needs_image_entry : 1;
     u8 rebuild_widgets : 1;
+#ifdef SO3_FIELD_1070
+    u8 creation_fast_forward : 1;
+    u8 unk70_4_7 : 4;
+#else
     u8 unk70_3_7 : 5;
+#endif
     u8 unk71[3];
 };
 
