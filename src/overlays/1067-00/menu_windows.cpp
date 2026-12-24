@@ -201,8 +201,8 @@ enum FieldTacticsPage
 /** Sizes of the party window. */
 enum FieldPartyLimit
 {
-    PARTY_RECORD_COUNT = 8,
-    PARTY_STATUS_ICON_COUNT = 24
+    PARTY_RECORD_COUNT = LIB_CHARACTER_RECORD_COUNT,
+    PARTY_STATUS_ICON_COUNT = 3 * LIB_CHARACTER_RECORD_COUNT
 };
 
 /** Header of a loaded menu resource. */
@@ -3795,7 +3795,7 @@ u8 FieldMainMenuPartyWindow::load_characters()
         return 0;
     }
 
-    for (s32 i = 0; i < PARTY_RECORD_COUNT; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         s32 id = records[i].character_id;
 

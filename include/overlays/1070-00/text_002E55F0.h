@@ -53,28 +53,6 @@ typedef struct FieldFloatSequenceState
     s32 unka4;
 } FieldFloatSequenceState;
 
-/** Partial receiver containing reset parameters and saved float values. */
-typedef struct FieldFloatResetState
-{
-    u8 unk00[8];
-    float unk08;
-    float unk0c;
-    u8 unk10[0xA];
-    u16 unk1a;
-    u16 unk1c;
-    u8 unk1e[4];
-    s16 unk22;
-    u8 unk24[2];
-    u8 unk26;
-    u8 unk27;
-    u8 unk28;
-    u8 unk29[3];
-    u32 unk2c;
-    u8 unk30[4];
-    float unk34;
-    float unk38;
-} FieldFloatResetState;
-
 /** Partial target whose flag byte is at offset 0x4D. */
 typedef struct FieldFlagTarget4D
 {
@@ -240,13 +218,6 @@ s32 func_002E9550(void* object, u8 value, s32 flags);
 void func_002EE2B0(void* object);
 
 /**
- * @brief When enabled, call the helper on the receiver subobject at 0x30.
- * @param object Receiver containing the helper subobject.
- * @param enabled Nonzero selects the helper call.
- */
-void field_queue_window_removal(void* object, s32 enabled);
-
-/**
  * @brief Set bit zero of the receiver's flag byte at offset 0x28.
  * @param object Receiver to update.
  */
@@ -267,26 +238,10 @@ void func_002F3C90(void* object);
 void func_002ED110(const void* object, float first, float second);
 
 /**
- * @brief Set bit two of the flag byte at offset 0x70.
- * @param object Receiver to update.
- */
-void func_002F2080(FieldByteFlags70* object);
-
-/**
  * @brief Clear a word and halfword, and set three halfwords to minus one.
  * @param object Receiver to reset.
  */
 void func_002F43F0(FieldResetState40* object);
-
-/**
- * @brief Store reset parameters, restore two floats, and clear transient state.
- * @param object Receiver to reset.
- * @param first Byte stored at offset 0x26.
- * @param second Byte stored at offset 0x27.
- * @param third Halfword stored at offset 0x1A.
- * @param fourth Halfword stored at offset 0x1C.
- */
-void func_002E62E0(FieldFloatResetState* object, u8 first, u8 second, u16 third, u16 fourth);
 
 /**
  * @brief Store a byte in the optional target at receiver offset 0x10.
@@ -480,13 +435,6 @@ s32 func_002F02C0(void* object);
  * @param object Receiver to update.
  */
 void func_002F02D0(void* object);
-
-/**
- * @brief Return the fixed value 4.
- * @param object Receiver or first argument; unused.
- * @return Always 4.
- */
-s32 func_002F03C0(void* object);
 
 /**
  * @brief Return the fixed value 9.

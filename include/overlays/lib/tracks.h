@@ -6,6 +6,10 @@
 #include "overlays/lib/animation.h"
 #include "overlays/lib/grid_bitset.h"
 
+#ifdef SO3_FIELD_1070
+#include "overlays/1070-00/debug_build.h"
+#endif
+
 struct FieldHermiteCoefficients;
 class LibPooledFloatCurveTrack;
 class LibPooledFloatQuaternionTrack;
@@ -48,11 +52,20 @@ template <class T> class LibTrackPool
             slots.bits[index >> 6] &= ~((u64)1 << (index & 0x3F));
         }
 
+#ifdef SO3_FIELD_1070
+        /**
+         * @brief Take a free track, searching round from the slot handed out last; report an error when there is none.
+         * @param file Source file name for the report.
+         * @return The track with its state reset, or null when every slot is used.
+         */
+        T* allocate(const char* file)
+#else
         /**
          * @brief Take a free track, searching round from the slot handed out last.
          * @return The track with its state reset, or null when every slot is used.
          */
         T* allocate()
+#endif
         {
             s32 index = search_index;
             s32 track_count = count;
@@ -78,6 +91,9 @@ template <class T> class LibTrackPool
                 }
             }
 
+#ifdef SO3_FIELD_1070
+            func_115C20(109, file, 0x41, track_count, 0, 0, 0);
+#endif
             return 0;
         }
 

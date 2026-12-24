@@ -219,7 +219,7 @@ s32 FieldScript::has_factor_item_equipped()
     LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
     LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
 
-    for (s32 i = 0; i < 8; i++, record++, equipment++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++, equipment++)
     {
         if (record->stat_limit_type != 0)
         {

@@ -180,6 +180,7 @@ public:
      */
     static void operator delete(void* object);
 
+#ifndef SO3_FIELD_1070
     /** @brief Rebuild both tracks from the saved keys, then free the saved keys. */
     void restore_keys();
 
@@ -188,24 +189,33 @@ public:
      * @param position Owner position; unused.
      */
     void save_keys(const FieldVec4A* position);
+#endif
 
     /** @brief Clear the scalar track and record array and start at move speed 1. */
     FieldActorMotionTrack()
     {
         speed_track = 0;
         move_speed = 1.0f;
+#ifndef SO3_FIELD_1070
         keys_saved = 0;
         saved_keys = 0;
+#endif
     }
 
+    // The older Field build (1070-00) keeps the speed track straight after the base.
+#ifndef SO3_FIELD_1070
     u8 unk8c[4];
+#endif
     FieldPooledHermiteTrack* speed_track;
     float move_speed;
+    // The older Field build (1070-00) does not save the keys while the actor is unloaded.
+#ifndef SO3_FIELD_1070
     FieldSavedMotionKey* saved_keys;
     s16 saved_key_count;
     u8 keys_saved : 1;
     u8 unk9e_1_7 : 7;
     u8 unk9f;
+#endif
 
     /** @brief Release the scalar track and record array, then destroy the list. */
     virtual ~FieldActorMotionTrack();

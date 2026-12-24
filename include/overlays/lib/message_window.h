@@ -120,7 +120,11 @@ public:
      * @param flag Resource state flag.
      * @return One when the text was loaded, otherwise zero.
      */
+#ifdef SO3_FIELD_1070
+    s32 reload_text(u32 source, s32 key, u32 mode);
+#else
     s32 reload_text(u32 source, s32 key, u32 mode, u32 flag);
+#endif
 
     /**
      * @brief Set the message window up at a position and size: its frame, cursor, two clipping widgets and its text,
@@ -136,6 +140,23 @@ public:
      * @return One on success, or zero when a widget can't be set up.
      */
     s32 setup(u32 source, s32 key, u32 mode, float x, float y, float width, float height, bool flag);
+
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Set the message window up at a position and size: its frame, cursor, two clipping widgets and its text,
+     *        loaded from a keyed text.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @param width Window width.
+     * @param height Window height.
+     * @param slot Resource slot index.
+     * @param key Text resource key.
+     * @param mode Drawing mode; bit 17 hides the text, bit 18 keeps the cursor detached from it.
+     * @param flag Resource state flag.
+     * @return One on success, or zero when a widget can't be set up.
+     */
+    s32 setup(float x, float y, float width, float height, s32 slot, s32 key, u32 mode, bool flag);
+#endif
 
     /**
      * @brief Test whether the window holds once its text has finished, waiting for new text.

@@ -345,6 +345,28 @@ public:
      */
     inline FieldVec4C operator=(const FieldVec4C& other);
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Copy all four components.
+     * @param other Vector to copy.
+     * @return A copy of this vector.
+     */
+    FieldVec4C operator=(const FieldVec4A& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+        return *this;
+    }
+
+    /**
+     * @brief Copy all four components without returning a copy.
+     * @param other Vector to copy.
+     */
+    void set(const FieldVec4A& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    }
+
+#endif
     /**
      * @brief Copy all four components without returning a copy.
      * @param other Vector to copy.

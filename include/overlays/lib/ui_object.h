@@ -71,6 +71,10 @@ struct LibWidget : public LibListObject
         needs_redraw = 1;
     }
 
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has one more word here; nothing it uses reads it.
+    u32 unk14;
+#endif
     LibContainer* container;
     LibUiRect rect;
     float draw_alpha;

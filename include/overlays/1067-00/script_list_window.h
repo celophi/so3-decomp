@@ -42,11 +42,17 @@ public:
      */
     s32 open_list_window();
 
+#ifdef SO3_FIELD_1070
+    LibTextLinesContainer* window;
+#else
     FieldEventSkipWindow* window;
+#endif
     s32 resource_slot;
     u8 state;
 };
 
+// The older Field build (1070-00) uses LibTextLinesContainer itself.
+#ifndef SO3_FIELD_1070
 /** The event-skip prompt's list window over LibTextLinesContainer, with vtables D_157180, D_15719C and D_157210 in main data. */
 class FieldEventSkipWindow : public LibTextLinesContainer
 {
@@ -63,5 +69,6 @@ public:
      */
     virtual void on_list_closed(s32 result);
 };
+#endif
 
 #endif

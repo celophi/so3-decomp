@@ -9,6 +9,10 @@ class FieldScriptRectShape;
 class FieldMaskedRectShape;
 class FieldEventShape;
 class FieldEventShapeList;
+#ifdef SO3_FIELD_1070
+class FieldCylinderOutline;
+class FieldRectOutline;
+#endif
 struct FieldButtonCondition;
 struct FieldVec4A;
 struct FieldVec4B;
@@ -117,6 +121,17 @@ public:
     /** @brief Detach the shape and queue it for release. */
     virtual void release();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Create the outline the debug options show; a plain shape has none. */
+    virtual void create_outline();
+
+    /** @brief Release the outline; a plain shape has none. */
+    virtual void release_outline();
+
+    /** @brief Fit the outline to the shape; a plain shape has none. */
+    virtual void update_outline();
+#endif
+
     /**
      * @brief Allocate storage through the Lib heap selection routine.
      * @param size Byte count to allocate.
@@ -132,15 +147,43 @@ public:
 class FieldRectShapeBase : public FieldEventShape
 {
 public:
+#ifdef SO3_FIELD_1070
+    /** @brief Start with an outline. */
+    FieldRectShapeBase()
+    {
+        outline = 0;
+        create_outline();
+    }
+
+    /** @brief Release the outline. */
+    virtual ~FieldRectShapeBase()
+    {
+        release_outline();
+    }
+
+    /** @brief Create the outline and add it to the debug display. */
+    virtual void create_outline();
+
+    /** @brief Release the outline. */
+    virtual void release_outline();
+
+    /** @brief Fit the outline to the box. */
+    virtual void update_outline();
+#else
     virtual ~FieldRectShapeBase()
     {
     }
+#endif
 
     float width;
     float depth;
     float angle;
     u8 unk4c[4];
     LibMatrix44Value frame_matrix;
+#ifdef SO3_FIELD_1070
+    FieldRectOutline* outline;
+    u8 unk94[0xC];
+#endif
 };
 
 /** Box that fires on a button press while the actor faces the right way. */
@@ -203,11 +246,38 @@ public:
 class FieldCylinderShapeBase : public FieldEventShape
 {
 public:
+#ifdef SO3_FIELD_1070
+    /** @brief Start with an outline. */
+    FieldCylinderShapeBase()
+    {
+        outline = 0;
+        create_outline();
+    }
+
+    /** @brief Release the outline. */
+    virtual ~FieldCylinderShapeBase()
+    {
+        release_outline();
+    }
+
+    /** @brief Create the outline and add it to the debug display. */
+    virtual void create_outline();
+
+    /** @brief Release the outline. */
+    virtual void release_outline();
+
+    /** @brief Pick the outline's colour. */
+    virtual void update_outline();
+#else
     virtual ~FieldCylinderShapeBase()
     {
     }
+#endif
 
     float radius;
+#ifdef SO3_FIELD_1070
+    FieldCylinderOutline* outline;
+#endif
 };
 
 /** Cylinder that fires when an actor of a trigger kind walks in, optionally placed by script coordinates. */
@@ -297,6 +367,14 @@ public:
      * @return One when a shape the actor wasn't already in fired, otherwise zero.
      */
     s32 test_conditional_shapes(FieldActor* actor, u32 mask);
+
+#ifdef SO3_FIELD_1070
+    /** @brief Create and fit the outline of every listed shape. */
+    void func_002366D0();
+
+    /** @brief Release the outline of every listed shape. */
+    void func_00236760();
+#endif
 
     u8 unk78[4];
 };

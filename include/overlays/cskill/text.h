@@ -222,7 +222,10 @@ struct SkillController : public LibDmaCallbacks, public FieldMenuController
     u8 row_mode;
     u8 unk9d[3];
     SkillSecondarySelection* secondary;
+    // TODO: the older Field build (1070-00) allocates 4 fewer bytes; which member is missing is not known, so I left out this one.
+#ifndef SO3_FIELD_1070
     u8 unka4[4];
+#endif
     u16 state;
     u8 unkac[0xC];
 };

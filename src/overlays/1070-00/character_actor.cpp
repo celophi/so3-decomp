@@ -1,0 +1,3605 @@
+#include "include_asm.h"
+#include "overlays/1070-00/text_00274A70.h"
+#include "overlays/1070-00/text_00284BF0.h"
+#include "overlays/1070-00/text_001E2B40.h"
+#include "overlays/1067-00/glow_effects.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/script_object.h"
+#include "vu0.h"
+#include "overlays/lib/vector_inlines.h"
+#include "main/resident_data.h"
+#include "overlays/lib/image_model.h"
+#include "main/main.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
+#include "overlays/1067-00/grid_frame.h"
+#include "overlays/1067-00/field_sounds_inlines.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/texture_scroll_channel.h"
+#include "overlays/lib/palette_blend_channel.h"
+#include "angle.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/model_entries.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/scene_particles.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/foot_placement.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/map_effects.h"
+#include "overlays/1067-00/shadow_object.h"
+#include "overlays/1067-00/shape_channel.h"
+#include "ee.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/1067-00/field_random.h"
+#include "overlays/lib/quaternion.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/lib/light.h"
+#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/named_actor.h"
+#include "overlays/1067-00/release_rings.h"
+#include "overlays/1067-00/track_actor.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "sdk/main/libc_guess_00137290.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/field_light.h"
+#include "overlays/1067-00/script_field_commands_inlines.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/retained_field.h"
+#include "overlays/1070-00/debug_build.h"
+#include "overlays/1070-00/text_002A4F10.h"
+
+extern const char D_335250[];
+
+/** Bits of FieldCharacterActor::update_mode, how MOVE_MODE_TRACK moves the actor. */
+enum
+{
+    TRACK_UPDATE_WALK = 0x1,
+    TRACK_UPDATE_FACE_MOVE = 0x2,
+    TRACK_UPDATE_KEEP_KEY_TABLE = 0x4
+};
+
+/** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
+class FieldAlternateModelNode : public FieldListObject
+{
+public:
+    /**
+     * @brief Allocate through the Lib heap.
+     * @param size Allocation size.
+     * @return Storage or null.
+     */
+    static void* operator new(u32 size);
+
+    /**
+     * @brief Release through the Lib heap.
+     * @param object Storage to release.
+     */
+    static void operator delete(void* object);
+
+    /** @brief Start with no model and both flags clear. */
+    FieldAlternateModelNode()
+    {
+        model = 0;
+        is_own_model = 0;
+        current = 0;
+    }
+
+    /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
+    virtual ~FieldAlternateModelNode();
+
+    /**
+     * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
+     *
+     * The scene is built against a temporary renderer. The light list's colour at 0x310 is saved before the build and
+     * written back afterwards with negative components clamped to zero.
+     * @param resource Model resource.
+     * @param key Resource key stored in the node.
+     */
+    void build_model(void* resource, u32 key);
+
+    u8 unk14[4];
+    LibScene* model;
+    s32 key;
+    u8 is_own_model : 1;
+    u8 current : 1;
+    u8 unk20_2_7 : 6;
+};
+
+void func_001E8430(void* object);
+
+void func_121E80(void* owner, void* object);
+
+extern void* D_001B6620;
+
+/** Partial receiver containing the optional child pointer at offset 0x548. */
+struct FieldOptionalChild548
+{
+    u8 unk00[0x548];
+    void* unk548;
+};
+
+static const s32 STREAM_RELOAD_FREE_MEMORY = 0x100000;
+static const float STREAM_FADE_TICKS = 15.0f;
+
+/** Stages of a FieldCharacterUnloadRequest. */
+enum FieldStreamStage
+{
+    STREAM_STAGE_RELOAD = 0,
+    STREAM_STAGE_UNLOAD = 1,
+    STREAM_STAGE_RELEASE = 2
+};
+
+/**
+ * Update-list task that streams a character in or out, with vtable D_152EB0 in main data: it reloads the actor once
+ * enough memory is free, or unloads it after a short delay and then releases its resources.
+ */
+class FieldCharacterUnloadRequest : public FieldListObject
+{
+public:
+    /** @brief Destroy the object. */
+    virtual ~FieldCharacterUnloadRequest();
+
+    /**
+     * @brief Report the list kind a stream request goes in.
+     * @return Always 9.
+     */
+    virtual s32 get_default_list_kind();
+
+    /** @brief Detach the request and add it to the resident release queue. */
+    virtual void release();
+
+    /**
+     * @brief Step the request through its memory check, delay and release stages; free it when done or when the actor is gone.
+     */
+    virtual void update();
+
+    /**
+     * @brief Bind the request to an actor and remember the actor's id.
+     * @param actor Actor to bind.
+     * @param kind First stage (FieldStreamStage).
+     */
+    void bind(FieldCharacterActor* actor, u8 kind)
+    {
+        owner = actor;
+        stage = kind;
+        release_delay = 0;
+        actor_id = owner->object_id;
+    }
+
+    FieldCharacterActor* owner;
+    s32 actor_id;
+    s32 release_delay;
+    u8 stage;
+    u8 unk21[3];
+};
+
+
+FieldCharacterUnloadRequest::~FieldCharacterUnloadRequest()
+{
+}
+
+s32 func_00276020(void* object)
+{
+    return 9;
+}
+
+/**
+ * @brief Initialize the receiver, then pass it to the shared owner.
+ * @param object Receiver to initialize and process.
+ */
+void func_00276030(void* object)
+{
+    func_4D7EB0(object);
+    func_121E80(D_001B6620, object);
+}
+
+/**
+ * @brief Swing a dangling slot's entry transform under gravity towards the ground, keeping it at its rest length
+ * from the transform, then turn the entry to point along the result.
+ */
+void FieldDanglingSlot::swing_under_gravity()
+{
+    if (!is_initialized)
+    {
+        is_initialized = 1;
+
+        if (!this->entry->matrix_ready)
+        {
+            this->entry->update_transform_matrix();
+        }
+
+        FieldVec4A anchor;
+        LibTransform* entry = this->entry;
+        anchor.x = entry->base_transform.m[0][3];
+        anchor.y = entry->base_transform.m[1][3];
+        anchor.z = entry->base_transform.m[2][3];
+        anchor.w = 1.0f;
+
+        if (!this->child->matrix_ready)
+        {
+            this->child->update_transform_matrix();
+        }
+
+        FieldVec4A tip;
+        LibTransform* child = this->child;
+        tip.x = child->transform.m[0][3];
+        tip.y = child->transform.m[1][3];
+        tip.z = child->transform.m[2][3];
+        tip.w = 1.0f;
+
+        FieldDelta delta = field_delta(anchor, tip);
+        rest_length = field_length(delta);
+        rest_height = delta.y;
+        LibTransform* transform = this->transform;
+        delta.x = matrix_row_vector(transform->base_transform, 0).w;
+        delta.y = matrix_row_vector(transform->base_transform, 1).w;
+        delta.z = matrix_row_vector(transform->base_transform, 2).w;
+        delta.w = 1.0f;
+        ground_clearance = delta.y - tip.y;
+        this->tip = tip;
+    }
+
+    if (!this->entry->matrix_ready)
+    {
+        this->entry->update_transform_matrix();
+    }
+
+    FieldVec4A base;
+    LibTransform* entry = this->entry;
+    ResidentContextRef* context = g_field_context_ref;
+    base.x = entry->transform.m[0][3];
+    base.y = entry->transform.m[1][3];
+    base.z = entry->transform.m[2][3];
+    base.w = 1.0f;
+    float ground = reinterpret_cast<FieldLoader*>(context->context->loader)
+                       ->ground_height_at(reinterpret_cast<const FieldVec4B*>(&this->tip), 0);
+
+    if (!field_motion_flag(owner, ACTOR_FLAG_FLYING))
+    {
+        fall_speed += 980.665f;
+        float y = this->tip.y;
+        this->tip.y = y + 0.1f * (fall_speed * g_frame_seconds);
+
+        if (y != ground)
+        {
+            float limit = ground - ground_clearance;
+
+            if (limit < this->tip.y)
+            {
+                this->tip.y = limit;
+                fall_speed = 0.0f;
+            }
+        }
+    }
+
+    FieldVec4A offset;
+    offset.x = this->tip.x - base.x;
+    offset.y = this->tip.y - base.y;
+    offset.z = this->tip.z - base.z;
+    offset.w = this->tip.w;
+    offset.w = 1.0f;
+    float scale = rest_length / field_vector_length(offset);
+    offset.x *= scale;
+    offset.y *= scale;
+    offset.z *= scale;
+
+    if (field_motion_flag(owner, ACTOR_FLAG_FLYING))
+    {
+        fall_speed = 10.0f * ((base.y + offset.y - this->tip.y) / g_frame_seconds);
+    }
+
+    this->tip.x = base.x + offset.x;
+    this->tip.y = base.y + offset.y;
+    this->tip.z = base.z + offset.z;
+    this->tip.w = base.w;
+
+    if (!this->transform->matrix_ready)
+    {
+        this->transform->update_transform_matrix();
+    }
+
+    LibMatrix44Value matrix = *this->transform->get_transform_matrix();
+    matrix.m[0][3] = 0.0f;
+    matrix.m[1][3] = 0.0f;
+    matrix.m[2][3] = 0.0f;
+    vu0_start_microprogram_2d0_vf1_vf4(&matrix);
+    vu0_wait_microprogram();
+    vu0_store_vf1_vf4(&matrix);
+    offset.w = 1.0f;
+    lib_transform_vector(&matrix, &offset, &offset);
+    offset.y += rest_height;
+    FieldVec4B rotation;
+    const FieldVec4A& zero = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    base = zero;
+    offset.x *= -1.0f;
+    offset.y *= -1.0f;
+    offset.z *= -1.0f;
+    offset.w = 1.0f;
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&base), reinterpret_cast<LibVector4*>(&offset), 0.0f);
+    lib_quaternion_from_euler(&rotation, &base.x);
+    this->entry->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
+    LibTransform* rotated = this->entry;
+    rotated->transform_dirty = 1;
+    rotated->matrix_ready = 0;
+    rotated->unk51 = 0;
+    this->entry->update_transform_matrix();
+}
+
+/**
+ * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
+ *
+ * The scene is built against a temporary renderer. The light list's colour at 0x310 is saved before the build and
+ * written back afterwards with negative components clamped to zero.
+ * @param resource Model resource.
+ * @param key Resource key stored in the node.
+ */
+void FieldAlternateModelNode::build_model(void* resource, u32 key)
+{
+    if (model)
+    {
+        model->destroy();
+        model = 0;
+    }
+
+    model = new (1925, D_335250) FieldScene;
+
+    if (model == 0)
+    {
+        return;
+    }
+
+    LibRenderer* renderer = new (1927, D_335250) LibRenderer(g_display);
+
+    if (renderer == 0)
+    {
+        return;
+    }
+
+    this->key = key;
+    float red = g_light_list->ambient.x;
+    float green = g_light_list->ambient.y;
+    float blue = g_light_list->ambient.z;
+    lib_scene_use_data(model, (u8*)RESIDENT_ALIGN_RESOURCE(resource));
+    u8 saved = g_frame_capture_mode;
+
+    if (!lib_scene_build_objects(model, g_display, g_update_list, g_light_list, g_display_manager, renderer, 1))
+    {
+        func_115C20(1941, D_335250, 0xa0ea, 0, 0, 0, 0);
+        return;
+    }
+
+    lib_scene_set_part_markers(model);
+
+    LibListSentinel* object;
+    LibListSentinel* next = renderer->sentinel.previous;
+
+    for (;;)
+    {
+        if (&renderer->sentinel == next)
+        {
+            break;
+        }
+
+        object = next;
+        next = next->previous;
+        lib_object_detach_owner(object);
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, object, -1);
+    }
+
+    model->renderer = static_cast<LibRenderer*>(g_renderer);
+    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved;
+
+    LibLightList* lights = g_light_list;
+
+    if (red < 0.0f)
+    {
+        red = 0.0f;
+    }
+
+    if (green < 0.0f)
+    {
+        green = 0.0f;
+    }
+
+    if (blue < 0.0f)
+    {
+        blue = 0.0f;
+    }
+
+    lights->ambient.x = red;
+    lights->ambient.y = green;
+    lights->ambient.z = blue;
+    delete renderer;
+    lib_scene_set_hidden(model, true);
+}
+
+/**
+ * @brief Step the request through its memory check, delay and release stages; free it when done or when the actor is gone.
+ */
+void FieldCharacterUnloadRequest::update()
+{
+    FieldCharacterActor* actor = reinterpret_cast<FieldCharacterActor*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(actor_id, 8));
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->is_suspended || !actor || context->unkde_2)
+    {
+        lib_object_detach_owner(this);
+        release();
+        return;
+    }
+
+    switch (stage)
+    {
+        case STREAM_STAGE_RELOAD:
+            if (!(actor->load_requested ? actor->load_finished : 0))
+            {
+                break;
+            }
+
+            if (func_00460080() < STREAM_RELOAD_FREE_MEMORY)
+            {
+                field_reclaim_loader_buffers(g_field_context_ref->context->loader_list, 0);
+
+                if (func_00460080() < STREAM_RELOAD_FREE_MEMORY)
+                {
+                    return;
+                }
+            }
+
+            if (this->owner->reload_after_hold())
+            {
+                break;
+            }
+
+            return;
+        case STREAM_STAGE_UNLOAD:
+            this->owner->unload(1);
+            stage = STREAM_STAGE_RELEASE;
+            release_delay = 2;
+            return;
+        case STREAM_STAGE_RELEASE:
+            if (rings_have_entries(g_field_context_ref->context->release_rings))
+            {
+                return;
+            }
+
+            if (release_delay > 0)
+            {
+                release_delay--;
+                return;
+            }
+
+            {
+                FieldCharacterActor* owner = this->owner;
+                context->archives->release_character_resources((u32)owner->resource_key, owner->motion_set);
+                owner->load_finished = 0;
+                owner->fade_in_timer = 0;
+            }
+
+            break;
+    }
+
+    lib_object_detach_owner(this);
+    release();
+}
+
+/**
+ * @brief Run the base handler, then copy the position to the attached object and pass the argument on to it.
+ * @param arg Argument passed through.
+ */
+void FieldCharacterActor::apply_blend_mode(void* arg)
+{
+    FieldAnimatedActor::apply_blend_mode(arg);
+
+    if (reflection)
+    {
+        FieldObject* attached = reflection;
+        reinterpret_cast<FieldVec4B&>(attached->color) = reinterpret_cast<const FieldVec4B&>(color);
+        reflection->apply_blend_mode(arg);
+    }
+}
+
+/**
+ * @brief Set the colour of each renderable entry's first kind 6 link to white or black, following the lit flag.
+ *
+ * Runs only while the refresh flag is set and clears it once the colour is white.
+ */
+void FieldCharacterActor::apply_lit_colour()
+{
+    if (!light_refresh)
+    {
+        return;
+    }
+
+    u8 lit = is_lit;
+    FieldVec4A color;
+
+    if (lit)
+    {
+        color = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+    else
+    {
+        color = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(scene, 0));
+         entry != 0;
+         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(scene, entry)))
+    {
+        LibListSentinel* links = &entry->children.sentinel;
+
+        if (links == 0)
+        {
+            continue;
+        }
+
+        for (LibColorEntry* link = static_cast<LibColorEntry*>(links->next); !at_list_end(links, link);
+             link = static_cast<LibColorEntry*>(link->next))
+        {
+            if (link->kind == 6)
+            {
+                link->color = color;
+
+                if (!(link->color.x == 1.0f && link->color.y == 1.0f && link->color.z == 1.0f && link->color.w == 1.0f))
+                {
+                    if (link->unk18 != 1 && link->list)
+                    {
+                        link->list->unk8d_1 = true;
+                    }
+
+                    link->unk18 = 1;
+                    link->blend_mode = 0;
+                }
+                else
+                {
+                    link->blend_mode = 2;
+                }
+
+                break;
+            }
+        }
+    }
+
+    if (lit)
+    {
+        light_refresh = false;
+    }
+}
+
+/** @brief Refresh the attachments, then the child objects while the object may act. */
+void FieldCharacterActor::apply_motion()
+{
+    if (is_streamed && !(load_requested && load_finished))
+    {
+        return;
+    }
+
+    FieldActor::apply_motion();
+
+    if (is_active() && slot_count)
+    {
+        for (s32 i = 0; i < slot_count; i++)
+        {
+            if (dangling_slots[i] != 0)
+            {
+                dangling_slots[i]->swing_under_gravity();
+            }
+        }
+    }
+}
+
+void func_00276D80(FieldFloatOwner540* object, float value)
+{
+    object->unk540 = value;
+
+    if (object->unk144 != 0)
+    {
+        object->unk144->unk90 = value;
+    }
+}
+
+/**
+ * @brief Point a slot at its owner, transform, entry and child.
+ * @param slot Slot to fill.
+ * @param owner Owning actor.
+ * @param transform Owner's transform.
+ * @param entry Scene entry.
+ * @param child Entry child.
+ */
+static inline void bind_slot(FieldDanglingSlot* slot, FieldCharacterActor* owner, LibTransform* transform, LibTransform* entry, LibTransform* child)
+{
+    slot->owner = owner;
+    slot->transform = transform;
+    slot->entry = entry;
+    slot->child = child;
+}
+
+extern const char g_dangling_child_prefix[];
+
+extern const char g_dangling_joint_prefix[];
+
+/**
+ * @brief Fill the actor's dangling slots from the scene entries whose name starts with "JOINT", each with its first
+ * child whose name starts with "GRAVITY".
+ * @param create Nonzero to allocate each slot; zero to refill the existing ones, stopping at the first empty one.
+ */
+void FieldCharacterActor::fill_slots_from_scene(s32 create)
+{
+    if (slot_count == 0)
+    {
+        return;
+    }
+
+    s32 found = 0;
+    s32 count = scene->header->count;
+
+    for (s32 i = 0; i < count; i++)
+    {
+        LibTransform* entry = static_cast<LibTransform*>(scene->entries[i].handle);
+
+        if (entry == 0)
+        {
+            continue;
+        }
+
+        s32 children = lib_get_entry_child_count(scene, i);
+
+        if (children == 0)
+        {
+            continue;
+        }
+
+        char name[32];
+        lib_copy_entry_name(scene, i, name);
+
+        if (strncmp(name, g_dangling_joint_prefix, 5) != 0)
+        {
+            continue;
+        }
+
+        LibTransform* child = 0;
+
+        for (s32 j = 0; j < children; j++)
+        {
+            lib_copy_entry_name(scene, lib_get_entry_child_index(scene, i, j), name);
+
+            if (strncmp(name, g_dangling_child_prefix, 7) == 0)
+            {
+                child = static_cast<LibTransform*>(lib_get_entry_child(scene, i, j));
+                break;
+            }
+        }
+
+        if (child == 0)
+        {
+            continue;
+        }
+
+        FieldDanglingSlot* slot;
+
+        if (create)
+        {
+            slot = new FieldDanglingSlot;
+        }
+        else
+        {
+            slot = dangling_slots[found];
+
+            if (slot == 0)
+            {
+                return;
+            }
+        }
+
+        bind_slot(slot, this, transform, entry, child);
+
+        if (create)
+        {
+            slot->is_initialized = 0;
+        }
+
+        dangling_slots[found] = slot;
+        found++;
+
+        if (found >= slot_count)
+        {
+            return;
+        }
+    }
+}
+
+void func_00276FE0(FieldCappedByte4A4* object, s8 value)
+{
+    if (value > 4)
+    {
+        value = 4;
+    }
+
+    object->unk4a4 = value;
+    object->unk4a5_0 = 1;
+}
+
+void func_00277020(void* receiver)
+{
+    FieldOptionalChild548* object = (FieldOptionalChild548*)receiver;
+
+    if (object->unk548 != 0)
+    {
+        func_001E8430(object->unk548);
+    }
+}
+
+/**
+ * @brief Show or hide the actor, then its shadow's marked entries.
+ * @param enable Nonzero to show the actor.
+ * @param update Nonzero to store the setting on the actor.
+ */
+void FieldCharacterActor::set_visible(u8 enable, s32 update)
+{
+    FieldObject::set_visible(enable, update);
+
+    if (reflection != 0)
+    {
+        set_reflection_visible(reflection, enable);
+    }
+}
+
+/**
+ * @brief Set the motion list's animation target and loop flag, and rebind the current node's channel to it.
+ * @param motion Motion list to update.
+ * @param target Animation target.
+ * @param loop Whether to set MOTION_FLAG_100.
+ */
+static inline void bind_target(FieldMotionList* motion, u32 target, bool loop)
+{
+    motion->channel_key = target;
+
+    if (loop)
+    {
+        motion->flags |= MOTION_FLAG_100;
+    }
+    else
+    {
+        motion->flags &= ~0x100;
+    }
+
+    FieldMotionNode* node = motion->current;
+
+    if (node && motion->channel_key)
+    {
+        if (node->animation && motion->channel_key)
+        {
+            node->channel = lib_animation_find_channel(node->animation, reinterpret_cast<const void*>(motion->channel_key), 10, 0);
+        }
+        else
+        {
+            node->channel = 0;
+        }
+    }
+}
+
+extern const char g_character_motion_root_name[];
+
+/**
+ * @brief Drop the motion list's current node and release its two blend nodes.
+ * @param motion Motion list to clear.
+ */
+static inline void clear_nodes(FieldMotionList* motion)
+{
+    motion->current = 0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (motion->cache[i])
+        {
+            motion->cache[i]->release();
+            motion->cache[i] = 0;
+        }
+    }
+}
+
+extern const char g_character_transform_name[];
+
+/**
+ * @brief Make a model the actor's current scene and bind its transform entries.
+ *
+ * The motion list replays its current node on the new model, drops its nodes and rebinds its target.
+ * @param model Model to switch to.
+ * @param flag Nonzero when the model's node is being released.
+ */
+void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
+{
+    if (scene == model)
+    {
+        return;
+    }
+
+    scene = model;
+    transform = static_cast<LibTransform*>(lib_find_transform_entry(scene, g_character_transform_name));
+
+    if (transform)
+    {
+        transform->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
+        transform->set_scale_vector(reinterpret_cast<const LibVector4*>(&scale));
+        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+    }
+
+    FieldMotionList* motion = motion_list;
+
+    if (motion == 0)
+    {
+        return;
+    }
+
+    FieldMotionNode* node = motion->current;
+
+    if (node)
+    {
+        float start = node->start_frame;
+        motion->set_parameters(node->key, motion->flags, start, node->frame,
+                              node->frame < 0.0f ? -1.0f * node->frame : 0.0f, node->speed, node->end_frame);
+    }
+
+    clear_nodes(motion_list);
+
+    if (flag)
+    {
+        motion_list->flags &= ~MOTION_SKIP_LISTED;
+    }
+    else
+    {
+        motion_list->flags |= MOTION_SKIP_LISTED;
+    }
+
+    root_entry = reinterpret_cast<u32>(lib_find_named_entry(scene, g_character_motion_root_name));
+    bind_target(motion_list, root_entry, (motion_list->flags & MOTION_FLAG_100) != 0);
+}
+
+/**
+ * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
+ * @param actor Actor to update.
+ * @param key Node key, or -1.
+ */
+void select_model_node(FieldCharacterActor* actor, u32 key)
+{
+    LibListSentinel* node = &actor->alternate_models.sentinel;
+    FieldAlternateModelNode* found = 0;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&actor->alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+        shape->current = 0;
+
+        if (key == -1)
+        {
+            if (shape->is_own_model)
+            {
+                found = shape;
+            }
+        }
+        else if (key == shape->key)
+        {
+            found = shape;
+        }
+    }
+
+    if (found != 0)
+    {
+        lib_scene_set_hidden(actor->scene, true);
+        actor->set_current_model(found->model, found->is_own_model);
+        lib_scene_set_hidden(actor->scene, false);
+        setup_actor_helpers(actor);
+        found->current = 1;
+    }
+}
+
+/**
+ * @brief Detach and release every shape in the actor's list, noting on each whether its record was handed back.
+ * @param actor Actor to update.
+ */
+void release_attached_resources(FieldCharacterActor* actor)
+{
+    FieldAlternateModelNode* shape;
+    LibListSentinel* node = actor->alternate_models.sentinel.next;
+
+    for (;;)
+    {
+        if (&actor->alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+        node = node->next;
+
+        if (shape->is_own_model && shape->model)
+        {
+            actor->set_current_model(shape->model, 1);
+            shape->current = 1;
+        }
+        else
+        {
+            shape->current = 0;
+        }
+
+        lib_object_detach_owner(shape);
+        shape->release();
+    }
+}
+
+/**
+ * @brief Load one of the actor's alternative models from its 'CHAR' resource and add its node to the actor's list.
+ * @param actor Actor to update.
+ * @param key Resource key.
+ */
+void load_alternative_model(FieldCharacterActor* actor, u32 key)
+{
+    FieldAlternateModelNode* node = new FieldAlternateModelNode;
+
+    if (node != 0)
+    {
+        void* resource = g_field_context_ref->context->archives->find_entry_data('CHAR', key, 0);
+
+        if (resource == 0)
+        {
+            func_002BB300(g_field_context_ref->context->debug_state, 0x5F, key, 0);
+            return;
+        }
+
+        g_building_object = actor;
+        node->build_model(resource, key);
+        g_building_object = 0;
+        actor->alternate_models.append_node(node, -1);
+    }
+}
+
+/**
+ * @brief Unless TRACK_UPDATE_KEEP_KEY_TABLE is set, go back to the default (or alternate idle) key table and movement
+ *        state 0.
+ * @param object Actor to reset.
+ * @param flags TRACK_UPDATE_ bits.
+ */
+void reset_key_table(FieldCharacterActor* object, u8 flags)
+{
+    if ((flags & TRACK_UPDATE_KEEP_KEY_TABLE) == 0)
+    {
+        object->key_table = object->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+        object->move_state = 0;
+    }
+}
+
+/**
+ * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and reset its key table unless
+ *        TRACK_UPDATE_KEEP_KEY_TABLE is set.
+ * @param flags TRACK_UPDATE_ bits, stored as update_mode.
+ * @param value Lean scale.
+ */
+void FieldCharacterActor::start_track_mode(u8 flags, float value)
+{
+    if (move_mode != MOVE_MODE_TRACK)
+    {
+        paused_move_mode = move_mode;
+    }
+
+    move_mode = MOVE_MODE_TRACK;
+    follows_track = 0;
+    this->update_mode = flags;
+    this->lean_scale = value;
+
+    if ((flags & TRACK_UPDATE_KEEP_KEY_TABLE) == 0)
+    {
+        key_table = uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+        move_state = 0;
+    }
+}
+
+/**
+ * @brief Get the head of the actor's look-at helper.
+ * @param object Actor.
+ * @return The head, or null when the actor has no look-at helper.
+ */
+FieldExtraMatrixTransform* get_look_at_head(FieldCharacterActor* object)
+{
+    if (object->look_at == 0)
+    {
+        return 0;
+    }
+
+    return object->look_at->head;
+}
+
+/**
+ * @brief Queue the actor's 0x2E animation on its command list, then switch the list to mode 2, pick the actor's idle
+ * table and mark its player.
+ * @param actor Actor to update.
+ */
+void queue_idle_animation(FieldAnimatedActor* actor)
+{
+    FieldStartAnimationCommand* command = new FieldStartAnimationCommand(actor->motion_set | 0x2E0000, 1, 1.0f, 0.0f, -1.0f, 15.0f, 1);
+    actor->idle_commands->append_node(command, -1);
+
+    start_queued_commands(actor->idle_commands, 2);
+    actor->motion_options = MOTION_OPTION_ROOT_MOTION;
+    actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+
+    if (actor->motion_list->current)
+    {
+        actor->motion_list->current->loop_count = 1;
+    }
+
+    actor->move_state = 0;
+    actor->motion_list->flags |= MOTION_FLAG_100;
+}
+
+extern u8 g_reaction_key_table[];
+
+/**
+ * @brief Start the actor's selected reaction.
+ * @param actor Actor to update.
+ */
+void start_selected_reaction(FieldAnimatedActor* actor)
+{
+    if (actor->idle_commands)
+    {
+        actor->idle_commands->release_nodes();
+    }
+
+    actor->move_state = MOVE_STATE_REACTION;
+    actor->motion_list->set_parameters(actor->motion_set | 0x2A0000, 12, 0.0f, 0.0f, 10.0f, 1.0f, -1.0f);
+    actor->motion_list->flags &= ~0x100;
+    actor->key_table = g_reaction_key_table;
+}
+
+/**
+ * @brief Start the actor: unless it is held, run the base start, mark it started and set up its motion; a held
+ * actor only clears its first two state bits.
+ * @return Zero when the base start fails, otherwise one.
+ */
+s32 FieldCharacterActor::reload()
+{
+    if (!is_streamed)
+    {
+        if (!start())
+        {
+            return 0;
+        }
+
+        fill_slots_from_scene(0);
+    }
+    else
+    {
+        is_unloaded = 0;
+        unload_pending = 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Run FieldAnimatedActor's copy and, when it succeeds, set up the actor's helpers.
+ * @param other Actor to copy.
+ * @return 1 when set up; otherwise 0.
+ */
+s32 FieldCharacterActor::copy_from(void* other)
+{
+    if (FieldAnimatedActor::copy_from(other) == 0)
+    {
+        return 0;
+    }
+
+    setup_actor_helpers(this);
+    return 1;
+}
+
+/**
+ * @brief Switch the actor to MOVE_MODE_PUSHED, unless it is in an event, and set its scaled push vector.
+ * @param direction Push direction.
+ */
+void FieldCharacterActor::start_push(const FieldVec4B* direction)
+{
+    if (actor_flags & ACTOR_FLAG_IN_EVENT)
+    {
+        return;
+    }
+
+    if (move_mode != MOVE_MODE_PUSHED)
+    {
+        pushed_move_mode = move_mode;
+        move_mode = MOVE_MODE_PUSHED;
+    }
+
+    pushed_distance = 0.0f;
+    push_velocity.set(*direction);
+    push_velocity *= 1.5f;
+}
+
+/**
+ * @brief Test whether an actor can be pushed aside by other characters (ACTOR_FLAG_PUSHABLE).
+ * @param actor Actor to test.
+ * @return One when it can, otherwise zero.
+ */
+static inline s32 is_pushable(const FieldActor* actor)
+{
+    if (actor->actor_flags & ACTOR_FLAG_PUSHABLE)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Move an actor towards a free spot: first try pushing the touched actor aside, then try the requested move
+ *        and moves turned up to 50 degrees either way.
+ * @param actor Actor receiver.
+ * @param channel Actor's channel.
+ * @param other Shape the actor is tested against.
+ * @param position Actor position.
+ * @param offset Requested move; only x and z are used.
+ * @param out Receives the free move that was found.
+ * @param target In: actor touched. Out: actor touched, or null.
+ * @return Zero when blocked or when the touched actor was pushed, one when the move is free.
+ */
+u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, FieldShapeResource* other,
+                            const FieldVec4A* position, const FieldVec4A* offset, FieldVec4A* out,
+                            FieldActor** target)
+{
+    u8 blocked;
+    LibVector4 saved[12];
+    const FieldActorContact& last = reinterpret_cast<const FieldActorContact&>(g_last_shape_test);
+    FieldActorContact hit = last;
+    FieldVec4A point;
+    u32 flags;
+    FieldActor* pushed = *target;
+    FieldObjectManager* list = static_cast<FieldObjectManager*>(actor->owner);
+
+    if (pushed)
+    {
+        flags = pushed->type_flags;
+
+        if ((flags & 8) && !(flags & 0x10) && actor->move_mode != MOVE_MODE_WANDER)
+        {
+            u8 pushable = is_pushable(pushed);
+
+            if (pushable && static_cast<FieldCharacterActor*>(*target)->move_mode != MOVE_MODE_PUSHED)
+            {
+                vu0_save_vf1_vf9(saved);
+                FieldVec4B direction = reinterpret_cast<const FieldVec4B&>(actor->velocity);
+                float heading = atan2f(direction.z, direction.x);
+                direction.w = 1.0f;
+                lib_normalize4(&direction.x);
+                direction *= 100.0f;
+                float length = direction.x * direction.x + direction.z * direction.z;
+                length = ee_sqrt_in_place(length);
+                float turn;
+                blocked = 1;
+
+                for (s32 i = 0; i < 4; i++)
+                {
+                    switch (i)
+                    {
+                    case 0:
+                        turn = 0.7853982f;
+                        break;
+                    case 1:
+                        turn = -0.7853982f;
+                        break;
+                    case 2:
+                        turn = HALF_PI;
+                        break;
+                    case 3:
+                        turn = -HALF_PI;
+                        break;
+                    }
+
+                    float angle = heading + turn;
+
+                    if (!(angle < TWO_PI))
+                    {
+                        angle -= TWO_PI;
+                    }
+
+                    if (angle < 0.0f)
+                    {
+                        angle += TWO_PI;
+                    }
+
+                    direction.x = length * lib_cosine(angle);
+                    direction.z = length * lib_sine(angle);
+                    point = *position;
+                    point.x = position->x + direction.x;
+                    point.y = position->y + direction.y;
+                    point.z = position->z + direction.z;
+                    point.w = position->w;
+                    actor->transform->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+                    actor->transform->update_transform_matrix();
+                    mark_transpose_current(actor->transform);
+                    blocked = channel->test_resource(other);
+
+                    if (!blocked)
+                    {
+                        FieldActor* found = actor;
+                        blocked = list->find_overlapping_object(&found);
+
+                        if (!blocked)
+                        {
+                            break;
+                        }
+                    }
+                }
+
+                vu0_restore_vf1_vf9(saved);
+
+                if (!blocked)
+                {
+                    float angle = heading - turn;
+
+                    if (!(angle < TWO_PI))
+                    {
+                        angle -= TWO_PI;
+                    }
+
+                    if (angle < 0.0f)
+                    {
+                        angle += TWO_PI;
+                    }
+
+                    direction.x = length * lib_cosine(angle);
+                    direction.y = 0.0f;
+                    direction.z = length * lib_sine_degree9(angle);
+                    direction.w = 1.0f;
+                    lib_normalize4(&direction.x);
+                    FieldCharacterActor* other_actor = static_cast<FieldCharacterActor*>(*target);
+
+                    if (!(other_actor->actor_flags & ACTOR_FLAG_IN_EVENT))
+                    {
+                        if (other_actor->move_mode != MOVE_MODE_PUSHED)
+                        {
+                            other_actor->pushed_move_mode = other_actor->move_mode;
+                            other_actor->move_mode = MOVE_MODE_PUSHED;
+                        }
+
+                        other_actor->pushed_distance = 0.0f;
+                        other_actor->push_velocity.set(direction);
+                        other_actor->push_velocity *= 1.5f;
+                    }
+
+                    return 0;
+                }
+            }
+        }
+    }
+
+    float heading;
+    float length = offset->z * offset->z + offset->x * offset->x;
+
+    if (length == 0.0f)
+    {
+        return 0;
+    }
+
+    length = ee_sqrt_in_place(length);
+
+    if (!(length <= 30.0f))
+    {
+        return 0;
+    }
+
+    heading = atan2f(offset->z, offset->x);
+    FieldVec4A move(0.0f, 0.0f, 0.0f, 1.0f);
+    float step = 0.0f;
+
+    while (step < 0.87266463f)
+    {
+        step += 0.1308997f;
+
+        for (s32 side = 0; side < 2; side++)
+        {
+            float angle;
+
+            if (side == 0)
+            {
+                angle = heading + step;
+
+                if (!(angle <= TWO_PI))
+                {
+                    angle -= TWO_PI;
+                }
+            }
+            else
+            {
+                angle = heading - step;
+
+                if (angle < 0.0f)
+                {
+                    angle += TWO_PI;
+                }
+            }
+
+            move.x = length * lib_cosine(angle);
+            move.z = length * lib_sine(angle);
+            float reach = move.x * move.x + move.z * move.z;
+
+            if (ee_sqrt_in_place(reach) <= 30.0f)
+            {
+                vu0_save_vf1_vf9(saved);
+                point.x = position->x + move.x;
+                point.y = position->y + move.y;
+                point.z = position->z + move.z;
+                point.w = position->w;
+                actor->transform->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
+                actor->transform->update_transform_matrix();
+                mark_transpose_current(actor->transform);
+                g_shape_test_records = g_hit_shape_records;
+                g_second_shape_test_records = other->data->prefix.records;
+                blocked = shapes_touch(hit.owner, reinterpret_cast<FieldShapeDescriptor*>(other->data + 1));
+
+                if (!blocked)
+                {
+                    blocked = channel->test_resource(other);
+
+                    if (!blocked)
+                    {
+                        *out = move;
+                        break;
+                    }
+                }
+
+                vu0_restore_vf1_vf9(saved);
+            }
+        }
+
+        if (!blocked)
+        {
+            break;
+        }
+    }
+
+    if (blocked)
+    {
+        return 0;
+    }
+
+    *target = 0;
+    blocked = 1;
+    vu0_save_vf1_vf9(saved);
+
+    if (channel->test_resource(other))
+    {
+        blocked = 0;
+    }
+    else
+    {
+        FieldActor* found = actor;
+
+        if (list->find_overlapping_object(&found))
+        {
+            blocked = 0;
+            *target = found;
+        }
+    }
+
+    vu0_restore_vf1_vf9(saved);
+    return blocked;
+}
+
+/**
+ * @brief Launch an actor into the air unless it is already airborne.
+ * @param object Actor to launch.
+ * @param heading Heading it moves along.
+ * @param fall_speed Starting vertical speed.
+ * @param forward_speed Speed along the heading.
+ */
+void launch_actor(FieldActor* object, float heading, float fall_speed, float forward_speed)
+{
+    s32 airborne = (object->actor_flags & ACTOR_FLAG_AIRBORNE) ? 1 : 0;
+
+    if (!airborne)
+    {
+        object->fall_speed = fall_speed;
+        object->forward_speed = forward_speed;
+        object->move_heading = heading;
+        object->actor_flags |= ACTOR_FLAG_AIRBORNE;
+    }
+}
+
+/**
+ * @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT, go back to the movement mode it had before the event, turn
+ *        back to its pre-event rotation unless ACTOR_FLAG_NO_EVENT_TURN or ACTOR_FLAG_NO_TURN_BACK forbid it, and hold the face for 15 ticks.
+ */
+void FieldCharacterActor::end_event()
+{
+    actor_flags &= ~ACTOR_FLAG_IN_EVENT;
+    move_mode = event_move_mode;
+
+    if ((actor_flags & ACTOR_FLAG_NO_EVENT_TURN) == 0 && (actor_flags & ACTOR_FLAG_NO_TURN_BACK) == 0)
+    {
+        set_rotation_and_facing(this, &event_rotation, 0.25f);
+    }
+
+    event_face_timer = 15.0f;
+}
+
+/**
+ * @brief Run FieldActor's handler, then take the actor's ground position and pending pose, and unless flag
+ * 0x20 is set, turn towards the focus actor over a quarter second.
+ */
+void FieldCharacterActor::run_event_script()
+{
+    FieldActor::run_event_script();
+
+    if (event_face_timer == 0.0f)
+    {
+        event_rotation = rotation;
+    }
+
+    if (move_mode == MOVE_MODE_PUSHED)
+    {
+        event_move_mode = pushed_move_mode;
+    }
+    else
+    {
+        event_move_mode = move_mode;
+    }
+
+    move_mode = MOVE_MODE_NONE;
+
+    if (!has_actor_flags(ACTOR_FLAG_NO_EVENT_TURN))
+    {
+        FieldVec4B direction = g_field_context_ref->context->player->position;
+        direction -= reinterpret_cast<const FieldVec4B&>(position);
+        direction.y = 0.0f;
+        direction.w = 0.0f;
+        face_direction(&direction, 0.25f);
+        velocity = *reinterpret_cast<FieldVec4A*>(&direction);
+    }
+}
+
+/**
+ * @brief Release the character's shadow, if it has one.
+ * @param object Character actor.
+ */
+void field_character_release_shadow(void* object)
+{
+    FieldCharacterActor* owner = static_cast<FieldCharacterActor*>(object);
+    FieldReflectionObject* attached = owner->reflection;
+
+    if (attached != 0)
+    {
+        attached->release();
+        owner->reflection = 0;
+    }
+}
+
+/** @brief Play the actor's idle motion, then go back to its default (or alternate idle) key table and movement state 0. */
+void FieldCharacterActor::play_idle_motion()
+{
+    FieldAnimatedActor::play_idle_motion();
+    key_table = uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+    move_state = 0;
+}
+
+/**
+ * @brief Set the movement state; MOVE_STATE_SCRIPTED also clears the eye blend's morph weight and value.
+ * @param state Movement state.
+ */
+void FieldCharacterActor::set_character_move_state(s32 state)
+{
+    this->move_state = state;
+
+    if (state == MOVE_STATE_SCRIPTED)
+    {
+        FieldFaceBlendState* blend = this->eye_blend;
+
+        if (blend != 0)
+        {
+            if (blend->morph != 0)
+            {
+                lib_morph_target_set_weight(blend->morph, 0.0f);
+            }
+
+            if (blend->cells != 0)
+            {
+                blend->cells->frame = 0;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Pass a mouth shape to the actor's face cells, or to its four mouth morphs when it has none.
+ *
+ * When the mouth opens or closes, or the face's hold timer has run out, the face takes the shape and the timer
+ * restarts at a random 5 to 14. Without face cells, shape zero fades every mouth morph with a goal back to
+ * zero; otherwise the morph numbered by the shape fades to the weight and the others fade out, over 5 frames.
+ * @param mouth_shape Mouth shape, or zero for closed; nonzero also sets blink_timer to 5.
+ * @param weight Weight from 0 to 1 for the morph numbered by the shape.
+ */
+void FieldCharacterActor::send_face_event(u8 mouth_shape, float weight)
+{
+    if (mouth_shape)
+    {
+        blink_timer = 5.0f;
+    }
+
+    if (face)
+    {
+        if ((mouth_shape == 0 && face->expression) || (mouth_shape != 0 && !face->expression))
+        {
+            face_hold_timer = 0.0f;
+        }
+
+        if (face_hold_timer <= 0.0f)
+        {
+            face->expression = mouth_shape;
+            face_hold_timer = field_random_spread(10) + 5;
+        }
+    }
+    else if (mouth_shape == 0)
+    {
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldMorphFade* slot = mouth_morphs[i];
+
+            if (slot && slot->goal != 0.0f)
+            {
+                slot->start(0.0f, 5.0f);
+            }
+        }
+    }
+    else
+    {
+        float scaled = 100.0f * weight;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            FieldMorphFade* slot = mouth_morphs[i];
+
+            if (slot)
+            {
+                if (i + 1 != mouth_shape)
+                {
+                    if (slot->goal != 0.0f)
+                    {
+                        slot->start(0.0f, 5.0f);
+                    }
+                }
+                else
+                {
+                    slot->start(scaled, 5.0f);
+                }
+            }
+        }
+    }
+}
+
+extern const char g_left_foot_name[];
+
+extern const char g_right_foot_name[];
+
+/**
+ * @brief Lift a foot off the ground: clear both planted flags, set both raised flags and zero the ground height.
+ * @param foot Foot to lift.
+ */
+static inline void lift_foot(FieldFootPlacement* foot)
+{
+    foot->just_lifted = foot->just_landed = 0;
+    foot->lifted = foot->landed = 1;
+    foot->ground_height = 0.0f;
+}
+
+/**
+ * @brief Update both feet, then play a step sound for each foot that has just touched down.
+ * @return Whether a step sound was queued.
+ */
+bool FieldCharacterActor::update_footsteps()
+{
+    if (!left_foot || !right_foot)
+    {
+        return false;
+    }
+
+    s32 planted = move_state != MOVE_STATE_REACTION;
+    left_foot->update(planted);
+    right_foot->update(planted);
+
+    if (!(landing_timer <= 0.0f))
+    {
+        landing_timer -= g_frame_ticks;
+        lift_foot(left_foot);
+        lift_foot(right_foot);
+        return false;
+    }
+
+    s32 id;
+
+    if (step_sound == -1)
+    {
+        u8 kind = step_sound_kind;
+
+        if (kind == 0)
+        {
+            return false;
+        }
+
+        if (kind > 10)
+        {
+            kind = 9;
+        }
+
+        if (kind == 10)
+        {
+            kind = 2;
+        }
+
+        if (has_actor_flags(ACTOR_FLAG_ON_EDGE) && !has_actor_flags(ACTOR_FLAG_EDGE_CLIMBING))
+        {
+            u8 step = step_sound_bank >= 2 ? 0 : step_sound_bank;
+
+            id = (u8)(kind - 1) + step * 9 + 0xF8;
+        }
+        else
+        {
+            u8 step = step_ground_kind >= 11 ? 0 : step_ground_kind;
+
+            id = step * 18 + (u8)(kind - 1) * 2 + 0x32;
+        }
+
+        if (move_state != 0 && move_state != 2)
+        {
+            id++;
+        }
+    }
+    else
+    {
+        id = step_sound;
+    }
+
+    s32 volume = resident_random_range(0x68, 0x80);
+    s32 pan = resident_random_range(-0xC4, 0xC4);
+    bool played = false;
+
+    if (left_foot->just_landed)
+    {
+        FieldSoundObject* sound = new FieldSoundObject;
+
+        if (sound)
+        {
+            setup_object_sound(sound, -1, this,
+                          g_left_foot_name, id, volume, pan, 0);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
+            played = true;
+        }
+    }
+
+    if (right_foot->just_landed)
+    {
+        FieldSoundObject* sound = new FieldSoundObject;
+
+        if (sound)
+        {
+            setup_object_sound(sound, -1, this,
+                          g_right_foot_name, id, volume, pan, 0);
+            g_field_context_ref->context->sounds->append_node(sound, -1);
+            played = true;
+        }
+    }
+
+    step_ground_kind = g_field_context_ref->context->loader->step_ground_kind;
+    return played;
+}
+
+/**
+ * @brief Give the actor a shadow when it has a scene, the map is outside 699 to 801 and its shape channel has shadow
+ * shapes.
+ * @param object Character actor.
+ */
+void field_character_create_shadow(void* object)
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
+    FieldLoader* field = g_field_context_ref->context->loader;
+    s32 map = field->map_index;
+
+    if ((map < 699 || map > 801) && actor->reflection == 0 && actor->scene != 0)
+    {
+        FieldShapedObject* current = static_cast<FieldShapedObject*>(field->current_object);
+
+        if (current != 0 && current->shape_channel != 0 && static_cast<FieldMapShapeChannel*>(current->shape_channel)->mirror_nodes.node_count != 0)
+        {
+            if (actor->reflection == 0)
+            {
+                actor->reflection = new FieldReflectionObject;
+            }
+
+            if (!actor->reflection)
+            {
+                func_115C20(1192, D_335250, 0xA0E0, 0, 0, 0, 0);
+                return;
+            }
+
+            actor->reflection->build_items(actor);
+        }
+    }
+}
+
+extern const char g_color_pulse_model_name[];
+
+extern const char g_scroll_pair_model_name_2[];
+
+extern const char g_scroll_pair_model_name_1[];
+
+extern const char g_scroll_model_name_o[];
+
+extern const char g_scroll_model_name_k[];
+
+extern const char g_scroll_model_name_i[];
+
+extern const char g_head_entry_name[];
+
+/** Face state an actor allocates for its face. */
+class FieldFaceState : public FieldFaceCells
+{
+    public:
+        /** @brief Start with no target, a zero timer and every counter clear. */
+        FieldFaceState()
+        {
+            target = 0;
+            expression = 0;
+            row = 0;
+            shown_expression = 0;
+            stage = 0;
+            timer = 0.0f;
+            holding = 0;
+        }
+};
+
+
+/**
+ * @brief Find a model's render channel of a kind and flag.
+ * @param model Model to search.
+ * @param kind Channel kind.
+ * @param flag Channel flag byte.
+ * @return Channel, or null.
+ */
+static inline LibRenderChannel* find_model_channel(LibModel* model, u32 kind, u8 flag)
+{
+    LibListReceiver* channels = model->get_render_channels();
+    LibListSentinel* node = &channels->sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&channels->sentinel == node)
+        {
+            break;
+        }
+
+        LibRenderChannel* channel = static_cast<LibRenderChannel*>(node);
+
+        if (channel->unk3c == kind && channel->unk40 == flag)
+        {
+            return channel;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Find the first render channel of a kind and flag on any of an actor's models.
+ * @param actor Actor whose models to search.
+ * @param kind Channel kind.
+ * @param flag Channel flag byte.
+ * @return Channel, or null.
+ */
+static inline LibRenderChannel* find_actor_channel(FieldCharacterActor* actor, u32 kind, u8 flag)
+{
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(actor->scene, 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(actor->scene, model)))
+    {
+        LibRenderChannel* channel = find_model_channel(model, kind, flag);
+
+        if (channel)
+        {
+            return channel;
+        }
+    }
+
+    return 0;
+}
+
+/** Look-at helper an actor allocates for its look_at. */
+class FieldLookAt : public FieldLookAtState
+{
+    public:
+        /**
+         * @brief Allocate through the Lib heap.
+         * @param size Allocation size.
+         * @return Storage or null.
+         */
+        static void* operator new(u32 size);
+
+        /**
+         * @brief Reset the helper and bind it to an actor.
+         * @param actor Actor to bind.
+         */
+        FieldLookAt(FieldCharacterActor* actor)
+        {
+            reset_look_at();
+            bind_to_actor(actor);
+        }
+};
+
+
+extern const char g_right_step_name[];
+
+extern const char g_right_toe_name[];
+
+extern const char g_left_step_name[];
+
+extern const char g_left_toe_name[];
+
+#pragma push
+#pragma inline_depth(2)
+#pragma optimization_level 4
+/**
+ * @brief Set up an actor's feet, look-at helper, blend state, morph fades, face state and map effect from its
+ * models.
+ * @param object Actor to set up.
+ */
+void setup_actor_helpers(void* object)
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
+
+    release_actor_helpers(actor, 0);
+    float base = actor->query_ground_height();
+    actor->unk550 = base;
+    actor->unk54c = base;
+    actor->previous_ground_ahead = base;
+    actor->ground_ahead = base;
+    actor->ground_height = base;
+    actor->slope = 0.0f;
+    actor->previous_slope = 0.0f;
+
+    if (!actor->left_foot)
+    {
+        actor->left_foot = new (966, D_335250) FieldFootPlacement(actor, g_left_foot_name, g_left_toe_name, g_left_step_name);
+    }
+
+    if (!actor->right_foot)
+    {
+        actor->right_foot = new (967, D_335250) FieldFootPlacement(actor, g_right_foot_name, g_right_toe_name, g_right_step_name);
+    }
+
+    if (!actor->left_foot || !actor->right_foot)
+    {
+        func_115C20(970, D_335250, 0xA0DF, 0, 0, 0, 0);
+        return;
+    }
+
+    if (!actor->look_at)
+    {
+        actor->look_at = new FieldLookAt(actor);
+
+        if (!actor->look_at)
+        {
+            return;
+        }
+
+        static_cast<FieldLookAtState*>(actor->look_at)->apply_look_at_settings(0, 0, 0, 0.0f, 1.0f, 1.0f);
+    }
+    else
+    {
+        static_cast<FieldLookAtState*>(actor->look_at)->bind_to_actor(actor);
+    }
+
+    FieldFaceBlendState* blend = static_cast<FieldFaceBlendState*>(operator new(0x80, 985, D_335250));
+
+    if (blend)
+    {
+        blend = blend->init_for_actor(actor);
+    }
+
+    actor->eye_blend = blend;
+
+    if (!actor->eye_blend)
+    {
+        return;
+    }
+
+    LibModel* face_model = 0;
+
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(actor->scene, 0)); model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(actor->scene, model)))
+    {
+        if (!face_model)
+        {
+            LibResourceBuffer* resource = model->resource;
+            LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(resource));
+
+            if (mesh->unk54 & 4)
+            {
+                face_model = model;
+            }
+        }
+
+        LibListSentinel* end = &model->children.sentinel;
+
+        for (LibListSentinel* node = model->children.sentinel.next; !at_list_end(end, node); node = node->next)
+        {
+            switch (static_cast<LibListObject*>(node)->object_kind)
+            {
+            case 2:
+            {
+                LibMorphTarget* morph = static_cast<LibMorphTarget*>(static_cast<LibListObject*>(node));
+                s32 index = morph->shape->id;
+
+                switch (index)
+                {
+                case 0:
+                    actor->eye_blend->morph = morph;
+                    break;
+                case 1 ... 4:
+                {
+                    FieldMorphFade** fade = &actor->mouth_morphs[index - 1];
+                    delete *fade;
+                    *fade = 0;
+                    *fade = new (1015, D_335250) FieldLatchedMorphFade;
+                    (*fade)->target = morph;
+                    break;
+                }
+                case 5 ... 10:
+                {
+                    FieldMorphFade** fade = &actor->expression_morphs[index - 5];
+                    delete *fade;
+                    *fade = 0;
+                    *fade = new (1023, D_335250) FieldMorphFade;
+                    (*fade)->target = morph;
+                    break;
+                }
+                }
+
+                break;
+            }
+            case 5:
+                actor->eye_blend->offset_node = reinterpret_cast<FieldFaceOffsetNode*>(node);
+                break;
+            }
+        }
+    }
+
+    if (!actor->eye_blend->morph)
+    {
+        LibRenderChannel* cells = find_actor_channel(actor, 4, 1);
+
+        if (cells)
+        {
+            FieldFaceBlendState* state = actor->eye_blend;
+            state->cells = static_cast<LibImageSequenceChannel*>(cells);
+            state->blink_timer = 10.0f;
+            state->eye_channel_kind = 4;
+            state->eye_row = 0;
+        }
+        else
+        {
+            cells = find_actor_channel(actor, 2, 1);
+
+            if (cells)
+            {
+                FieldFaceBlendState* state = actor->eye_blend;
+                state->cells = static_cast<LibImageSequenceChannel*>(cells);
+                state->blink_timer = 10.0f;
+                state->eye_channel_kind = 2;
+                state->eye_row = 0;
+            }
+        }
+    }
+
+    LibRenderChannel* child = find_actor_channel(actor, 1, 1);
+    FieldFaceBlendState* state = actor->eye_blend;
+    state->child = static_cast<LibImageSequenceChannel*>(child);
+    state->value = 0;
+
+    if (!actor->eye_blend->offset_node)
+    {
+        LibRenderChannel* second = find_actor_channel(actor, 1, 0);
+        LibRenderChannel* first = find_actor_channel(actor, 2, 0);
+        state = actor->eye_blend;
+        state->second_pair_target = static_cast<LibTextureScrollChannel*>(first);
+        state->first_pair_target = static_cast<LibTextureScrollChannel*>(second);
+    }
+
+    actor->eye_blend->model = face_model;
+
+    if (!actor->mouth_morphs[0] && !actor->mouth_morphs[1] && !actor->mouth_morphs[2] && !actor->mouth_morphs[3])
+    {
+        actor->face = new (1060, D_335250) FieldFaceState;
+
+        if (!actor->face)
+        {
+            return;
+        }
+
+        LibRenderChannel* cells;
+
+        if ((cells = find_actor_channel(actor, 5, 1)))
+        {
+            FieldFaceCells* face = actor->face;
+            face->target = static_cast<LibImageSequenceChannel*>(cells);
+            face->mode = 5;
+        }
+        else if ((cells = find_actor_channel(actor, 3, 1)))
+        {
+            FieldFaceCells* face = actor->face;
+            face->target = static_cast<LibImageSequenceChannel*>(cells);
+            face->mode = 3;
+        }
+        else if ((cells = find_actor_channel(actor, 7, 1)))
+        {
+            FieldFaceCells* face = actor->face;
+            face->target = static_cast<LibImageSequenceChannel*>(cells);
+            face->mode = 7;
+        }
+        else if ((cells = find_actor_channel(actor, 6, 1)))
+        {
+            FieldFaceCells* face = actor->face;
+            face->target = static_cast<LibImageSequenceChannel*>(cells);
+            face->mode = 6;
+        }
+    }
+
+    field_character_create_shadow(actor);
+    actor->head_entry = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_head_entry_name)) : 0;
+
+    if (!actor->map_effect)
+    {
+        LibRenderChannel* target = 0;
+        float cycle;
+        LibModel* model;
+
+        if ((model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_model_name_i))))
+        {
+            target = find_model_channel(model, 0x100, 0);
+            cycle = 250.0f;
+        }
+        else if ((model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_model_name_k))))
+        {
+            target = find_model_channel(model, 0x101, 0);
+            cycle = 150.0f;
+        }
+        else
+        {
+            model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_model_name_o));
+
+            if (model)
+            {
+                target = find_model_channel(model, 0x102, 0);
+                cycle = 250.0f;
+            }
+        }
+
+        if (target)
+        {
+            actor->map_effect = new (1112, D_335250) FieldScrollEffect;
+            FieldScrollEffect* effect = static_cast<FieldScrollEffect*>(actor->map_effect);
+            effect->target = static_cast<LibTextureScrollChannel*>(target);
+            effect->cycle = cycle;
+            effect->speed = 128.0f / cycle;
+        }
+    }
+
+    if (!actor->map_effect)
+    {
+        LibRenderChannel* targets[4];
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            targets[i] = 0;
+        }
+
+        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_pair_model_name_1));
+
+        if (model)
+        {
+            targets[0] = find_model_channel(model, 0x100, 0);
+            targets[1] = find_model_channel(model, 0x101, 0);
+        }
+
+        model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_scroll_pair_model_name_2));
+
+        if (model)
+        {
+            targets[2] = find_model_channel(model, 0x100, 0);
+            targets[3] = find_model_channel(model, 0x101, 0);
+        }
+
+        if (targets[0] || targets[1] || targets[2] || targets[3])
+        {
+            actor->map_effect = new (1132, D_335250) FieldScrollPairEffect;
+            FieldScrollPairEffect* effect = static_cast<FieldScrollPairEffect*>(actor->map_effect);
+
+            for (s32 i = 0; i < 4; i++)
+            {
+                effect->targets[i] = static_cast<LibTextureScrollChannel*>(targets[i]);
+            }
+        }
+    }
+
+    if (!actor->map_effect)
+    {
+        LibModel* model = static_cast<LibModel*>(lib_find_named_entry(actor->scene, g_color_pulse_model_name));
+
+        if (model)
+        {
+            LibRenderChannel* glow = find_model_channel(model, 0, 2);
+            actor->map_effect = new (1142, D_335250) FieldColorPulseEffect;
+            FieldColorPulseEffect* effect = static_cast<FieldColorPulseEffect*>(actor->map_effect);
+            effect->model = model;
+            effect->glow = static_cast<LibPaletteBlendChannel*>(glow);
+        }
+    }
+}
+#pragma pop
+
+/**
+ * @brief Reset the look-at helper to its defaults, with no target and no head or spine entry.
+ */
+void FieldLookAtState::reset_look_at()
+{
+    head = 0;
+    spine = 0;
+    index = 0;
+    mode = 1;
+    flags = 0;
+    gesture_angle = 0.0f;
+    gesture_time = 0.0f;
+    turn_speed = 1.0f;
+    gesture_speed = 1.0f;
+    tracking = 0;
+    nod_rising = 0;
+    nod_falling = 0;
+    max_distance = 500.0f;
+    head_angles.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
+    look_angles.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
+    look_direction.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
+    target_object = 0;
+}
+
+/**
+ * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
+ * node, refresh the actor and parent its transform to the field root's.
+ * @param key Load key passed through to the base load.
+ * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
+ */
+s32 FieldCharacterActor::load_resource(s32 key)
+{
+    if (!FieldAnimatedActor::load_resource(key))
+    {
+        return 0;
+    }
+
+    FieldAlternateModelNode* found = 0;
+    LibListSentinel* node = &alternate_models.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+
+        if (shape->is_own_model)
+        {
+            found = shape;
+        }
+        else
+        {
+            void* resource = g_field_context_ref->context->archives->find_entry_data('CHAR', shape->key, 0);
+
+            if (resource != 0)
+            {
+                g_building_object = this;
+                shape->build_model(resource, shape->key);
+                g_building_object = 0;
+            }
+        }
+    }
+
+    if (found == 0)
+    {
+        found = new FieldAlternateModelNode;
+
+        if (found == 0)
+        {
+            return 0;
+        }
+
+        alternate_models.append_node(found, -1);
+    }
+
+    LibScene* model = scene;
+    found->is_own_model = 1;
+    found->model = model;
+    found->current = 1;
+    setup_actor_helpers(this);
+
+    if (transform)
+    {
+        FieldObjectManager* root = g_field_context_ref->context->object_manager;
+
+        if (root != 0)
+        {
+            transform->parent_transform = &root->root_transform;
+        }
+    }
+
+    return 1;
+}
+
+/**
+ * @brief Take the base ground height, then track the ground ahead of the actor and the slope towards it.
+ * @return Ground height.
+ */
+float FieldCharacterActor::query_ground_height()
+{
+    ground_height = FieldActor::query_ground_height();
+
+    if (has_actor_flags(ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_FLYING))
+    {
+        if (position.y < ground_height)
+        {
+            ground_height = position.y;
+        }
+
+        ground_ahead = ground_height;
+        previous_ground_ahead = ground_height;
+    }
+    else
+    {
+        previous_ground_ahead = ground_ahead;
+        FieldVec4B ahead(0.0f, 0.0f, 5.0f, 1.0f);
+        LibMatrix44Value rotation_matrix = lib_quaternion_to_scaled_matrix(reinterpret_cast<const FieldVec4B&>(rotation));
+        lib_transform_vector(&rotation_matrix, &ahead, &ahead);
+        ahead.x += position.x;
+        ahead.z += position.z;
+        ahead.y = ground_height;
+        FieldLoader* scene = g_field_context_ref->context->loader;
+        g_shape_test_mask = actor_kind == 0 ? 2 : 1;
+        g_second_shape_test_mask = 0xFF;
+        ground_ahead = scene->ground_height_at(&ahead, 0);
+        previous_slope = slope;
+        slope = atan2f(ground_height - ground_ahead, 5.0f);
+    }
+
+    return ground_height;
+}
+
+static const float STEER_TURN_STEP = 10.0f * DEGREES_TO_RADIANS;
+
+/**
+ * @brief Read the actor's float at offset 0xA4.
+ * @param actor Actor to read.
+ * @return The value at offset 0xA4.
+ */
+static inline float actor_unka4(const FieldCharacterActor* actor)
+{
+    return actor->height;
+}
+
+/**
+ * @brief Steer the actor towards a target, turning away from walls in front of it.
+ * @param target Target position.
+ * @param reset Nonzero clears the steering state and the output.
+ * @param out Receives the velocity.
+ * @param direction Direction to use instead of the one towards the target, or null.
+ * @return Zero when there is no current object to test against, otherwise one.
+ */
+s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, FieldVec4B* out, const FieldVec4A* direction)
+{
+    FieldVec4B result(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (reset)
+    {
+        actor_flags &= ~ACTOR_FLAG_STEERING;
+        steer_blocked = 0;
+        const FieldVec4A* zero = &FieldVec4A(0.0f);
+        out->set(*zero);
+    }
+    else
+    {
+        FieldVec4B offset;
+
+        if (direction)
+        {
+            offset.set(*direction);
+        }
+        else
+        {
+            offset = reinterpret_cast<const FieldVec4B&>(*target) - reinterpret_cast<const FieldVec4B&>(position);
+        }
+
+        if (field_motion_flag(this, ACTOR_FLAG_NO_COLLISION))
+        {
+            offset.w = 1.0f;
+            lib_normalize4(&offset.x);
+            result.set(offset);
+        }
+        else
+        {
+            float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            actor_flags |= ACTOR_FLAG_STEERING;
+
+            if (!steer_blocked)
+            {
+                steer_heading = atan2f(offset.z, offset.x);
+                steer_offset = 0.0f;
+                steer_hold = 3;
+            }
+
+            g_shape_test_mask = 1;
+            g_second_shape_test_mask = 0xFF;
+            FieldVec4B side(0.0f, 0.0f, 0.0f, 0.0f);
+            FieldVec4B ahead(0.0f, 0.0f, 0.0f, 0.0f);
+            float angle = steer_heading + steer_offset;
+
+            if (angle < -PI)
+            {
+                angle += TWO_PI;
+            }
+
+            if (angle >= PI)
+            {
+                angle -= TWO_PI;
+            }
+
+            if (!shape_channel)
+            {
+                return 0;
+            }
+
+            float reach = 0.75f * static_cast<FieldBoundShapeChannel*>(shape_channel)->volume.spheres[0].w;
+            side.x = reach * lib_cosine_degree9(HALF_PI + angle);
+            side.z = reach * lib_sine_degree9(HALF_PI + angle);
+            float step = 100.0f * steer_hold;
+            ahead.x = step * lib_cosine_degree9(angle);
+            ahead.z = step * lib_sine_degree9(angle);
+            FieldActor* current = static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object);
+
+            if (!current)
+            {
+                return 0;
+            }
+
+            FieldShapeResource* shape = current->shape_channel->get_shape();
+
+            if (!shape)
+            {
+                return 0;
+            }
+
+            FieldListLinks* list = g_field_context_ref->context->object_manager->list_head();
+            FieldVec4B from;
+            FieldVec4B to;
+            from = reinterpret_cast<const FieldVec4B&>(position) + side;
+            from.y -= 15.0f;
+            to = from + ahead;
+            s32 hit = collision_hits_segment(shape, &from, &to) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            from.y -= 0.75f * actor_unka4(this);
+            to.y -= 0.75f * actor_unka4(this);
+            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            from = reinterpret_cast<const FieldVec4B&>(position) - side;
+            from.y -= 15.0f;
+            to = from + ahead;
+            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            from.y -= 0.75f * actor_unka4(this);
+            to.y -= 0.75f * actor_unka4(this);
+            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
+            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+
+            if (hit)
+            {
+                steer_blocked = 1;
+                steer_hold--;
+
+                if (steer_hold <= 0)
+                {
+                    steer_hold = 3;
+
+                    if (steer_offset == 0.0f)
+                    {
+                        steer_offset += STEER_TURN_STEP;
+                    }
+                    else if (steer_offset > 0.0f)
+                    {
+                        steer_offset = -steer_offset;
+                    }
+                    else if ((steer_offset = STEER_TURN_STEP + -1.0f * steer_offset) > PI)
+                    {
+                        actor_flags &= ~ACTOR_FLAG_STEERING;
+                        steer_blocked = 0;
+                    }
+                }
+
+                result.set(velocity);
+                result.w = 1.0f;
+                lib_normalize4(&result.x);
+                result *= move_speed;
+            }
+            else
+            {
+                float heading = atan2f(offset.z, offset.x);
+                float difference = heading - angle;
+
+                if (difference > PI)
+                {
+                    angle += TWO_PI;
+                    difference = heading - angle;
+                }
+
+                if (difference < -PI)
+                {
+                    angle -= TWO_PI;
+                    difference = heading - angle;
+                }
+
+                if (difference < STEER_TURN_STEP && difference > -STEER_TURN_STEP)
+                {
+                    steer_heading = heading;
+                    steer_blocked = 0;
+                }
+                else if (difference >= 0.0f)
+                {
+                    steer_heading = STEER_TURN_STEP + angle;
+                }
+                else
+                {
+                    steer_heading = angle - STEER_TURN_STEP;
+                }
+
+                steer_offset = 0;
+                steer_hold = 3;
+                float scale = 1.0f;
+
+                if (distance > 300.0f)
+                {
+                    scale += (distance - 300.0f) / 200.0f;
+
+                    if (scale > 1.75f)
+                    {
+                        scale = 1.75f;
+                    }
+                }
+
+                float speed = move_speed * scale;
+                result.x = lib_cosine_degree9(angle);
+                result.y = 0.0f;
+                result.z = lib_sine_degree9(angle);
+                result.w = 1.0f;
+                lib_normalize4(&result.x);
+                result *= speed;
+            }
+        }
+    }
+
+    out->set(result);
+    return 1;
+}
+
+/**
+ * @brief Start a movement step from the actor's position with no motion.
+ * @param actor Actor to update.
+ */
+static inline void start_motion_step(FieldCharacterActor* actor)
+{
+    actor->previous_position = actor->position;
+    const FieldVec4A* unit = &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
+    actor->correction = *unit;
+}
+
+/**
+ * @brief Get the actor's collision radius.
+ * @param actor Actor to read.
+ * @return Radius.
+ */
+static inline float actor_radius(const FieldActor* actor)
+{
+    return actor->radius;
+}
+
+/**
+ * @brief Multiply two matrices.
+ * @param left Left matrix.
+ * @param right Right matrix.
+ * @return left times right.
+ */
+static inline LibMatrix44Value operator*(const LibMatrix44Value& left, const LibMatrix44Value& right)
+{
+    return lib_multiply_matrices(left, right);
+}
+
+/**
+ * @brief Work out the actor's move for this frame from its movement mode, then update its face and attached objects.
+ */
+void FieldCharacterActor::step_motion()
+{
+    if (is_streamed && (!load_requested || !load_finished))
+    {
+        return;
+    }
+
+    start_motion_step(this);
+    FieldVec4B velocity(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (!is_active() || g_field_context_ref->context->state_flags.menu_open || field_event_skip_prompt_open(g_field_context_ref) || field_frame_ticks() == 0.0f)
+    {
+        reinterpret_cast<FieldVec4B&>(displacement).set(velocity);
+        reinterpret_cast<FieldVec4B&>(correction).set(velocity);
+        return;
+    }
+
+    if (field_motion_flag(this, ACTOR_FLAG_AIRBORNE))
+    {
+        FieldVec4B forward(0.0f, 0.0f, 0.0f, 0.0f);
+        forward.z = forward_speed;
+        float cosine = lib_cosine(move_heading);
+        float sine = lib_sine(move_heading);
+        FieldVec4B heading(-sine, 0.0f, cosine, 1.0f);
+        FieldVec4B angles(0.0f, 0.0f, 0.0f, 0.0f);
+        lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&heading), 0.0f);
+        FieldVec4B quaternion;
+        lib_quaternion_from_euler(&quaternion, &angles.x);
+        LibMatrix44Value matrix = lib_quaternion_to_matrix(reinterpret_cast<const FieldVec4B&>(rotation)) * lib_quaternion_to_matrix(quaternion);
+        lib_transform_vector(&matrix, &forward, &forward);
+        reinterpret_cast<FieldVec4B&>(correction).set(forward);
+        reinterpret_cast<FieldVec4B&>(correction) -= reinterpret_cast<const FieldVec4B&>(displacement);
+        move_by_velocity(velocity, 0);
+    }
+    else
+    {
+        bool moving = true;
+
+        switch (move_mode)
+        {
+        case MOVE_MODE_WANDER:
+        {
+            if (wander_target.w == 0.0f)
+            {
+                wander_target.x = wander_center.x + (2.0f * wander_center.w * (field_random() & 0xFFFF) / 65536.0f - wander_center.w);
+
+                if (wander_drop)
+                {
+                    wander_target.y = wander_center.y - wander_drop * (field_random() & 0xFFFF) / 65536.0f;
+                }
+                else
+                {
+                    wander_target.y = wander_center.y + (2.0f * wander_center.w * (field_random() & 0xFFFF) / 65536.0f - wander_center.w);
+                }
+
+                wander_target.z = wander_center.z + (2.0f * wander_center.w * (field_random() & 0xFFFF) / 65536.0f - wander_center.w);
+
+                if (field_motion_flag(this, ACTOR_FLAG_FLYING))
+                {
+                    float ground =
+                        wander_ground_offset + g_field_context_ref->context->loader->ground_height_at(&wander_target, 0);
+
+                    if (ground < wander_target.y)
+                    {
+                        wander_target.y = ground;
+                    }
+                }
+
+                if (shape_channel)
+                {
+                    FieldVec4B ahead = wander_target - reinterpret_cast<const FieldVec4B&>(this->position);
+                    ahead.w = 1.0f;
+                    lib_normalize4(&ahead.x);
+                    ahead = ahead * (3.0f * actor_radius(this)) + reinterpret_cast<const FieldVec4B&>(this->position);
+                    transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&ahead));
+                    transform->update_transform_matrix();
+                    mark_transpose_current(transform);
+                    FieldShapeChannel* channel = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object)->shape_channel;
+
+                    if (channel && channel->test_resource(shape_channel->get_shape()))
+                    {
+                        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
+                        transform->update_transform_matrix();
+                        break;
+                    }
+
+                    FieldObjectManager* list = static_cast<FieldObjectManager*>(owner);
+                    FieldActor* found = this;
+
+                    if (list->find_overlapping_object(&found))
+                    {
+                        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
+                        transform->update_transform_matrix();
+                        break;
+                    }
+
+                    transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
+                    transform->update_transform_matrix();
+                    wander_target.w = -1.0f;
+                }
+            }
+            else if (wander_target.w > 0.0f)
+            {
+                wander_target.w -= field_frame_ticks();
+
+                if (wander_target.w <= 0.0f)
+                {
+                    wander_target.w = 0.0f;
+                }
+
+                break;
+            }
+
+            velocity.x = wander_target.x - this->position.x;
+            velocity.y = wander_target.y - this->position.y;
+            velocity.z = wander_target.z - this->position.z;
+            velocity.w = wander_target.w;
+
+            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
+            {
+                velocity.y = 0.0f;
+            }
+
+            float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity));
+            float speed = field_vector_length(displacement);
+
+            if (distance <= speed && !(actor_flags & (ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP)))
+            {
+                wander_target.w = resident_random_range(0, 360);
+            }
+            else if (speed == 0.0f || (actor_flags & ACTOR_FLAG_HIT_MAP))
+            {
+                wander_target.w -= field_frame_ticks();
+
+                if (wander_target.w < -60.0f)
+                {
+                    if (type_flags & FIELD_TYPE_ENEMY)
+                    {
+                        wander_target.w = resident_random_range(0, 180);
+                    }
+                    else
+                    {
+                        wander_target.w = resident_random_range(0, 360);
+                    }
+                }
+            }
+
+            velocity.w = 1.0f;
+            lib_normalize4(&velocity.x);
+            velocity *= move_speed;
+            velocity.w = 1.0f;
+            break;
+        }
+
+        case MOVE_MODE_FOLLOW:
+        {
+            FieldObject* leader = reinterpret_cast<FieldObject*>(
+                g_field_context_ref->context->object_manager->find_object_by_id(follow_target_id, 8));
+
+            if (!leader)
+            {
+                break;
+            }
+
+            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(leader->position);
+            offset -= home_position;
+
+            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
+            {
+                offset.y = 0.0f;
+            }
+
+            float moved = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            const FieldVec4A* position = &leader->position;
+            offset.set(*position);
+            LibMatrix44Value matrix;
+            quaternion_matrix(&matrix, &leader->rotation);
+            FieldVec4B place;
+            lib_transform_vector(&matrix, &formation_rotation, &place);
+            offset = offset + place - reinterpret_cast<const FieldVec4B&>(this->position);
+
+            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
+            {
+                offset.y = 0.0f;
+            }
+
+            float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            bool reset = (follow_max_distance != 0.0f && moved > follow_max_distance) || distance < follow_min_distance || distance < 80.0f;
+
+            if (!steer_towards(&leader->position, reset, &velocity, reinterpret_cast<const FieldVec4A*>(&offset)))
+            {
+                moving = false;
+            }
+
+            break;
+        }
+
+        case MOVE_MODE_TRACK:
+        {
+            if (follows_track || (actor_flags & ACTOR_FLAG_HIT_MAP) || ((actor_flags & ACTOR_FLAG_STOP_TRACK_ON_DEFLECT) && (actor_flags & ACTOR_FLAG_DEFLECTED)))
+            {
+                move_mode = paused_move_mode;
+                break;
+            }
+
+            velocity.set(this->position);
+            follows_track = motion_track->advance(&velocity, field_motion_flag(this, ACTOR_FLAG_FLYING));
+
+            if (follows_track)
+            {
+                if (dot_xyz(reinterpret_cast<const FieldVec4B&>(this->velocity), velocity) < 0.0f)
+                {
+                    const FieldVec4B* unit = &FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
+                    velocity.set(*unit);
+                }
+            }
+            else
+            {
+                reinterpret_cast<FieldVec4B&>(applied_velocity).set(velocity);
+            }
+
+            velocity.x *= move_speed;
+            velocity.y *= move_speed;
+            velocity.z *= move_speed;
+
+            if (update_mode & TRACK_UPDATE_WALK)
+            {
+                move_by_velocity(velocity, 0);
+                velocity *= 138.8889f * field_frame_seconds();
+
+                if ((update_mode & TRACK_UPDATE_FACE_MOVE) && field_frame_ticks() != 0.0f)
+                {
+                    reinterpret_cast<FieldVec4B&>(facing).set(velocity);
+                    reinterpret_cast<FieldVec4B&>(this->velocity).set(velocity);
+                }
+
+                moving = false;
+                reinterpret_cast<FieldVec4B&>(correction) = velocity - reinterpret_cast<const FieldVec4B&>(displacement);
+            }
+
+            break;
+        }
+
+        case MOVE_MODE_PUSHED:
+        {
+            if (field_vector_length(displacement) == 0.0f)
+            {
+                pushed_distance += field_frame_ticks();
+            }
+            else
+            {
+                pushed_distance += field_vector_length(displacement);
+            }
+
+            FieldVec4B goal;
+            bool reset;
+
+            if (!(pushed_distance < 100.0f) || (actor_flags & (ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP)))
+            {
+                if (move_mode == MOVE_MODE_PUSHED)
+                {
+                    move_mode = pushed_move_mode;
+                }
+
+                pushed_distance = 0.0f;
+                reset = true;
+            }
+            else
+            {
+                goal = push_velocity * 100.0f + reinterpret_cast<const FieldVec4B&>(this->position);
+                reset = false;
+            }
+
+            if (!steer_towards(reinterpret_cast<const FieldVec4A*>(&goal), reset, &velocity, 0))
+            {
+                moving = false;
+            }
+
+            break;
+        }
+        }
+
+        if (moving)
+        {
+            if (field_frame_ticks() != 0.0f)
+            {
+                reinterpret_cast<FieldVec4B&>(this->velocity).set(velocity);
+            }
+
+            velocity = move_by_velocity(velocity, 0);
+            reinterpret_cast<FieldVec4B&>(correction) = velocity - reinterpret_cast<const FieldVec4B&>(displacement);
+        }
+    }
+
+    if (eye_blend)
+    {
+        eye_blend->advance_frame();
+    }
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        if (expression_morphs[i])
+        {
+            expression_morphs[i]->update();
+        }
+    }
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (mouth_morphs[i])
+        {
+            mouth_morphs[i]->update();
+        }
+    }
+
+    if (face)
+    {
+        face->apply_face_cell();
+    }
+
+    apply_lit_colour();
+}
+
+/**
+ * @brief Record a newly overlapping shape.
+ * @param shape Shape to record.
+ * @return One for a new entry, otherwise zero.
+ */
+s32 FieldCharacterActor::record_overlapping_shape(FieldEventShape* shape)
+{
+    s32 i;
+
+    for (i = 0; i < 8; i++)
+    {
+        if (shape_contacts[i].shape && shape_contacts[i].shape->script_offset == shape->script_offset &&
+            shape_contacts[i].shape->event_arg == shape->event_arg)
+        {
+            shape_contacts[i].active = 1;
+            return 0;
+        }
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        if (!shape_contacts[i].shape)
+        {
+            shape_contacts[i].shape = shape;
+            shape_contacts[i].active = 1;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Test a cylindrical shape's enable bit.
+ * @param shape Shape to test.
+ * @return True when it is enabled.
+ */
+static inline bool cylinder_enabled(const FieldScriptCylinderShape* shape)
+{
+    if (shape->triggers & 1)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Test a rectangular shape's enable bit.
+ * @param shape Shape to test.
+ * @return True when it is enabled.
+ */
+static inline bool rectangle_enabled(const FieldScriptRectShape* shape)
+{
+    if (shape->triggers & 1)
+    {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * @brief Drop recorded shapes that were removed or disabled, then run the context's shape list for the actor and its
+ * slot-19 handler.
+ * @param kind Shape evaluation kind; zero also allows the actor's own handler.
+ * @return Bit 0 when a shape dispatched a command, bit 1 when the actor's handler fired.
+ */
+u8 FieldCharacterActor::update_overlapping_shapes(u8 kind)
+{
+    s32 i;
+
+    for (i = 0; i < 8; i++)
+    {
+        FieldEventShape* shape = shape_contacts[i].shape;
+
+        if (shape)
+        {
+            if (!(shape->shape_kind & EVENT_SHAPE_CONDITIONAL))
+            {
+                if (shape->shape_kind & EVENT_SHAPE_RECT)
+                {
+                    if (!rectangle_enabled(static_cast<FieldScriptRectShape*>(shape)))
+                    {
+                        shape_contacts[i].shape = 0;
+                    }
+                }
+                else
+                {
+                    if (!cylinder_enabled(static_cast<FieldScriptCylinderShape*>(shape)))
+                    {
+                        shape_contacts[i].shape = 0;
+                    }
+                }
+            }
+            else
+            {
+                shape_contacts[i].shape = 0;
+            }
+
+            if (shape->shape_kind & EVENT_SHAPE_RECT)
+            {
+                if ((static_cast<FieldScriptRectShape*>(shape)->triggers & EVENT_TRIGGER_ACTORS) != EVENT_TRIGGER_PLAYER || !g_field_context_ref->context->script->event_active)
+                {
+                    shape_contacts[i].active = 0;
+                }
+            }
+            else if ((static_cast<FieldScriptCylinderShape*>(shape)->triggers & EVENT_TRIGGER_ACTORS) != EVENT_TRIGGER_PLAYER || !g_field_context_ref->context->script->event_active)
+            {
+                shape_contacts[i].active = 0;
+            }
+        }
+        else
+        {
+            shape_contacts[i].active = 0;
+        }
+    }
+
+    u8 result = 0;
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->loader && context->loader->map_ready && (kind != 0 || !context->script->event_active) &&
+        test_script_shapes(context->event_shapes, this, kind))
+    {
+        result |= 1;
+    }
+
+    if (kind == 0)
+    {
+        context = g_field_context_ref->context;
+
+        if (!context->script->event_active && !context->action_prompt_active && run_contact_handler())
+        {
+            result |= 2;
+        }
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        if (!shape_contacts[i].active)
+        {
+            shape_contacts[i].shape = 0;
+        }
+    }
+
+    return result;
+}
+
+/**
+ * @brief Test whether the object may act now.
+ * @return True when the base allows it, the context and the object are not held, and the active bits allow it.
+ */
+bool FieldCharacterActor::is_active()
+{
+    if (!FieldObject::is_active())
+    {
+        return false;
+    }
+
+    if (g_field_context_ref->context->is_suspended)
+    {
+        return false;
+    }
+
+    if (motions_pending)
+    {
+        return false;
+    }
+
+    if (is_streamed && (!load_requested || !load_finished))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+// TODO: the file this function came from was built with other compiler settings than the rest of this unit.
+#pragma push
+#pragma inline_depth(6)
+#pragma auto_inline on
+/**
+ * @brief Run the actor's base update unless the field is paused or the actor is busy.
+ * @return True while the actor reports itself busy, otherwise false.
+ */
+bool FieldCharacterActor::update_unless_paused()
+{
+    if (g_field_context_ref->context->state_flags.menu_open || field_event_skip_prompt_open(g_field_context_ref))
+    {
+        return 0;
+    }
+
+    if (!is_active())
+    {
+        if (motions_pending && !FieldAnimatedActor::load_next_animations() && !field_motion_flag(this, ACTOR_FLAG_FLYING) && !in_base_update)
+        {
+            in_base_update = 1;
+            position.y = query_ground_height();
+        }
+
+        this->FieldActor::update();
+        return 0;
+    }
+
+    in_base_update = 0;
+    return 1;
+}
+#pragma pop
+
+/**
+ * @brief Reload the actor's resource, then reset its state flags.
+ * @return Zero when the resource could not be loaded, otherwise one.
+ */
+s32 FieldCharacterActor::reload_after_hold()
+{
+    if (!load_resource(resource_key))
+    {
+        return 0;
+    }
+
+    u8 flag = models_hidden;
+
+    if (flag)
+    {
+        set_models_visible(!flag);
+    }
+
+    play_idle_motion();
+    motions_pending = 1;
+    base_motions_loaded = 0;
+    next_load_index = 0;
+    return 1;
+}
+
+// TODO: the character update inlines this function, which needs automatic inlining on for it.
+#pragma push
+#pragma auto_inline on
+/**
+ * @brief Queue a request to unload a streamed actor whose load was requested: a loaded actor is unloaded first, one
+ * still loading only has its resources released.
+ * @param object Character actor.
+ */
+void func_0027C630(void* object)
+{
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
+
+    if (actor->is_streamed && actor->load_requested)
+    {
+        actor->fade_in_timer = 0;
+        FieldCharacterUnloadRequest* request = new (364, D_335250) FieldCharacterUnloadRequest;
+
+        if (!request)
+        {
+            func_115C20(367, D_335250, 0xA0DE, 0, 0, 0, 0);
+            return;
+        }
+
+        request->bind(actor, actor->load_finished ? STREAM_STAGE_UNLOAD : STREAM_STAGE_RELEASE);
+        g_update_list->append_node(request, -1);
+        actor->load_requested = 0;
+        actor->unload_pending = 1;
+    }
+}
+#pragma pop
+
+/**
+ * @brief Test whether a value is above zero.
+ * @param value Value to test.
+ * @return One when the value is above zero, otherwise zero.
+ */
+static inline u8 is_positive(float value)
+{
+    if (value > 0.0f)
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * @brief Read the float after the vtable of the field loader's ground test.
+ * @return The value.
+ */
+static inline float field_context_unk44()
+{
+    return g_field_context_ref->context->loader->ground.sync_load_ticks;
+}
+
+/**
+ * @brief Update the actor. A streamed one is loaded while it is within range of the camera and unloaded once it has
+ * been out of range for STREAM_FADE_TICKS, fading in and out with alpha fade commands.
+ */
+void FieldCharacterActor::update()
+{
+    idle_time += field_frame_ticks();
+
+    if (blink_timer > 0.0f)
+    {
+        blink_timer -= field_frame_ticks();
+
+        if (blink_timer <= 0.0f)
+        {
+            blink_timer = 0.0f;
+        }
+    }
+
+    if (face_hold_timer > 0.0f)
+    {
+        face_hold_timer -= field_frame_ticks();
+    }
+
+    if (is_streamed)
+    {
+        FieldCamera* camera = g_field_context_ref->context->camera;
+        const FieldVec4A& center = camera->focus.current_position;
+        FieldDelta flat = field_delta(position, center);
+        flat.y = 0.0f;
+        float distance = field_length(flat);
+        FieldArchiveList* resources = g_field_context_ref->context->archives;
+        float radius = g_field_context_ref->context->camera->focus_distance;
+        float range = 1.1f * radius;
+
+        if (range < 500.0f)
+        {
+            range = 500.0f;
+        }
+
+        range *= load_range_scale;
+
+        if (!ignores_load_range && (distance < range || (load_requested && !load_finished)))
+        {
+            if (!load_finished && !is_hidden)
+            {
+                if (!func_002B2950(reinterpret_cast<FieldArchiveListView*>(resources), (u32)resource_key, motion_set))
+                {
+                    if (g_field_context_ref->context->loader->map_ready)
+                    {
+                        func_002BB300(g_field_context_ref->context->debug_state, 0x59, resource_key, reinterpret_cast<void*>(motion_set));
+                    }
+
+                    return;
+                }
+
+                load_requested = 1;
+
+                if (resources->load_character_resources((u32)resource_key, motion_set, is_positive(field_context_unk44())) != 0)
+                {
+                    func_002B2AB0(reinterpret_cast<FieldArchiveListView*>(resources), (u32)resource_key, motion_set);
+                    FieldCharacterUnloadRequest* request = new (253, D_335250) FieldCharacterUnloadRequest;
+
+                    if (!request)
+                    {
+                        func_115C20(256, D_335250, 0xA0DD, 0, 0, 0, 0);
+                        return;
+                    }
+
+                    request->bind(this, STREAM_STAGE_RELOAD);
+                    g_update_list->append_node(request, -1);
+                    load_finished = 1;
+                }
+            }
+
+            fade_in_timer = STREAM_FADE_TICKS;
+        }
+        else if (fade_in_timer > 0.0f)
+        {
+            fade_in_timer -= g_frame_ticks;
+        }
+        else
+        {
+            func_0027C630(this);
+        }
+
+        if (!fades_in)
+        {
+            if (fade_in_timer > 0.0f && fade_in_timer < STREAM_FADE_TICKS)
+            {
+                reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(0x10013);
+                reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(0x10014);
+                commands.append_node(new FieldAlphaFadeCommand(0.0f, 2, STREAM_FADE_TICKS), -1);
+                fades_in = 1;
+            }
+        }
+        else if (fade_in_timer == STREAM_FADE_TICKS && load_finished && !is_hidden)
+        {
+            reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(0x10013);
+
+            if (fade_in_timer == STREAM_FADE_TICKS)
+            {
+                color = FieldVec4A(1.0f, 1.0f, 1.0f, 0.0f);
+                commands.delay = 5.0f;
+            }
+
+            commands.append_node(new FieldAlphaFadeCommand(1.0f, 2, STREAM_FADE_TICKS), -1);
+            commands.append_node(new FieldWaitAlphaFadeCommand, -1);
+            commands.append_node(new FieldAlphaFadeCommand(1.0f, 0, 0.0f), -1);
+            fades_in = 0;
+        }
+    }
+    else if (rebuild_slots)
+    {
+        rebuild_slots = 0;
+
+        for (s32 i = 0; i < 4; i++)
+        {
+            if (dangling_slots[i])
+            {
+                delete dangling_slots[i];
+                dangling_slots[i] = 0;
+            }
+        }
+
+        fill_slots_from_scene(1);
+    }
+
+    if (event_face_timer > 0.0f)
+    {
+        event_face_timer -= field_frame_ticks();
+
+        if (event_face_timer <= 0.0f)
+        {
+            event_face_timer = 0.0f;
+        }
+    }
+
+    update_footsteps();
+
+    if (look_at)
+    {
+        ((FieldLookAtState*)look_at)->turn_head();
+    }
+
+    if (reflection)
+    {
+        reflection->update();
+    }
+
+    if (map_effect)
+    {
+        static_cast<FieldMapEffect*>(map_effect)->update();
+    }
+
+    if (update_unless_paused())
+    {
+        update_overlapping_shapes(actor_kind);
+        FieldAnimatedActor::update();
+
+        float x = ee_abs(velocity.x);
+        float z = ee_abs(velocity.z);
+
+        if (x > 0.001f || z > 0.001f)
+        {
+            FieldVec4B heading = reinterpret_cast<const FieldVec4B&>(velocity);
+            float speed = field_vector_length(displacement);
+            float previous = field_vector_length(previous_displacement);
+            float target;
+
+            if (lean_scale == 0.0f || speed < 1.0f || previous < 1.0f)
+            {
+                target = 0.0f;
+            }
+            else
+            {
+                target = lean_scale * acosf(dot3(&displacement, &previous_displacement) / (speed * previous)) * speed * speed * 0.5f;
+            }
+
+            lean += 0.1f * (target - lean);
+            heading.w = lean;
+            face_direction(&heading, 0.25f);
+            smoothed_velocity = velocity;
+        }
+        else if (lean != 0.0f)
+        {
+            lean += 0.1f * -lean;
+            FieldVec4B heading = reinterpret_cast<const FieldVec4B&>(smoothed_velocity);
+            heading.w = lean;
+            face_direction(&heading, 0.25f);
+        }
+
+        previous_displacement = displacement;
+    }
+}
+
+void func_0027D2F0(void* object)
+{
+}
+
+/**
+ * @brief Run the base unload, then let go of the actor's shape models, held request and motion state.
+ * @param mode Release mode; zero also forgets that a streamed actor's resources finished loading.
+ */
+void FieldCharacterActor::unload(s32 mode)
+{
+    FieldAnimatedActor::unload(mode);
+    LibListSentinel* node = &alternate_models.sentinel;
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (&alternate_models.sentinel == node)
+        {
+            break;
+        }
+
+        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+
+        if (!shape->current && shape->model != 0)
+        {
+            shape->model->destroy();
+            shape->model = 0;
+        }
+
+        shape->model = 0;
+        shape->current = false;
+    }
+
+    motions_pending = false;
+    base_motions_loaded = false;
+
+    if (is_streamed)
+    {
+        saved_motion.key = -1;
+
+        if (load_requested && load_finished)
+        {
+            g_field_context_ref->context->archives->decrement_counters(resource_key, motion_set);
+        }
+
+        load_requested = false;
+        is_unloaded = false;
+
+        if (!mode)
+        {
+            load_finished = false;
+        }
+    }
+
+    if (reflection)
+    {
+        reflection->release();
+        reflection = 0;
+    }
+
+    release_actor_helpers(this, mode);
+
+    if (transform)
+    {
+        transform->parent_transform = 0;
+    }
+}
+
+/**
+ * @brief Free the helpers setup_actor_helpers creates (feet, eye blend, morphs, face state, map effect) and clear
+ * the look-at helper's two counters.
+ * @param actor Actor to update.
+ * @param mode Release mode; the actor's own release passes zero.
+ */
+void release_actor_helpers(FieldCharacterActor* actor, s32 mode)
+{
+    FieldLookAtState* look_at = static_cast<FieldLookAtState*>(actor->look_at);
+
+    if (look_at)
+    {
+        look_at->head = 0;
+        look_at->target_object = 0;
+    }
+
+    operator delete(actor->left_foot);
+    actor->left_foot = 0;
+    operator delete(actor->right_foot);
+    actor->right_foot = 0;
+    operator delete(actor->eye_blend);
+    actor->eye_blend = 0;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        operator delete(actor->mouth_morphs[i]);
+        actor->mouth_morphs[i] = 0;
+    }
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        operator delete(actor->expression_morphs[i]);
+        actor->expression_morphs[i] = 0;
+    }
+
+    operator delete(actor->face);
+    actor->face = 0;
+    operator delete(actor->map_effect);
+    actor->map_effect = 0;
+}
+
+/** @brief Clear the parent link, release the motion state, child and resources, free the slots, then release the base. */
+void FieldCharacterActor::release()
+{
+    if (transform)
+    {
+        transform->parent_transform = 0;
+    }
+
+    release_actor_helpers(this, 0);
+
+    if (reflection)
+    {
+        reflection->release();
+        reflection = 0;
+    }
+
+    release_attached_resources(this);
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        if (dangling_slots[i])
+        {
+            delete dangling_slots[i];
+            dangling_slots[i] = 0;
+        }
+    }
+
+    FieldActor::release();
+}
+
+FieldCharacterActor::~FieldCharacterActor()
+{
+    FieldArchiveList* resources = g_field_context_ref->context->archives;
+
+    if (load_finished)
+    {
+        resources->release_character_resources(resource_key, motion_set);
+    }
+
+    operator delete(look_at);
+    look_at = 0;
+}
+
+/** @brief Initialize the inherited actor and its resource state. */
+FieldCharacterActor::FieldCharacterActor()
+{
+    for (s32 i = 0; i < 8; i++)
+    {
+        shape_contacts[i].shape = 0;
+        shape_contacts[i].active = 0;
+    }
+
+    move_mode = MOVE_MODE_NONE;
+    paused_move_mode = MOVE_MODE_NONE;
+    applied_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    smoothed_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    formation_rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    wander_target.w = 0.0f;
+    actor_kind = 1;
+    ground_height = 0.0f;
+    step_sound_kind = 0;
+    step_ground_kind = 0;
+    step_sound_bank = 0;
+    step_sound = -1;
+    move_speed = 1.0f;
+    idle_time = resident_random_range(0, 500);
+    lean_scale = 0;
+    lean = 0;
+    wander_ground_offset = -30.0f;
+    steer_heading = 0;
+    steer_blocked = false;
+    head_entry = 0;
+    left_foot = 0;
+    right_foot = 0;
+    reflection = 0;
+    eye_blend = 0;
+    look_at = 0;
+    map_effect = 0;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        mouth_morphs[i] = 0;
+    }
+
+    face = 0;
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        expression_morphs[i] = 0;
+    }
+
+    slope = 0.0f;
+    previous_slope = 0.0f;
+    is_streamed = false;
+    load_requested = false;
+    load_finished = false;
+    ignores_load_range = false;
+    pushed_distance = 0.0f;
+    fade_in_timer = 0;
+    event_face_timer = 0.0f;
+
+    for (s32 i = 0; i < 4; i++)
+    {
+        dangling_slots[i] = 0;
+    }
+
+    slot_count = 0;
+    rebuild_slots = false;
+    blink_timer = 0.0f;
+    landing_timer = 20.0f;
+    face_hold_timer = 0.0f;
+    load_range_scale = 1.0f;
+    wander_drop = 0.0f;
+    in_base_update = false;
+    is_lit = false;
+    light_refresh = false;
+    fades_in = true;
+    type_flags |= FIELD_TYPE_CHARACTER;
+}
+
+/** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
+FieldAlternateModelNode::~FieldAlternateModelNode()
+{
+    if (!current && model != 0)
+    {
+        model->destroy();
+        model = 0;
+    }
+
+    model = 0;
+    current = 0;
+}

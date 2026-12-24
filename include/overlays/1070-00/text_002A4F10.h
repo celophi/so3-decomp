@@ -36,7 +36,7 @@ typedef struct FieldResetState24
 class FieldVector1FAD90;
 
 /** Partial destruction interface of the particle allocator ancestor. */
-class FieldClass16CF78 : public FieldClass16AB70
+class FieldClass16CF78 : public LibLink
 {
 public:
     /** Destroy the allocator-family receiver. */
@@ -233,13 +233,6 @@ void func_002B3410(void* object);
 
 /** @brief Forward the receiver and shared owner to the common helper. */
 void func_002B4540(void* object);
-
-/**
- * @brief Initialize the observed state fields and return the receiver.
- * @param object Receiver to initialize.
- * @return object.
- */
-FieldResetState24* func_002B47D0(FieldResetState24* object);
 
 /**
  * @brief Set bit zero of the child halfword at offset 0x6C when present.

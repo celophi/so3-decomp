@@ -78,7 +78,10 @@ struct LibImageAnimation
         position_y = y;
     }
 
+    // TODO: the older Field build (1070-00) keeps a 0x60-byte animation with one word fewer before position_x; which word is a guess.
+#ifndef SO3_FIELD_1070
     u32 unk00;
+#endif
     void* resource;
     LibImageFrame* frame;
     u32 frame_count;

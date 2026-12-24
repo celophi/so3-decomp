@@ -290,7 +290,9 @@ public:
     float aperture;
     float width_scale;
     float unk254;
+#ifndef SO3_FIELD_1070
     u32 unk258;
+#endif
     float horizontal_fov;
     float light_tint_red;
     float light_tint_green;

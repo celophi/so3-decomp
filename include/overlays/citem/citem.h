@@ -246,7 +246,12 @@ class ItemController : public LibDmaCallbacks, public FieldMenuController
         u8 unk5c;
         u8 unk5d;
         u16 unk5e;
+        // TODO: the older Field build (1070-00) allocates 0x20 fewer bytes; my guess is that its valuables list is shorter.
+#ifdef SO3_FIELD_1070
+        u8 valuables[ITEM_VALUABLE_COUNT - 0x20];
+#else
         u8 valuables[ITEM_VALUABLE_COUNT];
+#endif
         s32 valuable_count;
         u8 unka8;
         u8 remove_flagged_records;

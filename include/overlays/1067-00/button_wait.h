@@ -48,7 +48,10 @@ public:
     FieldSavedState* saved_state;
     float timer;
     float load_delay;
+    // The older Field build (1070-00) goes back to the previous music track instead of keeping one.
+#ifndef SO3_FIELD_1070
     s32 music_track;
+#endif
     u8 state;
     u8 load_started : 1;
     u8 return_done : 1;

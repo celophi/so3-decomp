@@ -8,8 +8,13 @@
 /** Resources of the battle program, read into the preloader's first request. */
 enum
 {
+#ifdef SO3_FIELD_1070
+    FIELD_BATTLE_RESOURCE_MAIN = 0xC1F,
+    FIELD_BATTLE_RESOURCE_DATA = 0xC20
+#else
     FIELD_BATTLE_RESOURCE_MAIN = 0xD7E,
     FIELD_BATTLE_RESOURCE_DATA = 0xD7F
+#endif
 };
 
 enum
@@ -71,6 +76,14 @@ public:
     /** @brief Forget the finished reads of the requests that have no buffer any more. */
     void forget_unbuffered_reads();
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Skip the requests that are loaded or have no file, and finish the preload when none is left.
+     * @return True when every request is done.
+     */
+    bool skip_finished_requests();
+#endif
+
     /**
      * @brief Reconcile request records with the supplied resource plan.
      * @param source Plan whose file keys replace the current selection.
@@ -103,6 +116,15 @@ public:
     s32 selected_level()
     {
         return battle_level;
+    }
+
+    /**
+     * @brief Read the selected enemy formation.
+     * @return Selected formation.
+     */
+    u8 selected_formation()
+    {
+        return battle_formation;
     }
 
     LibBattleSetup resource_plan;

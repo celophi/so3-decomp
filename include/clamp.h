@@ -47,7 +47,11 @@ static inline s32 clamp_high(s32 value, s32 high)
     return ee_movz(value, high, value <= high);
 }
 
+#ifdef SO3_FIELD_1070
+#define CLAMP_BIAS 10397
+#else
 #define CLAMP_BIAS 40597
+#endif
 
 /**
  * @brief Clamp value to [0, high] the way the game clamps its stored counts (Fol, item counts): add CLAMP_BIAS,

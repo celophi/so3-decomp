@@ -65,8 +65,16 @@ public:
 
     virtual ~FieldBoundShapeChannel();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Create the lines around the channel's shapes, then add one for each of the three spheres. */
+    virtual void create_shape_lines();
+
+    /** @brief Show the lines while their debug option is on, creating them first. */
+    virtual void update_channel();
+#else
     /** @brief Do nothing. */
     virtual void update_channel();
+#endif
 
     /**
      * @brief Copy the source channel.
@@ -85,6 +93,14 @@ public:
      * @return The shape.
      */
     virtual FieldShapeResource* get_shape();
+
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Replace the lines around the channel's shapes with new ones, or create the default ones.
+     * @param enabled Nonzero for new lines, zero for the default ones.
+     */
+    void set_shape_lines(u8 enabled);
+#endif
 
     FieldChannelVolume volume;
     FieldShapeResource body_shape;

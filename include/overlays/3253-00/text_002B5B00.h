@@ -390,7 +390,7 @@ void* func_002B68C0(void* receiver, s16 value);
  * @param receiver Object whose fields are initialized.
  * @return The receiver pointer.
  */
-void* func_002BFCD0(void* receiver);
+void* closest_segment_points(void* receiver);
 
 /**
  * @brief Initialize the receiver's vtable chain and activate it for a positive signed value.

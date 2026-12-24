@@ -586,7 +586,11 @@ public:
      * @param output Output records, with each cell written at the start of its row.
      * @param preserve_row_vector Nonzero to retain the saved xyz components in the first secondary element.
      */
+#ifdef SO3_FIELD_1070
+    void update_grid_frame_vectors(s32 capacity, FieldGridOutputRecord* output, bool preserve_row_vector);
+#else
     void update_grid_frame_vectors(s32 capacity, FieldGridOutputRecord* output, s32 preserve_row_vector);
+#endif
 
     /**
      * @brief Fill a row of secondary elements from a cell (or an explicit vector).

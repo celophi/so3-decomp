@@ -82,7 +82,9 @@ public:
         near_fog_rate = other.near_fog_rate;
         offset = other.offset;
         reinterpret_cast<FieldVec4B&>(follow_offset) = reinterpret_cast<const FieldVec4B&>(other.follow_offset);
+#ifndef SO3_FIELD_1070
         saved_offset = other.saved_offset;
+#endif
         distance_time = other.distance_time;
         distance_rate = other.distance_rate;
         distance_end = other.distance_end;
@@ -104,7 +106,11 @@ public:
         sway_speed = other.sway_speed;
         sway_timer = other.sway_timer;
         yaw_matrix = other.yaw_matrix;
+#ifdef SO3_FIELD_1070
+        reinterpret_cast<u8*>(this)[0x200] = reinterpret_cast<const u8*>(&other)[0x200];
+#else
         reinterpret_cast<u8*>(this)[0x210] = reinterpret_cast<const u8*>(&other)[0x210];
+#endif
         return *this;
     }
 
@@ -258,7 +264,10 @@ public:
     float near_fog_rate;
     FieldVec4B offset;
     FieldVec4A follow_offset;
+    // The older Field build (1070-00) saves no offset.
+#ifndef SO3_FIELD_1070
     FieldVec4B saved_offset;
+#endif
     float distance_time;
     float distance_rate;
     float distance_end;

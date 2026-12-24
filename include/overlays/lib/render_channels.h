@@ -16,6 +16,12 @@
 
 struct LibScreenRect;
 
+#ifdef SO3_FIELD_1070
+void* operator new(u32 size, s32 line, const char* file);
+
+extern const char D_335970[];
+#endif
+
 #define LIB_VU1_PROGRAM_COUNT 11
 #define LIB_TEXTURE_CACHE_MAX_CLUTS 64
 
@@ -216,7 +222,11 @@ public:
             return (void*)EE_SCRATCHPAD;
         }
 
+#ifdef SO3_FIELD_1070
+        return ::operator new(size, 102, D_335970);
+#else
         return ::operator new(size, heap);
+#endif
     }
 
     /**
@@ -313,7 +323,11 @@ public:
     s16 slot_entries[LIB_TEXTURE_CACHE_ENTRY_COUNT];
     s16 clut_slot_entries[LIB_TEXTURE_CACHE_MAX_CLUTS];
     u8 stamp;
+#ifdef SO3_FIELD_1070
+    u8 unk28f1[0xF];
+#else
     u8 unk28f1[0x1F];
+#endif
 };
 
 /** Fixed prefix followed by entry_count image-sequence entries. */
@@ -457,6 +471,14 @@ public:
         unk18 = 0;
         depth = 0xFFFF;
     }
+
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Start without a font.
+     * @param quadwords Size of the text packet in quadwords.
+     */
+    inline LibScreenText(s32 quadwords);
+#endif
 
     /**
      * @brief Set the default colours and cell size for the display's scale, put the cursor at a screen position

@@ -12,7 +12,12 @@ struct LibFactorCounts;
 #define LIB_CODE_LIST_ENTRY_COUNT 32
 
 #define LIB_ALLOCATION_COUNT 3000
+// The older Field build (1070-00) knows two fewer inventors.
+#ifdef SO3_FIELD_1070
+#define LIB_INVENTOR_COUNT 36
+#else
 #define LIB_INVENTOR_COUNT 38
+#endif
 #define LIB_FIRST_PARTY_INVENTOR 29
 #define LIB_WORKSHOP_COUNT 12
 #define LIB_WORKSHOP_LINE_COUNT 3
@@ -21,6 +26,14 @@ struct LibFactorCounts;
 #define LIB_DYNAMIC_SHOP_COUNT 11
 
 #define LIB_COUNTED_FACTOR_COUNT 40
+
+// The older Field build (1070-00) keeps six resident character records.
+#ifdef SO3_FIELD_1070
+#define LIB_CHARACTER_RECORD_COUNT 6
+#else
+#define LIB_CHARACTER_RECORD_COUNT 8
+#endif
+
 typedef ItemCreationCategoryDefinition LibCategoryDefinition;
 
 struct LibCharacterEquipment;
@@ -80,6 +93,13 @@ typedef struct LibCharacterRecord
      * @return Limited rate.
      */
     s32 lib_character_limit_critical_rate(s32 rate) const;
+
+    /**
+     * @brief Limit the level to zero through 255.
+     * @param level Level to limit.
+     * @return Limited level.
+     */
+    s32 lib_character_limit_level(s32 level) const;
 
     /**
      * @brief Decode HIT after validating its checksum.
@@ -595,7 +615,11 @@ typedef struct LibGameState
      *        unsigned_inventions.
      * @return One when the inventor was recorded; zero for an unlimited-stock item type or one that already has an inventor.
      */
+#ifdef SO3_FIELD_1070
+    s32 record_invention(u16 item_type, u8 inventor_id, u8 set_flag04);
+#else
     s32 record_invention(u16 item_type, u8 inventor_id, u8 set_flag04, s32 set_flag08);
+#endif
 
     /**
      * @brief Pay the player the g_inventor_ranking_rewards ranking reward of each ranked inventor who is signed or in the party.
@@ -874,6 +898,45 @@ struct LibResourceRecordC4
 /** Thirty-two-byte item definition with packed stats, factors and inventory flags. */
 struct ItemCreationCategoryDefinition
 {
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) packs its definitions differently. equipment_mask, unlimited_stock,
+    // sort_order, model_index, category, unused, creation_difficulty, unsellable, synthesis_material and the eight
+    // factors are placed from its code; the rest are guesses.
+    u32 equipment_mask : 8;
+    u32 base_price : 24;
+    u32 unlimited_stock : 1;
+    u32 sort_order : 10;
+    u32 unk05_3 : 7;
+    u32 attack : 14;
+    u32 model_index : 10;
+    u32 category : 3;
+    u32 unk09_5 : 1;
+    u32 weapon_variant : 4;
+    u32 defense : 14;
+    u32 agility : 14;
+    u32 unk0d_6 : 8;
+    u32 initial_factor : 10;
+    u32 creation_skill_id : 3;
+    u32 unk10_3 : 1;
+    u32 factor1 : 10;
+    u32 intelligence : 14;
+    u32 usage_flags : 2;
+    u32 unk13_6 : 1;
+    u32 unused : 1;
+    u32 creation_difficulty : 7;
+    u32 luck : 8;
+    u32 stamina : 8;
+    u32 unk16_7 : 9;
+    u32 unk18_0 : 2;
+    u32 factor2 : 10;
+    u32 factor3 : 10;
+    u32 factor4 : 10;
+    u32 unsellable : 1;
+    u32 factor5 : 10;
+    u32 factor6 : 10;
+    u32 final_factor : 10;
+    u32 synthesis_material : 1;
+#else
     u32 base_price : 24;
     u32 stamina : 8;
     u32 attack : 14;
@@ -904,6 +967,7 @@ struct ItemCreationCategoryDefinition
     u32 creation_difficulty : 7;
     u32 creation_skill_id : 3;
     u32 unk1c_high : 12;
+#endif
 };
 
 /** Saved counts of the factors in the counted factor table, with checksums over the counts and the table. */

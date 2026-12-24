@@ -13,7 +13,9 @@ public:
     /** @brief Initialize the cursor transform. */
     LibSelectionCursor()
     {
+#ifndef SO3_FIELD_1070
         type_id = 0x6FF0;
+#endif
     }
 
     virtual ~LibSelectionCursor();

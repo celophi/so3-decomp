@@ -246,6 +246,8 @@ public:
         color_dirty = 1;
     }
 
+    // The older Field build (1070-00) was linked against a library without these three.
+#ifndef SO3_FIELD_1070
     /** @brief Store the component product of the base color factor and the modulation. */
     virtual void update_combined_color_factor();
 
@@ -268,6 +270,7 @@ public:
     {
         return &color_modulation;
     }
+#endif
 
     /**
      * @brief Turn fogging on or off.

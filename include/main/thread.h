@@ -17,6 +17,17 @@ typedef struct ResidentTimeSlicedThread ResidentTimeSlicedThread;
 class ResidentThread
 {
     public:
+        // The older Field build (1070-00) keeps the thread id first.
+#ifdef SO3_FIELD_1070
+        /** @brief Start without a kernel thread or a stack. */
+        ResidentThread() : thread_id(-1), stack(0)
+        {
+        }
+
+        s32 thread_id;
+        s32 priority;
+        u8* stack;
+#else
         /** @brief Start without a stack or a kernel thread. */
         ResidentThread() : stack(0), thread_id(-1)
         {
@@ -25,6 +36,7 @@ class ResidentThread
         s32 priority;
         u8* stack;
         s32 thread_id;
+#endif
 
         /** @brief Stop and delete the kernel thread. */
         virtual ~ResidentThread();

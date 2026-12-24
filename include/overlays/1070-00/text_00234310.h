@@ -205,13 +205,6 @@ void func_0023A830(FieldConditionalState103C* object);
 void func_0023A2D0(FieldConditionalState103C* object);
 
 /**
- * @brief Check the byte-state condition or whether the first float is below the second.
- * @param object Slot object to inspect.
- * @return True when either observed condition holds.
- */
-bool func_0023D480(const FieldSlotObject* object);
-
-/**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */

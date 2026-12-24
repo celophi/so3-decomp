@@ -390,7 +390,7 @@ def fix_sections(sections, options):
 
 
 def symbol_definitions(paths):
-    """Read the `name = 0x...;` lines of splat's undefined-symbol scripts."""
+    """Read the `name = 0x...;` lines of splat's undefined-symbol scripts, names spelled as linker_name does."""
     lines = []
     for path in paths:
         for number, raw in enumerate(Path(path).read_text().splitlines(), 1):
@@ -398,7 +398,8 @@ def symbol_definitions(paths):
             if not line:
                 continue
             require(parse_symbol_definition(line), f'{path}:{number}: not a plain symbol address: {line}')
-            lines.append(line)
+            name, _, address = line.partition(' = ')
+            lines.append(f'{linker_name(name)} = {address}')
     return lines
 
 

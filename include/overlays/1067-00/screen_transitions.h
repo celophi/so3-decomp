@@ -7,6 +7,7 @@
 #include "overlays/1067-00/selection_widgets.h"
 
 class FieldGsPacket;
+class LibPacketBuffer;
 class FieldColorTransition;
 class LibImageCapture;
 
@@ -153,7 +154,11 @@ public:
     float start_delay;
     LibScreenRect rect;
     s32 depth;
+#ifdef SO3_FIELD_1070
+    LibPacketBuffer* packet;
+#else
     FieldGsPacket* packet;
+#endif
     float angle;
     float offset_y;
     FieldTransitionCorner corners[4];

@@ -125,6 +125,17 @@ struct LibResourceChunkHeader;
 /** Size and address of a DTT chunk's data. */
 struct LibChunkData
 {
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Find the first DTT chunk in a chunk list.
+     * @param chunk First chunk.
+     */
+    LibChunkData(LibResourceChunkHeader* chunk)
+    {
+        func_00456D60(chunk);
+    }
+
+#endif
     /**
      * @brief Find the first DTT chunk in a chunk list.
      * @param chunk First chunk.

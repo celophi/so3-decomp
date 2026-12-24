@@ -179,9 +179,12 @@ public:
     float mouth_timer;
     float wait_timer;
     float text_delay;
+    // The older Field build (1070-00) queues no text, music or voice here.
+#ifndef SO3_FIELD_1070
     u32 pending_text_length;
     s16 pending_music;
     s16 pending_voice;
+#endif
     s8 voice_slot;
     u16 flags;
     u8 mouth_shape;
@@ -225,12 +228,16 @@ public:
         }
 
         choice_window = 0;
+#ifndef SO3_FIELD_1070
         fallback_resources = 0;
+#endif
         unk59c = 0;
         halted = false;
         locked_messages = false;
+#ifndef SO3_FIELD_1070
         invention_info_open = false;
         use_fallback_resources = false;
+#endif
         fill_command_tables();
     }
 
@@ -240,6 +247,15 @@ public:
     /** @brief Advance the registered script context. */
     virtual void update();
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Reset the script to new data: release its resource slot and windows, take the data and load its
+     *        resource slot, and unless kept, clear the script state.
+     * @param data Script data; its second word is the offset of its resource data, zero for none.
+     * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
+     */
+    virtual void load_script(void* data, s32 keep_state);
+#else
     /**
      * @brief Reset the script to new data: release its resource slot and windows, take the data and load its
      *        resource slot, and unless kept, clear the script state.
@@ -248,6 +264,7 @@ public:
      * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
      */
     virtual void load_script(void* data, void* fallback_resources, s32 keep_state);
+#endif
 
     /**
      * @brief Select a command and event packet.
@@ -2176,7 +2193,10 @@ public:
 
     void* script_data;
     const u32* current;
+    // The older Field build (1070-00) has no fallback resources.
+#ifndef SO3_FIELD_1070
     void* fallback_resources;
+#endif
     u32 resource_slot;
     FieldScriptMessageWindow* windows[16];
     FieldScriptChoiceWindow* choice_window;

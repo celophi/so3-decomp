@@ -31,7 +31,11 @@ public:
         request_priority = FIELD_RESOURCE_PRIORITY;
         requests = 0;
         callback_ready = 0;
+#ifdef SO3_FIELD_1070
+        debug_watch = -1;
+#else
         uses_current_heap = 0;
+#endif
         reset_requests();
     }
 
@@ -97,13 +101,21 @@ public:
     FieldCallback* completion_callback;
     s32 request_capacity;
     s32 request_priority;
+#ifdef SO3_FIELD_1070
+    s32 debug_watch;
+#endif
     u8 unk2c;
     u8 request_count;
     u8 current_request;
     u8 unk2f;
+#ifdef SO3_FIELD_1070
+    u8 callback_ready : 1;
+    u8 unk34_1_7 : 7;
+#else
     u8 uses_current_heap : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
+#endif
     u8 unk31[3];
 };
 
@@ -196,6 +208,15 @@ public:
      * @return Attachment result.
      */
     s32 attach_decoded_resources(FieldResourceLoader* loader);
+
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Decode the equip and item menus' resource into buffer slot 12 unless the slot is already occupied.
+     * @param loader Completed record loader.
+     * @return Resource loading result.
+     */
+    s32 attach_single_resource(FieldResourceLoader* loader);
+#endif
 
     /**
      * @brief Decode the completed request, notify its receiver, and release the temporary buffer and loader.

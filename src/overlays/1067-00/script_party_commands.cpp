@@ -73,7 +73,7 @@ s32 FieldScript::store_party_size(u32 count)
     s32 total = 0;
     LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
-    for (s32 i = 0; i < 8; i++, record++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++)
     {
         if (record->stat_limit_type == 0 && record->character_id != 0)
         {
@@ -198,7 +198,7 @@ s32 FieldScript::equip_item(u32 count)
 
     if (character)
     {
-        for (; index < 8; index++)
+        for (; index < LIB_CHARACTER_RECORD_COUNT; index++)
         {
             if (records[index].stat_limit_type == 0 && character == records[index].character_id)
             {
@@ -206,7 +206,7 @@ s32 FieldScript::equip_item(u32 count)
             }
         }
 
-        if (index == 8)
+        if (index == LIB_CHARACTER_RECORD_COUNT)
         {
             return 1;
         }
@@ -222,7 +222,7 @@ s32 FieldScript::equip_item(u32 count)
         {
             if (character == 0)
             {
-                for (index = 0; index < 8; index++)
+                for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
                 {
                     if (records[index].stat_limit_type == 0 && records[index].character_id)
                     {
@@ -266,7 +266,7 @@ s32 FieldScript::equip_item(u32 count)
         {
             if (character == 0)
             {
-                for (index = 0; index < 8; index++)
+                for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
                 {
                     if (records[index].stat_limit_type == 0 && records[index].character_id)
                     {
@@ -751,7 +751,7 @@ s32 FieldScript::restore_party(u32 count)
         return 1;
     }
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (this->variables[32 + i] && swap_party_slot(i, this->variables[32 + i]))
         {
@@ -763,7 +763,7 @@ s32 FieldScript::restore_party(u32 count)
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
     LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && variables[32 + i] == 0)
         {
@@ -826,7 +826,7 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
         return 0;
     }
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
@@ -853,10 +853,10 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
             memcpy((void*)(EE_SCRATCHPAD + 0x188), &equipment[slot], sizeof(LibCharacterEquipment));
             memcpy(&records[slot], &saved_records[i], sizeof(LibCharacterRecord));
             // TODO: reserve->reserve_equipment[i] adds the base before the index; only the byte offset adds it after.
-            memcpy(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i],
+            memcpy(&equipment[slot], &((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i],
                          sizeof(LibCharacterEquipment));
             memcpy(&saved_records[i], (void*)(EE_SCRATCHPAD + 0xC4), sizeof(LibCharacterRecord));
-            memcpy(&((LibCharacterEquipment*)((u8*)reserve + 0xCF90))[i], (void*)(EE_SCRATCHPAD + 0x188),
+            memcpy(&((LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET))[i], (void*)(EE_SCRATCHPAD + 0x188),
                          sizeof(LibCharacterEquipment));
             return 1;
         }
@@ -890,7 +890,7 @@ void FieldScript::revive_party()
 {
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         LibCharacterRecord* record = &records[i];
 
@@ -935,7 +935,7 @@ void FieldScript::remove_from_party(s32 character_id)
     LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
     LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
@@ -943,7 +943,7 @@ void FieldScript::remove_from_party(s32 character_id)
             FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
             s32 free_index = -1;
             LibCharacterRecord* saved_records = reserve->reserve_records;
-            LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)reserve + 0xCF90);
+            LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET);
 
             for (s32 j = 0; j < 10; j++)
             {
@@ -981,7 +981,7 @@ void FieldScript::remove_from_party(s32 character_id)
     s32 replacement = 0;
     bool found = false;
 
-    for (s32 i = 0; i < 8; i++)
+    for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id != 0)
         {

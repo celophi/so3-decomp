@@ -97,25 +97,10 @@ void func_002D5500(const void* object, void* result);
 void func_002CB620(void* object);
 
 /**
- * @brief Call the helper on the receiver's subobject at 0x184 with range 0..4.
- * @param object Receiver containing the subobject.
- */
-void field_clear_flags_5000(void* object);
-
-/**
  * @brief Clear the receiver word at offset 0x48, then update the receiver.
  * @param object Receiver to clear and update.
  */
 void func_002D5520(void* object);
-
-/**
- * @brief Initialize and append a record while the next index is below the limit.
- * @param object Queue containing the record array and next index.
- * @param value Word value to store in the record.
- * @param kind Byte value to store in field 0x15.
- * @param flag Value whose low bit sets field 0x16 bit 1.
- */
-void func_002D1C70(FieldRecordQueue* object, u32 value, u8 kind, u8 flag);
 
 /**
  * @brief Copy a vector into fields 0x890 and 0x20, and set the state byte.
@@ -258,13 +243,6 @@ s32 func_002D42B0(const FieldBitCountState* object);
  * @return The number of set bits, or zero for a nonpositive limit.
  */
 s32 func_002D4850(const FieldBitCountState* object);
-
-/**
- * @brief Return the fixed value 2.
- * @param object Receiver or first argument; unused.
- * @return Always 2.
- */
-s32 func_002CAF30(void* object);
 
 /**
  * @brief Return the fixed value 2.

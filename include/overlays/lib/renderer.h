@@ -16,7 +16,11 @@ class LibRenderer;
 #define LIB_RENDERER_BUFFER_SIZE 0x2000
 
 /** Second copy of the draw display that LibRenderer::set_display keeps; Lib's image code reads it. */
+#ifdef SO3_FIELD_1070
+extern LibDisplay* g_shadow_caster_display;
+#else
 extern LibDisplay* D_001B6520;
+#endif
 
 /**
  * @brief First of the renderer's light steps.
@@ -271,7 +275,11 @@ public:
         blur_pass->display = target;
         glow_pass->display = target;
         extra->display = target;
+#ifdef SO3_FIELD_1070
+        g_shadow_caster_display = target;
+#else
         D_001B6520 = target;
+#endif
     }
 
     /** @brief Start a frame: swap packet buffers and, with a list and a camera, build the frame's packets. */

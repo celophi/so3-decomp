@@ -26,20 +26,6 @@ typedef struct FieldFloatOwner540
     float unk540;
 } FieldFloatOwner540;
 
-/** Partial linked record containing an object pointer. */
-typedef struct FieldPointerState48
-{
-    u8 unk00[0x48];
-    void* unk48;
-} FieldPointerState48;
-
-/** Partial receiver containing an optional linked record. */
-typedef struct FieldPointerOwner588
-{
-    u8 unk00[0x588];
-    FieldPointerState48* unk588;
-} FieldPointerOwner588;
-
 /** Partial receiver for the observed conditional state update. */
 typedef struct FieldCappedByte4A4
 {
@@ -102,7 +88,6 @@ void func_00277020(void* object);
  * @param object Receiver to inspect.
  * @return The stored object pointer, or null when the linked record is absent.
  */
-void* func_00277690(const FieldPointerOwner588* object);
 
 /**
  * @brief Cap the signed byte at four and set its update flag.

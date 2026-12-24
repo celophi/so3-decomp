@@ -97,6 +97,9 @@ struct FieldHeightEntry
     LibHeightGridTransform* grid;
     s16 top;
     s16 bottom;
+#ifdef SO3_FIELD_1070
+    char name[0x11];
+#endif
 };
 
 /** Area a height grid covers on the ground plane. */
@@ -228,6 +231,18 @@ public:
      */
     s32 collect_heights(const FieldVec4A* point, float* heights, s16 range, bool use_shapes);
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Collect the names of the ground under a point: the scene names of the height grids the point is on, then
+     *        'ATR' when a ray down through the shape channel hits a shape close under it.
+     * @param point Point to test; its w is set to one when there are height entries.
+     * @param names Receives the names.
+     * @param max_count Stop once this many grid names were stored.
+     * @return How many names were stored.
+     */
+    s32 collect_ground_names(FieldVec4A* point, char (*names)[17], s32 max_count);
+#endif
+
     FieldVec4A color_modulation;
     FieldHeightEntry* height_entries;
     s32 height_entry_count;
@@ -238,7 +253,10 @@ public:
     u32 map_data;
     void* animation_data;
     u32 script_data;
+    // The older Field build (1070-00) keeps no script messages here or in the loader.
+#ifndef SO3_FIELD_1070
     u32 script_messages;
+#endif
     u32 map_flags;
     FieldHeightBounds cell_bounds;
     u32* cell_masks;
@@ -249,6 +267,10 @@ public:
     u8 show_scene_pending : 1;
     u8 script_buffers_taken : 1;
     u8 unk1fa_4_7 : 4;
+#ifdef SO3_FIELD_1070
+    class FieldGroundGrid* ground_grid;
+    float ground_grid_spacing;
+#endif
 };
 
 #endif

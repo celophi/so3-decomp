@@ -174,6 +174,13 @@ public:
     u8 chain[0x840];
     DmaSourceTag* chain_cursor;
     u64* packet_start;
+
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) sets a flag here when blocks are still allocated at shutdown.
+    u8 unk998_0 : 1;
+    u8 unk998_1 : 1;
+    u8 unk998_2_7 : 6;
+#endif
 };
 
 #endif

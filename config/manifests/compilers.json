@@ -11,6 +11,594 @@
   ],
   "unit_flags": [
     {
+      "source": "src/overlays/1070-00/init.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/map_object.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/menu_camera.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/shape_channel.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/release_rings.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/camera_shake.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/retained_field.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/animation_entries.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/input_state.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/shadow_object.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_camera.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_actor_commands_effect_request.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/selection_widgets.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_duration.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/menu_controller.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/menu_windows.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/camera_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_object.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/camera_motion.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/event_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/camera_commands_transform_motion.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/character_resources.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/transform_list.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/model_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_sounds.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/1070-00/named_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/debug_setting.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/context_resource_loader_controller_list.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/component_curve.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/grid_effect_cells.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/map_shapes.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/enemy_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/resource_channel.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/resource_loader_list.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/timed_command_list.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/battle_resource_preloader.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/target_shapes.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_transition.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/battle_resource_preloader_footprint.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/object_lists.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/resource_requests.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/pad_vibration.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/player_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/sprite_grid_effect.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_object.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_camera_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_flow_commands_battle.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/event_shapes.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/grid_effect.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_field_commands_message.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_field_commands_system.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_windows.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/follow_camera.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/screen_transitions.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_script_movie.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_party_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_inventor_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_field_commands_map_change.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_change.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_script.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_field_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_command_tables.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_loader.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/battle_start.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/corner_boxes.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/height_map_object.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_map.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/idle_command_list.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/keyed_animation.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/animation_channels.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/particle_effects.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_sound_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_sound_commands_disc_notice.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_sound_commands_spark.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/animated_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/actor_base.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/attached_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_field_commands_event_camera.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/glow_effects.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/character_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_actor_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/door_state.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/movie_player.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/record_selection.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/map_effects.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/actor_look_at.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/actor_face.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/foot_placement.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/track_actor.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_flow_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_list_window.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/actor_commands.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/retained_resource_loader.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/button_wait.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/eased_value.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/delayed_link_list.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/scene_particles.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=7"]
+    },
+    {
+      "source": "src/overlays/1070-00/retained_field_archive_list.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/timed_quads.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/packet_drawer.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/context_resource_loader.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/menu_screen.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/screen_drawer.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/default_settings.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/dust_effect.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/skill_status.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/arc_effect.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/debug.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/rigid_body.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/menu_runtime.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_context.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/fountain_effect.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/paired_actors.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1070-00/hit_effects.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/script_message_window.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/window_base.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/menu_manager.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/music_loader.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/item_panel.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/buffer_slots.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/resource_buffer_loader.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/resource_widgets.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/text_transform.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/row_containers.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/status_damage.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_save.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+    },
+    {
+      "source": "src/overlays/1070-00/field_restore.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/path_motion_hermite.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/path_motion_camera.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/path_motion_character.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/item_use.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/read_item_graphic_data.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/select_window2.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/factor_select_window.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/item_debugger.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/container_window.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/buy_item_window.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/save_data_inherit.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/save_data.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/credits_save_prompt.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/credits.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/object_slots.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/credits_panel_transform.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
+    },
+    {
+      "source": "src/overlays/1070-00/shop.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/workshop.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/item_select_window.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/window_model.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
       "source": "src/overlays/1067-00/resource_requests.cpp",
       "flags": ["-inline", "level=5"]
     },

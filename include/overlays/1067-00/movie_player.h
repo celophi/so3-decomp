@@ -50,7 +50,9 @@ public:
 
     ResidentHeap* heap;
     FieldMoviePlayer* player;
+#ifndef SO3_FIELD_1070
     s32 delay;
+#endif
     s32 movie;
     u8 play_pending : 1;
     u8 playing : 1;
@@ -132,11 +134,15 @@ public:
      * @param width Frame width.
      * @param height Frame height.
      */
+#ifdef SO3_FIELD_1070
+    FieldMoviePlayer(s32 width, s32 height);
+#else
     FieldMoviePlayer(s32 width, s32 height) : LibMoviePlayer(width, height)
     {
         type_id = 0xC00;
         draw_flags &= ~LIB_DRAW_FLAG_0400;
     }
+#endif
 
     virtual ~FieldMoviePlayer();
 
@@ -154,7 +160,11 @@ public:
     virtual void build_packet(const void* matrix, void* context);
 
     LibMatrix44Value placement;
+#ifdef SO3_FIELD_1070
+    FieldVec4B translation;
+#else
     FieldVec4A translation;
+#endif
     FieldVec4A rotation;
     float position[2];
     u32 colour;
@@ -165,6 +175,10 @@ public:
 /** Field movie decoder state with vtable D_156F80, which owns the movie texture. */
 struct FieldMovieDecoderState : public LibMovieState
 {
+#ifdef SO3_FIELD_1070
+    FieldMovieDecoderState();
+
+#endif
     /** @brief Release the movie texture, then free the frame buffers. */
     virtual ~FieldMovieDecoderState();
 

@@ -363,6 +363,13 @@ void* lib_find_renderable_entry(LibEntryManager* manager, const char* name);
 void* lib_find_transform_entry(LibEntryManager* manager, const char* name);
 
 /**
+ * @brief Turn box culling on for every kind-1 or kind-8 model entry in state 0 or 2.
+ * @param manager Scene.
+ * @param check Nonzero to skip models whose child list has an entry with flag 0x40.
+ */
+void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check);
+
+/**
  * @brief Hide or show every loaded, active entry of a scene, except kind 0x17.
  * @param scene Scene whose entries change.
  * @param hidden Nonzero to hide, zero to show.

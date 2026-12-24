@@ -91,6 +91,14 @@ u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject*
  */
 void field_character_release_shadow(void* object);
 
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Create a shadow for the character when two of its state bits are set.
+ * @param object Character actor.
+ */
+void func_0027C630(void* object);
+#endif
+
 /**
  * @brief Give the character a shadow when it has a scene, the map is outside 699 to 801 and its shape channel has
  * shadow shapes.
@@ -219,6 +227,12 @@ public:
 
     /** @brief Detach from the owning list, then destroy the node. */
     virtual ~FieldListObject()
+    {
+        lib_object_detach_owner(this);
+    }
+
+    /** @brief Detach from the owning list. */
+    void detach_owner()
     {
         lib_object_detach_owner(this);
     }
@@ -452,6 +466,11 @@ public:
     /** @brief Release the shadow of every listed character. */
     void release_character_shadows();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Call func_0027C630 on every listed character. */
+    void func_00222090();
+#endif
+
     /**
      * @brief Find the first listed shaped object whose shape overlaps the target's shape (collisions_touch).
      *
@@ -538,10 +557,25 @@ public:
      * @brief Report this object's default list kind.
      * @return The class's default list kind.
      */
+#ifdef SO3_FIELD_1070
+    virtual s32 get_default_list_kind()
+    {
+        return 3;
+    }
+#else
     virtual s32 get_default_list_kind();
+#endif
 
     /** @brief Detach the object and queue it on the resident object queue. */
+#ifdef SO3_FIELD_1070
+    virtual void release()
+    {
+        lib_object_detach_owner(this);
+        resident_enqueue_object(g_resident_release_queues, this);
+    }
+#else
     virtual void release();
+#endif
 
     /**
      * @brief Advance resource reads or handle a cancellation request.
@@ -565,7 +599,14 @@ public:
      * @brief Read the loader kind used when coordinating resource requests.
      * @return The stored load kind.
      */
+#ifdef SO3_FIELD_1070
+    virtual u8 get_load_kind()
+    {
+        return load_kind;
+    }
+#else
     virtual u8 get_load_kind();
+#endif
 
     u8 load_kind;
     u8 request_state;
@@ -829,11 +870,14 @@ public:
      */
     virtual void reset();
 
+    // The older Field build (1070-00) has no key capacity slot.
+#ifndef SO3_FIELD_1070
     /**
      * @brief Read the number of keys the array can hold.
      * @return The key capacity.
      */
     virtual s16 get_key_capacity() const;
+#endif
 
     /**
      * @brief Default append handler.
@@ -896,6 +940,15 @@ public:
      */
     virtual float evaluate(float key) = 0;
 
+#ifdef SO3_FIELD_1070
+    // The older Field build (1070-00) gives the tangent add its slot here.
+    virtual void add_tangent_key(const float* x, const float* y, const float* z, float key) = 0;
+#endif
+
+#ifdef SO3_FIELD_1070
+    // The older Field build (1070-00) has the insert slot first and the append slot last.
+    virtual s32 insert_tangent_key(s32 index, float key, const float* x, const float* y, const float* z) = 0;
+#else
     /**
      * @brief Pure virtual append slot 31.
      * @param x First component.
@@ -905,6 +958,7 @@ public:
      * @return A status value.
      */
     virtual s32 append_tangent_key(const float* x, const float* y, const float* z, float key) = 0;
+#endif
 
     /**
      * @brief Pure virtual set slot 32.
@@ -917,6 +971,9 @@ public:
      */
     virtual s32 set_tangent_key(s32 index, float key, const float* x, const float* y, const float* z) = 0;
 
+#ifdef SO3_FIELD_1070
+    virtual s32 append_tangent_key(const float* x, const float* y, const float* z, float key) = 0;
+#else
     /**
      * @brief Pure virtual insert slot 33.
      * @param index Entry index.
@@ -927,6 +984,7 @@ public:
      * @return A status value.
      */
     virtual s32 insert_tangent_key(s32 index, float key, const float* x, const float* y, const float* z) = 0;
+#endif
 
     /** @brief Free the key array unless it is external. */
     void free_keys();
@@ -1182,7 +1240,12 @@ public:
      * @brief Free the buffer when this request owns it.
      * @return One if the buffer was freed, otherwise zero.
      */
+    // The older Field build (1070-00) gives requests no vtable.
+#ifdef SO3_FIELD_1070
+    s32 release_buffer();
+#else
     virtual s32 release_buffer();
+#endif
 };
 
 /**
@@ -1196,11 +1259,20 @@ public:
     /** @brief Initialize a request with neither completion nor cancellation pending. */
     FieldPreloadRequest();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Clear the completion flag, then reset the base request. */
+    void reset_request()
+    {
+        read_complete = 0;
+        FieldResourceRequest::reset_request();
+    }
+#else
     /**
      * @brief Clear the preload flags and release the request's buffer.
      * @return The base request's release result.
      */
     virtual s32 release_buffer();
+#endif
 
     u8 read_complete : 1;
     u8 cancel_pending : 1;
@@ -1342,13 +1414,21 @@ public:
     u32 completion_callback;
     s32 request_capacity;
     s32 request_priority;
+#ifdef SO3_FIELD_1070
+    s32 debug_watch;
+#endif
     u8 unk2c;
     u8 request_count;
     u8 current_request;
     u8 unk2f;
+#ifdef SO3_FIELD_1070
+    u8 callback_ready : 1;
+    u8 unk34_1_7 : 7;
+#else
     u8 uses_current_heap : 1;
     u8 callback_ready : 1;
     u8 unk30_2_7 : 6;
+#endif
 };
 
 #endif

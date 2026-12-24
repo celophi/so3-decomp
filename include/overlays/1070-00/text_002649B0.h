@@ -340,60 +340,6 @@ void func_00265B90(FieldFlagAt20* object);
 void func_00267340(FieldFlagAt20* object);
 
 /**
- * @brief Return the fixed value 3.
- * @param object Receiver or first argument; unused.
- * @return Always 3.
- */
-s32 func_00267510(void* object);
-
-/**
- * @brief Clear the receiver word at offset 0x28.
- * @param object Receiver to update.
- */
-void func_00267520(void* object);
-
-/**
- * @brief Return the floating-point value 2500.0.
- * @param object Receiver to update.
- * @return 2500.0f.
- */
-float func_00267530(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver or first argument; unused.
- * @return Always 1.
- */
-s32 func_00267550(void* object);
-
-/**
- * @brief Return the fixed value 3.
- * @param object Receiver or first argument; unused.
- * @return Always 3.
- */
-s32 func_002677E0(void* object);
-
-/**
- * @brief Clear the receiver word at offset 0x28.
- * @param object Receiver to update.
- */
-void func_002677F0(void* object);
-
-/**
- * @brief Return the floating-point value 2500.0.
- * @param object Receiver to update.
- * @return 2500.0f.
- */
-float func_00267800(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver or first argument; unused.
- * @return Always 1.
- */
-s32 func_00267820(void* object);
-
-/**
  * @brief Return the fixed value 4.
  * @param object Receiver or first argument; unused.
  * @return Always 4.
@@ -401,91 +347,10 @@ s32 func_00267820(void* object);
 s32 func_002679D0(void* object);
 
 /**
- * @brief Return the fixed value 3.
- * @param object Receiver or first argument; unused.
- * @return Always 3.
- */
-s32 func_00267AB0(void* object);
-
-/**
- * @brief Clear the receiver word at offset 0x28.
- * @param object Receiver to update.
- */
-void func_00267AC0(void* object);
-
-/**
- * @brief Return the floating-point value 2500.0.
- * @param object Receiver to update.
- * @return 2500.0f.
- */
-float func_00267AD0(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver or first argument; unused.
- * @return Always 1.
- */
-s32 func_00267AF0(void* object);
-
-/**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */
 void func_00267DF0(void* object);
-
-/**
- * @brief Return the fixed value 3.
- * @param object Receiver or first argument; unused.
- * @return Always 3.
- */
-s32 func_00267E80(void* object);
-
-/**
- * @brief Clear the receiver word at offset 0x28.
- * @param object Receiver to update.
- */
-void func_00267E90(void* object);
-
-/**
- * @brief Return the floating-point value 2500.0.
- * @param object Receiver to update.
- * @return 2500.0f.
- */
-float func_00267EA0(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver or first argument; unused.
- * @return Always 1.
- */
-s32 func_00267EC0(void* object);
-
-/**
- * @brief Return the fixed value 3.
- * @param object Receiver or first argument; unused.
- * @return Always 3.
- */
-s32 func_00268110(void* object);
-
-/**
- * @brief Clear the receiver word at offset 0x28.
- * @param object Receiver to update.
- */
-void func_00268120(void* object);
-
-/**
- * @brief Return the floating-point value 2500.0.
- * @param object Receiver to update.
- * @return 2500.0f.
- */
-float func_00268130(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver or first argument; unused.
- * @return Always 1.
- */
-s32 func_00268150(void* object);
 
 /**
  * @brief Return the fixed value 0.

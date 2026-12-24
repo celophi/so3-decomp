@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_1070_00_TEXT_001E2B40_H
 
 #include "overlays/1070-00/text_00284BF0.h"
+#include "overlays/lib/counted_list.h"
 
 /** Detach a receiver through the external owner interface. */
 void func_4D7EB0(void* object);
@@ -28,38 +29,8 @@ public:
     virtual void callback(s32 value);
 };
 
-/** Partial destruction interface of the primary polymorphic ancestor. */
-class FieldClass16AB70
-{
-public:
-    FieldClass16AB70()
-    {
-    }
-
-    virtual ~FieldClass16AB70()
-    {
-    }
-};
-
-/** Partial primary base with two words initialized to zero. */
-class FieldClass16AB80 : public FieldClass16AB70
-{
-public:
-    /** Initialize the two observed words. */
-    FieldClass16AB80() : unk04(0), unk08(0)
-    {
-    }
-
-    virtual ~FieldClass16AB80()
-    {
-    }
-
-    u32 unk04;
-    u32 unk08;
-};
-
 /** Partial primary base with control bytes and a word at offset 0x10. */
-class FieldClass16AB90 : public FieldClass16AB80
+class FieldClass16AB90 : public LibListSentinel
 {
 public:
     /** Initialize the observed control fields. */
@@ -299,13 +270,6 @@ typedef struct FieldByteStateAD
     u8 unkad;
 } FieldByteStateAD;
 
-/** Partial receiver whose unsigned halfword is at offset 0x94. */
-typedef struct FieldHalfwordState94
-{
-    u8 unk00[0x94];
-    u16 unk94;
-} FieldHalfwordState94;
-
 /** Leading word and signed time components used by the time-state helpers. */
 typedef struct FieldTimeState
 {
@@ -336,14 +300,6 @@ void* func_001EF980(void* object);
  * @param object Receiver with the callback dispatch table at offset zero.
  */
 void func_001EE7D0(void* object);
-
-/**
- * @brief Initialize the receiver's child at 0x14 when enabled.
- * @param object Receiver containing the child storage.
- * @param enabled Whether the child should be initialized.
- * @return One when initialized, otherwise zero.
- */
-s32 func_001EE530(void* object, s32 enabled);
 
 /**
  * @brief Call the shared helper with value one.
@@ -625,13 +581,6 @@ s32 func_001ED5D0(FieldDimensionUpdateState* object, float first, float second);
  * @param value Byte to store.
  */
 void func_001ED5C0(FieldByteStateAD* object, u8 value);
-
-/**
- * @brief Read the unsigned halfword at offset 0x94.
- * @param object Receiver to inspect.
- * @return The stored halfword.
- */
-u16 func_001EB720(const FieldHalfwordState94* object);
 
 /**
  * @brief Clear the observed byte at offset 0x60.

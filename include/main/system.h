@@ -126,6 +126,12 @@ struct ResidentSystem
         resident_delete(memory);
     }
 
+#ifdef SO3_FIELD_1070
+    // TODO: the older main the Field build (1070-00) links against lays the system out differently; only the
+    // progressive flag's place is known, 0x1080 bytes earlier.
+    u8 unk00[0x14C04];
+    u8 progressive;
+#else
     ResidentSound sound;
 
     u8 unk_sound_end[0x1480 - sizeof(ResidentSound)];
@@ -150,6 +156,7 @@ struct ResidentSystem
     u8 unk15CA4[0xC];
     unsigned __int128 sle_key;
     u8* status;
+#endif
 };
 #endif
 

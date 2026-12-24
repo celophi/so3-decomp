@@ -233,6 +233,13 @@ class ResidentDiscThread : public ResidentThread
  */
 struct ResidentArchive
 {
+#ifdef SO3_FIELD_1070
+    ResidentDiscThread disc_thread;
+
+    // TODO: the archive in the older main the Field build (1070-00) links against is smaller; only the disc thread and the
+    // read flag's place are known.
+    u8 unk_after_thread[0xF17B - sizeof(ResidentDiscThread)];
+#else
     ResidentDiscThread disc_thread;
     ResidentPowerOffThread unkD8;
     ResidentArchiveWorker worker;
@@ -245,6 +252,7 @@ struct ResidentArchive
     u8 unk12180;
     u8 unk12181;
     u8 unk12182;
+#endif
     volatile u8 read_busy;
     u8 unk12184;
     u8 unk12185;

@@ -76,6 +76,7 @@ void func_00461830(void* embedded, void* adjusted);
 
 struct LibWidget;
 
+// The older Field build (1070-00) links against a Lib whose containers leave the type ID unset.
 /** 0xF0-byte container, with a list base and a secondary transform base. */
 class LibContainer : public LibListReceiver, public LibCallbackTransform
 {
@@ -83,7 +84,9 @@ public:
     /** @brief Initialize the container transform state. */
     LibContainer()
     {
+#ifndef SO3_FIELD_1070
         type_id = 0x6FF1;
+#endif
     }
 
     /**
@@ -94,7 +97,9 @@ public:
      */
     LibContainer(float x, float y, float z)
     {
+#ifndef SO3_FIELD_1070
         type_id = 0x6FF1;
+#endif
         lib_container_init(this, 5, x, y, 0, z, 0);
     }
 
@@ -107,7 +112,9 @@ public:
      */
     LibContainer(s32 code, float x, float y, float z)
     {
+#ifndef SO3_FIELD_1070
         type_id = 0x6FF1;
+#endif
         lib_container_init(this, code, x, y, 0, z, 0);
     }
 
@@ -122,7 +129,9 @@ public:
      */
     LibContainer(s32 code, float x, float y, s32 first, float z, s32 second)
     {
+#ifndef SO3_FIELD_1070
         type_id = 0x6FF1;
+#endif
         lib_container_init(this, code, x, y, first, z, second);
     }
 
@@ -148,6 +157,11 @@ public:
 
     /** @brief Run the default container state hook. */
     virtual void update_state();
+
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) overrides the extra transform slot here; its use is unknown.
+    virtual void func_slot74();
+#endif
 
     /**
      * @brief Unlink a widget from the container and clear its owner.

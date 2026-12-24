@@ -233,8 +233,13 @@ public:
     /** @brief Destroy all shape lists and the inherited resource storage. */
     virtual ~FieldMapShapeChannel();
 
+#ifdef SO3_FIELD_1070
+    /** @brief Update the transform attachments, then show or create the shape lines and update them. */
+    virtual void update_channel();
+#else
     /** @brief Update the transform attachments. */
     virtual void update_channel();
+#endif
 
     /**
      * @brief Return this shape resource.

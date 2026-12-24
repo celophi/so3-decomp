@@ -124,6 +124,10 @@ class RefusalTests(unittest.TestCase):
             path = Path(directory) / 'map.txt'
             path.write_text('__vt__35LibTrackPool<19LibPooledFloatTrack> = 0x00179270; // absolute:True\n')
             self.assertEqual(absolute_definitions([path]), ['__vt__35LibTrackPool_19LibPooledFloatTrack_ = 0x179270;'])
+            # Splat lists an allow_duplicated alias it doesn't define, so its scripts can carry one too.
+            path.write_text('take__FP45LibTrackPool<29FieldPooledHermiteVectorTrack> = 0x2F4410;\n')
+            self.assertEqual(symbol_definitions([path]),
+                             ['take__FP45LibTrackPool_29FieldPooledHermiteVectorTrack_ = 0x2F4410;'])
 
     def test_islands_use_the_units_cpp_object(self):
         # Splat only finds an island's unit in the same segment, so a unit from another one comes out as .c.o.

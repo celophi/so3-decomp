@@ -49,6 +49,15 @@ public:
      */
     virtual float current_scale();
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Load script data as FieldScript::load_script does, then clear the saved player state and the script
+     *        label.
+     * @param data Script data.
+     * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
+     */
+    virtual void load_script(void* data, s32 keep_state);
+#else
     /**
      * @brief Load script data as FieldScript::load_script does, then clear the saved player state and the script
      *        label.
@@ -57,6 +66,7 @@ public:
      * @param keep_state Nonzero keeps the instruction index, the delay and the stack.
      */
     virtual void load_script(void* data, void* fallback_resources, s32 keep_state);
+#endif
 
     /**
      * @brief Skip a packet aimed at an object kind-2 lookup can't find, and mark packet mode 3, before passing it on.
@@ -1678,12 +1688,20 @@ public:
     FieldMovieSlot* movie_slot;
     FieldEventSkipPrompt* event_skip_prompt;
     s32 event_call_flags;
+#ifndef SO3_FIELD_1070
     u8 unk5dc[4];
+#endif
     FieldVec4A return_position;
     FieldVec4A return_rotation;
     float return_camera_heading;
     u8 rising_message_open : 1;
+#ifdef SO3_FIELD_1070
+    u8 debug_screen_opened : 1;
+    u8 debug_screen_closed : 1;
+    u8 unk5f4_3_7 : 5;
+#else
     u8 unk604_1_7 : 7;
+#endif
     u8 unk605[0xB];
 };
 

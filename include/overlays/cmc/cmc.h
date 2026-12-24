@@ -155,7 +155,10 @@ public:
     TrophySkipConfirmWindow* unk74;
     TrophyNoDataWindow* unk78;
     CardSlotSelectWindow* unk7c;
+    // TODO: the older Field build (1070-00) allocates 4 fewer bytes; which member is missing is not known, so I left out this one.
+#ifndef SO3_FIELD_1070
     u8 unk80;
+#endif
 };
 
 /** Partial title and help window of the card menu ("Memory Card", Save / Load / Import Data, message 0x2328 on), with MAIN vtable at 0x18AD20. */

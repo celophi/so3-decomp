@@ -15,7 +15,12 @@ class DmaSubmission;
 class ResidentDmaQueue
 {
     public:
+        // The older Field build (1070-00) has a longer queue.
+#ifdef SO3_FIELD_1070
+        DmaSubmission* entries[0x1000];
+#else
         DmaSubmission* entries[0x400];
+#endif
         DmaSubmission* current;
 
         // TODO: The indices are volatile because the DMAC handler changes them from interrupt context; the target

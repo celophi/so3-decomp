@@ -16,6 +16,9 @@ class FieldMainMenuCommandWindow;
 class FieldMainMenu;
 class LibScissorWidget;
 class FieldSelectionWidget;
+#ifdef SO3_FIELD_1070
+class FieldSkillChoiceWindow;
+#endif
 struct LibTextWidget;
 
 /**
@@ -199,7 +202,11 @@ class FieldMainMenu : public FieldCallback, public FieldMenuController
         u32 resource_slot;
         u8 windows_ready_flag;
         u8 unk3d[3];
+#ifdef SO3_FIELD_1070
+        FieldSkillChoiceWindow* skill_window;
+#else
         u32 unk40;
+#endif
         u8 unk44;
         u8 unk45[3];
         FieldDictionaryCategoryWindow* category_window;
@@ -275,7 +282,7 @@ public:
     LibCharacterEquipment* record_inputs;
     u8 character_count;
     u8 unkb1[3];
-    s32 character_ids[8];
+    s32 character_ids[LIB_CHARACTER_RECORD_COUNT];
     FieldSteppedGridSelector* stepper;
     float step;
     float row_width;
@@ -293,9 +300,14 @@ public:
     u8 unkf9[3];
     FieldGaugeList objects;
     s16 unk108;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) has four bytes fewer here; which ones is a guess.
+    u8 unk10a[6];
+#else
     u8 unk10a[8];
     u8 unk112[2];
-    FieldImageResourceWidget* status_icons[24];
+#endif
+    FieldImageResourceWidget* status_icons[3 * LIB_CHARACTER_RECORD_COUNT];
     float icon_brightness;
     u8 brightening;
     u8 unk179[7];

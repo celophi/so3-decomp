@@ -613,13 +613,6 @@ void func_0020C120(FieldRecordQueue18* object);
 void func_00209230(FieldContext58* object, u32 key);
 
 /**
- * @brief Initialize a 24-byte queue record's word values, flags, and byte fields.
- * @param record Record to initialize.
- * @return The initialized record.
- */
-FieldRecord18* func_002096A0(FieldRecord18* record);
-
-/**
  * @brief Reinitialize 24-byte queue records and clear word and byte state.
  * @param object Queue whose records and state are reset.
  */
@@ -851,13 +844,6 @@ void func_0020B1A0(FieldInitializedListElement* object);
  * @return The helper result.
  */
 s32 func_0020A9D0(const FieldSource1BC* object, s32 value);
-
-/**
- * @brief Return the fixed value 2.
- * @param object Receiver or first argument; unused.
- * @return Always 2.
- */
-s32 func_0020C480(void* object);
 
 /**
  * @brief Return the address at receiver offset 0x120.

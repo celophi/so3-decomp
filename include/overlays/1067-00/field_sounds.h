@@ -119,6 +119,7 @@ enum FieldSoundKindFlags
 enum FieldSoundHandle
 {
     SOUND_HANDLE_NONE = -1,
+    SOUND_HANDLE_FAILED = -2,
     SOUND_HANDLE_RESUME = -3
 };
 
@@ -135,7 +136,9 @@ public:
         handle = SOUND_HANDLE_NONE;
         kind_flags = SOUND_KIND_BASE;
         stopping = 0;
+#ifndef SO3_FIELD_1070
         stop_sent = 0;
+#endif
         suspended = 0;
         started = 0;
         changes_pending = 0;
@@ -198,14 +201,24 @@ public:
     s32 pending_command1;
     s32 pending_delay;
     u8 stopping : 1;
+    // The older Field build (1070-00) has no stop_sent bit.
+#ifndef SO3_FIELD_1070
     u8 stop_sent : 1;
+#endif
     u8 changes_pending : 1;
     u8 suspended : 1;
     u8 started : 1;
     u8 keep_on_stop : 1;
+#ifdef SO3_FIELD_1070
+    u8 unk4c_5_7 : 3;
+#else
     u8 unk4c_6_7 : 2;
+#endif
     u8 unk4d[3];
+    // The older Field build (1070-00) has the emitter pointer only in the sounds that play from one.
+#ifndef SO3_FIELD_1070
     void* emitter;
+#endif
 };
 
 /** Field sound played from an emitter, with vtable D_155750 in main data. */
@@ -234,6 +247,9 @@ public:
      */
     virtual bool start_playback();
 
+#ifdef SO3_FIELD_1070
+    void* emitter;
+#endif
     u32 object_id;
 };
 
@@ -277,6 +293,9 @@ public:
     /** @brief Start with no emitter, not attached. */
     FieldSoundObject()
     {
+#ifdef SO3_FIELD_1070
+        unk58 = 0;
+#endif
         emitter = 0;
         unk69_0 = 0;
         attached = 0;
@@ -291,6 +310,10 @@ public:
     /** @brief Resume the sound and attach to the object again. */
     virtual void resume();
 
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) also keeps the object the sound was set up for; its use is not known yet.
+    const FieldObject* unk58;
+#endif
     char entry_name[0x10];
     u8 entry_name_end;
     u8 unk69_0 : 1;
@@ -335,8 +358,10 @@ struct FieldVoiceRequest
         queued = 0;
         playing = 0;
         voice = -1;
+#ifndef SO3_FIELD_1070
         age = 0;
         pan = RESIDENT_SOUND_PAN_CENTRE;
+#endif
     }
 
     void* emitter;
@@ -344,14 +369,22 @@ struct FieldVoiceRequest
     s32 number;
     s32 voice_number;
     s32 text_length;
+#ifndef SO3_FIELD_1070
     s32 pan;
     s16 age;
+#endif
     s16 window;
     u8 queued : 1;
     u8 positional : 1;
     u8 playing : 1;
     u8 unk1c_3_7 : 5;
+#ifdef SO3_FIELD_1070
+    u8 unk17;
+    void* lip_data;
+    float lip_time;
+#else
     u8 unk1d[3];
+#endif
 };
 
 /** Retained field object list that also owns the field's music resource loader. */
@@ -527,6 +560,30 @@ public:
         return false;
     }
 
+#ifdef SO3_FIELD_1070
+    /**
+     * @brief Update the sound system and report whether it's busy, so the listed sounds have to wait.
+     * @return True while a reverb change is waiting or the sound system is in state 9.
+     */
+    bool is_sound_busy()
+    {
+        if (reverb_changed)
+        {
+            return true;
+        }
+
+        ResidentSound* sound = g_sound;
+        resident_sound_update(sound, 0);
+
+        if (sound->state == 9)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+#endif
     u8 unk8c[4];
     FieldTextMusicCue cues[FIELD_VOICE_REQUEST_COUNT];
     FieldVoiceRequest requests[FIELD_VOICE_REQUEST_COUNT];
@@ -538,6 +595,9 @@ public:
     s32 music_start_value;
     FieldResourceLoader* music_loader;
     u8* upload_data;
+#ifdef SO3_FIELD_1070
+    u8* previous_upload_data;
+#endif
     float music_level;
     float music_level_rate;
     float music_level_duration;
@@ -627,6 +687,10 @@ public:
 class FieldSegmentSound : public FieldScriptPlacedSound
 {
 public:
+#ifdef SO3_FIELD_1070
+    FieldSegmentSound() {}
+
+#endif
     virtual ~FieldSegmentSound();
 
     /** @brief Move to the point of the segment nearest the camera's focus, at most 300 units from the camera. */

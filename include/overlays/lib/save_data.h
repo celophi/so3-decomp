@@ -45,10 +45,15 @@ typedef struct LibValueList
 /** Masks and sizes used when sealing the saved record. */
 enum LibSealedRecordConstants
 {
+#ifdef SO3_FIELD_1070
+    LIB_RECORD_XOR_BYTE = 0xF3,
+    LIB_RECORD_XOR_WORD = 0x7DE3F7E3,
+#else
     LIB_RECORD_XOR_BYTE = 0xD7,
     LIB_RECORD_XOR_HALFWORD = 0xF393,
     LIB_RECORD_XOR_WORD = 0x7CE3C7F7,
     LIB_RECORD_ENCODED_TAIL_SIZE = 76,
+#endif
     LIB_RECORD_CHECKSUM_KEY_FACTOR = 37
 };
 
@@ -84,12 +89,15 @@ typedef struct LibSealedRecord
     u32 unk40;
     u32 unk44;
     u32 unk48;
+    // The older Field build (1070-00) seals a 0x50-byte record that ends here.
+#ifndef SO3_FIELD_1070
     u32 unk4C;
     u32 unk50;
     u32 unk54;
     u32 unk58;
     u8 unk5C[8];
     u8 encoded_tail[LIB_RECORD_ENCODED_TAIL_SIZE];
+#endif
     u16 checksum;
     u8 key;
     u8 sealed;
@@ -226,6 +234,12 @@ public:
     /** @brief Delete every node, then the head node. */
     virtual ~LibTrophyRecordList();
 };
+#ifdef SO3_FIELD_1070
+extern const char D_336C60[];
+
+void* operator new[](u32 size, s32 line, const char* file);
+#endif
+
 /** Bit array whose bytes come before the vptr (vtable D_1721D0 in main data). */
 class LibBitArray
 {
@@ -264,7 +278,11 @@ public:
 
         count = bits;
         size = (bits + 7) >> 3;
+#ifdef SO3_FIELD_1070
+        bytes = new (52, D_336C60) u8[size];
+#else
         bytes = new (0) u8[size];
+#endif
         borrowed = 0;
     }
 
@@ -315,9 +333,13 @@ struct LibSystemSettings
     u8 unk20;
     u8 unk21;
     u8 unk22;
+    // TODO: the older Field build (1070-00) starts the option bits at 0x23 with vibration as bit 1; that it drops the
+    // map mode and the two low fields is a guess.
+#ifndef SO3_FIELD_1070
     u8 map_mode;
     u8 unk24_low : 2;
     u8 unk24_mid : 2;
+#endif
     u8 unk24_bit4 : 1;
     u8 vibration : 1;
     u8 unk24_bit6 : 1;
@@ -331,7 +353,9 @@ struct LibSystemSettings
     u8 checksum_start;
     u8 unk27;
     u8 difficulty;
+#ifndef SO3_FIELD_1070
     u8 unk29[3];
+#endif
     u32 encoded_play_time;
     u32 encoded_encounters;
     u32 encoded_fol;
