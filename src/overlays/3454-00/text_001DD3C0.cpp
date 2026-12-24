@@ -2,6 +2,18 @@
 #include "overlays/3454-00/text_001DD3C0.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
+#include "overlays/1067-00/actor_commands.h"
+#include "overlays/1070-00/character_cheat.h"
+#include "main/input.h"
+#include "main/resident_data.h"
+#include "main/object.h"
+#include "main/entry_table.h"
+#include "main/system.h"
+#include "main/utility.h"
+#include "main/sound.h"
+#include "overlays/3454-00/battle_data.h"
+#include "ee.h"
+#include "overlays/lib/clip_region.h"
 
 typedef struct WordSetterOwnertext_001DD3C0
 {
@@ -73,35 +85,197 @@ s32 func_001DD400(void* object)
     return 0;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD410);
+class Battle1DD410Object
+{
+public:
+    virtual void func_slot08(s32 value0);
+};
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD440);
+void func_001DD410(Battle1DD410Object* self)
+{
+    if (self != 0)
+    {
+        self->func_slot08(1);
+    }
+}
+
+struct Battle1DD440Object
+{
+    s32 unk00;
+};
+
+extern u8 D_15BE60[];
+extern u8 D_15BE50[];
+extern u8 D_15BE40[];
+
+void operator delete(void* object);
+
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+void* func_001DD440(Battle1DD440Object* self, s16 value)
+{
+    if (self != 0)
+    {
+        self->unk00 = (s32)D_15BE60;
+        lib_object_detach_owner(self);
+
+        if (self != 0)
+        {
+            self->unk00 = (s32)D_15BE50;
+
+            if (self != 0)
+            {
+                self->unk00 = (s32)D_15BE40;
+            }
+        }
+
+        if (value > 0)
+        {
+            operator delete(self);
+        }
+    }
+
+    return self;
+}
 
 void func_001DD4C0(void* object)
 {
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD4D0);
+void func_001DD4D0(s32 value, s32 value2, s32 value3)
+{
+    resident_pad_set_vibration_enabled((struct ResidentInputSystem*)g_input_system, value2, value3);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD4F0);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD590);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD800);
+struct Battle1DD800Object
+{
+    s32 unk00;
+};
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD8D0);
+extern u8 D_15BC50[];
+extern u8 D_15BE60[];
+extern u8 D_15BE50[];
+extern u8 D_15BE40[];
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD960);
+void operator delete(void* object);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DD9C0);
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+void* func_001DD800(Battle1DD800Object* self, s16 value)
+{
+    if (self != 0)
+    {
+        self->unk00 = (s32)D_15BC50;
+
+        for (s32 i = 0; i < 2; i++)
+        {
+            resident_pad_set_vibration((struct ResidentInputSystem*)g_input_system, i, 0, 0);
+        }
+
+        if (self != 0)
+        {
+            self->unk00 = (s32)D_15BE60;
+            lib_object_detach_owner(self);
+
+            if (self != 0)
+            {
+                self->unk00 = (s32)D_15BE50;
+
+                if (self != 0)
+                {
+                    self->unk00 = (s32)D_15BE40;
+                }
+            }
+        }
+
+        if (value > 0)
+        {
+            operator delete(self);
+        }
+    }
+
+    return self;
+}
+
+struct Battle1DD8D0Object
+{
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    u8 unk0c[0x2];
+    s8 unk0e;
+    s8 unk0f;
+    s32 unk10;
+    u8 unk14[16];
+    s32 unk24;
+    u8 unk28[0x40];
+    s32 unk68;
+};
+
+extern u8 D_15BE40[];
+extern u8 D_15BE50[];
+extern u8 D_15BE60[];
+extern u8 D_15BC50[];
+
+s32 memset_guess(s32 value0, s32 value1, s32 value2);
+
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+void* func_001DD8D0(Battle1DD8D0Object* self)
+{
+    self->unk00 = (s32)D_15BE40;
+    self->unk00 = (s32)D_15BE50;
+    self->unk04 = 0;
+    self->unk08 = 0;
+    self->unk00 = (s32)D_15BE60;
+    self->unk0e = 0;
+    self->unk0f = 0;
+    self->unk10 = 0;
+    self->unk00 = (s32)D_15BC50;
+    memset_guess((s32)self->unk14, 0, 0x88);
+    self->unk24 = -1;
+    self->unk68 = -1;
+    return self;
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DDA10);
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DDB40);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DE5F0);
+struct Battle1DE5F0Object
+{
+    u8 unk00[0x10];
+    s32 unk10;
+};
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DE650);
+extern u8 D_15BE00[];
+void func_004D7590(void* object0, s16 value1);
+void operator delete(void* object);
+
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+void* func_001DE5F0(Battle1DE5F0Object* self, s16 value)
+{
+    if (self != 0)
+    {
+        self->unk10 = (s32)D_15BE00;
+        func_004D7590(self, 0);
+
+        if (value > 0)
+        {
+            operator delete(self);
+        }
+    }
+
+    return self;
+}
+
+#pragma push
+#pragma inline_depth(6)
+FieldActorCommandList::~FieldActorCommandList()
+{
+}
+#pragma pop
 
 /** Store the word at receiver offset 0x70. */
 void func_001DE6B0(void* object, u32 value)
@@ -114,15 +288,75 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DE6
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DEA00);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DF060);
+void func_001DEA00(void* object0);
+void func_001DE6C0(void* object0);
+
+void func_001DDB40(void* object0);
+
+void func_001DF060(void* self)
+{
+    func_001DEA00(self);
+    func_001DE6C0(self);
+    func_001DDB40(self);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DF0A0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DF2F0);
+struct Battle1DF2F0Object
+{
+    u8 unk00[0x8];
+    u32 unk08;
+    u8 unk0c[0xD0];
+    void* unkdc;
+};
+
+struct Battle1DF2F0Object2
+{
+    u8 unk00[0x800];
+};
+
+s32 func_001DF0A0(void* object0, s32 value1, s32 value2, void* object3);
+
+s32 func_001DF2F0(Battle1DF2F0Object* self, u32 value, s32 value2)
+{
+    Battle1DF2F0Object2 data;
+
+    if (((self->unk08 >> 9) + 0x7F & ~0x7F) < value)
+    {
+        return func_001DF0A0(self, value, value2, &data);
+    }
+
+    return func_001DF0A0(self, value, value2, self->unkdc);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DF340);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DF530);
+struct Battle1DF530Object
+{
+    u8 unk00[0x8];
+    u32 unk08;
+    u8 unk0c[0xD0];
+    void* unkdc;
+};
+
+struct Battle1DF530Object2
+{
+    u8 unk00[0x800];
+};
+
+s32 func_001DF340(void* object0, s32 value1, s32 value2, void* object3);
+
+s32 func_001DF530(Battle1DF530Object* self, u32 value, s32 value2)
+{
+    Battle1DF530Object2 data;
+
+    if (((self->unk08 >> 9) + 0x7F & ~0x7F) < value)
+    {
+        return func_001DF340(self, value, value2, &data);
+    }
+
+    return func_001DF340(self, value, value2, self->unkdc);
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001DF580);
 
@@ -136,9 +370,92 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E00
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E0520);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E0B30);
+struct Battle1E0B30Object
+{
+    s32 unk00;
+    u8 unk04[0x88];
+    s32 unk8c;
+    s32 unk90;
+};
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", __dt__15LibListReceiverFv);
+extern u8 D_174610[];
+extern u8 D_174684[];
+extern u8 D_15BD30[];
+extern u8 D_178A90[];
+extern u8 D_15BCE0[];
+extern u8 D_15BCB0[];
+extern u8 D_15BE60[];
+extern u8 D_15BE50[];
+extern u8 D_15BE40[];
+void operator delete(void* object);
+
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+void* func_001E0B30(Battle1E0B30Object* self, s16 value)
+{
+    if (self != 0)
+    {
+        self->unk00 = (s32)D_174610;
+        self->unk90 = (s32)D_174684;
+
+        if (self != 0)
+        {
+            self->unk00 = (s32)D_15BD30;
+
+            if (self != 0)
+            {
+                self->unk00 = (s32)D_178A90;
+                s32 value8c = self->unk8c;
+                s32 state = ~value8c;
+                s32 state2 = g_active_layer_mask;
+                self->unk8c = value8c & state;
+                g_active_layer_mask &= state;
+
+                if (state2 != g_active_layer_mask)
+                {
+                    g_layer_mask_changed = 1;
+                }
+
+                if (self != 0)
+                {
+                    self->unk00 = (s32)D_15BCE0;
+
+                    if (self != 0)
+                    {
+                        self->unk00 = (s32)D_15BCB0;
+
+                        if (self != 0)
+                        {
+                            self->unk00 = (s32)D_15BE60;
+                            lib_object_detach_owner(self);
+
+                            if (self != 0)
+                            {
+                                self->unk00 = (s32)D_15BE50;
+
+                                if (self != 0)
+                                {
+                                    self->unk00 = (s32)D_15BE40;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (value > 0)
+        {
+            operator delete(self);
+        }
+    }
+
+    return self;
+}
+
+/** @brief Destroy the list receiver. */
+LibListReceiver::~LibListReceiver()
+{
+}
 
 void func_001E0CB0(void* object, const unsigned __int128* value)
 {
@@ -149,9 +466,165 @@ void func_001E0CB0(void* object, const unsigned __int128* value)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E0CD0);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E0E20);
+struct Battle1E0E20Object2;
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E0EF0);
+struct Battle1E0E20Object3
+{
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    u8 unk0c[0x2];
+    s8 unk0e;
+    s8 unk0f;
+    s32 unk10;
+    s32 unk14;
+    s32 unk18;
+    s32 unk1c;
+    s32 unk20;
+    u8 unk24[0x8];
+    s32 unk2c;
+    u8 unk30[0x8];
+    s32 unk38;
+    s8 unk3c;
+    s8 unk3d;
+    s8 unk3e;
+    s8 unk3f;
+    s8 unk40;
+};
+
+struct Battle1E0E20Object
+{
+    u8 unk00[0xA4];
+    Battle1E0E20Object2* unka4;
+    u8 unka8[0x38];
+    s32 unke0;
+};
+
+struct Battle1E0E20Object2
+{
+    u8 unk00[0x2BC];
+    s32 unk2bc;
+};
+
+extern u8 D_15BE40[];
+extern u8 D_15BE50[];
+extern u8 D_15BE60[];
+extern u8 D_15BE90[];
+
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+void* func_001E0E20(Battle1E0E20Object3* self, s32 value)
+{
+    self->unk00 = (s32)D_15BE40;
+    self->unk00 = (s32)D_15BE50;
+    self->unk04 = 0;
+    self->unk08 = 0;
+    self->unk00 = (s32)D_15BE60;
+    self->unk0e = 0;
+    self->unk0f = 0;
+    self->unk10 = 0;
+    self->unk00 = (s32)D_15BE90;
+    self->unk14 = 0;
+    self->unk18 = 0;
+    self->unk1c = 0;
+    self->unk20 = 0;
+    self->unk3d = 0;
+    self->unk3e = 0;
+    self->unk3f = 0;
+    self->unk40 = 0;
+    self->unk2c = value;
+    self->unk38 = 0;
+    self->unk3c = 0;
+    Battle1E0E20Object* target = (Battle1E0E20Object*)*(s32*)((u8*)resident_find_entry((void*)(resident_get_entry_table((struct ResidentSystem*)resident_get_system())), 6) + 0x798);
+    target->unke0 = 0x3E8;
+    Battle1E0E20Object2* target2 = target->unka4;
+
+    if (target2 != 0)
+    {
+        target2->unk2bc = 0x3E8;
+    }
+
+    return self;
+}
+
+struct Battle1E0EF0Object3;
+
+struct Battle1E0EF0Object2Bits4a
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 6;
+};
+
+struct Battle1E0EF0Object2
+{
+    u8 unk00[0x4A];
+    union
+    {
+        u8 unk4a;
+        Battle1E0EF0Object2Bits4a unk4a_bits;
+    };
+    u8 unk4b[0x85];
+    Battle1E0EF0Object3* unkd0;
+    u8 unkd4[0x3FC];
+    s32 unk4d0;
+    void* unk4d4;
+    s32 unk4d8;
+    s32 unk4dc;
+};
+
+struct Battle1E0EF0Object3
+{
+    u8 unk00[0x64];
+    void* unk64;
+};
+
+struct Battle1E0EF0Object
+{
+    u8 unk00[0x110];
+    u8 unk110;
+};
+
+s32 func_00258B00(void* object0, s32 value1);
+s32 func_00258A30(void* object0, s32 value1);
+void operator delete(void* object);
+
+void func_001E0EF0(Battle1E0EF0Object2* self)
+{
+    switch (self->unk4dc)
+    {
+        case 0:
+            if (func_00258B00(self->unkd0->unk64, self->unk4d8) != 0)
+            {
+                return;
+            }
+
+            self->unk4d0 = func_00258A30(self->unkd0->unk64, self->unk4d8);
+            self->unk4dc++;
+            return;
+        case 1:
+            if (resident_sound_upload_file((ResidentSound*)g_sound, (void*)self->unk4d0, 7, 0) != 0)
+            {
+                self->unk4dc++;
+                return;
+            }
+
+            break;
+        case 2:
+            Battle1E0EF0Object* target = (Battle1E0EF0Object*)g_sound;
+            resident_sound_update((ResidentSound*)target, 0);
+
+            if (target->unk110 == 0)
+            {
+                operator delete((void*)self->unk4d4);
+                self->unk4d4 = 0;
+                self->unk4a_bits.bit1 = 1;
+                self->unk4dc++;
+                D_1B6468->unk2d_bits.bit2 = 1;
+            }
+
+            break;
+    }
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E1020);
 
@@ -163,7 +636,53 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E14
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E1630);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E17F0);
+struct Battle1E17F0Object2
+{
+    s32 unk00;
+    u8 unk04[1];
+};
+
+struct Battle1E17F0Object
+{
+    u8 unk00[0xE];
+    u8 unk0e;
+    u8 unk0f[0x71];
+};
+
+struct Battle1E17F0Object3
+{
+    u8 unk00[0x58A];
+    s16 unk58a;
+    u8 unk58c[0x66C];
+    Battle1E17F0Object* unkbf8[1];
+};
+
+void func_001E17F0(s32 value, Battle1E17F0Object2* object, Battle1E17F0Object3* object2)
+{
+    if (object == 0 || object2 == 0)
+    {
+        return;
+    }
+
+    s32 state = object->unk00;
+    Battle1E17F0Object* target = (Battle1E17F0Object*)object->unk04;
+
+    if (state > 0x24)
+    {
+        state = 0x24;
+    }
+
+    object2->unk58a = state;
+
+    for (s32 i = 0; i < state; i++)
+    {
+        if (target != 0)
+        {
+            object2->unkbf8[target->unk0e] = target;
+            target++;
+        }
+    }
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E1870);
 
@@ -242,7 +761,18 @@ s32 lib_character_set_critical_rate(LibCharacterRecord* record, s32 rate)
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", lib_character_set_effective_knockback_resistance);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E2C60);
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Limit the knockback resistance by type to 255.
+ * @param resistance Knockback resistance to limit.
+ * @return Limited resistance.
+ */
+s32 LibCharacterRecord::lib_character_limit_knockback_resistance(s32 resistance) const
+{
+    return limit_by_type(this, resistance, 255, 255);
+}
+#pragma pop
 
 /**
  * @brief Store the base knockback resistance, limited by type to 255.
@@ -570,7 +1100,58 @@ s32 lib_character_set_agility(LibCharacterRecord* record, s32 agility)
     return agility;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", lib_character_set_effective_defense);
+/**
+ * @brief Store defense through its limit function.
+ * @param record Character record.
+ * @param defense Defense to store.
+ * @return Stored defense, or zero for an invalid checksum.
+ */
+static inline s32 lower_defense(LibCharacterRecord* record, s32 defense)
+{
+    if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    {
+        return 0;
+    }
+
+    defense = lib_character_limit_defense(record, defense);
+
+    if (defense > (record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD))
+    {
+        defense = record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD;
+    }
+
+    record->encoded_defense = defense ^ LIB_CHARACTER_XOR_WORD;
+    record->defense_checksum = defense_checksum(record);
+    return defense;
+}
+
+#pragma push
+#pragma optimization_level 4
+/**
+ * @brief Store the effective defense, limited by type to 9999 or 99999, and lower the defense to it.
+ * @param record Character record.
+ * @param defense Effective defense.
+ * @return Stored effective defense, or zero for an invalid checksum.
+ */
+s32 lib_character_set_effective_defense(LibCharacterRecord* record, s32 defense)
+{
+    if (record->defense_checksum != (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense))))
+    {
+        return 0;
+    }
+
+    defense = limit_by_type_above(record, defense, 9999, 9999, 99999, 99999);
+    record->encoded_effective_defense = defense ^ LIB_CHARACTER_XOR_WORD;
+    record->defense_checksum = defense_checksum(record);
+
+    if (defense < character_defense(record))
+    {
+        lower_defense(record, defense);
+    }
+
+    return defense;
+}
+#pragma pop
 
 /**
  * @brief Limit defense by type to 9999 or 99999.
@@ -696,7 +1277,21 @@ s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
     return attack;
 }
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001E46A0);
+struct Battle1E46A0Object
+{
+    u8 unk00[0x28];
+    float unk28;
+};
+
+float func_001E46A0(Battle1E46A0Object* self, float amount)
+{
+    amount *= 16.0f;
+    amount = ee_max(amount, 0.0f);
+    amount = ee_min(amount, 1600.0f);
+    amount *= 0.0625f;
+    self->unk28 = 16.0f * amount;
+    return amount;
+}
 
 /**
  * @brief Store the maximum fury and lower the current fury to it.
@@ -1256,7 +1851,36 @@ INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001EC7
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001ECB40);
 
-INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001ED070);
+struct Battle1ED070Object
+{
+    s32 unk00;
+    u8 unk04[0xCC];
+    s32 unkd0;
+};
+
+extern u8 D_15C470[];
+extern u8 D_15C4EC[];
+
+void func_001FEE00(void* object0, s32 value1);
+void operator delete(void* object);
+
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+void* func_001ED070(Battle1ED070Object* self, s16 value)
+{
+    if (self != 0)
+    {
+        self->unk00 = (s32)D_15C470;
+        self->unkd0 = (s32)D_15C4EC;
+        func_001FEE00(self, 0);
+
+        if (value > 0)
+        {
+            operator delete(self);
+        }
+    }
+
+    return self;
+}
 
 INCLUDE_ASM("build/overlays/3454-00/asm/nonmatchings/text_001DD3C0", func_001ED0E0);
 
