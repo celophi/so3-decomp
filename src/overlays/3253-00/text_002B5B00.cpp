@@ -1110,7 +1110,7 @@ struct FieldInitializerBFCD0
     u8 unk91;
 };
 
-void* func_002BFCD0(void* receiver)
+void* closest_segment_points(void* receiver)
 {
     FieldInitializerBFCD0* object = (FieldInitializerBFCD0*)receiver;
 

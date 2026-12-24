@@ -139,13 +139,6 @@ void* func_00261FD0(const FieldKeyedFloatState98* object);
 bool func_002553D0(void* object, const void* input, float* zero_output, float* small_output);
 
 /**
- * @brief Store the supplied word in the receiver at offset 0x18.
- * @param object Receiver to update.
- * @param value Word bits to store.
- */
-void func_002589F0(void* object, u32 value);
-
-/**
  * @brief Store the supplied word in the receiver at offset 0x3B4.
  * @param object Receiver to update.
  * @param value Word bits to store.
@@ -177,12 +170,6 @@ void func_002614A0(void* object);
 void func_00261470(void* object);
 
 /**
- * @brief Clear bit zero of the receiver's flag byte at offset 0x20.
- * @param object Receiver to update.
- */
-void func_00258A00(void* object);
-
-/**
  * @brief Set bit one of the receiver's flag byte at offset 0x39.
  * @param object Receiver to update.
  */
@@ -193,12 +180,6 @@ void func_00258330(void* object);
  * @param object Receiver to update.
  */
 void func_00258310(void* object);
-
-/**
- * @brief Set bit zero of the receiver's flag byte at offset 0x20.
- * @param object Receiver to update.
- */
-void func_002590D0(void* object);
 
 /**
  * @brief Clear flag bit zero and the six observed word slots in the receiver.

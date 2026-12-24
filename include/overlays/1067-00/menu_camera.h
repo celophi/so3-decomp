@@ -58,7 +58,10 @@ public:
     u32 close_packet_offset;
     u32 close_packet;
     s32 party_ids[3];
+    // The older Field build (1070-00) has no map mode override.
+#ifndef SO3_FIELD_1070
     s8 saved_map_mode;
+#endif
     u8 menu_locked : 1;
     u8 invention_info_open : 1;
     u8 open_requested : 1;
@@ -67,9 +70,11 @@ public:
     u8 menu_closed : 1;
     u8 keep_menu_active : 1;
     u8 screen_passes_cleared : 1;
+#ifndef SO3_FIELD_1070
     u8 override_map_mode : 1;
     u8 unk52_1_7 : 7;
     u8 unk53;
+#endif
 };
 
 #endif

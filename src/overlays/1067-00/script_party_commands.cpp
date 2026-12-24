@@ -198,7 +198,7 @@ s32 FieldScript::equip_item(u32 count)
 
     if (character)
     {
-        for (; index < 8; index++)
+        for (; index < LIB_CHARACTER_RECORD_COUNT; index++)
         {
             if (records[index].stat_limit_type == 0 && character == records[index].character_id)
             {
@@ -206,7 +206,7 @@ s32 FieldScript::equip_item(u32 count)
             }
         }
 
-        if (index == 8)
+        if (index == LIB_CHARACTER_RECORD_COUNT)
         {
             return 1;
         }
@@ -222,7 +222,7 @@ s32 FieldScript::equip_item(u32 count)
         {
             if (character == 0)
             {
-                for (index = 0; index < 8; index++)
+                for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
                 {
                     if (records[index].stat_limit_type == 0 && records[index].character_id)
                     {
@@ -266,7 +266,7 @@ s32 FieldScript::equip_item(u32 count)
         {
             if (character == 0)
             {
-                for (index = 0; index < 8; index++)
+                for (index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
                 {
                     if (records[index].stat_limit_type == 0 && records[index].character_id)
                     {

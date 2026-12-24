@@ -222,7 +222,12 @@ public:
     float timer;
     float progress_delay;
     u8 unk144[0x4C];
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) is 0x10 bytes shorter somewhere before chain_cursor; I put it here.
+    u8 upload_chain[0x1030];
+#else
     u8 upload_chain[0x1040];
+#endif
     DmaSourceTag* chain_cursor;
     u32 unk11d4;
     GsGifTag quad_marker;
@@ -233,6 +238,7 @@ public:
     s32 screen_bottom;
     s32 depth;
     s32 resource_slot;
+#ifndef SO3_FIELD_1070
     u32 caption_key;
     u32 progress_key;
     s32 text_delay;
@@ -244,6 +250,7 @@ public:
     LibTransform* scene_node;
     LibAnimation* animation;
     float animation_frame;
+#endif
     FieldTransitionChunk chunks[32];
     u32 extra_packets[32];
     s32 chunk_count;
@@ -258,6 +265,11 @@ public:
     u8 unk13c6[2];
     s32 explored_cells;
     s32 area_cells;
+#ifdef SO3_FIELD_1070
+    // TODO: the older Field build (1070-00) keeps its caption as a copied string, with an unknown word before it.
+    u32 unk1394;
+    char* caption_text;
+#endif
     float fade;
     u32 texture_address;
     u8 unk13d8;

@@ -264,13 +264,6 @@ s32 func_002D4850(const FieldBitCountState* object);
  * @param object Receiver or first argument; unused.
  * @return Always 2.
  */
-s32 func_002CAF30(void* object);
-
-/**
- * @brief Return the fixed value 2.
- * @param object Receiver or first argument; unused.
- * @return Always 2.
- */
 s32 func_002CD940(void* object);
 
 /**

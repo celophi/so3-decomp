@@ -4,6 +4,7 @@
 #include "types.h"
 #include "overlays/lib/animation.h"
 #include "overlays/1067-00/curve_tracks.h"
+#include "overlays/1070-00/text_002B4F20.h"
 
 /** Partial receiver containing sequence state at offset 0x10. */
 typedef struct FieldSequenceState10
@@ -73,15 +74,6 @@ typedef struct FieldWordAt30
     u8 unk00[0x30];
     u32 unk30;
 } FieldWordAt30;
-
-/** Partial receiver with a pointer, word, and derived byte flag at 0x2C–0x34. */
-typedef struct FieldPointerValueState2C
-{
-    u8 unk00[0x2C];
-    const u8* unk2c;
-    u32 unk30;
-    u8 unk34;
-} FieldPointerValueState2C;
 
 /** Partial receiver with a float at 0x14 and bit flag at 0x5F4. */
 typedef struct FieldConditionalFloat14
@@ -836,13 +828,6 @@ s32 func_002DBCF0(const FieldWordAt14* object);
 float func_002DCAD0(void* object);
 
 /**
- * @brief Return the fixed floating-point value 2500.0.
- * @param object Receiver or first argument; unused.
- * @return Always 2500.0.
- */
-float func_002E2E90(void* object);
-
-/**
  * @brief Return the fixed floating-point value 100.0.
  * @param object Receiver or first argument; unused.
  * @return Always 100.0.
@@ -1330,12 +1315,6 @@ s32 func_002DB010(void* object);
 void func_002DB020(FieldWordAt28* object);
 
 /**
- * @brief Clear the receiver word at offset 0x28.
- * @param object Receiver to update.
- */
-void func_002E2E70(FieldWordAt28* object);
-
-/**
  * @brief Return the fixed value 1.
  * @param object Receiver or first argument; unused.
  * @return Always 1.
@@ -1576,26 +1555,6 @@ void func_002DBC00(void* object);
  * @return Always 32.
  */
 s32 func_002DBCE0(void* object);
-
-/**
- * @brief Return the fixed value 3.
- * @param object Receiver or first argument; unused.
- * @return Always 3.
- */
-s32 func_002E2E60(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002E2E80(void* object);
-
-/**
- * @brief Return the fixed value 1.
- * @param object Receiver or first argument; unused.
- * @return Always 1.
- */
-s32 func_002E2EB0(void* object);
 
 /**
  * @brief Return the fixed value 4.

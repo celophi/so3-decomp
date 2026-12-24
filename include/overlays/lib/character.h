@@ -95,6 +95,13 @@ typedef struct LibCharacterRecord
     s32 lib_character_limit_critical_rate(s32 rate) const;
 
     /**
+     * @brief Limit the level to zero through 255.
+     * @param level Level to limit.
+     * @return Limited level.
+     */
+    s32 lib_character_limit_level(s32 level) const;
+
+    /**
      * @brief Decode HIT after validating its checksum.
      * @return HIT, or zero for an invalid checksum.
      */

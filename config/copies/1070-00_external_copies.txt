@@ -15,3 +15,4 @@ reset_motion__20FieldTransformMotionFv
 stop_or_suspend__16FieldPlacedSoundFv
 __dt__16SkillStatusPanelFv
 __dt__17LibTransformOwnerFv
+__dt__15FieldNamedActorFv

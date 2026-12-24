@@ -853,13 +853,6 @@ void func_0020B1A0(FieldInitializedListElement* object);
 s32 func_0020A9D0(const FieldSource1BC* object, s32 value);
 
 /**
- * @brief Return the fixed value 2.
- * @param object Receiver or first argument; unused.
- * @return Always 2.
- */
-s32 func_0020C480(void* object);
-
-/**
  * @brief Return the address at receiver offset 0x120.
  * @param object Receiver base address.
  * @return Address of the subobject at offset 0x120.

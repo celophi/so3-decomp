@@ -1,8 +1,14 @@
-#include "include_asm.h"
-#include "overlays/1070-00/init.h"
+#include "overlays/1067-00/init.h"
+#include "main/resident_data.h"
 
-void func_00344800(void* object)
+/** @brief Do nothing; mwOverlayInit runs this first from the module's static-initializer table. */
+void initialize_statics(void)
 {
 }
 
-INCLUDE_ASM("build/overlays/1070-00/asm/nonmatchings/init", func_00344810);
+/** @brief Register the module object and install its dispatch table. */
+void register_module(void)
+{
+    resident_program_construct(&g_field_module.registered);
+    g_field_module.registered.dispatch = &g_field_program_vtable;
+}

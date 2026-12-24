@@ -256,6 +256,12 @@ public:
     u8 show_scene_pending : 1;
     u8 script_buffers_taken : 1;
     u8 unk1fa_4_7 : 4;
+#ifdef SO3_FIELD_1070
+    // TODO: The older Field build (1070-00) also creates a GS register effect object for the map and passes it this
+    // value; what the effect draws isn't known yet.
+    void* map_effect;
+    float map_effect_value;
+#endif
 };
 
 #endif
