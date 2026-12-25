@@ -61,7 +61,7 @@ data, so `make test` doesn't need any game binaries.
 - `resources/0095/block-0000/messages.json`: a parsed message bank.
 
 Files inside PACK and ZLS containers go into `pack-NNNN` and `zls-NNNN`
-directories. We keep the original container as well, so you can compare an
+directories, and field archive members into `field-NNNN`. We keep the original container as well, so you can compare an
 extracted file with the bytes it came from.
 
 Offsets in `manifest.json` are relative to the file's immediate parent. When
@@ -153,6 +153,90 @@ These distances are measured between wrapper starts, and the reader checks
 them in both directions. `DNE\0` ends the chain with a zero payload size and
 zero distance to the next wrapper. The payload can itself contain an SLZ/SLE
 block or another supported container.
+
+### Field archives
+
+These hold everything one area of the game needs: characters, their animations,
+maps, scripts, and so on. There's no signature, so the extractor goes by the
+header and checks that every member fits.
+
+| Offset | Field | Size |
+| --- | --- | --- |
+| `0x00` | Zero | 4 bytes |
+| `0x04` | Member count | 4 bytes |
+| `0x08` | Directory size, including this header | 4 bytes |
+| `0x0C` | Zero | 4 bytes |
+| `0x10` | Directory: tag, key, size, and offset | 16 bytes per member |
+
+The tag's letters are stored backwards, so a character (`CHAR`) reads `RAHC`.
+Every area has its own copy of the characters in it. Only the first copy gets
+saved, and the other archives' entries in `manifest.json` have a `duplicate_of`
+that says where it is.
+
+## Exporting characters
+
+Once a disc is extracted, you can turn its characters into GLB files, which
+Blender and most other 3D tools can open:
+
+```sh
+make export-models
+make export-models CHARACTERS="1700 500"
+python -m tools.so3.assets.src.models assets/us-disc1 --character 1700
+```
+
+The first one exports all of them, which takes a few minutes. The numbers are
+the keys the game finds characters by: 1700 is Welch, and 500 is Albel. The
+files go into `assets/models/us-disc1/`, along with `models.json`, which lists
+the animations in each one, the resources it came from, and anything I couldn't
+read. It works from the original resources, so an older extraction without the
+`field-NNNN` directories is fine too.
+
+Each file has the meshes, textures, skeleton, face shapes, and animations. Hair
+and cloth mostly aren't in the game's animations. The game works out how they
+swing while it runs, so the exporter does the same, step by step, and saves the
+result. `--no-physics` leaves that out.
+
+GLB has no way to store some of what the game does, like reflections, or eyes
+that move by sliding their texture. The exporter leaves notes about those in
+the file, and this script uses them to set everything up in Blender:
+
+```sh
+blender --background --python tools/so3/assets/blender_scene.py -- assets/models/us-disc1/000006a4-AicWelchF.glb
+```
+
+That saves a `.blend` beside the GLB, with everything packed inside. Every
+animation is there, and `--clip anim_0340` picks the one it opens on.
+
+A few things to know:
+
+- Models are named after their biggest mesh, since the game only has numbers.
+  Animations are numbered too.
+- The game's lights, fog, and particles aren't included. Neither is wind, or
+  hair and cloth touching the ground.
+- A few effects and props swap or slide their textures. That's in the notes,
+  but the Blender script doesn't use it yet.
+- A few effects draw with what's already on the screen, so they have no
+  texture to export. `models.json` lists them.
+
+### How a character is stored
+
+A scene file is a chain of chunks, each with a backwards name and the
+distance to the next. The `FSS` chunk lists the skeleton, meshes,
+face shapes, collision shapes, and links as entries with a parent and a
+position. These are the parts that took the most work to figure out:
+
+- Y points down, and a unit is a centimeter.
+- Vertices are stored as the commands that upload them to the PS2's vector
+  unit. Positions are either floats or 16-bit integers with four fractional
+  bits.
+- A 4-bit texture can have up to 16 palettes. Each part picks a texture and a
+  palette.
+- 128 is full brightness for the color of a textured part, and 255 for a plain
+  one.
+- Animation keys count in ticks, and the game plays 60 of them a second.
+
+The layouts are in `scenes.py`, `images.py`, and `animations.py`, and
+`links.py` has the hair and cloth.
 
 ## so3mclib message banks
 

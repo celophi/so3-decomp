@@ -1,0 +1,1761 @@
+#include "overlays/3454-00/interface/battle_result.h"
+#include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_symbols.h"
+#include "overlays/3454-00/interface/image_lib.h"
+#include "overlays/3454-00/interface/result_widgets.h"
+
+struct Battle22B6A0Object;
+struct Battle22BA60Object4;
+struct Battle22BA60Object6;
+struct Battle22C360Object;
+struct Battle22C790Object2;
+struct Battle22CC10Object;
+struct Battle22CC10Object10;
+struct Battle22CC10Object12;
+struct Battle22CC10Object3;
+struct Battle22CC10Object5;
+struct Battle22CC10Object7;
+struct Battle22CC10Object8;
+struct Battle22CC10Object9;
+struct Battle22DAB0Object2;
+struct Battle22DBE0Object;
+struct Battle22DBE0Object3;
+struct Battle22DBE0Object5;
+struct Battle22DBE0Object7;
+struct Battle22E040Object;
+struct Battle22E040Object16;
+struct Battle22E040Object3;
+struct Battle22E040Object5;
+struct Battle22E810Object;
+struct Battle22E810Object2;
+struct Battle22E810Object3;
+struct Battle22E810Object7;
+struct Battle22E9E0Object2;
+struct Battle22EB00Object3;
+struct Battle22ECB0Object;
+struct Battle22F120Object;
+struct Battle22F120Object2;
+struct Battle22F120Object3;
+struct Battle22F120Object4;
+struct Battle22F190Object;
+struct Battle22F460Object2;
+struct Battle22F460Object3;
+struct Battle22F460Object4;
+struct Battle22F9C0Object;
+struct Battle2301D0Object;
+struct Battle230440Object4;
+struct Battle230540Object;
+
+extern void* D_3DC980[];
+extern u16 D_3DF6AE[];
+extern Battle22BA60Object4 D_3DF790[];
+
+s32 func_00100B00(u32 value0, s32 value1);
+
+void func_0040F110(void* object0, u16 value1, u16 value2);
+
+s16 func_0040FAE0(void* object0);
+
+void func_0044B110(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, float value5);
+
+void func_00465B20(void* object0, void* object1);
+
+s32 func_00466440(void* object0, s32 value1, u32 value2);
+
+s32 func_00466AD0(s32 value0, s32 value1, s32 value2, s32 value3, float value4, float value5, float value6, float value7);
+
+float func_004C67C0(void* object0, s32 value1, s32 value2);
+
+struct Battle22CAD0Object3
+{
+    u8 unk00[0x154];
+    s32 unk154;
+    u8 unk158[0x1C];
+    s32 unk174;
+    u8 unk178[0x8];
+    s32 unk180;
+    u8 unk184[0x4];
+    u16 unk188;
+    u16 unk18a;
+    u16 unk18c;
+    s8 unk18e;
+};
+
+/**
+ * @brief Read the pad, run the page that is shown, open or close the requested windows and play the queued sound.
+ * @param self Result window.
+ */
+void update_result_window(Battle22CAD0Object3* self)
+{
+    if (g_field_runtime->unk5fe != 0 && g_field_runtime->unk5ff != 0)
+    {
+        if (self->unk154 != 0)
+        {
+            FieldRuntime* runtime = g_field_runtime;
+            self->unk188 = runtime->inputs[0].held;
+            self->unk18a = runtime->inputs[0].pressed;
+            self->unk18c = runtime->inputs[0].repeated;
+            const u16* buttons = g_field_runtime->button_map->buttons;
+            self->unk18e = (self->unk18a & (buttons[0] | buttons[1])) != 0;
+            s32 page = self->unk154;
+
+            switch (page)
+            {
+            case 1:
+                update_win_page((Battle22E040Object16*)self);
+                break;
+            case 2:
+                update_level_up_page((Battle22DBE0Object7*)self);
+                break;
+            case 3:
+                update_trophy_page((Battle22CC10Object12*)self);
+                break;
+            }
+
+            if (self->unk174 != 0)
+            {
+                update_result_dialogs((Battle22E810Object7*)self);
+            }
+        }
+    }
+    else
+    {
+        self->unk18c = 0;
+        self->unk18a = 0;
+        self->unk188 = 0;
+    }
+
+    s32 sound = self->unk180;
+
+    if (sound >= 0)
+    {
+        func_00112400(D_1B65F8, sound, 0, 0, 0x7F, 0x40, 0);
+        self->unk180 = -1;
+    }
+}
+
+struct Battle22CC10Object12
+{
+    u8 unk00[0x18];
+    s32 unk18;
+    Battle22CC10Object10* unk1c;
+    u8 unk20[0x68];
+    s32 unk88;
+    u8 unk8c[0x80];
+    Battle22CC10Object* unk10c;
+    Battle22CC10Object5* unk110[10];
+    Battle22CC10Object3* unk138;
+    Battle22CC10Object7* unk13c;
+    Battle22CC10Object8* unk140;
+    Battle22CC10Object9* unk144;
+    float unk148;
+    s32 unk14c;
+    s32 unk150;
+    s32 unk154;
+    s32 unk158;
+    u8 unk15c[0x4];
+    s32 unk160;
+    s32 unk164;
+    u8 unk168[0x4];
+    s32 unk16c;
+    s32 unk170;
+    s32 unk174;
+    s32 unk178;
+    s32 unk17c;
+    s32 unk180;
+    s32 unk184;
+    u8 unk188[0x4];
+    u16 unk18c;
+    u8 unk18e;
+    s8 unk18f;
+    s8 unk190;
+};
+
+struct Battle22CC10ObjectBase
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22CC10ObjectBase20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x3C];
+    u8 unkf0[136];
+    u8 unk178[112];
+    u8 unk1e8[120];
+    s32 unk260;
+};
+
+struct Battle22CC10Object : public Battle22CC10ObjectBase, public Battle22CC10ObjectBase20
+{
+};
+
+struct Battle22CC10Object3Base
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22CC10Object13
+{
+    u8 unk00[0x3F];
+    s8 unk3f;
+    u8 unk40[0x8C];
+};
+
+struct Battle22CC10Object3Base20
+{
+    s32 unk20;
+    u8 unk24[0x68];
+    s16 unk8c;
+    u8 unk8e[0x22];
+    s32 unkb0;
+    u8 unkb4[0x1C];
+    s32 unkd0;
+    u8 unkd4[0x1C];
+    Battle22CC10Object13 unkf0[2];
+};
+
+struct Battle22CC10Object3 : public Battle22CC10Object3Base, public Battle22CC10Object3Base20
+{
+};
+
+struct Battle22CC10Object5
+{
+    u8 unk00[0x318];
+    s8 unk318;
+    s8 unk319;
+};
+
+class Battle22CC10Object6
+{
+public:
+    virtual void func_slot08();
+
+    virtual void func_slot0C();
+
+    virtual void func_slot10();
+};
+
+struct Battle22CC10Object7
+{
+    u8 unk00[0x104C];
+    s32 unk104c;
+};
+
+struct Battle22CC10Object8
+{
+    u8 unk00[0x13F4];
+    s32 unk13f4;
+    s32 unk13f8;
+};
+
+struct Battle22CC10Object9
+{
+    u8 unk00[0x480];
+    s32 unk480;
+    s32 unk484;
+    s32 unk488;
+};
+
+struct Battle22CC10Object10
+{
+    u8 unk00[0x87A];
+    s16 unk87a;
+};
+
+struct Battle22CC10Object11
+{
+    u8 unk00;
+    u8 unk01;
+};
+
+extern Battle22CC10Object11 D_3DF6E0[];
+
+s32 func_00100AC0(u32 value0, s32 value1);
+
+/**
+ * @brief Set up the scroll arrows of the list.
+ * @param arrows Scroll arrows.
+ * @param layer Draw layer.
+ * @return False when out of memory.
+ */
+static inline bool create_arrows(Battle22CC10Object3* arrows, s32 layer)
+{
+    lib_container_init((LibContainer*)arrows, 0, 0.0f, 0.0f, 9, 0.0f, layer);
+    arrows->unk8c = 0x7FFC;
+
+    Battle22CC10Object13* arrow = arrows->unkf0;
+
+    for (s32 i = 0; i < 2; i++, arrow++)
+    {
+        if (func_00467800(arrow, i + 0x4D, 0, 0, 0, 0, 112.0f, 94.0f + 212.0f * i) == 0)
+        {
+            return false;
+        }
+
+        arrow->unk3f = 0;
+        func_004C6190(arrows, arrow);
+    }
+
+    return true;
+}
+
+/**
+ * @brief Show the arrows of the directions that the list can scroll to.
+ * @param arrows Scroll arrows.
+ * @param position First row.
+ * @param last Last position.
+ */
+static inline void show_arrows(Battle22CC10Object3* arrows, s32 position, const s32& last)
+{
+    bool up;
+    bool down;
+
+    if (position == 0)
+    {
+        up = true;
+        down = false;
+    }
+    else if (position == last)
+    {
+        up = false;
+        down = true;
+    }
+    else
+    {
+        up = down = true;
+    }
+
+    arrows->unkf0[0].unk3f = up;
+    arrows->unkf0[1].unk3f = down;
+}
+
+/**
+ * @brief Choose the message of the window.
+ * @param self Save window.
+ * @param kind Message kind.
+ * @param number Message number.
+ */
+static inline void set_message(Battle22CC10Object12* self, s32 kind, s32 number)
+{
+    self->unk16c = kind;
+    self->unk170 = number;
+    self->unk174 = 1;
+}
+
+/**
+ * @brief Check that no window is still open.
+ * @param self Save window.
+ * @return True when all windows are closed.
+ */
+static inline bool is_settled(const Battle22CC10Object12* self)
+{
+    if (self->unk174 != 0)
+    {
+        return false;
+    }
+
+    if (self->unk13c != 0 && !is_equal(self->unk13c->unk104c, 4))
+    {
+        return false;
+    }
+
+    if (self->unk140 != 0 && !is_equal(self->unk140->unk13f8, 0))
+    {
+        return false;
+    }
+
+    if (self->unk144 != 0 && !is_equal(self->unk144->unk488, 0))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * @brief Run the page of the new trophies: show up to six rows, scroll through the rest, then offer to save them on the memory card.
+ * @param self Result window.
+ */
+void update_trophy_page(Battle22CC10Object12* self)
+{
+    switch (self->unk158)
+    {
+    case 0:
+    {
+        clear_result_page((Battle22F190Object*)self);
+        Battle22CC10Object* header = (Battle22CC10Object*)create_widget<BattleResultHeading>();
+        init_result_heading((Battle22BA60Object6*)header, self->unk18, 2, 0, 80.0f);
+        func_00465B20(g_field_runtime, (Battle22CC10ObjectBase20*)header);
+        header->unk260 = 1;
+        self->unk10c = header;
+        self->unk148 = 15.0f;
+        self->unk178 = 0;
+        s32 count = self->unk88;
+        s32 rest;
+
+        if (count <= 6)
+        {
+            rest = 0;
+        }
+        else
+        {
+            rest = count - 6;
+            count = 6;
+        }
+
+        self->unk164 = count;
+        self->unk150 = count;
+        self->unk17c = rest;
+
+        if (rest > 0)
+        {
+            self->unk138 = (Battle22CC10Object3*)new (0) BattleScrollArrows;
+            create_arrows(self->unk138, self->unk18);
+            func_00465B20(g_field_runtime, (Battle22CC10Object3Base20*)self->unk138);
+        }
+
+        self->unk158++;
+        break;
+    }
+    case 1:
+        self->unk148 -= g_field_runtime->rate;
+
+        if (self->unk148 <= 0.0f)
+        {
+            if (self->unk160 < self->unk164)
+            {
+                Battle22CC10Object5* line = (Battle22CC10Object5*)create_trophy_row((Battle22DAB0Object2*)self, self->unk160, self->unk160);
+                line->unk319 = 1;
+                self->unk110[self->unk160] = line;
+                self->unk160++;
+            }
+
+            self->unk148 = 2.0f;
+
+            if (self->unk160 == self->unk164)
+            {
+                self->unk158++;
+            }
+        }
+
+        break;
+    case 2:
+    {
+        if (self->unk14c < self->unk150)
+        {
+            break;
+        }
+
+        if (self->unk138 != 0)
+        {
+            show_arrows(self->unk138, self->unk178, self->unk17c);
+        }
+
+        self->unk158++;
+    }
+    case 3:
+    {
+        u16 buttons = self->unk18c;
+        bool moved = false;
+
+        if (buttons & 0x10)
+        {
+            if (self->unk178 < self->unk17c)
+            {
+                self->unk178++;
+                self->unk110[0]->unk319 = 5;
+
+                for (s32 i = 0; i < 5; i++)
+                {
+                    Battle22CC10Object5* line = self->unk110[i + 1];
+                    line->unk318 = 1;
+                    line->unk319 = 6;
+                    self->unk110[i] = line;
+                }
+
+                Battle22CC10Object5* line = (Battle22CC10Object5*)create_trophy_row((Battle22DAB0Object2*)self, 5, self->unk178 + 5);
+                line->unk319 = 3;
+                self->unk110[5] = line;
+                moved = true;
+            }
+        }
+        else if (buttons & 0x40)
+        {
+            if (self->unk178 > 0)
+            {
+                self->unk178--;
+                self->unk110[5]->unk319 = 5;
+
+                for (s32 i = 5; i > 0; i--)
+                {
+                    Battle22CC10Object5* line = self->unk110[i - 1];
+                    line->unk318 = 0;
+                    line->unk319 = 6;
+                    self->unk110[i] = line;
+                }
+
+                Battle22CC10Object5* line = (Battle22CC10Object5*)create_trophy_row((Battle22DAB0Object2*)self, 0, self->unk178);
+                line->unk319 = 3;
+                self->unk110[0] = line;
+                moved = true;
+            }
+        }
+
+        if (moved)
+        {
+            self->unk180 = 0;
+            self->unk14c = 0;
+            self->unk150 = 7;
+            self->unk158--;
+        }
+        else if (self->unk18e != 0)
+        {
+            if (self->unk138 != 0)
+            {
+                ((Battle22CC10Object6*)&self->unk138->unk20)->func_slot10();
+                self->unk138 = 0;
+            }
+
+            self->unk180 = 1;
+            self->unk18f = 1;
+            self->unk158 = -4;
+        }
+
+        break;
+    }
+    case 4:
+        if (is_settled(self))
+        {
+            if (self->unk140->unk13f4 == 1)
+            {
+                self->unk158 = -5;
+            }
+            else
+            {
+                self->unk158 = 0x11;
+            }
+        }
+
+        break;
+    case 5:
+        if (is_settled(self))
+        {
+            s32 choice = self->unk144->unk480;
+            g_field_runtime->message_arguments[31] = choice;
+            self->unk184 = choice - 1;
+
+            if (self->unk144->unk484 > 0)
+            {
+                func_0040F110(self->unk1c, self->unk184, 6);
+                self->unk158 = 6;
+            }
+            else if (self->unk144->unk484 < 0)
+            {
+                self->unk158 = -7;
+            }
+            else
+            {
+                self->unk158 = -4;
+            }
+        }
+
+        break;
+    case 6:
+        if (self->unk1c->unk87a == 1)
+        {
+            switch (func_0040FAE0(self->unk1c))
+            {
+            case 2:
+                func_0040F110(self->unk1c, self->unk184, 10);
+                self->unk158 = -0xD;
+                break;
+            case -10:
+                self->unk180 = 3;
+                self->unk158 = -7;
+                break;
+            case -2:
+                self->unk180 = 3;
+                self->unk158 = -9;
+                break;
+            case -0xF:
+                self->unk180 = 3;
+                self->unk158 = -0xB;
+                break;
+            case -3:
+            case 1:
+                self->unk180 = 3;
+                self->unk158 = -8;
+                break;
+            default:
+                self->unk180 = 3;
+                self->unk158 = -10;
+                break;
+            }
+        }
+
+        break;
+    case 0xD:
+        if (is_settled(self) && self->unk1c->unk87a == 1)
+        {
+            switch (func_0040FAE0(self->unk1c))
+            {
+            case 0:
+                self->unk180 = 4;
+                self->unk190 = 1;
+                self->unk158 = -0xF;
+                break;
+            case -2:
+                self->unk180 = 3;
+                self->unk158 = -9;
+                break;
+            case -0xB:
+                self->unk180 = 3;
+                self->unk158 = -10;
+                break;
+            case -0xD:
+                self->unk180 = 3;
+                self->unk158 = -0xB;
+                break;
+            default:
+                self->unk180 = 3;
+                self->unk158 = -0xE;
+                break;
+            }
+        }
+
+        break;
+    case 0xE:
+    case 0xC:
+    case 0xB:
+    case 10:
+    case 9:
+    case 8:
+    case 7:
+        if (is_settled(self) && self->unk18e != 0)
+        {
+            self->unk180 = 1;
+            self->unk158 = -5;
+        }
+
+        break;
+    case 0xF:
+        if (is_settled(self) && self->unk18e != 0)
+        {
+            self->unk180 = 1;
+            self->unk158 = 0x11;
+        }
+
+        break;
+    case 0x11:
+        self->unk174 = 1;
+        close_result_page((Battle22F120Object*)self);
+        self->unk148 = 5.0f;
+        self->unk158++;
+        break;
+    case 0x12:
+        self->unk148 -= g_field_runtime->rate;
+
+        if (self->unk148 <= 0.0f)
+        {
+            self->unk18f = 0;
+            self->unk154 = 0;
+        }
+
+        break;
+    }
+
+    if (self->unk158 < 0)
+    {
+        self->unk158 = -self->unk158;
+        const Battle22CC10Object11* message = &D_3DF6E0[self->unk158 - 4];
+        set_message(self, message->unk00, message->unk01);
+    }
+}
+
+void operator delete(void* object);
+
+#pragma inline_depth(4)
+
+extern void func_4C4960(void* object);
+
+struct HalfwordSetterOwnertext_0022D9B0
+{
+    u8 unk00[0x6C];
+    u16 unk6c;
+};
+
+struct Battle22DAB0ObjectBase
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22DAB0ObjectBase20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x40];
+    u8 unkf4[136];
+    u8 unk17c[112];
+    u8 unk1ec[1];
+};
+
+struct Battle22DAB0Object : public Battle22DAB0ObjectBase, public Battle22DAB0ObjectBase20
+{
+};
+
+struct Battle22DAB0Object2
+{
+    u8 unk00[0x14];
+    s32 unk14;
+    s32 unk18;
+    u8 unk1c[0x70];
+    s32 unk8c[48];
+    u8 unk14c[1];
+};
+
+/**
+ * @brief Create the row of one trophy and queue it for display.
+ * @param self Result window.
+ * @param row Row on the page, counted from the top.
+ * @param trophy_index Index in the list of new trophies.
+ * @return The row, or 0 when it could not be created.
+ */
+// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+s32 create_trophy_row(Battle22DAB0Object2* self, s32 row, s32 trophy_index)
+{
+    Battle22DAB0Object* widget = (Battle22DAB0Object*)create_widget<BattleResultLine>();
+
+    if (widget == 0)
+    {
+        return 0;
+    }
+
+    if (!init_result_line((Battle22C360Object*)widget, self->unk18, 0, self->unk14, self->unk8c[trophy_index] + 0x3F4, self->unk14c, 300.0f - 32.0f * row))
+    {
+        return 0;
+    }
+
+    lib_queue_display_object(g_field_runtime, (LibTransformOwner*)((Battle22DAB0ObjectBase20*)widget));
+    return (s32)widget;
+}
+
+struct Battle22DBE0Object7
+{
+    u8 unk00[0x14];
+    s32 unk14;
+    s32 unk18;
+    u8 unk1c[0x3C];
+    s32 unk58;
+    s32 unk5c;
+    s32 unk60;
+    s32 unk64;
+    s32 unk68[41];
+    Battle22DBE0Object* unk10c;
+    Battle22DBE0Object5* unk110[8];
+    Battle22DBE0Object3* unk130[6];
+    float unk148;
+    s32 unk14c;
+    s32 unk150;
+    s32 unk154;
+    s32 unk158;
+    u8 unk15c[0x4];
+    s32 unk160;
+    s32 unk164;
+    s32 unk168;
+    u8 unk16c[0x14];
+    s32 unk180;
+    u8 unk184[0x6];
+    u16 unk18a;
+};
+
+struct Battle22DBE0ObjectBase
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22DBE0ObjectBase20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x3C];
+    u8 unkf0[136];
+    u8 unk178[112];
+    u8 unk1e8[120];
+    s32 unk260;
+};
+
+struct Battle22DBE0Object : public Battle22DBE0ObjectBase, public Battle22DBE0ObjectBase20
+{
+};
+
+struct Battle22DBE0Object3Base
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22DBE0Object3Base20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x40];
+    u8 unkf4[136];
+    u8 unk17c[112];
+    u8 unk1ec[128];
+    s32 unk26c;
+};
+
+struct Battle22DBE0Object3 : public Battle22DBE0Object3Base, public Battle22DBE0Object3Base20
+{
+};
+
+struct Battle22DBE0Object8
+{
+    u16 unk00;
+    u16 unk02;
+};
+
+extern Battle22DBE0Object8 D_3DF6D0[];
+
+struct Battle22DBE0Object5Base
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22DBE0Object5Base20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x40];
+    u8 unkf4[136];
+    u8 unk17c[112];
+    u8 unk1ec[301];
+    s8 unk319;
+};
+
+struct Battle22DBE0Object5 : public Battle22DBE0Object5Base, public Battle22DBE0Object5Base20
+{
+};
+
+s32 func_00100AC0(u32 value0, s32 value1);
+
+/**
+ * @brief Pick the heading message of a row.
+ * @param self Window.
+ * @param row Row number.
+ * @return Message number, or zero for a row without a heading.
+ */
+static inline s32 heading_message(const Battle22DBE0Object7* self, s32 row)
+{
+    if (row > 0)
+    {
+        return 0;
+    }
+
+    if (self->unk64 >= 2)
+    {
+        return 4;
+    }
+
+    return 3;
+}
+
+/**
+ * @brief Run the page of the level-ups: show the number of levels gained, the two totals and the skills that were learned.
+ * @param self Result window.
+ */
+void update_level_up_page(Battle22DBE0Object7* self)
+{
+    s32 step = self->unk158;
+
+    switch (step)
+    {
+    case 0:
+        clear_result_page((Battle22F190Object*)self);
+        Battle22DBE0Object* title = (Battle22DBE0Object*)create_widget<BattleResultHeading>();
+
+        init_result_heading((Battle22BA60Object6*)title, self->unk18, 1, self->unk58, 80.0f);
+        func_00465B20(g_field_runtime, (Battle22DBE0ObjectBase20*)title);
+        title->unk260 = 1;
+        self->unk10c = title;
+        self->unk148 = 15.0f;
+        self->unk164 = self->unk64;
+        self->unk150 = self->unk64 + 2;
+        self->unk158++;
+        break;
+    case 1:
+        self->unk148 -= g_field_runtime->rate;
+
+        if (self->unk148 <= 0.0f)
+        {
+            if (self->unk168 < 2)
+            {
+                Battle22DBE0Object3* total = (Battle22DBE0Object3*)create_widget<BattleResultNumber>();
+
+                s32 column = self->unk168;
+                const Battle22DBE0Object8* entry = &D_3DF6D0[column];
+                s32 message = entry->unk02;
+                s32 number = column == 0 ? self->unk5c : self->unk60;
+
+                if (number >= 2)
+                {
+                    message++;
+                }
+
+                init_result_number((Battle22C790Object2*)total, (float)(u32)entry->unk00, self->unk18, message, number, &self->unk14c);
+                func_00465B20(g_field_runtime, (Battle22DBE0Object3Base20*)total);
+                total->unk26c = 1;
+                self->unk130[self->unk168] = total;
+                self->unk168++;
+            }
+
+            if (self->unk160 < self->unk164)
+            {
+                Battle22DBE0Object5* skill_row = (Battle22DBE0Object5*)create_widget<BattleResultLine>();
+
+                s32 row = self->unk160;
+                s32 message = heading_message(self, row);
+                s32 skill = self->unk68[row];
+                init_result_line((Battle22C360Object*)skill_row, self->unk18, message, self->unk14, skill > 0 ? skill : 0x520 - skill, &self->unk14c,
+                                 300.0f - 32.0f * row);
+                func_00465B20(g_field_runtime, (Battle22DBE0Object5Base20*)skill_row);
+                skill_row->unk319 = 1;
+                self->unk110[self->unk160] = skill_row;
+                self->unk160++;
+            }
+
+            self->unk148 = 2.0f;
+
+            if (self->unk168 == 2 && self->unk160 == self->unk164)
+            {
+                self->unk158++;
+                return;
+            }
+        }
+
+        break;
+    case 2:
+        if (self->unk14c == self->unk150)
+        {
+            self->unk158 = step + 1;
+            return;
+        }
+
+        break;
+    case 3:
+        const u16* buttons = g_field_runtime->button_map->buttons;
+
+        if (self->unk18a & (buttons[0] | buttons[1]))
+        {
+            self->unk180 = 1;
+            close_result_page((Battle22F120Object*)self);
+            self->unk148 = 5.0f;
+            self->unk158++;
+            return;
+        }
+
+        break;
+    case 4:
+        self->unk148 -= g_field_runtime->rate;
+
+        if (self->unk148 <= 0.0f)
+        {
+            self->unk154 = 0;
+        }
+
+        break;
+    }
+}
+
+struct Battle22E040Object16
+{
+    u8 unk00[0x14];
+    s32 unk14;
+    s32 unk18;
+    u8 unk1c[0x4];
+    s32 unk20;
+    s32 unk24;
+    s32 unk28;
+    s32 unk2c;
+    s32 unk30;
+    u8 unk34;
+    u8 unk35[0x3];
+    s32 unk38[53];
+    Battle22E040Object* unk10c;
+    Battle22E040Object5* unk110[8];
+    Battle22E040Object3* unk130[6];
+    float unk148;
+    s32 unk14c;
+    s32 unk150;
+    s32 unk154;
+    s32 unk158;
+    u8 unk15c[0x4];
+    s32 unk160;
+    s32 unk164;
+    s32 unk168;
+    u8 unk16c[0x14];
+    s32 unk180;
+    u8 unk184[0x6];
+    u16 unk18a;
+};
+
+struct Battle22E040ObjectBase
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22E040ObjectBase20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x3C];
+    u8 unkf0[136];
+    u8 unk178[112];
+    u8 unk1e8[120];
+    s32 unk260;
+};
+
+struct Battle22E040Object : public Battle22E040ObjectBase, public Battle22E040ObjectBase20
+{
+};
+
+struct Battle22E040Object3Base
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22E040Object3Base20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x40];
+    u8 unkf4[136];
+    u8 unk17c[112];
+    u8 unk1ec[128];
+    s32 unk26c;
+};
+
+struct Battle22E040Object3 : public Battle22E040Object3Base, public Battle22E040Object3Base20
+{
+};
+
+struct Battle22E040Object4
+{
+    u16 unk00;
+    u16 unk02;
+};
+
+extern Battle22E040Object4 D_3DF6C8[];
+
+struct Battle22E040Object5Base
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22E040Object5Base20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x40];
+    u8 unkf4[136];
+    u8 unk17c[112];
+    u8 unk1ec[301];
+    s8 unk319;
+};
+
+struct Battle22E040Object5 : public Battle22E040Object5Base, public Battle22E040Object5Base20
+{
+};
+
+struct Battle22E040Object13
+{
+    const u8* unk00;
+    u8 unk04[0x3C];
+    s32 unk40;
+    u8 unk44[0xC];
+    s32 unk50;
+    u8 unk54[0x1C];
+};
+
+struct Battle22E040Object12Base00
+{
+    u8 unk00[0x10];
+    const u8* unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22E040Object12Base20
+{
+    const u8* unk20;
+    u8 unk24[0x68];
+    s16 unk8c;
+    u8 unk8e[0x22];
+    const u8* unkb0;
+    u8 unkb4[0x1C];
+    s32 unkd0;
+    u8 unkd4[0x1C];
+    Battle22E040Object13 unkf0;
+    Battle22E040Object13 unk160;
+    u8 unk1d0[0x20];
+};
+
+struct Battle22E040Object12 : Battle22E040Object12Base00, Battle22E040Object12Base20
+{
+};
+
+s32 func_00100AC0(u32 value0, s32 value1);
+
+/**
+ * @brief Run the page of the rewards: show the money and the experience, the obtained items, and a label for every bonus that applied.
+ * @param self Result window.
+ */
+void update_win_page(Battle22E040Object16* self)
+{
+    switch (self->unk158)
+    {
+    case 0:
+        clear_result_page((Battle22F190Object*)((void*)self));
+        Battle22E040Object* header = (Battle22E040Object*)create_widget<BattleResultHeading>();
+
+        init_result_heading((Battle22BA60Object6*)header, self->unk18, 0, 0, 80.0f);
+        func_00465B20(g_field_runtime, (Battle22E040ObjectBase20*)header);
+        header->unk260 = 1;
+        self->unk10c = header;
+        self->unk148 = 15.0f;
+        self->unk160 = 0;
+        self->unk168 = 0;
+        self->unk14c = 0;
+        self->unk164 = self->unk30;
+        self->unk150 = self->unk30 + 2;
+        self->unk158++;
+        break;
+    case 1:
+        self->unk148 -= g_field_runtime->rate;
+
+        if (self->unk148 <= 0.0f)
+        {
+            if (self->unk168 < 2)
+            {
+                Battle22E040Object3* bar = (Battle22E040Object3*)create_widget<BattleResultNumber>();
+
+                const Battle22E040Object4* place = &D_3DF6C8[self->unk168];
+                init_result_number((Battle22C790Object2*)((void*)bar), (float)(static_cast<u32>(place->unk00)), self->unk18, (s32)place->unk02,
+                                   (self->unk168 == 0 ? self->unk28 : self->unk20), &self->unk14c);
+                func_00465B20(g_field_runtime, (Battle22E040Object3Base20*)bar);
+                bar->unk26c = 1;
+                self->unk130[self->unk168] = bar;
+                self->unk168++;
+            }
+
+            if (self->unk160 < self->unk164)
+            {
+                Battle22E040Object5* line = (Battle22E040Object5*)create_widget<BattleResultLine>();
+
+                s32 index = self->unk160;
+                s32 kind;
+
+                if (index > 0)
+                {
+                    kind = 0;
+                }
+                else if (self->unk30 >= 2)
+                {
+                    kind = 2;
+                }
+                else
+                {
+                    kind = 1;
+                }
+
+                init_result_line((Battle22C360Object*)line, self->unk18, kind, self->unk14, self->unk38[index] + 0x543, &self->unk14c, 300.0f - 32.0f * index);
+                func_00465B20(g_field_runtime, (Battle22E040Object5Base20*)line);
+                line->unk319 = 1;
+                self->unk110[self->unk160] = line;
+                self->unk160++;
+            }
+
+            self->unk148 = 2.0f;
+
+            if (self->unk168 == 2 && self->unk160 == self->unk164)
+            {
+                self->unk158++;
+            }
+        }
+
+        break;
+    case 2:
+        if (self->unk14c == self->unk150)
+        {
+            if (self->unk24 > 0)
+            {
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleClass15E260;
+                init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 230.0f, self->unk18 + 1, self->unk24);
+                func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
+            }
+
+            if (self->unk2c > 0)
+            {
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleClass15E260;
+                init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 280.0f, self->unk18 + 1, self->unk2c);
+                func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
+            }
+
+            if (self->unk34 != 0)
+            {
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleClass15E260;
+                init_bonus_label((Battle22F9C0Object*)amount, 78.0f, 280.0f, self->unk18 + 1, 0);
+                func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
+            }
+
+            self->unk158++;
+        }
+
+        break;
+    case 3:
+        const u16* buttons = g_field_runtime->button_map->buttons;
+
+        if (self->unk18a & (buttons[0] | buttons[1]))
+        {
+            self->unk180 = 1;
+            close_result_page((Battle22F120Object*)((void*)self));
+            self->unk148 = 5.0f;
+            self->unk158++;
+        }
+
+        break;
+    case 4:
+        self->unk148 -= g_field_runtime->rate;
+
+        if (self->unk148 <= 0.0f)
+        {
+            self->unk154 = 0;
+        }
+
+        break;
+    }
+}
+
+struct Battle22E810Object7
+{
+    u8 unk00[0x13C];
+    Battle22E810Object* unk13c;
+    Battle22E810Object2* unk140;
+    Battle22E810Object3* unk144;
+    u8 unk148[0x24];
+    s32 unk16c;
+    s32 unk170;
+    s32 unk174;
+};
+
+struct Battle22E810Object
+{
+    u8 unk00[0x20];
+    u8 unk20[4140];
+    s32 unk104c;
+};
+
+struct Battle22E810Object2
+{
+    u8 unk00[0x20];
+    u8 unk20[5080];
+    s32 unk13f8;
+};
+
+struct Battle22E810Object3
+{
+    u8 unk00[0x20];
+    u8 unk20[1128];
+    s32 unk488;
+};
+
+class Battle22E810Object4
+{
+public:
+    virtual void func_slot08();
+
+    virtual void func_slot0C();
+
+    virtual void func_slot10(s32 value0);
+};
+
+class Battle22E810Object5
+{
+public:
+    virtual void func_slot08();
+
+    virtual void func_slot0C();
+
+    virtual void func_slot10(s32 value0);
+};
+
+class Battle22E810Object6
+{
+public:
+    virtual void func_slot08();
+
+    virtual void func_slot0C();
+
+    virtual void func_slot10(s32 value0);
+};
+
+/**
+ * @brief Close the message, yes/no and slot windows that are open, and open the requested ones once they are gone.
+ * @param self Result window.
+ */
+void update_result_dialogs(Battle22E810Object7* self)
+{
+    switch (self->unk174)
+    {
+    case 1:
+        Battle22E810Object* old_message = self->unk13c;
+
+        if (old_message != 0)
+        {
+            ((LibMessageWindow*)old_message)->func_00461B60();
+        }
+
+        Battle22E810Object2* old_choice = self->unk140;
+
+        if (old_choice != 0)
+        {
+            old_choice->unk13f8 = 7;
+        }
+
+        Battle22E810Object3* old_slots = self->unk144;
+
+        if (old_slots != 0)
+        {
+            old_slots->unk488 = 4;
+        }
+
+        self->unk174++;
+    case 2:
+        Battle22E810Object* closed_message = self->unk13c;
+
+        if (closed_message != 0 && is_less(closed_message->unk104c, 0))
+        {
+            ((Battle22E810Object4*)closed_message->unk20)->func_slot10((s32)closed_message);
+            self->unk13c = 0;
+        }
+
+        Battle22E810Object2* closed_choice = self->unk140;
+
+        if (closed_choice != 0 && is_equal(closed_choice->unk13f8, 0))
+        {
+            ((Battle22E810Object5*)closed_choice->unk20)->func_slot10((s32)closed_choice);
+            self->unk140 = 0;
+        }
+
+        Battle22E810Object3* closed_slots = self->unk144;
+
+        if (closed_slots != 0 && is_equal(closed_slots->unk488, 0))
+        {
+            ((Battle22E810Object6*)closed_slots->unk20)->func_slot10((s32)closed_slots);
+            self->unk144 = 0;
+        }
+
+        if (self->unk13c == 0 && self->unk140 == 0 && self->unk144 == 0)
+        {
+            self->unk174++;
+        case_0:
+            s32 message = self->unk16c;
+
+            if (message != 0)
+            {
+                self->unk13c = (Battle22E810Object*)open_result_message((Battle22ECB0Object*)self, message);
+                self->unk16c = 0;
+            }
+
+            if (self->unk170 == 1)
+            {
+                self->unk140 = (Battle22E810Object2*)create_yes_no_window((Battle22EB00Object3*)self);
+                self->unk170 = 0;
+            }
+
+            if (self->unk170 == 2)
+            {
+                self->unk144 = (Battle22E810Object3*)create_card_slot_window((Battle22E9E0Object2*)self);
+                self->unk170 = 0;
+            }
+
+            self->unk174 = 0;
+        }
+
+        break;
+    case 3:
+        goto case_0;
+    }
+}
+
+struct Battle22E9E0ObjectBase
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22E9E0ObjectBase20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x40];
+    u8 unkf4[124];
+    u8 unk170[144];
+    u8 unk200[88];
+    u8 unk258[1];
+};
+
+struct Battle22E9E0Object : public Battle22E9E0ObjectBase, public Battle22E9E0ObjectBase20
+{
+};
+
+struct Battle22E9E0Object2
+{
+    u8 unk00[0x14];
+    s32 unk14;
+    s32 unk18;
+    s32 unk1c;
+};
+
+s32 func_00100AC0(u32 value0, s32 value1);
+
+/**
+ * @brief Open the window that asks for a memory card slot.
+ * @param self Result window.
+ * @return The window, or 0 when it could not be created.
+ */
+s32 create_card_slot_window(Battle22E9E0Object2* self)
+{
+    Battle22E9E0Object* window = (Battle22E9E0Object*)create_widget<BattleCardSlotWindow>();
+
+    if (window == 0)
+    {
+        return 0;
+    }
+
+    if (init_card_slot_window((Battle22B6A0Object*)window, self->unk1c, self->unk14) == 0)
+    {
+        return 0;
+    }
+
+    func_0044B110((s32)&window->unk20, 0, 9, self->unk18 + 0x10, 0, 0.0f);
+    lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E9E0ObjectBase20*)window);
+    return (s32)window;
+}
+
+struct Battle22EB00ObjectBase
+{
+    u8 unk00[0x10];
+    s32 unk10;
+    u8 unk14[0xC];
+};
+
+struct Battle22EB00ObjectBase20
+{
+    s32 unk20;
+    u8 unk24[0x8C];
+    s32 unkb0;
+    u8 unkb4[0x3C];
+    u8 unkf0[124];
+    u8 unk16c[144];
+    u8 unk1fc[84];
+    u8 unk250[88];
+    u8 unk2a8[1];
+};
+
+struct Battle22EB00Object : public Battle22EB00ObjectBase, public Battle22EB00ObjectBase20
+{
+};
+
+struct Battle22EB00Object3
+{
+    u8 unk00[0x14];
+    s32 unk14;
+    s32 unk18;
+};
+
+struct Battle22EB00Object2
+{
+    u8 unk00[0x3C];
+    s8 unk3c;
+    u8 unk3d[0x57];
+    s32 unk94;
+};
+
+s32 func_00100AC0(u32 value0, s32 value1);
+
+/**
+ * @brief Open the window with the choices Yes and No.
+ * @param self Result window.
+ * @return The window, or 0 when it could not be created.
+ */
+s32 create_yes_no_window(Battle22EB00Object3* self)
+{
+    Battle22EB00Object* window = (Battle22EB00Object*)create_widget<LibTextLinesContainer>();
+
+    if (window == 0)
+    {
+        return 0;
+    }
+
+    if (func_00466AD0((s32)window, 2, 0x12, 0, 264.0f, 256.0f, 112.0f, 88.0f) == 0)
+    {
+        return 0;
+    }
+
+    s32 line = 0;
+
+    do
+    {
+        Battle22EB00Object2* text = (Battle22EB00Object2*)func_00466440(window, self->unk14, line + 0xA5B);
+        line++;
+        text->unk94 = 0x288080;
+        text->unk3c = 1;
+    } while (line < 2);
+
+    func_0044B110((s32)&window->unk20, 0, 9, self->unk18 + 0x10, 0, 0.0f);
+    func_00420D20(window->unk250, 0x288080);
+    lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22EB00ObjectBase20*)window);
+    return (s32)window;
+}
+
+/** @brief Initialize the widget. */
+inline LibPageWaitIcon::LibPageWaitIcon()
+{
+    kind = 8;
+}
+
+/** @brief Construct the multiline text. */
+inline LibMessageWindowText::LibMessageWindowText()
+{
+}
+
+/** @brief Construct the window's widgets and give it type 0x6FF2. */
+inline LibMessageWindow::LibMessageWindow()
+{
+    set_type_id(0x6FF2);
+}
+
+struct Battle22ECB0Object
+{
+    u8 unk00[0x14];
+    u32 unk14;
+    s32 unk18;
+};
+
+/**
+ * @brief Allocate a message window.
+ * @return The window, or null without memory.
+ */
+static inline LibMessageWindow* make_window()
+{
+    return new (0) LibMessageWindow;
+}
+
+#pragma push
+// TODO: this one only matches with an inline depth of 2; I haven't worked out what the original did.
+#pragma inline_depth(2)
+/**
+ * @brief Open a message window sized to fit one text and queue it for display.
+ * @param self Object with the text resource and the display depth.
+ * @param message Index of the text.
+ * @return The window, or null when it could not be set up.
+ */
+LibMessageWindow* open_result_message(Battle22ECB0Object* self, s32 message)
+{
+    LibMessageWindow* window = make_window();
+
+    if (window == 0)
+    {
+        return 0;
+    }
+
+    s32 key = D_3DF6AE[message];
+    float width;
+    float height;
+
+    {
+        LibTextWidget label;
+
+        if (lib_text_init_resource_rectangle(&label, self->unk14, key, 0, 0.0f, 0.0f, 0.0f, 0.0f) == 0)
+        {
+            return 0;
+        }
+
+        LibTextExtent* extent = lib_text_measure_bounds(&label);
+        width = 64.0f + extent->width;
+        height = 34.0f + extent->height;
+    }
+
+    if (window->setup(self->unk14, key, 0xC0000, (640.0f - width) / 2.0f, 128.0f, width, height, false) == 0)
+    {
+        return 0;
+    }
+
+    window->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);
+    window->text.base_char_delay = window->text.char_delay = 0.0f;
+    lib_queue_display_object(g_field_runtime, window);
+    return window;
+}
+#pragma pop
+
+#pragma push
+#pragma optimization_level 4
+/** @brief Release the drawing storage and the widget base. */
+LibPageWaitIcon::~LibPageWaitIcon()
+{
+}
+#pragma pop
+
+struct Battle22F120Object
+{
+    u8 unk00[0x10C];
+    Battle22F120Object2* unk10c;
+    Battle22F120Object4* unk110;
+    u8 unk114[0x1C];
+    Battle22F120Object3* unk130[1];
+};
+
+struct Battle22F120Object2
+{
+    u8 unk00[0x260];
+    s32 unk260;
+};
+
+struct Battle22F120Object3
+{
+    u8 unk00[0x26C];
+    s32 unk26c;
+};
+
+struct Battle22F120Object4
+{
+    u8 unk00[0x319];
+    s8 unk319;
+};
+
+/**
+ * @brief Let the title, the totals and all rows of the page leave the screen.
+ * @param window Result window.
+ */
+void close_result_page(Battle22F120Object* window)
+{
+    Battle22F120Object* view = window;
+    Battle22F120Object2* title = view->unk10c;
+
+    if (title != 0)
+    {
+        title->unk260 = 6;
+    }
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        Battle22F120Object3* total = view->unk130[i];
+
+        if (total != 0)
+        {
+            total->unk26c = 3;
+        }
+    }
+
+    s32 row = 0;
+
+    do
+    {
+        Battle22F120Object4* row_widget = view->unk110;
+
+        if (row_widget != 0)
+        {
+            row_widget->unk319 = 8;
+        }
+
+        row++;
+        view = (Battle22F120Object*)((u8*)view + 4);
+    } while (row < 8);
+}
+
+struct Battle22F190Object
+{
+    u8 unk00[0x10C];
+    s32 unk10c;
+    s32 unk110;
+    s32 unk114;
+    s32 unk118;
+    s32 unk11c;
+    s32 unk120;
+    s32 unk124;
+    s32 unk128;
+    s32 unk12c;
+    s32 unk130;
+    s32 unk134;
+    s32 unk138;
+    s32 unk13c;
+    s32 unk140;
+    s32 unk144;
+    u8 unk148[0x4];
+    s32 unk14c;
+    u8 unk150[0x10];
+    s32 unk160;
+    u8 unk164[0x4];
+    s32 unk168;
+    s32 unk16c;
+    s32 unk170;
+    s32 unk174;
+};
+
+/**
+ * @brief Forget the widgets of the page and reset its counters.
+ * @param window Result window.
+ */
+void clear_result_page(Battle22F190Object* window)
+{
+    window->unk10c = 0;
+    window->unk130 = 0;
+    window->unk134 = 0;
+    window->unk110 = 0;
+    window->unk114 = 0;
+    window->unk118 = 0;
+    window->unk11c = 0;
+    window->unk120 = 0;
+    window->unk124 = 0;
+    window->unk128 = 0;
+    window->unk12c = 0;
+    window->unk138 = 0;
+    window->unk13c = 0;
+    window->unk140 = 0;
+    window->unk144 = 0;
+    window->unk160 = 0;
+    window->unk168 = 0;
+    window->unk14c = 0;
+    window->unk174 = 0;
+    window->unk170 = 0;
+    window->unk16c = 0;
+}

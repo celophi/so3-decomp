@@ -2,49 +2,57 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_SCRIPT_H
 
 #include "types.h"
-#include "overlays/3454-00/battle_objects.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_sequencer.h"
+
+class BattleActor;
+class BattleEffect;
+struct BattleIndexedData;
 
 /** Effect started by a script, with the place where it was registered. */
-struct BattleScriptEffect
+struct BattleMagicScriptEffect
 {
-    BattleEffect* object;
+    BattleEffect* effect;
     s16 slot;
     s16 pool;
 };
 
-/** Script whose commands are the member functions listed in D_3E6720; func_00380530 runs the one at unkd5. */
-class BattleScript
+/** Script whose commands are the member functions listed in D_3E6720; update_magic_script runs the one at unkd5. */
+class BattleMagicScript
 {
 public:
     BattleIndexedData* unk00;
     BattleActor* unk04;
     BattleActor* unk08;
     u8 unk0c[0x8];
-    u8 unk14;
-    u8 unk15;
-    u8 unk16;
-    u8 unk17[0x1];
-    float unk18;
-    float unk1c;
-    float unk20;
-    u8 unk24[0x24];
-    BattleClass15EF20* unk48;
-    s32 unk4c;
-    s32 unk50;
-    BattleActor* unk54;
-    BattleModelObject* unk58[29];
-    s32 unkcc;
+    u8 step;
+    u8 step_count;
+    u8 shot_total;
+    u8 chain_bonus[0x1];
+    float timer;
+    float second_timer;
+    float step_delay;
+    u8 shot_interval[0x24];
+    BattleSequencer* sequencer;
+    s32 file;
+    s32 file_index;
+    BattleActor* caster;
+    BattleModelObject* targets[29];
+    s32 target_count;
     u8 unkd0[0x4];
-    u8 unkd4;
-    u8 unkd5;
+    u8 voice_state;
+    u8 spell;
     union
     {
         u8 unkd6;
         BattleFlagBits unkd6_bits;
     };
     u8 unkd7[0x1];
-    BattleIndexedData unkd8;
-    BattleScriptEffect unke0[12];
+    BattleIndexedData data;
+    BattleMagicScriptEffect effects[12];
 };
 
 #endif

@@ -1,9 +1,124 @@
 #ifndef SO3_OVERLAYS_3454_00_BATTLE_ACTOR_INLINES_H
 #define SO3_OVERLAYS_3454_00_BATTLE_ACTOR_INLINES_H
 
-#include "overlays/3454-00/battle_objects.h"
-#include "overlays/3454-00/text_001ED3E0.h"
+#include "overlays/3454-00/battle_object.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
+#include "overlays/3454-00/battle_records.h"
+#include "overlays/3454-00/enemies/aqua_regia.h"
+#include "overlays/3454-00/enemies/arc_demon.h"
+#include "overlays/3454-00/enemies/attack_bot.h"
+#include "overlays/3454-00/enemies/axe_beak.h"
+#include "overlays/3454-00/enemies/azazel.h"
+#include "overlays/3454-00/enemies/bat.h"
+#include "overlays/3454-00/enemies/belial.h"
+#include "overlays/3454-00/enemies/belzeber.h"
+#include "overlays/3454-00/enemies/berserker.h"
+#include "overlays/3454-00/enemies/big_foot.h"
+#include "overlays/3454-00/enemies/bio_chimera.h"
+#include "overlays/3454-00/enemies/blair.h"
+#include "overlays/3454-00/enemies/bogle.h"
+#include "overlays/3454-00/enemies/brass_dragon.h"
+#include "overlays/3454-00/enemies/chameleon.h"
+#include "overlays/3454-00/enemies/chimera.h"
+#include "overlays/3454-00/enemies/cockatrice.h"
+#include "overlays/3454-00/enemies/common_soldier.h"
+#include "overlays/3454-00/enemies/crocell.h"
+#include "overlays/3454-00/enemies/crystal_statue.h"
+#include "overlays/3454-00/enemies/current_fish.h"
+#include "overlays/3454-00/enemies/demon_imp.h"
+#include "overlays/3454-00/enemies/demonic_hound.h"
+#include "overlays/3454-00/enemies/dire_wolf.h"
+#include "overlays/3454-00/enemies/dorado.h"
+#include "overlays/3454-00/enemies/dragon_zombie.h"
+#include "overlays/3454-00/enemies/dragoon.h"
+#include "overlays/3454-00/enemies/earth_dragon.h"
+#include "overlays/3454-00/enemies/earth_pluto.h"
+#include "overlays/3454-00/enemies/executioner02.h"
+#include "overlays/3454-00/enemies/executioner03.h"
+#include "overlays/3454-00/enemies/fire_corpse.h"
+#include "overlays/3454-00/enemies/first_luther.h"
+#include "overlays/3454-00/enemies/floating_armor.h"
+#include "overlays/3454-00/enemies/flying_knight.h"
+#include "overlays/3454-00/enemies/frey.h"
+#include "overlays/3454-00/enemies/gabriel_celesta.h"
+#include "overlays/3454-00/enemies/ghostly_hag.h"
+#include "overlays/3454-00/enemies/giant_bat.h"
+#include "overlays/3454-00/enemies/giant_mantis.h"
+#include "overlays/3454-00/enemies/giant_viper.h"
+#include "overlays/3454-00/enemies/grape_vine.h"
+#include "overlays/3454-00/enemies/greater_demon.h"
+#include "overlays/3454-00/enemies/harpy.h"
+#include "overlays/3454-00/enemies/huge_spider.h"
+#include "overlays/3454-00/enemies/incapacitator.h"
+#include "overlays/3454-00/enemies/iron_golem.h"
+#include "overlays/3454-00/enemies/iseria_queen.h"
+#include "overlays/3454-00/enemies/killer_wasp.h"
+#include "overlays/3454-00/enemies/larva_crab.h"
+#include "overlays/3454-00/enemies/lenneth.h"
+#include "overlays/3454-00/enemies/lesser_demon.h"
+#include "overlays/3454-00/enemies/lesser_eye.h"
+#include "overlays/3454-00/enemies/lizard_man.h"
+#include "overlays/3454-00/enemies/love_witch.h"
+#include "overlays/3454-00/enemies/lucifer_after.h"
+#include "overlays/3454-00/enemies/machine03.h"
+#include "overlays/3454-00/enemies/machine05.h"
+#include "overlays/3454-00/enemies/machine06.h"
+#include "overlays/3454-00/enemies/machine07.h"
+#include "overlays/3454-00/enemies/masque.h"
+#include "overlays/3454-00/enemies/mechafly.h"
+#include "overlays/3454-00/enemies/moth_giant.h"
+#include "overlays/3454-00/enemies/mudman.h"
+#include "overlays/3454-00/enemies/necromancer.h"
+#include "overlays/3454-00/enemies/nobleman.h"
+#include "overlays/3454-00/enemies/norton.h"
+#include "overlays/3454-00/enemies/novas_blaze.h"
+#include "overlays/3454-00/enemies/novice_fighter.h"
+#include "overlays/3454-00/enemies/phantom_striker.h"
+#include "overlays/3454-00/enemies/polyhedron.h"
+#include "overlays/3454-00/enemies/porcupine.h"
+#include "overlays/3454-00/enemies/proclaimer.h"
+#include "overlays/3454-00/enemies/puppet_golem.h"
+#include "overlays/3454-00/enemies/pyro_hydra.h"
+#include "overlays/3454-00/enemies/ram_guardian.h"
+#include "overlays/3454-00/enemies/riving_armor.h"
+#include "overlays/3454-00/enemies/robinwind.h"
+#include "overlays/3454-00/enemies/scorpion.h"
+#include "overlays/3454-00/enemies/sg.h"
+#include "overlays/3454-00/enemies/shadow_savant.h"
+#include "overlays/3454-00/enemies/shellby.h"
+#include "overlays/3454-00/enemies/shrieker.h"
+#include "overlays/3454-00/enemies/skeleton_warrior.h"
+#include "overlays/3454-00/enemies/slime.h"
+#include "overlays/3454-00/enemies/soldier04.h"
+#include "overlays/3454-00/enemies/soldier06.h"
+#include "overlays/3454-00/enemies/sootie.h"
+#include "overlays/3454-00/enemies/stag_beetle.h"
+#include "overlays/3454-00/enemies/storm_brigade.h"
+#include "overlays/3454-00/enemies/succubus.h"
+#include "overlays/3454-00/enemies/tarantula.h"
+#include "overlays/3454-00/enemies/thieving_scumbag.h"
+#include "overlays/3454-00/enemies/toad_beast.h"
+#include "overlays/3454-00/enemies/trap_plant.h"
+#include "overlays/3454-00/enemies/tutorial_enemy.h"
+#include "overlays/3454-00/enemies/unholy_terror.h"
+#include "overlays/3454-00/enemies/water_reaper.h"
+#include "overlays/3454-00/enemies/will_o_wisp.h"
+#include "overlays/3454-00/enemies/yuanti.h"
+#include "overlays/3454-00/system/character_classes_create.h"
+
+class BattleChimeraActor;
+class BattleCrystalStatueActor;
+class BattleDragoonActor;
+class BattleEarthDragonActor;
+class BattleExecutioner03Actor;
+class BattleFireCorpseActor;
+class BattleIronGolemActor;
+class BattleKillerWaspActor;
+class BattleLesserDemonActor;
+class BattleStagBeetleActor;
+class BattleTutorialEnemyActor;
+struct StateF5E10;
+struct StateF5E60;
 
 /**
  * @brief Make a reference refer to nothing.
@@ -17,195 +132,195 @@ template <class T> static inline void clear_ref(BattleObjectRef<T>& ref)
     ref.object = 0;
 }
 
-inline BattleClass16A380::BattleClass16A380()
+inline BattleEarthDragonActor::BattleEarthDragonActor()
 {
-    clear_ref(unk2f90);
-    unk2f90.object = 0;
-    unk2fa0 = 0;
-    unk2fd0 = 0;
-    unk2fd4 = 0.0f;
+    clear_ref(effect);
+    effect.object = 0;
+    breath = 0;
+    wants_flight_change = 0;
+    flight_change_delay = 0.0f;
 }
 
-inline BattleClass16A230::BattleClass16A230()
+inline BattleBrassDragonActor::BattleBrassDragonActor()
 {
-    unk2f94 = -1;
-    unk2f98 = -1;
-    unk2f9c = -1;
-    unk2fa0 = 0;
-    unk2fa0 = 0;
-    unk2fa4 = 0;
-    unk2fa8 = 0;
-    unk2fd8 = 0;
-    unk2fdc = 0.0f;
+    aura_slot = -1;
+    aura_serial = -1;
+    aura_pool = -1;
+    aura = 0;
+    aura = 0;
+    breath = 0;
+    second_breath = 0;
+    wants_idle_skill = 0;
+    idle_skill_delay = 0.0f;
 }
 
-inline BattleClass169D60::BattleClass169D60()
+inline BattleMachine03Actor::BattleMachine03Actor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f90);
-    func_001F5EB0((RecordF5C*)&unk2fa0);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    func_001F5EA0((RecordF5C*)&unk2f90, 0);
-    func_001F5E90((RecordF5C*)&unk2fa0, 0);
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
 }
 
-inline BattleClass169C10::BattleClass169C10()
+inline BattleNortonActor::BattleNortonActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f98);
-    func_001F5ED0((RecordF5C*)&unk2fa8);
-    func_001F5EB0((RecordF5C*)&unk2fb8);
+    func_001F5ED0((RecordF5C*)&muzzle_effect);
+    func_001F5ED0((RecordF5C*)&loading_effect_slot);
+    func_001F5EB0((RecordF5C*)&attack);
 
     func_001F5E60((StateF5E60*)this);
 }
 
-inline BattleClass169AC0::BattleClass169AC0()
+inline BattleShellbyActor::BattleShellbyActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    unk2f90 = 0;
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
+    breath = 0;
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
 }
 
-inline BattleClass16A8C0::BattleClass16A8C0()
-{
-}
-
-inline BattleClass16AA10::BattleClass16AA10()
+inline BattleRivingArmorActor::BattleRivingArmorActor()
 {
 }
 
-inline BattleClass169970::BattleClass169970()
-{
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
-
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
-}
-
-inline BattleClass1696D0::BattleClass1696D0()
+inline BattleAxeBeakActor::BattleAxeBeakActor()
 {
 }
 
-inline BattleClass169820::BattleClass169820()
+inline BattleGiantMantisActor::BattleGiantMantisActor()
 {
-    unk2f94 = 0;
-    unk2f98 = 0;
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&effect);
+
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&effect, 0);
 }
 
-inline BattleClass169430::BattleClass169430()
-{
-    unk2fa8 = 0;
-    unk2fa4 = 0;
-    unk2fa0 = 0;
-}
-
-inline BattleClass169040::BattleClass169040()
-{
-    clear_ref(unk2f98);
-    unk2f94 = 0;
-    unk2f98.object = 0;
-}
-
-inline BattleClass1692E0::BattleClass1692E0()
-{
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
-}
-
-inline BattleClass169580::BattleClass169580()
-{
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
-
-    unk2f90 = 0;
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
-}
-
-inline BattleClass169190::BattleClass169190()
-{
-    clear_ref(unk2f98);
-    unk2f94 = 0;
-    unk2f98.object = 0;
-}
-
-inline BattleClass16A4D0::BattleClass16A4D0()
+inline BattleDemonImpActor::BattleDemonImpActor()
 {
 }
 
-inline BattleClass168EF0::BattleClass168EF0()
+inline BattleLizardManActor::BattleLizardManActor()
 {
-    unk2f90 = 0;
+    breath = 0;
+    is_gesturing = 0;
 }
 
-inline BattleClass1689B0::BattleClass1689B0()
+inline BattleScorpionActor::BattleScorpionActor()
+{
+    effect_sound = 0;
+    effect_time = 0;
+    effect = 0;
+}
+
+inline BattleSgActor::BattleSgActor()
+{
+    clear_ref(attack);
+    muzzle_node = 0;
+    attack.object = 0;
+}
+
+inline BattleIronGolemActor::BattleIronGolemActor()
+{
+    clear_ref(attack);
+    attack.object = 0;
+}
+
+inline BattleDemonicHoundActor::BattleDemonicHoundActor()
+{
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5EB0((RecordF5C*)&attack);
+
+    breath = 0;
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+}
+
+inline BattleYuantiActor::BattleYuantiActor()
+{
+    clear_ref(effect);
+    breath = 0;
+    effect.object = 0;
+}
+
+inline BattleThievingScumbagActor::BattleThievingScumbagActor()
 {
 }
 
-inline BattleClass168B00::BattleClass168B00()
+inline BattleTarantulaActor::BattleTarantulaActor()
 {
-    clear_ref(unk2fa0);
-    unk2fa0.object = 0;
-    unk2fb0 = -1;
+    breath = 0;
 }
 
-inline BattleClass168290::BattleClass168290()
+inline BattleSlimeActor::BattleSlimeActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
 }
 
-inline BattleClass168470::BattleClass168470()
+inline BattlePorcupineActor::BattlePorcupineActor()
 {
-    unk2fa0 = 0;
+    clear_ref(effect);
+    effect.object = 0;
+    roll_sound = -1;
+}
+
+inline BattlePolyhedronActor::BattlePolyhedronActor()
+{
+    clear_ref(attack);
+    attack.object = 0;
+}
+
+inline BattleFireCorpseActor::BattleFireCorpseActor()
+{
+    dissolve_parts = 0;
     unk2fa4 = 0;
     unk2f98 = 0;
     unk2f9c = 0;
 }
 
-inline BattleClass168710::BattleClass168710()
+inline BattleNecromancerActor::BattleNecromancerActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(effect);
+    effect.object = 0;
 }
 
-inline BattleClass1685C0::BattleClass1685C0()
+inline BattleTrapPlantActor::BattleTrapPlantActor()
 {
-    unk2f94 = 0;
+    breath = 0;
 }
 
-inline BattleClass168860::BattleClass168860()
+inline BattleChameleonActor::BattleChameleonActor()
 {
-    clear_ref(unk2fa4);
-    unk2f98 = 1.0f;
-    unk2f9c = 1.0f;
-    unk2f94 = 0;
-    unk2fb4 = 0;
-    unk2fb8 = 0.0f;
-    unk2fa4.object = 0;
+    clear_ref(attack);
+    opacity = 1.0f;
+    target_opacity = 1.0f;
+    breath = 0;
+    wants_idle_skill = 0;
+    idle_skill_delay = 0.0f;
+    attack.object = 0;
 }
 
-inline BattleClass168DA0::BattleClass168DA0()
+inline BattleBatActor::BattleBatActor()
 {
-    clear_ref(unk2f98);
-    unk2f98.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass168140::BattleClass168140()
-{
-}
-
-inline BattleClass1668D0::BattleClass1668D0()
+inline BattleSkeletonWarriorActor::BattleSkeletonWarriorActor()
 {
 }
 
-inline BattleClass166B70::BattleClass166B70()
+inline BattleFloatingArmorActor::BattleFloatingArmorActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
+}
 
-    RecordF5C* slot = (RecordF5C*)unk2fa4;
+inline BattleGhostlyHagActor::BattleGhostlyHagActor()
+{
+    func_001F5EB0((RecordF5C*)&attack);
+
+    RecordF5C* slot = (RecordF5C*)flights;
 
     do
     {
@@ -213,81 +328,81 @@ inline BattleClass166B70::BattleClass166B70()
         slot++;
     } while (slot != (RecordF5C*)&unk2fe4[0]);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
 
     // TODO: the loop only matches through a copy of this; I haven't worked out what the original did.
-    BattleClass166B70* self = this;
+    BattleGhostlyHagActor* self = this;
 
     for (s32 i = 0; i < 4; i++)
     {
-        func_001F5DE0((RecordF5C*)&self->unk2fa4[i], 0);
+        func_001F5DE0((RecordF5C*)&self->flights[i], 0);
         self->unk2fe4[i] = 0;
     }
 }
 
-inline BattleClass167680::BattleClass167680()
+inline BattleKillerWaspActor::BattleKillerWaspActor()
 {
-    unk2f94 = 0;
+    grabbed_actor = 0;
 }
 
-inline BattleClass1673E0::BattleClass1673E0()
+inline BattleToadBeastActor::BattleToadBeastActor()
 {
-    unk2f90 = 0;
+    breath = 0;
 }
 
-inline BattleClass166780::BattleClass166780()
+inline BattleAzazelActor::BattleAzazelActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&bind_effect);
+    func_001F5DD0((RecordF5C*)&thrust_offset);
+
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&bind_effect, 0);
+    bound_actor = 0;
+}
+
+inline BattlePuppetGolemActor::BattlePuppetGolemActor()
+{
+    func_001F5EB0((RecordF5C*)&attack);
     func_001F5ED0((RecordF5C*)&unk2fa4);
-    func_001F5DD0((RecordF5C*)&unk2fc0);
+    func_001F5DD0((RecordF5C*)&attack_position);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
-    unk2fb4 = 0;
-}
-
-inline BattleClass166E10::BattleClass166E10()
-{
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
-    func_001F5DD0((RecordF5C*)&unk2fc0);
-
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
     func_001F5EA0((RecordF5C*)&unk2fa4, 0);
 }
 
-inline BattleClass166CC0::BattleClass166CC0()
+inline BattleNovasBlazeActor::BattleNovasBlazeActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f9c);
-    func_001F5DB0((RecordF5C*)&unk2fac);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5DB0((RecordF5C*)&shot_slot);
 
-    unk2f94 = 0;
-    unk2f98 = 0;
-    func_001F5E90((RecordF5C*)&unk2f9c, 0);
-    func_001F5DA0((RecordF5C*)&unk2fac, 0);
+    breath = 0;
+    breath2 = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5DA0((RecordF5C*)&shot_slot, 0);
 }
 
-inline BattleClass167D50::BattleClass167D50()
+inline BattleHugeSpiderActor::BattleHugeSpiderActor()
 {
 }
 
-inline BattleClass1677D0::BattleClass1677D0()
+inline BattleExecutioner02Actor::BattleExecutioner02Actor()
 {
-    func_001F5DD0((RecordF5C*)&unk2fa0);
-    func_001F5EB0((RecordF5C*)&unk2fb0);
-    func_001F5ED0((RecordF5C*)&unk2fc0);
+    func_001F5DD0((RecordF5C*)&aim_position);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&marker_effect);
 
-    func_001F5E90((RecordF5C*)&unk2fb0, 0);
-    func_001F5EA0((RecordF5C*)&unk2fc0, 0);
-    unk2fd0[0] = -1;
-    unk2fd0[1] = -1;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&marker_effect, 0);
+    sound_handles[0] = -1;
+    sound_handles[1] = -1;
 }
 
-inline BattleClass167B00::BattleClass167B00()
+inline BattleLoveWitchActor::BattleLoveWitchActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    RecordF5C* slot = (RecordF5C*)unk2fa4;
+    RecordF5C* slot = (RecordF5C*)stars;
 
     do
     {
@@ -295,733 +410,733 @@ inline BattleClass167B00::BattleClass167B00()
         slot++;
     } while (slot != (RecordF5C*)&unk2fe4);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5D70((RecordF5C*)&unk2fa4[0], 0);
-    func_001F5D70((RecordF5C*)&unk2fa4[1], 0);
-    func_001F5D70((RecordF5C*)&unk2fa4[2], 0);
-    func_001F5D70((RecordF5C*)&unk2fa4[3], 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5D70((RecordF5C*)&stars[0], 0);
+    func_001F5D70((RecordF5C*)&stars[1], 0);
+    func_001F5D70((RecordF5C*)&stars[2], 0);
+    func_001F5D70((RecordF5C*)&stars[3], 0);
     unk2fe4 = 0;
 }
 
-inline BattleClass167920::BattleClass167920()
+inline BattleDragonZombieActor::BattleDragonZombieActor()
 {
-    unk2f94 = 0;
-    unk2f98 = 0;
+    shot_node = 0;
+    breath = 0;
 }
 
-inline BattleClass166A20::BattleClass166A20()
+inline BattleIncapacitatorActor::BattleIncapacitatorActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass167140::BattleClass167140()
+inline BattleGiantBatActor::BattleGiantBatActor()
 {
 }
 
-inline BattleClass167290::BattleClass167290()
+inline BattleChimeraActor::BattleChimeraActor()
 {
-    clear_ref(unk2f98);
-    unk2f94 = 0;
-    unk2f98.object = 0;
-    unk2fd8 = 0;
-    unk2fdc = 0.0f;
+    clear_ref(attack);
+    breath = 0;
+    attack.object = 0;
+    wants_to_switch_flight = 0;
+    flight_switch_delay = 0.0f;
     memset(&unk2fac, 0, 0x2C);
 }
 
-inline BattleClass167530::BattleClass167530()
+inline BattleBogleActor::BattleBogleActor()
 {
-    clear_ref(unk2f9c);
-    unk2f94 = 0;
-    unk2f9c.object = 0;
-    unk2fac = 0;
+    clear_ref(attack);
+    kind = 0;
+    attack.object = 0;
+    is_idle_variation = 0;
 }
 
-inline BattleClass166F60::BattleClass166F60()
+inline BattleGrapeVineActor::BattleGrapeVineActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
+    func_001F5EB0((RecordF5C*)&root_attack);
+    func_001F5ED0((RecordF5C*)&effect);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
+    func_001F5E90((RecordF5C*)&root_attack, 0);
+    func_001F5EA0((RecordF5C*)&effect, 0);
 }
 
-inline BattleClass1664E0::BattleClass1664E0()
+inline BattleSootieActor::BattleSootieActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
+    func_001F5EB0((RecordF5C*)&self_destruct_attack);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
-    unk2fb4 = -1;
+    func_001F5E90((RecordF5C*)&self_destruct_attack, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    sound_handle = -1;
 }
 
-inline BattleClass167EA0::BattleClass167EA0()
+inline BattleStagBeetleActor::BattleStagBeetleActor()
 {
-    func_001F5DD0((RecordF5C*)&unk2fa0);
-    func_001F5DD0((RecordF5C*)&unk2fb0);
-    func_001F5DD0((RecordF5C*)&unk2fc0);
-    func_001F5ED0((RecordF5C*)&unk2fd0);
+    func_001F5DD0((RecordF5C*)&start_position);
+    func_001F5DD0((RecordF5C*)&move_start);
+    func_001F5DD0((RecordF5C*)&move_end);
+    func_001F5ED0((RecordF5C*)&grab_effect_slot);
 
-    unk2fe4 = 0;
-    func_001F5EA0((RecordF5C*)&unk2fd0, 0);
-    unk2fe5 = 0;
-    unk2fe8 = 0.0f;
+    must_face_target = 0;
+    func_001F5EA0((RecordF5C*)&grab_effect_slot, 0);
+    wants_flight_change = 0;
+    flight_change_delay = 0.0f;
 }
 
-inline BattleClass16A770::BattleClass16A770()
+inline BattleBerserkerActor::BattleBerserkerActor()
 {
-    clear_ref(unk2f90);
-    unk2f90.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass16A620::BattleClass16A620()
+inline BattleEarthPlutoActor::BattleEarthPlutoActor()
 {
-    unk2f90 = 0;
-    unk2f94 = 0;
-    unk2f98 = 0;
+    breath = 0;
+    hit_breath = 0;
+    ground_attack = 0;
 }
 
-inline BattleClass16A0E0::BattleClass16A0E0()
+inline BattleAquaRegiaActor::BattleAquaRegiaActor()
 {
-    clear_ref(unk2fa0);
-    unk2fa0.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass169F20::BattleClass169F20()
+inline BattleBigFootActor::BattleBigFootActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f90);
-    func_001F5EB0((RecordF5C*)&unk2fa0);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    func_001F5EA0((RecordF5C*)&unk2f90, 0);
-    func_001F5E90((RecordF5C*)&unk2fa0, 0);
-    unk2fb0 = 0;
-    unk2fb4[0] = -1;
-    unk2fb4[1] = -1;
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    breath = 0;
+    sounds[0] = -1;
+    sounds[1] = -1;
 }
 
-inline BattleClass165C70::BattleClass165C70()
+inline BattleUnholyTerrorActor::BattleUnholyTerrorActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
-    unk2fb4 = 0;
+    clear_ref(effect);
+    effect.object = 0;
+    has_reacted = 0;
 }
 
-inline BattleClass165400::BattleClass165400()
+inline BattleBelzeberActor::BattleBelzeberActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(effect);
+    effect.object = 0;
 }
 
-inline BattleClass166390::BattleClass166390()
+inline BattleWaterReaperActor::BattleWaterReaperActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
+    func_001F5ED0((RecordF5C*)&mouth_effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
+    func_001F5EA0((RecordF5C*)&mouth_effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
 }
 
-inline BattleClass166240::BattleClass166240()
+inline BattleCurrentFishActor::BattleCurrentFishActor()
 {
 }
 
-inline BattleClass1660F0::BattleClass1660F0()
+inline BattleDoradoActor::BattleDoradoActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(effect);
+    effect.object = 0;
 }
 
-inline BattleClass1652B0::BattleClass1652B0()
+inline BattleBelialActor::BattleBelialActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f90);
-    func_001F5E40((RecordF5C*)&unk2fa0);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5E40((RecordF5C*)&trail_effect_slot);
     func_001F5DD0((RecordF5C*)&unk2fc0);
     func_001F5DD0((RecordF5C*)&unk2fe0);
-    func_001F5DD0((RecordF5C*)&unk2ff0);
+    func_001F5DD0((RecordF5C*)&aim_position);
 
-    func_001F5E90((RecordF5C*)&unk2f90, 0);
-    func_001F5E30((RecordF5C*)&unk2fa0, 0);
-    unk3000[0] = -1;
-    unk3000[1] = -1;
-    unk2fb0 = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5E30((RecordF5C*)&trail_effect_slot, 0);
+    sound_handles[0] = -1;
+    sound_handles[1] = -1;
+    lights = 0;
     unk2fb4 = 0;
     unk2fb8 = 0;
 }
 
-inline BattleClass1655E0::BattleClass1655E0()
+inline BattleCockatriceActor::BattleCockatriceActor()
 {
-    unk2f94 = 0;
+    breath = 0;
 }
 
-inline BattleClass1659D0::BattleClass1659D0()
+inline BattleAttackBotActor::BattleAttackBotActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
+    func_001F5ED0((RecordF5C*)&right_flame);
+    func_001F5ED0((RecordF5C*)&left_flame);
 
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
-    unk2fb8 = 0;
-    unk2fbc = 0.0f;
-    unk2fb4 = -1;
+    func_001F5EA0((RecordF5C*)&right_flame, 0);
+    func_001F5EA0((RecordF5C*)&left_flame, 0);
+    colored_node = 0;
+    color_time = 0.0f;
+    sound_handle = -1;
 }
 
-inline BattleClass165730::BattleClass165730()
+inline BattleMachine06Actor::BattleMachine06Actor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
-    unk2fd0 = 0;
-    unk2fe8 = -1;
+    clear_ref(flame_effect);
+    flame_effect.object = 0;
+    bomb_count = 0;
+    sound_handle = -1;
 }
 
-inline BattleClass165B20::BattleClass165B20()
+inline BattleMechaflyActor::BattleMechaflyActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&flame_effect);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
-    unk2fb4 = -1;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&flame_effect, 0);
+    sound_handle = -1;
 }
 
-inline BattleClass165DC0::BattleClass165DC0()
+inline BattleNoviceFighterActor::BattleNoviceFighterActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass165160::BattleClass165160()
+inline BattleSoldier04Actor::BattleSoldier04Actor()
 {
-    clear_ref(unk2f90);
-    unk2f90.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass165FA0::BattleClass165FA0()
+inline BattleLesserDemonActor::BattleLesserDemonActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5D50((RecordF5C*)&unk2fa4);
-    func_001F5ED0((RecordF5C*)&unk2fb4);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5D50((RecordF5C*)&shot_slot);
+    func_001F5ED0((RecordF5C*)&skill_effect);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5D40((RecordF5C*)&unk2fa4, 0);
-    func_001F5EA0((RecordF5C*)&unk2fb4, 0);
-    unk2fc4 = 0;
-    unk2fc8 = 0;
-    unk2fcc = 0.0f;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5D40((RecordF5C*)&shot_slot, 0);
+    func_001F5EA0((RecordF5C*)&skill_effect, 0);
+    wave_model = 0;
+    wants_to_switch_flight = 0;
+    flight_switch_delay = 0.0f;
 }
 
-inline BattleClass165880::BattleClass165880()
+inline BattleMachine05Actor::BattleMachine05Actor()
 {
-    func_001F5DD0((RecordF5C*)&unk2fa0);
-    func_001F5DD0((RecordF5C*)&unk2fb0);
-    func_001F5DD0((RecordF5C*)&unk2fc0);
-    func_001F5EB0((RecordF5C*)&unk2fdc);
-    func_001F5D30((RecordF5C*)&unk2ff0);
-    func_001F5DD0((RecordF5C*)&unk3000);
+    func_001F5DD0((RecordF5C*)&move_start);
+    func_001F5DD0((RecordF5C*)&move_end);
+    func_001F5DD0((RecordF5C*)&charge_direction);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5D30((RecordF5C*)&last_muzzle_rotation);
+    func_001F5DD0((RecordF5C*)&last_muzzle_position);
 
-    unk2fd8 = 0;
-    func_001F5E90((RecordF5C*)&unk2fdc, 0);
+    faces_target = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
 }
 
-inline BattleClass164480::BattleClass164480()
+inline BattleSoldier06Actor::BattleSoldier06Actor()
 {
-    unk2f94 = 0;
+    breath = 0;
 }
 
-inline BattleClass168C50::BattleClass168C50()
+inline BattleCommonSoldierActor::BattleCommonSoldierActor()
 {
 }
 
-inline BattleClass164870::BattleClass164870()
+inline BattleWillOWispActor::BattleWillOWispActor()
 {
-    func_001F5D10((RecordF5C*)&unk2f94);
-    func_001F5D10((RecordF5C*)&unk2fa4);
-    func_001F5EB0((RecordF5C*)&unk2fb4);
+    func_001F5D10((RecordF5C*)&body_effect);
+    func_001F5D10((RecordF5C*)&burst_effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    func_001F5D00((RecordF5C*)&unk2f94, 0);
-    func_001F5D00((RecordF5C*)&unk2fa4, 0);
-    func_001F5E90((RecordF5C*)&unk2fb4, 0);
-    unk2fe4 = 0.0f;
+    func_001F5D00((RecordF5C*)&body_effect, 0);
+    func_001F5D00((RecordF5C*)&burst_effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    color_time = 0.0f;
     unk2fe8 = 0.0f;
-    unk2fec[0] = -1;
-    unk2fec[1] = -1;
-    unk2fc4 = 0;
-    unk2fd4 = 0;
+    sound_handles[0] = -1;
+    sound_handles[1] = -1;
+    color_tracks = 0;
+    body_node = 0;
     unk2fc8[0] = 0;
-    unk2fd8 = 0;
+    body_emitter_node = 0;
     unk2fc8[1] = 0;
-    unk2fdc = 0;
+    effect_emitter_node = 0;
     unk2fc8[2] = 0;
-    unk2fe0 = 0;
+    effect_emitter_node2 = 0;
 }
 
-inline BattleClass1649C0::BattleClass1649C0()
+inline BattleShriekerActor::BattleShriekerActor()
 {
-    clear_ref(unk2f98);
-    unk2f98.object = 0;
-    unk2f94 = 0.0f;
+    clear_ref(wave_effect);
+    wave_effect.object = 0;
+    wave_hit_time = 0.0f;
 }
 
-inline BattleClass164C60::BattleClass164C60()
+inline BattleDireWolfActor::BattleDireWolfActor()
 {
-    clear_ref(unk2f98);
-    unk2f94 = 0;
-    unk2f98.object = 0;
+    clear_ref(mouth_effect);
+    breath = 0;
+    mouth_effect.object = 0;
 }
 
-inline BattleClass164E60::BattleClass164E60()
+inline BattlePyroHydraActor::BattlePyroHydraActor()
 {
-    unk2f94[0] = 0;
-    unk2f94[1] = 0;
-    unk2f94[2] = 0;
-    unk2fa0 = 0.0f;
+    breaths[0] = 0;
+    breaths[1] = 0;
+    breaths[2] = 0;
+    head_update_time = 0.0f;
 }
 
-inline BattleClass164B10::BattleClass164B10()
+inline BattleGiantViperActor::BattleGiantViperActor()
 {
-    clear_ref(unk2fa0);
-    unk2f94 = 0;
-    unk2f98 = 0;
-    unk2f9c = 0;
-    unk2fa0.object = 0;
-    unk2fb4 = -1;
+    clear_ref(attack);
+    breath = 0;
+    attack_node = 0;
+    breath_node = 0;
+    attack.object = 0;
+    sound_handle = -1;
     unk2fb0 = 0;
 }
 
-inline BattleClass164720::BattleClass164720()
+inline BattleRamGuardianActor::BattleRamGuardianActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2fc4);
-    func_001F5EB0((RecordF5C*)&unk2fd4);
+    func_001F5ED0((RecordF5C*)&skill_effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    unk2f94 = 0;
-    func_001F5EA0((RecordF5C*)&unk2fc4, 0);
-    func_001F5E90((RecordF5C*)&unk2fd4, 0);
+    blast_node = 0;
+    func_001F5EA0((RecordF5C*)&skill_effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
 }
 
-inline BattleClass1645D0::BattleClass1645D0()
+inline BattleFlyingKnightActor::BattleFlyingKnightActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass164FB0::BattleClass164FB0()
+inline BattleMothGiantActor::BattleMothGiantActor()
 {
-    clear_ref(unk2fa0);
-    unk2fa0.object = 0;
-    memset(&unk2fb0, 0, sizeof(unk2fb0));
+    clear_ref(skill_effect);
+    skill_effect.object = 0;
+    memset(&hit_delays, 0, sizeof(hit_delays));
 }
 
-inline BattleClass16B7C0::BattleClass16B7C0()
+inline BattleSuccubusActor::BattleSuccubusActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    RecordF5C* slot = (RecordF5C*)unk2fc0;
+    RecordF5C* slot = (RecordF5C*)charm_effects;
 
     do
     {
         func_001F5ED0(slot);
         slot++;
-    } while (slot != (RecordF5C*)&unk2ff0);
+    } while (slot != (RecordF5C*)&charmed_count);
 
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
-    unk2ff4 = 0;
-    unk2ff8 = 0.0f;
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    wants_idle_skill = 0;
+    idle_skill_delay = 0.0f;
 
     // TODO: the loop only matches through a copy of this; I haven't worked out what the original did.
-    BattleClass16B7C0* self = this;
+    BattleSuccubusActor* self = this;
 
     for (s32 i = 0; i < 3; i++)
     {
-        func_001F5EA0((RecordF5C*)&self->unk2fc0[i], 0);
+        func_001F5EA0((RecordF5C*)&self->charm_effects[i], 0);
     }
 }
 
-inline BattleClass16B5E0::BattleClass16B5E0()
+inline BattleGreaterDemonActor::BattleGreaterDemonActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f9c);
-    func_001F5EB0((RecordF5C*)&unk2fac);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    unk2f90 = 0;
-    unk2f94 = 0;
-    unk2f98 = 0;
-    func_001F5EA0((RecordF5C*)&unk2f9c, 0);
-    func_001F5E90((RecordF5C*)&unk2fac, 0);
+    breath = 0;
+    second_breath = 0;
+    impact_effect = 0;
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
 }
 
-inline BattleClass16B490::BattleClass16B490()
+inline BattleArcDemonActor::BattleArcDemonActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
-    unk2fa4 = 0;
-    unk2fa8 = 1.0f;
-    unk2fac = 1.0f;
-    unk2fb8 = 0;
-    unk2fe9 = 0;
+    clear_ref(attack);
+    attack.object = 0;
+    waves = 0;
+    opacity = 1.0f;
+    target_opacity = 1.0f;
+    skill_sequencer = 0;
+    current_render_mode = 0;
 }
 
-inline BattleClass16B340::BattleClass16B340()
+inline BattleHarpyActor::BattleHarpyActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5D10((RecordF5C*)&unk2fa4);
-    func_001F5EB0((RecordF5C*)&unk2fb4);
-    func_001F5DD0((RecordF5C*)&unk2fd0);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5D10((RecordF5C*)&particle_effect);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5DD0((RecordF5C*)&dive_velocity);
 
-    unk2fc4 = 0;
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5D00((RecordF5C*)&unk2fa4, 0);
-    func_001F5E90((RecordF5C*)&unk2fb4, 0);
-    unk2fc8 = 0;
-    unk2fcc = 0;
+    breath = 0;
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5D00((RecordF5C*)&particle_effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    particle_emitter = 0;
+    dive_height_track = 0;
 }
 
-inline BattleClass16AE00::BattleClass16AE00()
+inline BattleBlairActor::BattleBlairActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass164330::BattleClass164330()
+inline BattleRobinwindActor::BattleRobinwindActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
-    func_001F5DD0((RecordF5C*)&unk2fc0);
+    func_001F5EB0((RecordF5C*)&ground_attack);
+    func_001F5EB0((RecordF5C*)&forward_attack);
+    func_001F5DD0((RecordF5C*)&aim_position);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
-    unk2fd0 = -1;
-    unk2fd4 = 0;
+    func_001F5E90((RecordF5C*)&ground_attack, 0);
+    func_001F5E90((RecordF5C*)&forward_attack, 0);
+    sound_handle = -1;
+    is_forward_attack_running = 0;
 }
 
-inline BattleClass1641E0::BattleClass1641E0()
+inline BattleShadowSavantActor::BattleShadowSavantActor()
 {
-    RecordF5C* slot = (RecordF5C*)unk2f9c;
+    RecordF5C* slot = (RecordF5C*)orbit_attacks;
 
     do
     {
         func_001F5EB0(slot);
         slot++;
-    } while (slot != (RecordF5C*)&unk2fcc[0]);
+    } while (slot != (RecordF5C*)&hit_delays[0]);
 
-    func_001F5DF0((RecordF5C*)&unk2ff8);
-    func_001F5ED0((RecordF5C*)&unk3008);
-    func_001F5D10((RecordF5C*)&unk3018);
+    func_001F5DF0((RecordF5C*)&flight_slot);
+    func_001F5ED0((RecordF5C*)&model_effect_slot);
+    func_001F5D10((RecordF5C*)&skill_effect_slot);
 
-    func_001F5E90((RecordF5C*)&unk2f9c[0], 0);
-    func_001F5E90((RecordF5C*)&unk2f9c[1], 0);
-    func_001F5E90((RecordF5C*)&unk2f9c[2], 0);
-    func_001F5DE0((RecordF5C*)&unk2ff8, 0);
-    func_001F5EA0((RecordF5C*)&unk3008, 0);
-    func_001F5D00((RecordF5C*)&unk3018, 0);
-    unk3028 = -1;
+    func_001F5E90((RecordF5C*)&orbit_attacks[0], 0);
+    func_001F5E90((RecordF5C*)&orbit_attacks[1], 0);
+    func_001F5E90((RecordF5C*)&orbit_attacks[2], 0);
+    func_001F5DE0((RecordF5C*)&flight_slot, 0);
+    func_001F5EA0((RecordF5C*)&model_effect_slot, 0);
+    func_001F5D00((RecordF5C*)&skill_effect_slot, 0);
+    sound_handle = -1;
     unk3030 = 0;
-    unk302c = 0;
+    is_orbiting = 0;
 }
 
-inline BattleClass16B0A0::BattleClass16B0A0()
+inline BattlePhantomStrikerActor::BattlePhantomStrikerActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    unk2fc8 = 0;
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    unk2fc4 = 0;
-    unk2fa4[0] = 0.0f;
-    unk2fa4[1] = 0.0f;
-    unk2fb8 = 0;
-    unk2fbc = 1.0f;
-    unk2fb4 = 0.0f;
+    color_track = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    shadow_part = 0;
+    texture_scroll[0] = 0.0f;
+    texture_scroll[1] = 0.0f;
+    vanish_step = 0;
+    opacity = 1.0f;
+    color_time = 0.0f;
 }
 
-inline BattleClass16ACB0::BattleClass16ACB0()
+inline BattleFirstLutherActor::BattleFirstLutherActor()
 {
-    clear_ref(unk2f90);
-    unk2f90.object = 0;
-    unk2fa0 = -1;
+    clear_ref(attack);
+    attack.object = 0;
+    attack_sound = -1;
 }
 
-inline BattleClass16AF50::BattleClass16AF50()
+inline BattleDragoonActor::BattleDragoonActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2fa4);
-    func_001F5ED0((RecordF5C*)&unk2fb4);
-    func_001F5DD0((RecordF5C*)&unk2fd0);
-    func_001F5DD0((RecordF5C*)&unk2fe0);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5DD0((RecordF5C*)&jump_start);
+    func_001F5DD0((RecordF5C*)&jump_end);
 
-    unk2f94[0] = 0;
-    unk2f94[1] = 0;
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
-    func_001F5EA0((RecordF5C*)&unk2fb4, 0);
-    unk2fa0 = -1;
+    breaths[0] = 0;
+    breaths[1] = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    magic_slot = -1;
 }
 
-inline BattleClass164090::BattleClass164090()
+inline BattleLarvaCrabActor::BattleLarvaCrabActor()
 {
-    clear_ref(unk2fa8);
-    unk2f98 = 0;
-    unk2f9c = 0;
-    unk2fa0 = 0;
-    unk2fa4 = 0;
-    unk2fa8.object = 0;
+    clear_ref(skill_effect);
+    right_billboard_node = 0;
+    left_billboard_node = 0;
+    ring_node = 0;
+    ring_node2 = 0;
+    skill_effect.object = 0;
 }
 
-inline BattleClass163F40::BattleClass163F40()
+inline BattleNoblemanActor::BattleNoblemanActor()
 {
-    func_001F5D10((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
+    func_001F5D10((RecordF5C*)&money_effect);
+    func_001F5ED0((RecordF5C*)&skill_effect);
 
-    func_001F5D00((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
-    unk2fb4 = 0;
-    unk2fb8 = 0.0f;
+    func_001F5D00((RecordF5C*)&money_effect, 0);
+    func_001F5EA0((RecordF5C*)&skill_effect, 0);
+    money_raise_count = 0;
+    money_effect_time = 0.0f;
 }
 
-inline BattleClass163DF0::BattleClass163DF0()
+inline BattleMasqueActor::BattleMasqueActor()
 {
-    unk2f94 = -1;
-    unk2f98 = -1;
-    unk2f9c = -1;
-    unk2fa0 = 0;
-    unk2fa0 = 0;
-    unk2fa4 = 0;
-    unk2fa8 = 0.0f;
-    unk2fac = 0.0f;
-    unk2fb0 = 1.0f;
-    unk2fb4 = 0.0f;
+    replacement_slot = -1;
+    replacement_serial = -1;
+    replacement_pool = -1;
+    replacement = 0;
+    replacement = 0;
+    victim = 0;
+    replacement_time = 0.0f;
+    follow_up_delay = 0.0f;
+    victim_alpha = 1.0f;
+    victim_alpha_step = 0.0f;
 }
 
-inline BattleClass163CA0::BattleClass163CA0()
+inline BattleCrocellActor::BattleCrocellActor()
 {
-    unk2f94 = 0;
-    unk2fa0 = 0;
-    unk2fa4 = 0;
-    unk2fa8 = 0;
+    stance = 0;
+    breath = 0;
+    left_step_node = 0;
+    right_step_node = 0;
 }
 
-inline BattleClass163B50::BattleClass163B50()
+inline BattleIseriaQueenActor::BattleIseriaQueenActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
-    func_001F5EB0((RecordF5C*)&unk30a8);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&star_effect);
+    func_001F5EB0((RecordF5C*)&binding_field_slot);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk30a8, 0);
-    unk30b8 = 0;
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
-    unk2fb4 = 0;
-    unk30cc = 0;
-    unk30c4 = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5E90((RecordF5C*)&binding_field_slot, 0);
+    cylinder_node = 0;
+    func_001F5EA0((RecordF5C*)&star_effect, 0);
+    skill_sequencer = 0;
+    bound_actor = 0;
+    screen_fade = 0;
 
     for (s32 i = 0; i < 2; i++)
     {
         for (s32 j = 0; j < 12; j++)
         {
-            unk2fb8[i][j] = 0;
+            star_nodes[i][j] = 0;
         }
     }
 
     for (s32 i = 0; i < 12; i++)
     {
-        unk3018[i] = 0.0f;
-        unk3048[i] = 0.0f;
-        unk3078[i] = 0.0f;
+        star_glow_times[i] = 0.0f;
+        star_hit_delays[i] = 0.0f;
+        star_hit_times[i] = 0.0f;
     }
 
     for (s32 i = 0; i < 3; i++)
     {
-        unk30d0[i] = 0;
-        unk30dc[i] = 0;
-        unk30e8[i] = 0.0f;
-        unk30f4[i] = 0.0f;
+        judgment_nodes[i] = 0;
+        judgment_animations[i] = 0;
+        judgment_times[i] = 0.0f;
+        judgment_key_times[i] = 0.0f;
     }
 }
 
-inline BattleClass163990::BattleClass163990()
+inline BattleGabrielCelestaActor::BattleGabrielCelestaActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&skill_effect);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
-    unk2fb8 = 0;
-    unk2fc0 = 0;
-    unk2fdc = 0;
-    unk2fc4[0] = 0;
-    unk2fc4[1] = 0;
-    unk2fc4[2] = 0;
-    unk2fd0[0] = 0;
-    unk2fd0[1] = 0;
-    unk2fd0[2] = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&skill_effect, 0);
+    screen_fade = 0;
+    caught_actor = 0;
+    skill_sequencer = 0;
+    first_sound_nodes[0] = 0;
+    first_sound_nodes[1] = 0;
+    first_sound_nodes[2] = 0;
+    second_sound_nodes[0] = 0;
+    second_sound_nodes[1] = 0;
+    second_sound_nodes[2] = 0;
 }
 
-inline BattleClass163840::BattleClass163840()
+inline BattleExecutioner03Actor::BattleExecutioner03Actor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
-    func_001F5DF0((RecordF5C*)&unk2fb4);
-    func_001F5D10((RecordF5C*)&unk2fc4);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5DF0((RecordF5C*)&destruction_flight);
+    func_001F5D10((RecordF5C*)&ground_effect_slot);
 
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
-    func_001F5DE0((RecordF5C*)&unk2fb4, 0);
-    func_001F5D00((RecordF5C*)&unk2fc4, 0);
-    unk2fd4 = 0;
-    unk2fd8 = 0;
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5DE0((RecordF5C*)&destruction_flight, 0);
+    func_001F5D00((RecordF5C*)&ground_effect_slot, 0);
+    first_dummy_node = 0;
+    second_dummy_node = 0;
 }
 
-inline BattleClass163240::BattleClass163240()
+inline BattleLesserEyeActor::BattleLesserEyeActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f94);
-    func_001F5EB0((RecordF5C*)&unk2fa4);
-    func_001F5EB0((RecordF5C*)&unk2fd4);
-    func_001F5DD0((RecordF5C*)&unk2ff0);
+    func_001F5ED0((RecordF5C*)&skill_effect);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5EB0((RecordF5C*)&shadow);
+    func_001F5DD0((RecordF5C*)&shadow_position);
 
-    func_001F5EA0((RecordF5C*)&unk2f94, 0);
-    func_001F5E90((RecordF5C*)&unk2fa4, 0);
-    unk2fcc = 1.0f;
-    unk2fd0 = 1.0f;
-    func_001F5E90((RecordF5C*)&unk2fd4, 0);
-    unk2fe4 = 0;
-    unk2fe8 = 0;
-    unk3000 = 0.0f;
-    unk3004 = 0;
+    func_001F5EA0((RecordF5C*)&skill_effect, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    shadow_follow_rate = 1.0f;
+    shadow_follow_goal = 1.0f;
+    func_001F5E90((RecordF5C*)&shadow, 0);
+    second_shadow_node = 0;
+    third_shadow_node = 0;
+    shadow_turn_time = 0.0f;
+    is_playing_idle_motion = 0;
 }
 
-inline BattleClass163570::BattleClass163570()
+inline BattleMudmanActor::BattleMudmanActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2fb0);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    unk2f94[0] = 0.0f;
-    unk2f94[1] = 0.0f;
-    unk2f9c = 0.0f;
-    unk2fa0 = 0.0f;
-    unk2fa4 = 0;
-    unk2fa8 = 0;
-    unk2fac = 0;
-    func_001F5E90((RecordF5C*)&unk2fb0, 0);
-    unk2fc0 = 0;
-    unk2fc4 = 0;
+    scroll_times[0] = 0.0f;
+    scroll_times[1] = 0.0f;
+    color_time = 0.0f;
+    glow_time = 0.0f;
+    glow_material = 0;
+    color_track = 0;
+    glow_track = 0;
+    func_001F5E90((RecordF5C*)&attack, 0);
+    breath = 0;
+    body_node = 0;
 }
 
-inline BattleClass163420::BattleClass163420()
+inline BattleLuciferAfterActor::BattleLuciferAfterActor()
 {
-    func_001F5ED0((RecordF5C*)&unk2f90);
-    func_001F5EB0((RecordF5C*)&unk2fa0);
+    func_001F5ED0((RecordF5C*)&wings);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    RecordF5C* slot = (RecordF5C*)unk2fb0;
+    RecordF5C* slot = (RecordF5C*)beams;
 
     do
     {
         func_001F5CE0(slot);
         slot++;
-    } while (slot != (RecordF5C*)unk2fd0);
+    } while (slot != (RecordF5C*)wing_nodes);
 
-    func_001F5EA0((RecordF5C*)&unk2f90, 0);
-    func_001F5E90((RecordF5C*)&unk2fa0, 0);
-    func_001F5CD0((RecordF5C*)unk2fb0, 0);
-    func_001F5CD0((RecordF5C*)unk2fb0 + 1, 0);
-    unk2fd0[0] = 0;
-    unk2fd0[1] = 0;
-    unk2fd8 = 0;
+    func_001F5EA0((RecordF5C*)&wings, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5CD0((RecordF5C*)beams, 0);
+    func_001F5CD0((RecordF5C*)beams + 1, 0);
+    wing_nodes[0] = 0;
+    wing_nodes[1] = 0;
+    wing_node = 0;
     unk2fe0 = 0;
-    unk3030 = 0;
+    wing_material = 0;
 
     for (s32 i = 0; i < 11; i++)
     {
         unk2fe4[i] = 0.0f;
     }
 
-    unk3010 = 0;
-    unk2fdc = 0.0f;
-    unk3018 = 0.05f;
-    unk3020 = 0.1f;
-    unk301c = 0.0f;
-    unk3024 = 0.0f;
-    unk3028 = -1;
-    unk302c = 0;
-    unk3035 = 1;
-    unk3037 = 0;
-    unk3038 = 0;
+    screen_fade = 0;
+    wing_fade_time = 0.0f;
+    wing_follow_rate = 0.05f;
+    wing_turn_rate = 0.1f;
+    wing_follow_goal = 0.0f;
+    follow_change_time = 0.0f;
+    sound = -1;
+    skill_sequencer = 0;
+    is_wing_fading = 1;
+    death_step = 0;
+    is_field_hidden = 0;
 }
 
-inline BattleClass1630F0::BattleClass1630F0()
+inline BattleStormBrigadeActor::BattleStormBrigadeActor()
 {
-    clear_ref(unk2f94);
-    unk2f94.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass162FA0::BattleClass162FA0()
+inline BattleLennethActor::BattleLennethActor()
 {
-    clear_ref(unk2f90);
-    unk2f90.object = 0;
+    clear_ref(attack);
+    attack.object = 0;
 }
 
-inline BattleClass162E50::BattleClass162E50()
+inline BattleFreyActor::BattleFreyActor()
 {
-    func_001F5EB0((RecordF5C*)&unk2f94);
-    func_001F5ED0((RecordF5C*)&unk2fa4);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&effect);
 
-    func_001F5E90((RecordF5C*)&unk2f94, 0);
-    func_001F5EA0((RecordF5C*)&unk2fa4, 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&effect, 0);
 }
 
-inline BattleClass16AB60::BattleClass16AB60()
+inline BattleTutorialEnemyActor::BattleTutorialEnemyActor()
 {
 }
 
-inline BattleClass167FF0::BattleClass167FF0()
+inline BattleMachine07Actor::BattleMachine07Actor()
 {
-    RecordF5C* slot = (RecordF5C*)unk2f94;
+    RecordF5C* slot = (RecordF5C*)effects;
 
     do
     {
         func_001F5ED0(slot);
         slot++;
-    } while (slot != (RecordF5C*)&unk2fc4);
+    } while (slot != (RecordF5C*)&attack);
 
-    func_001F5EB0((RecordF5C*)&unk2fc4);
-    func_001F5E40((RecordF5C*)&unk2fd4);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5E40((RecordF5C*)&missile_smoke_slot);
 
-    func_001F5E90((RecordF5C*)&unk2fc4, 0);
-    func_001F5E30((RecordF5C*)&unk2fd4, 0);
-    func_001F5EA0((RecordF5C*)&unk2f94[0], 0);
-    func_001F5EA0((RecordF5C*)&unk2f94[1], 0);
-    func_001F5EA0((RecordF5C*)&unk2f94[2], 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5E30((RecordF5C*)&missile_smoke_slot, 0);
+    func_001F5EA0((RecordF5C*)&effects[0], 0);
+    func_001F5EA0((RecordF5C*)&effects[1], 0);
+    func_001F5EA0((RecordF5C*)&effects[2], 0);
     unk2fe4 = 0;
     unk2fe8 = 0;
     unk2fec = 0;
-    unk2ff8[0] = -1;
-    unk2ff8[1] = -1;
-    unk2ff8[2] = -1;
+    sounds[0] = -1;
+    sounds[1] = -1;
+    sounds[2] = -1;
     func_001F5E10((StateF5E10*)this);
 }
 
-inline BattleClass166630::BattleClass166630()
+inline BattleCrystalStatueActor::BattleCrystalStatueActor()
 {
-    RecordF5C* slot = (RecordF5C*)unk2f98;
+    RecordF5C* slot = (RecordF5C*)skill_attacks;
 
     do
     {
         func_001F5EB0(slot);
         slot++;
-    } while (slot != (RecordF5C*)&unk2fc8);
+    } while (slot != (RecordF5C*)&attack);
 
-    func_001F5EB0((RecordF5C*)&unk2fc8);
+    func_001F5EB0((RecordF5C*)&attack);
 
-    func_001F5E90((RecordF5C*)&unk2f98[0], 0);
-    func_001F5E90((RecordF5C*)&unk2f98[1], 0);
-    func_001F5E90((RecordF5C*)&unk2f98[2], 0);
-    func_001F5E90((RecordF5C*)&unk2fc8, 0);
-    unk2fd8 = 0;
-    unk2f94 = 0;
-    unk2fe0[0] = -1;
-    unk2fe0[1] = -1;
-    unk2fe8 = 0;
+    func_001F5E90((RecordF5C*)&skill_attacks[0], 0);
+    func_001F5E90((RecordF5C*)&skill_attacks[1], 0);
+    func_001F5E90((RecordF5C*)&skill_attacks[2], 0);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    last_attacker = 0;
+    counter_step = 0;
+    sound_handles[0] = -1;
+    sound_handles[1] = -1;
+    is_idle_variation = 0;
 }
 
-inline BattleClass16B1F0::BattleClass16B1F0()
+inline BattleProclaimerActor::BattleProclaimerActor()
 {
     // TODO: the loop only matches through a copy of this; I haven't worked out what the original did.
-    BattleClass16B1F0* self = this;
+    BattleProclaimerActor* self = this;
 
     RecordF5C* slot = (RecordF5C*)self->unk2fa0;
 
@@ -1029,37 +1144,37 @@ inline BattleClass16B1F0::BattleClass16B1F0()
     {
         func_001F5DD0(slot);
         slot++;
-    } while (slot != (RecordF5C*)&self->unk2ff0);
+    } while (slot != (RecordF5C*)&self->attack);
 
-    func_001F5EB0((RecordF5C*)&unk2ff0);
-    func_001F5ED0((RecordF5C*)&unk3000);
-    func_001F5ED0((RecordF5C*)&unk3010);
-    func_001F5E90((RecordF5C*)&unk2ff0, 0);
-    func_001F5EA0((RecordF5C*)&unk3000, 0);
-    func_001F5EA0((RecordF5C*)&unk3010, 0);
+    func_001F5EB0((RecordF5C*)&attack);
+    func_001F5ED0((RecordF5C*)&effect);
+    func_001F5ED0((RecordF5C*)&ground_effect);
+    func_001F5E90((RecordF5C*)&attack, 0);
+    func_001F5EA0((RecordF5C*)&effect, 0);
+    func_001F5EA0((RecordF5C*)&ground_effect, 0);
 }
 
-inline BattleClass1636F0::BattleClass1636F0()
+inline BattleBioChimeraActor::BattleBioChimeraActor()
 {
-    RecordF5C* slot = (RecordF5C*)unk2f98;
+    RecordF5C* slot = (RecordF5C*)vortices;
 
     do
     {
         func_001F5DF0(slot);
         slot++;
-    } while (slot != (RecordF5C*)&unk2fd8);
+    } while (slot != (RecordF5C*)&skill_effect);
 
-    func_001F5ED0((RecordF5C*)&unk2fd8);
+    func_001F5ED0((RecordF5C*)&skill_effect);
 
-    unk2f94 = 0;
-    func_001F5DE0((RecordF5C*)&unk2f98[0], 0);
-    func_001F5DE0((RecordF5C*)&unk2f98[1], 0);
-    func_001F5DE0((RecordF5C*)&unk2f98[2], 0);
-    func_001F5DE0((RecordF5C*)&unk2f98[3], 0);
-    unk2fe8 = 0;
-    func_001F5EA0((RecordF5C*)&unk2fd8, 0);
-    unk2fec = 0;
-    unk2ff0 = 0.0f;
+    breath = 0;
+    func_001F5DE0((RecordF5C*)&vortices[0], 0);
+    func_001F5DE0((RecordF5C*)&vortices[1], 0);
+    func_001F5DE0((RecordF5C*)&vortices[2], 0);
+    func_001F5DE0((RecordF5C*)&vortices[3], 0);
+    gas = 0;
+    func_001F5EA0((RecordF5C*)&skill_effect, 0);
+    wants_rage_skill = 0;
+    rage_skill_delay = 0.0f;
 }
 
 #endif

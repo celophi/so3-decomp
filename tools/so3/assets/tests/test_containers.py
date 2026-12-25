@@ -9,7 +9,32 @@ from unittest.mock import Mock, patch
 from tools.so3.assets.src.containers import AssetExtractor
 from tools.so3.disc.extract import digest
 from tools.so3.formats import FormatError
+from tools.so3.tests.test_archives import field_archive
 from tools.so3.tests.test_extraction import KEY
+
+
+class FieldArchiveTests(unittest.TestCase):
+    def test_repeated_members_point_at_the_first_copy(self):
+        first = field_archive(("CHAR", 1, b"someone"), ("CHAR", 2, b"someone else"))
+        second = field_archive(("CHAR", 1, b"someone"))
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            extractor = AssetExtractor(root, KEY)
+            for index, data in enumerate((first, second), 1):
+                entry = {"index": index, "offset": 0, "allocated_size": len(data)}
+                extractor.extract_resource(BytesIO(data), entry)
+            nodes = {node["location"]: node for node in extractor.nodes}
+            self.assertEqual(sorted(nodes), ["0001", "0001/field-0000", "0001/field-0001", "0002"])
+            self.assertEqual((root / nodes["0001/field-0001"]["path"]).read_bytes(), b"someone else")
+            self.assertEqual(nodes["0002"]["entries"][0]["duplicate_of"], "0001/field-0000")
+
+    def test_something_that_only_starts_like_one_stays_raw(self):
+        data = bytearray(field_archive(("CHAR", 1, b"someone")))
+        data[24:28] = b"\xff" * 4
+        with TemporaryDirectory() as folder:
+            extractor = AssetExtractor(Path(folder), KEY)
+            extractor.extract_resource(BytesIO(data), {"index": 1, "offset": 0, "allocated_size": len(data)})
+            self.assertEqual([node["format"] for node in extractor.nodes], ["unknown"])
 
 
 class StreamingResourceTests(unittest.TestCase):

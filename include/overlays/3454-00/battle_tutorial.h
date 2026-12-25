@@ -11,10 +11,10 @@
 class BattleActor;
 
 /** Marker model made of six triangles that turns and bounces above a point, with vtable D_170B80 in main data. */
-class BattleClass170B80 : public LibModel
+class BattleTutorialMarker : public LibModel
 {
 public:
-    BattleClass170B80()
+    BattleTutorialMarker()
     {
         type_id = 0x4014;
         angle = 0.0f;
@@ -23,7 +23,7 @@ public:
         is_paused = 0;
     }
 
-    virtual ~BattleClass170B80();
+    virtual ~BattleTutorialMarker();
 
     /** @brief Turn and bounce the marker while it is shown and not paused. */
     virtual void update();
@@ -39,12 +39,12 @@ public:
 };
 
 /** Battle tutorial that runs a script of floats: titles, help texts, waits and actor positions; vtable D_170B30 in main data. */
-class BattleClass170B30 : public LibListObject
+class BattleTutorial : public LibListObject
 {
 public:
-    BattleClass170B30();
+    BattleTutorial();
 
-    virtual ~BattleClass170B30();
+    virtual ~BattleTutorial();
 
     /** @brief Release the tutorial's resources and delete the object. */
     virtual void destroy();
@@ -90,25 +90,25 @@ public:
 
     u8 lesson;
     u8 title_index;
-    u8 unk16;
+    u8 awaited_action;
     u8 unk17;
     u16 flags;
     u8 titles_fade_out;
     u8 help_fades_out;
     u8 marker_fades_out;
-    u8 unk1d;
-    u8 unk1e;
+    u8 keeps_target_camera;
+    u8 shows_action_messages;
     u8 unk1f[0x5];
     s32 resource_buffer;
     BattleActor* actor;
     LibContainer* help_container;
-    LibContainer* unk30;
+    LibContainer* unused_container;
     LibContainer* message_container;
     LibTextWidget* titles[2];
     LibTextWidget* help;
     LibTextWidget* message;
     s32 resource_slot;
-    BattleClass170B80* marker;
+    BattleTutorialMarker* marker;
     float title_y;
     float title_alphas[2];
     float help_alpha;

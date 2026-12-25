@@ -3,10 +3,10 @@
 #include "overlays/lib/vector_inlines.h"
 
 /** Script whose commands are member functions. */
-class BattleScript;
+class BattleMagicScript;
 
 /** Member-function handler of one script command. */
-typedef s32 (BattleScript::*BattleScriptCommand)(u32 count);
+typedef s32 (BattleMagicScript::*BattleScriptCommand)(u32 count);
 
 // TODO: The game assigns member-function constants here; ours are read back from the data they compiled to.
 struct BattleScriptCommandConstant

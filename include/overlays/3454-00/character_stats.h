@@ -3,21 +3,21 @@
 
 #include "overlays/lib/character_record.h"
 
-s32 func_001E7EC0(const void* record);
+s32 lib_character_get_knockback_resistance(const void* record);
 
-s32 func_001E7E50(const void* record);
+s32 lib_character_get_critical_rate(const void* record);
 
-s32 func_001E7CD0(const void* record);
+s32 lib_character_get_knockback_power(const void* record);
 
-s32 func_001E7C10(const void* record);
+s32 lib_character_get_attack(const void* record);
 
-s32 func_001E7BD0(const void* record);
+s32 lib_character_get_defense(const void* record);
 
-s32 func_001E7B60(const LibCharacterRecord* record, s32 value);
+s32 lib_character_limit_hit(const LibCharacterRecord* record, s32 value);
 
-s32 func_001E7B20(const void* record);
+s32 lib_character_get_hit(const void* record);
 
-s32 func_001E7AB0(const LibCharacterRecord* record, s32 value);
+s32 lib_character_limit_intelligence(const LibCharacterRecord* record, s32 value);
 
 s32 lib_character_limit_attack(const LibCharacterRecord* record, s32 value);
 
@@ -50,7 +50,7 @@ static inline void raise_effective_knockback_resistance(LibCharacterRecord* reco
         record->encoded_effective_knockback_resistance = value ^ 0x7E93;
         record->knockback_resistance_checksum = (record->checksum_salt ^ (record->encoded_knockback_resistance ^ (record->encoded_base_knockback_resistance + record->encoded_effective_knockback_resistance)));
 
-        if (value < func_001E7EC0(record))
+        if (value < lib_character_get_knockback_resistance(record))
         {
             lib_character_set_knockback_resistance(record, value);
         }
@@ -68,7 +68,7 @@ static inline void raise_knockback_resistance(LibCharacterRecord* record, s32 va
     {
         value = record->lib_character_limit_knockback_resistance(value);
 
-        if (value > (s32)(record->encoded_effective_knockback_resistance ^ 0x7E93))
+        if (value > (record->encoded_effective_knockback_resistance ^ 0x7E93))
         {
             value = record->encoded_effective_knockback_resistance ^ 0x7E93;
         }
@@ -91,7 +91,7 @@ static inline void raise_effective_critical_rate(LibCharacterRecord* record, s32
         record->encoded_effective_critical_rate = value ^ 0x7E93;
         record->critical_rate_checksum = (record->checksum_salt ^ (record->encoded_critical_rate ^ (record->encoded_base_critical_rate + record->encoded_effective_critical_rate)));
 
-        if (value < func_001E7E50(record))
+        if (value < lib_character_get_critical_rate(record))
         {
             lib_character_set_critical_rate(record, value);
         }
@@ -109,7 +109,7 @@ static inline void raise_critical_rate(LibCharacterRecord* record, s32 value)
     {
         value = limit_value(value, 0, 255);
 
-        if (value > (s32)(record->encoded_effective_critical_rate ^ 0x7E93))
+        if (value > (record->encoded_effective_critical_rate ^ 0x7E93))
         {
             value = record->encoded_effective_critical_rate ^ 0x7E93;
         }
@@ -132,7 +132,7 @@ static inline void raise_effective_knockback_power(LibCharacterRecord* record, s
         record->encoded_effective_knockback_power = value ^ 0x7E93;
         record->knockback_power_checksum = (record->checksum_salt ^ (record->encoded_knockback_power ^ (record->encoded_base_knockback_power + record->encoded_effective_knockback_power)));
 
-        if (value < func_001E7CD0(record))
+        if (value < lib_character_get_knockback_power(record))
         {
             lib_character_set_knockback_power(record, value);
         }
@@ -150,7 +150,7 @@ static inline void raise_knockback_power(LibCharacterRecord* record, s32 value)
     {
         value = record->lib_character_limit_knockback_power(value);
 
-        if (value > (s32)(record->encoded_effective_knockback_power ^ 0x7E93))
+        if (value > (record->encoded_effective_knockback_power ^ 0x7E93))
         {
             value = record->encoded_effective_knockback_power ^ 0x7E93;
         }
@@ -173,7 +173,7 @@ static inline void raise_effective_attack(LibCharacterRecord* record, s32 value)
         record->encoded_effective_attack = value ^ LIB_CHARACTER_XOR_WORD;
         record->attack_checksum = (record->checksum_salt ^ (record->encoded_attack ^ (record->encoded_base_attack + record->encoded_effective_attack)));
 
-        if (value < func_001E7C10(record))
+        if (value < lib_character_get_attack(record))
         {
             lib_character_set_attack(record, value);
         }
@@ -191,7 +191,7 @@ static inline void raise_attack(LibCharacterRecord* record, s32 value)
     {
         value = limit_by_type(record, value, 9999, 99999);
 
-        if (value > (s32)(record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD))
+        if (value > (record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD))
         {
             value = record->encoded_effective_attack ^ LIB_CHARACTER_XOR_WORD;
         }
@@ -214,7 +214,7 @@ static inline void raise_effective_defense(LibCharacterRecord* record, s32 value
         record->encoded_effective_defense = value ^ LIB_CHARACTER_XOR_WORD;
         record->defense_checksum = (record->checksum_salt ^ (record->encoded_defense ^ (record->encoded_base_defense + record->encoded_effective_defense)));
 
-        if (value < func_001E7BD0(record))
+        if (value < lib_character_get_defense(record))
         {
             lib_character_set_defense(record, value);
         }
@@ -232,7 +232,7 @@ static inline void raise_defense(LibCharacterRecord* record, s32 value)
     {
         value = lib_character_limit_defense(record, value);
 
-        if (value > (s32)(record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD))
+        if (value > (record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD))
         {
             value = record->encoded_effective_defense ^ LIB_CHARACTER_XOR_WORD;
         }
@@ -273,7 +273,7 @@ static inline void raise_agility(LibCharacterRecord* record, s32 value)
     {
         value = limit_by_type(record, value, 9999, 9999);
 
-        if (value > (s32)(record->encoded_effective_agility ^ LIB_CHARACTER_XOR_WORD))
+        if (value > (record->encoded_effective_agility ^ LIB_CHARACTER_XOR_WORD))
         {
             value = record->encoded_effective_agility ^ LIB_CHARACTER_XOR_WORD;
         }
@@ -292,11 +292,11 @@ static inline void raise_effective_hit(LibCharacterRecord* record, s32 value)
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_001E7B60(record, value);
+        value = lib_character_limit_hit(record, value);
         record->encoded_effective_hit = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit)));
 
-        if (value < func_001E7B20(record))
+        if (value < lib_character_get_hit(record))
         {
             lib_character_set_hit(record, value);
         }
@@ -314,7 +314,7 @@ static inline void raise_hit(LibCharacterRecord* record, s32 value)
     {
         value = limit_by_type(record, value, 9999, 9999);
 
-        if (value > (s32)(record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
+        if (value > (record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD))
         {
             value = record->encoded_effective_hit ^ LIB_CHARACTER_XOR_WORD;
         }
@@ -333,7 +333,7 @@ static inline void raise_effective_intelligence(LibCharacterRecord* record, s32 
 {
     if (record->hit_checksum == (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit))))
     {
-        value = func_001E7AB0(record, value);
+        value = lib_character_limit_intelligence(record, value);
         record->encoded_effective_intelligence = value ^ LIB_CHARACTER_XOR_WORD;
         record->hit_checksum = (record->checksum_salt ^ (record->encoded_hit ^ (record->encoded_base_hit + record->encoded_effective_hit)));
 
@@ -355,7 +355,7 @@ static inline void raise_intelligence(LibCharacterRecord* record, s32 value)
     {
         value = limit_by_type(record, value, 9999, 9999);
 
-        if (value > (s32)(record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
+        if (value > (record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD))
         {
             value = record->encoded_effective_intelligence ^ LIB_CHARACTER_XOR_WORD;
         }

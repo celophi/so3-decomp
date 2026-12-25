@@ -12,7 +12,9 @@
  * @param serial Serial number the slot had.
  * @return One when the slot is in use with the same serial number, zero otherwise.
  */
-u8 func_00243D50(void* registry, s32 pool, s32 slot, s32 serial);
+struct Battle243D50Object;
+
+u8 battle_is_effect_loaded(Battle243D50Object * self, s32 value, s32 value2, s32 value3);
 
 /** Reference to a registered battle object that notices when the object is gone. */
 template <class T> class BattleObjectRef
@@ -24,7 +26,7 @@ public:
      */
     bool is_registered()
     {
-        return func_00243D50(D_1B6468->unk18->unkb4, pool, slot, serial);
+        return battle_is_effect_loaded((Battle243D50Object *)g_battle->app->effects, pool, slot, serial);
     }
 
     /**
@@ -33,7 +35,7 @@ public:
      */
     T* get()
     {
-        if (!(func_00243D50(D_1B6468->unk18->unkb4, pool, slot, serial) & 0xFF))
+        if (!(battle_is_effect_loaded((Battle243D50Object *)g_battle->app->effects, pool, slot, serial) & 0xFF))
         {
             slot = -1;
             serial = -1;
@@ -60,7 +62,7 @@ public:
      */
     bool is_registered()
     {
-        return func_00243D50(D_1B6468->unk18->unkb4, pool, slot, serial);
+        return battle_is_effect_loaded((Battle243D50Object *)g_battle->app->effects, pool, slot, serial);
     }
 
     /** @brief Forget the effect. */
@@ -69,6 +71,15 @@ public:
         object = 0;
         pool = -1;
         slot = -1;
+        serial = -1;
+    }
+
+    /** @brief Start without an effect. */
+    void reset()
+    {
+        object = 0;
+        slot = -1;
+        pool = -1;
         serial = -1;
     }
 
@@ -86,8 +97,8 @@ public:
 
             if (registered)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = step;
+                effect->is_fading = 1;
+                effect->fade_rate = step;
             }
 
             clear();

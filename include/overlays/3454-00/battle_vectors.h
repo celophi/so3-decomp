@@ -80,7 +80,7 @@ static inline FieldVec4A scale_vector(FieldVec4A& vector, float scale)
  * @param numerator Numerator.
  * @param value Value under the square root.
  * @return numerator / sqrt(value) produced by rsqrt.s.
- * @see rsqrt.s in the EE Core Instruction Set Manual; func_003B4CF0 in 3454-00.
+ * @see rsqrt.s in the EE Core Instruction Set Manual; search_effect_hit in 3454-00.
  */
 static inline float ee_rsqrt_separate(float numerator, float value)
 {

@@ -5,77 +5,31 @@
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/vector.h"
 
+class BattleCooldownIcons;
+struct BattleData_68_8c;
+class BattleStage;
+
+struct Battle220790Object2;
+struct Battle3BE670Object;
+struct BattleImageRegion;
+
+class BattleBonusGauge;
+struct BattleIndexedData;
+struct BattleIndexedDataBlock;
+struct BattleTrophies;
+class LibCamera;
+struct LibCharacterRecord;
+
+struct LibWidget;
+
 class BattleActor;
-class BattleScript;
-
-/** Object at 0x18, then 0x18, then 0x74 of the shared battle state. */
-struct BattleData_18_18_74
-{
-    u8 unk00[0x10];
-    void* unk10;
-    u8 unk14[0x4C];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x3A];
-    u8 unk55e;
-    u8 unk55f[0x139];
-    float unk698;
-    u8 unk69c[0x4EC];
-    void* unkb88;
-};
-
-/** Object at 0x18, then 0x6C, then 0x78 of the shared battle state. */
-struct BattleData_18_6c_78
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0x124];
-    s32 unk178;
-    u8 unk17c[0xC];
-    void* unk188;
-    u8 unk18c[0x8];
-    void* unk194;
-    u8 unk198[0xC];
-    s32 unk1a4;
-    s32 unk1a8;
-    u8 unk1ac[0x8];
-    float unk1b4;
-    float unk1b8;
-    float unk1bc;
-    float unk1c0;
-};
-
-/** Object at 0x18, then 0x70, then 0x7C of the shared battle state. */
-struct BattleData_18_70_7c
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4EE];
-    u8 unk55e;
-};
-
-/** Object at 0x18, then 0x78, then 0x148 of the shared battle state. */
-struct BattleData_18_78_148
-{
-    u8 unk00[0x58];
-    void* unk58;
-    u8 unk5c[0x45C];
-    u8 unk4b8;
-};
-
-/** Object at 0x18, then 0x78, then 0x40 of the shared battle state. */
-struct BattleData_18_78_40
-{
-    u8 unk00[0x534];
-    u8 unk534;
-};
+class BattleMagicScript;
 
 /** Object at 0x18, then 0x8C, then 0x20 of the shared battle state. */
-struct BattleData_18_8c_20
+struct BattleWindowOwner
 {
     u8 unk00[0x13A1];
-    u8 unk13a1;
+    u8 is_closed;
 };
 
 /** Object at 0x18, then 0xC0, then 0x4 of the shared battle state. */
@@ -90,13 +44,6 @@ struct BattleData_18_e4_0
 {
     u8 unk00[0x220];
     void* unk220;
-};
-
-/** Object at 0x68, then 0x114, then 0x0 of the shared battle state. */
-struct BattleData_68_114_0
-{
-    u8 unk00[0x6];
-    u16 unk06;
 };
 
 /** Object at 0x68, then 0x8C, then 0x4 of the shared battle state. */
@@ -183,7 +130,7 @@ struct BattleData_18_118
     u8 unk00[0x553];
     u8 unk553;
     u8 unk554[0x634];
-    void* unkb88;
+    BattleData_18_118* unkb88;
     u8 unkb8c[0x1C4];
     s32 unkd50;
 };
@@ -201,33 +148,35 @@ struct BattleData_18_14
 };
 
 /** Object at 0x18, then 0x18 of the shared battle state. */
-struct BattleData_18_18
+struct BattleKernel
 {
     u8 unk00[0x74];
-    BattleData_18_18_74* unk74;
-    u8 unk78[0x38];
+    BattleActor* targets;
+    u8 unk78[0x4];
+    s32 item_target;
+    u8 unk80[0x30];
     s32 unkb0;
-    u8 unkb4[0x28];
-    s32 unkdc;
-    s32 unke0;
-    u8 unke4[0x10];
+    u8 escape_view_time[0x28];
+    s32 selection_kind;
+    s32 selectable_targets;
+    u8 light_attack_buttons[0x10];
     union
     {
         u8 unkf4;
         struct
         {
-            u8 bit0 : 1;
-            u8 bit1 : 1;
-            u8 bit2 : 1;
-            u8 bit3 : 1;
-            u8 bit4 : 1;
-            u8 bit5 : 3;
+            u8 can_switch_member : 1;
+            u8 is_selecting_item_target : 1;
+            u8 is_item_target_chosen : 1;
+            u8 can_open_menu : 1;
+            u8 is_strategy_page_open : 1;
+            u8 is_interface_closed : 3;
         } unkf4_bits;
     };
 };
 
 /** Object at 0x18, then 0x68 of the shared battle state. */
-struct BattleData_18_68
+struct BattleMagicManager
 {
     u8 unk00[0x10];
     s32 unk10;
@@ -237,62 +186,82 @@ struct BattleData_18_68
 };
 
 /** Object at 0x18, then 0x6C of the shared battle state. */
-struct BattleData_18_6c
+struct BattleStageHolder
 {
     u8 unk00[0x78];
-    BattleData_18_6c_78* unk78;
+    BattleStage* stage;
 };
 
 /** Object at 0x18, then 0x70 of the shared battle state. */
-struct BattleData_18_70
+struct BattleCharacterManager
 {
     FieldVec4A unk00;
     u8 unk10[0x68];
-    BattleActor* unk78;
-    BattleData_18_70_7c* unk7c;
-    u8 unk80[0xB4];
-    s32 unk134;
-    s32 unk138;
+    BattleActor* actors[11];
+    s32 files[1];
+    u8 unka8[0x8C];
+    s32 party_count;
+    s32 enemy_count;
 };
 
 /** Object at 0x18, then 0x78 of the shared battle state. */
-struct BattleData_18_78
+struct BattleCamera
 {
-    u8 unk00[0x40];
-    BattleData_18_78_40* unk40;
-    u8 unk44[0x8];
-    float unk4c;
-    float unk50;
-    u8 unk54[0x4];
-    s32 unk58;
-    u8 unk5c[0xEC];
-    BattleData_18_78_148* unk148;
-    u8 unk14c[0x30];
-    float unk17c;
-    float unk180;
-    u8 unk184[0x54];
-    s32 unk1d8;
-    u8 unk1dc[0x2B];
-    s8 unk207;
+    u8 unk0[0xF];
+    u8 unkf;
+    u8 unk10[0x30];
+    LibCamera* camera;
+    u8 hidden_actor_filter[0x8];
+    float distance_scale;
+    float display_scale;
+    u8 filter_time_left[0x4];
+    s32 occlusion_step;
+    u8 is_display_scaled[0x74];
+    FieldVec4A shake_amplitude;
+    FieldVec4A shake_origin;
+    FieldVec4A focus_position;
+    u8 orientation_matrix[0x48];
+    BattleActor* followed_actor;
+    u8 introduced_enemy[0x4];
+    float focus_height;
+    float focus_radius;
+    u8 aperture[0x10];
+    float goal_yaw;
+    u8 turn_delay[0x10];
+    float mode_time_left;
+    float swing_distance;
+    u8 position_delay[0x3C];
+    float shake_time_left;
+    float shake_duration;
+    float shake_falloff;
+    u8 last_distance[0xC];
+    s32 wide_view_time;
+    u8 bounds_center_x[0x1C];
+    float focus_distance;
+    s32 uses_focus_position;
+    s32 framed_objects;
+    s8 focus_shape;
+    u8 mode[0x2];
+    s8 closeup_kind;
 };
 
 /** Object at 0x18, then 0x80 of the shared battle state. */
 struct BattleData_18_80
 {
     u8 unk00[0x11C];
-    void* unk11c;
-    s8 unk120;
-    s8 unk121;
+    void* highlighted_actor;
+    s8 highlighted_sides;
+    s8 is_closing;
 };
 
 /** Object at 0x18, then 0x8C of the shared battle state. */
-struct BattleData_18_8c
+struct BattleMenuControl
 {
     u8 unk00[0x14];
-    u8 unk14;
+    u8 step;
     u8 unk15[0x7];
-    s32 unk1c;
-    BattleData_18_8c_20* unk20;
+    s32 texture_buffer;
+    BattleWindowOwner* windows;
 };
 
 /** Object at 0x18, then 0x90 of the shared battle state. */
@@ -301,23 +270,7 @@ struct BattleData_18_90
     u8 unk00[0xF];
     u8 unk0f;
     u8 unk10[0xF4];
-    s8 unk104;
-};
-
-/** Object at 0x18, then 0x94 of the shared battle state. */
-struct BattleData_18_94
-{
-    u8 unk00[0x2594];
-    float unk2594;
-    union
-    {
-        u8 unk2598;
-        struct
-        {
-            u8 bit0 : 1;
-            u8 bit1 : 7;
-        } unk2598_bits;
-    };
+    s8 is_closing;
 };
 
 /** Object at 0x18, then 0x98 of the shared battle state. */
@@ -325,17 +278,10 @@ struct BattleData_18_98
 {
     u8 unk00[0xE0];
     u8 unke0;
-    u8 unke1[0x6F];
-    s8 unk150;
-};
-
-/** Object at 0x18, then 0x9C of the shared battle state. */
-struct BattleData_18_9c
-{
-    u8 unk00[0xE0];
-    u8 unke0;
-    u8 unke1[0x3B];
-    s8 unk11c;
+    u8 unke1[0x3F];
+    s32 hit_count;
+    u8 unk124[0x2C];
+    s8 is_closing;
 };
 
 /** Object at 0x18, then 0xAC of the shared battle state. */
@@ -348,16 +294,21 @@ struct BattleData_18_ac
     float unkb8;
     u8 unkbc[0x14];
     s32 unkd0;
-    u8 unkd4[0x49C];
+    u8 unkd4[0x1C];
+    u8 unkf0[1152];
     s32 unk570;
 };
 
 /** Object at 0x18, then 0xB4 of the shared battle state. */
-struct BattleData_18_b4
+struct BattleEffectManager
 {
-    u8 unk00[0x90];
-    s8 unk90;
-    s8 unk91;
+    u8 unk0[0x64];
+    void* unk64;
+    u8 unk68[0x10];
+    void* unk78;
+    u8 unk7c[0x14];
+    s8 is_accepting;
+    s8 inserts_first;
     u8 unk92[0x169];
     s8 unk1fb;
 };
@@ -365,7 +316,7 @@ struct BattleData_18_b4
 /** Object at 0x18, then 0xC0 of the shared battle state. */
 struct BattleData_18_c0
 {
-    s32 unk00;
+    Battle3BE670Object* unk00;
     BattleData_18_c0_4* unk04;
 };
 
@@ -389,20 +340,18 @@ struct BattleData_18_fc
     u8 unke8;
 };
 
-/** Object at 0x68, then 0x114 of the shared battle state. */
-struct BattleData_68_114
-{
-    BattleData_68_114_0* unk00;
-    s32 unk04;
-};
-
 /** Object at 0x68, then 0x84 of the shared battle state. */
 struct BattleData_68_84
 {
-    u8 unk00[0x6];
+    s32 unk0;
+    u8 unk4[1];
+    u8 unk5[0x1];
     u16 unk06;
     s32 unk08;
-    u8 unk0c[0x2C];
+    u8 unkc[0x4];
+    u8 unk10[12];
+    s32 unk1c;
+    u8 unk20[0x18];
     s32 unk38;
     u8 unk3c[0x4];
     s32 unk40;
@@ -431,39 +380,7 @@ struct BattleData_68_8c
 struct BattleData_68_90
 {
     u8 unk00[0x4];
-    s32 unk04;
-};
-
-/** Object at 0x68, then 0x94 of the shared battle state. */
-struct BattleData_68_94
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
-/** Object at 0x68, then 0xF0 of the shared battle state. */
-struct BattleData_68_f0
-{
-    u8 unk00[0x14];
-    u8 unk14;
-    u8 unk15[0x1];
-    s8 unk16;
-    u8 unk17[0x5];
-    void* unk1c;
-    u8 unk20[0x4];
-    s32 unk24;
-    s32 unk28;
-    u8 unk2c[0x5C];
-    s32 unk88;
-    u8 unk8c[0xC8];
-    s32 unk154;
-    s32 unk158;
-};
-
-/** Object at 0x70, then 0xB84 of the shared battle state. */
-struct BattleData_70_b84
-{
-    s16 unk00;
+    BattleImageRegion* unk04;
 };
 
 /** Motor level of a pad that moves from start_level to end_level over a duration. */
@@ -504,6 +421,8 @@ public:
     /** @brief Read both pads and advance their vibration. */
     virtual void update();
 
+    virtual s32 get_default_list_kind();
+
     BattlePad pads[2];
 };
 
@@ -518,68 +437,74 @@ struct BattleData_10
 struct BattleData_18
 {
     s32 unk00;
-    s32 unk04;
-    u8 unk08;
+    s32 frame_count;
+    u8 heap_size;
     s8 unk09;
     u8 unk0a[0xA];
-    BattleData_18_14* unk14;
-    BattleData_18_18* unk18;
-    u8 unk1c[0x44];
-    void* unk60;
-    void* unk64;
-    BattleData_18_68* unk68;
-    BattleData_18_6c* unk6c;
-    BattleData_18_70* unk70;
-    u8 unk74[0x4];
-    BattleData_18_78* unk78;
+    BattleData_18_14* display;
+    BattleKernel* kernel;
+    u8 party_records[0xC];
+    LibWidget* party_equipment;
+    LibWidget* unk2c;
+    u8 unk30[0x30];
+    void* decompressor;
+    void* file_reader;
+    BattleMagicManager* magic;
+    BattleStageHolder* stage_holder;
+    BattleCharacterManager* characters;
+    u8 actor_limiter[0x4];
+    BattleCamera* camera;
     u8 unk7c[0x4];
-    BattleData_18_80* unk80;
-    u8 unk84[0x8];
-    BattleData_18_8c* unk8c;
-    BattleData_18_90* unk90;
-    BattleData_18_94* unk94;
-    BattleData_18_98* unk98;
-    BattleData_18_9c* unk9c;
-    s32 unka0;
-    void* unka4;
+    BattleData_18_80* radar;
+    u8 distance_panels[0x8];
+    BattleMenuControl* menu;
+    BattleData_18_90* member_panels;
+    BattleBonusGauge* bonus_gauge;
+    BattleData_18_98* hit_counter;
+    BattleCooldownIcons* cooldown_icons;
+    s32 damage_numbers;
+    void* technique_name;
     u8 unka8[0x4];
-    BattleData_18_ac* unkac;
+    BattleData_18_ac* word_popups;
     u8 unkb0[0x4];
-    BattleData_18_b4* unkb4;
-    void* unkb8;
-    s32 unkbc;
-    BattleData_18_c0* unkc0;
+    BattleEffectManager* effects;
+    void* sequencers;
+    s32 sound_bank_set;
+    BattleData_18_c0* tail_lines;
     u8 unkc4[0x4];
-    void* unkc8;
-    void* unkcc;
-    s32 unkd0;
-    u8 unkd4[0xC];
-    s32 unke0;
-    BattleData_18_e4* unke4;
-    BattleData_18_e8* unke8;
+    void* back_layer;
+    void* middle_layer;
+    s32 front_layer;
+    u8 character_names[0xC];
+    s32 packet_heap;
+    BattleData_18_e4* clut_changer;
+    BattleData_18_e8* hit_marks;
     u8 unkec[0x4];
     void* unkf0;
-    void* unkf4;
-    u8 unkf8[0x4];
-    BattleData_18_fc* unkfc;
+    void* versus_result;
+    s32 pads;
+    BattleData_18_fc* field_file_reader;
     s32 unk100;
     u8 unk104[0x4];
-    BattleData_18_108* unk108;
-    u8 unk10c[0x4];
-    void* unk110;
-    BattleScript* unk114;
-    BattleData_18_118* unk118;
-    u8 unk11c[0xB0];
-    s32 unk1cc;
-    u8 unk1d0[0x10];
-    s32 unk1e0;
+    BattleData_18_108* tutorial;
+    u8 saved_bonus_values[0x4];
+    void* notices;
+    BattleMagicScript* item_effects;
+    BattleData_18_118* result_actor;
+    u8 unk11c[0x4];
+    u8 screen_matrix[1];
+    u8 unk121[0x3F];
+    u8 field_files[108];
+    s32 field_file_count;
+    u8 sound_range[0x10];
+    s32 pending_release_count;
     union
     {
         u8 unk1e4;
         struct
         {
-            u8 bit0 : 3;
-            u8 bit3 : 1;
+            u8 lacks_enemy_file : 3;
+            u8 has_advantage_banner : 1;
             u8 bit4 : 4;
         } unk1e4_bits;
     };
@@ -639,37 +564,37 @@ struct BattleData_4
 };
 
 /** Object at 0x68 of the shared battle state. */
-struct BattleData_68
+struct BattleStatus
 {
-    u8 unk00;
-    u8 unk01;
-    u8 unk02;
+    u8 controlled_member;
+    u8 phase;
+    u8 pause_flags;
     union
     {
-        u8 unk03;
+        u8 requested_pause_flags;
         struct
         {
-            u8 bit0 : 1;
-            u8 bit1 : 1;
+            u8 is_paused : 1;
+            u8 is_menu_open : 1;
             u8 bit2 : 1;
-            u8 bit3 : 1;
-            u8 bit4 : 1;
-            u8 bit5 : 1;
+            u8 has_disc_error : 1;
+            u8 has_hit_stop : 1;
+            u8 is_announcing_bonus : 1;
             u8 bit6 : 2;
         } unk03_bits;
     };
-    u8 unk04;
-    u8 unk05;
+    u8 stage_id;
+    u8 encounter_kind;
     u8 unk06[0x1];
     union
     {
         u8 unk07;
         struct
         {
-            u8 bit0 : 3;
-            u8 bit3 : 3;
-            u8 bit6 : 1;
-            u8 bit7 : 1;
+            u8 outcome : 3;
+            u8 commands_on_cooldown : 3;
+            u8 is_escaping : 1;
+            u8 is_menu_list_open : 1;
         } unk07_bits;
     };
     union
@@ -677,14 +602,14 @@ struct BattleData_68
         u8 unk08;
         struct
         {
-            u8 bit0 : 1;
+            u8 is_widescreen : 1;
             u8 bit1 : 1;
-            u8 bit2 : 1;
-            u8 bit3 : 1;
+            u8 has_boss : 1;
+            u8 is_escape_disabled : 1;
             u8 bit4 : 1;
-            u8 bit5 : 1;
-            u8 bit6 : 1;
-            u8 bit7 : 1;
+            u8 has_bonus_gauge : 1;
+            u8 is_changing_equipment : 1;
+            u8 is_skill_panel_open : 1;
         } unk08_bits;
     };
     union
@@ -693,7 +618,7 @@ struct BattleData_68
         struct
         {
             u8 bit0 : 1;
-            u8 bit1 : 1;
+            u8 has_shown_final_hit : 1;
             u8 bit2 : 1;
             u8 bit3 : 1;
             u8 bit4 : 1;
@@ -701,107 +626,93 @@ struct BattleData_68
             u8 bit6 : 2;
         } unk09_bits;
     };
-    u8 unk0a;
+    u8 winning_player;
     u8 unk0b[0x1];
-    s16 unk0c;
-    s16 unk0e;
-    s16 unk10;
+    s16 battle_id;
+    s16 music_id;
+    s16 tutorial_id;
     s16 unk12;
     u8 unk14[0x40];
-    u16 unk54;
-    s16 unk56;
-    s16 unk58;
-    u16 unk5a;
-    s16 unk5c;
-    s16 unk5e;
-    s16 unk60;
+    u16 encoded_bonus_rate;
+    s16 image_address;
+    s16 palette_address;
+    u16 face_image_address;
+    s16 face_palette_address;
+    s16 banner_image_address;
+    s16 banner_palette_address;
     s16 unk62;
     s16 unk64;
-    u16 unk66;
-    u16 unk68;
-    s16 unk6a;
-    s16 unk6c;
-    s16 unk6e;
-    s16 unk70;
+    u16 bonus_rate_key;
+    u16 down_count;
+    s16 enemy_defense_rate;
+    s16 enemy_attack_bonus;
+    s16 experience_rate;
+    s16 money_rate;
     u8 unk72[0x2];
-    s32 unk74;
-    s32 unk78;
-    s32 unk7c;
-    void* unk80;
-    BattleData_68_84* unk84;
-    s32 unk88;
-    BattleData_68_8c* unk8c;
-    BattleData_68_90* unk90;
-    BattleData_68_94* unk94;
-    void* unk98;
-    s32 unk9c;
-    s32 unka0;
-    float unka4;
-    s32 unka8;
-    float unkac;
-    float unkb0;
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    u8 unkc0[0x20];
-    s32 unke0;
+    s32 party_effects;
+    s32 money_check;
+    s32 setup_flags;
+    void* common_file_allocation;
+    BattleData_68_84* common_file;
+    s32 field_heap_allocation;
+    BattleData_68_8c* image_table;
+    BattleData_68_90* face_image_table;
+    BattleData_68_8c* versus_image_table;
+    void* random_padding;
+    s32 encoded_experience;
+    s32 encoded_money;
+    float time_scale;
+    s32 end_fade_time;
+    float hit_stop_time;
+    float hp_loss_timer;
+    float mp_loss_timer;
+    float mp_recovery_timer;
+    float time_left;
+    s32 enemy_file_allocations[4];
+    s32 enemy_files[4];
+    s32 packet_heap_allocations;
     s32 unke4;
     s32 unke8;
     s32 unkec;
-    BattleData_68_f0* unkf0;
-    s32 unkf4;
-    s32 unkf8;
-    s32 unkfc;
-    s32 unk100;
-    s32 unk104;
-    s32 unk108;
-    s32 unk10c;
-    s32 unk110;
-    BattleData_68_114* unk114;
-};
-
-/** Object at 0x70 of the shared battle state. */
-struct BattleData_70
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x2F];
-    u8 unk553;
-    u8 unk554[0x144];
-    float unk698;
-    u8 unk69c[0x4E8];
-    BattleData_70_b84* unkb84;
+    BattleTrophies* trophies;
+    s32 battle_frames;
+    s32 party_damage_taken;
+    s32 experience_key;
+    s32 system_messages;
+    s32 battle_messages;
+    s32 character_names;
+    s32 technique_names;
+    s32 item_names;
+    BattleIndexedData* common_models;
 };
 
 /** Shared battle state, as far as its fields are known. */
-struct BattleData
+struct BattleState
 {
     BattlePads* pads;
-    BattleData_4* unk04;
-    void* unk08;
-    void* unk0c;
-    BattleData_10* unk10;
-    void* unk14;
-    BattleData_18* unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
+    BattleData_4* settings;
+    void* party_records;
+    void* party_equipment;
+    BattleData_10* bonus_values;
+    Battle220790Object2* field_values;
+    BattleData_18* app;
+    s32 viewport_left;
+    s32 viewport_top;
+    s32 viewport_right;
+    s32 viewport_bottom;
     union
     {
         u8 unk2c;
         struct
         {
-            u8 bit0 : 1;
-            u8 bit1 : 1;
-            u8 bit2 : 1;
+            u8 is_tutorial_finished : 1;
+            u8 is_menu_blocked : 1;
+            u8 is_tutorial : 1;
             u8 bit3 : 1;
-            u8 bit4 : 1;
-            u8 bit5 : 1;
+            u8 is_target_selector_shown : 1;
+            u8 has_used_secret_command : 1;
             u8 bit6 : 1;
-            u8 bit7 : 1;
+            u8 is_versus : 1;
         } unk2c_bits;
     };
     union
@@ -809,34 +720,34 @@ struct BattleData
         u8 unk2d;
         struct
         {
-            u8 bit0 : 1;
-            u8 bit1 : 1;
-            u8 bit2 : 1;
-            u8 bit3 : 2;
+            u8 is_time_over : 1;
+            u8 is_versus_quit : 1;
+            u8 has_announcer_voice : 1;
+            u8 player_count : 2;
             u8 bit5 : 2;
             u8 bit7 : 1;
         } unk2d_bits;
     };
-    s8 unk2e;
+    s8 disabled_menu_commands;
     u8 unk2f;
-    s8 unk30;
-    s8 unk31;
-    s8 unk32;
-    s16 unk34[6];
-    float unk40;
-    float unk44;
-    float unk48;
-    float unk4c;
-    float unk50;
-    float unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    s32 unk64;
-    BattleData_68* unk68;
-    s32 unk6c;
-    BattleData_70* unk70;
-    void* unk74;
+    s8 dying_boss_count;
+    s8 pending_boss_file_count;
+    s8 dropped_item_count;
+    s16 dropped_items[6];
+    float aspect_ratio;
+    float area_scale_x;
+    float area_scale_y;
+    float viewport_width;
+    float viewport_height;
+    float frame_step;
+    float frame_ticks;
+    float ground_max_y;
+    float ground_y;
+    s32 target_flags;
+    BattleStatus* status;
+    s32 tutorial_resource;
+    BattleActor* shown_target;
+    void* dying_boss;
 
     /**
      * @brief Read the pads of the battle state.
@@ -853,19 +764,19 @@ struct BattleData
      */
     BattleData_18* get_unk18() const
     {
-        return unk18;
+        return app;
     }
 
     /**
      * @brief Read the object at 0x68 of the battle state.
      * @return The object.
      */
-    BattleData_68* get_unk68() const
+    BattleStatus* get_unk68() const
     {
-        return unk68;
+        return status;
     }
 };
 
-extern BattleData* D_1B6468;
+extern BattleState* g_battle;
 
 #endif

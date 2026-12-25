@@ -1,19 +1,21 @@
 #ifndef SO3_OVERLAYS_3454_00_BATTLE_OBJECT_INLINES_H
 #define SO3_OVERLAYS_3454_00_BATTLE_OBJECT_INLINES_H
 
-#include "overlays/3454-00/battle_objects.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_emitters.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 /** @brief Clear the members after the effect and its owner. */
-inline BattleClass16E720::BattleClass16E720()
+inline BattleRootParticle::BattleRootParticle()
 {
-    unk224 = 0;
-    unk220 = 0;
-    unk228 = 0;
-    unk22c = 0;
-    unk230 = 0;
+    emitter = 0;
+    requests = 0;
+    repeating_requests = 0;
+    user_count = 0;
+    idle_time = 0;
 }
 
-inline BattleClass16E590::BattleClass16E590()
+inline BattleSparkEmitter::BattleSparkEmitter()
 {
 }
 

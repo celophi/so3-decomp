@@ -1,4 +1,4 @@
-"""Readers for the three kinds of container I've found on the discs.
+"""Readers for the four kinds of container I've found on the discs.
 
 Each reader only lists what's inside a container: where each member starts and
 ends. It never copies anything out. Every offset is checked against the
@@ -8,6 +8,8 @@ doesn't look exactly like the ones I've seen, I stop instead of guessing.
 - PACK is a directory followed by its members, back to back.
 - ZLS is a chain of wrappers, each with a link forward to the next and back to
   the one before, ending with a DNE wrapper.
+- A field archive holds what one area of the game needs: characters, their
+  animations, maps, scripts. It has no signature, only a directory.
 - IOPRP is the image the game uses to replace the PS2's IOP modules (the
   code for its input/output processor). It starts with a ROMDIR directory.
 """
@@ -28,6 +30,12 @@ PACK_ENTRY = struct.Struct('<II')
 ZLS_MAGIC = b'ZLS\0'
 ZLS_END = b'DNE\0'
 ZLS_WRAPPER = struct.Struct('<4sIII')
+
+# Field archive: zero, the member count, the size of the directory, and zero,
+# then a tag, a key, a size, and an offset for each member. The tag's letters
+# are stored backwards, so a character reads RAHC.
+FIELD_HEADER = struct.Struct('<4I')
+FIELD_ENTRY = struct.Struct('<4s3I')
 
 # IOPRP: the ROMDIR is a list of 16-byte entries (a name, the size of the
 # member's extra info, and the member's size), ending with an all-zero entry.
@@ -61,6 +69,35 @@ def pack_entries(data):
             'PACK offsets are not bounded inline members (possible external index)')
     return [{'index': index, 'offset': start, 'end': end, 'tag': tag}
             for index, ((start, tag), end) in enumerate(zip(entries, starts[1:]))]
+
+
+def is_field_header(header):
+    """Whether these 16 bytes could start a field archive. field_entries checks the rest."""
+    if len(header) < FIELD_HEADER.size:
+        return False
+    zero, count, directory_end, reserved = FIELD_HEADER.unpack_from(header)
+    return zero == reserved == 0 and count > 0 and directory_end == FIELD_HEADER.size + count * FIELD_ENTRY.size
+
+
+def field_entries(data, size=None):
+    """List the members of a field archive, with their tags the right way round.
+
+    Members can be padded, so there may be gaps between them. The key is the
+    number the game looks a member up by. Give the archive's size to pass only
+    its directory as data.
+    """
+    size = len(data) if size is None else size
+    require(is_field_header(data), 'invalid field archive header')
+    _, count, directory_end, _ = FIELD_HEADER.unpack_from(data)
+    require(directory_end <= len(data), 'field archive directory exceeds container')
+    result = []
+    for index in range(count):
+        tag, key, length, offset = FIELD_ENTRY.unpack_from(data, FIELD_HEADER.size + index * FIELD_ENTRY.size)
+        name = tag[::-1].strip(b'\0')
+        require(name.isalnum(), 'invalid field archive tag')
+        require(directory_end <= offset and offset + length <= size, 'field archive member exceeds container')
+        result.append({'index': index, 'offset': offset, 'end': offset + length, 'tag': name.decode('ascii'), 'key': key})
+    return result
 
 
 def zls_entries(data):

@@ -22,7 +22,7 @@ struct BattleImageRegion
  */
 static inline BattleImageRegion* get_image(s32 index)
 {
-    return &((BattleImageRegion*)D_1B6468->unk68->unk8c->unk04)[index];
+    return &((BattleImageRegion*)g_battle->status->image_table->unk04)[index];
 }
 
 /**

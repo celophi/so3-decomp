@@ -10,7 +10,7 @@
  * @param out Aligned destination.
  * @param vector Aligned vector.
  * @param scale Factor.
- * @see VMULx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0039C3A0 in 3454-00.
+ * @see VMULx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); set_spark_velocity in 3454-00.
  */
 static inline void vu0_scale_xyz(void* out, const void* vector, float scale)
 {
@@ -38,7 +38,7 @@ static inline void vu0_scale_xyz(void* out, const void* vector, float scale)
  * @param point Aligned point.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002BB0B0 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); is_lure_target_caught in 3454-00.
  */
 static inline void vu0_move_along_xyz(void* out, const void* point, const void* direction, float scale)
 {
@@ -67,7 +67,7 @@ static inline void vu0_move_along_xyz(void* out, const void* point, const void* 
  * @param direction Aligned direction.
  * @param point Aligned point.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00321F10 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_near_shadow_savant in 3454-00.
  */
 static inline void vu0_scale_and_add_xyz(void* out, const void* direction, const void* point, float scale)
 {
@@ -95,7 +95,7 @@ static inline void vu0_scale_and_add_xyz(void* out, const void* direction, const
  * @param out Aligned destination.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002C68A0 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_cannon_missile_homing in 3454-00.
  */
 static inline void vu0_scale_and_add_vf2_xyz(void* out, const void* direction, float scale)
 {
@@ -123,7 +123,7 @@ static inline void vu0_scale_and_add_vf2_xyz(void* out, const void* direction, f
  * @param point Aligned point.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0035E780 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); create_earth_pluto_ground_attack in 3454-00.
  */
 static inline void vu0_move_along_xyzw(void* out, const void* point, const void* direction, float scale)
 {
@@ -152,7 +152,7 @@ static inline void vu0_move_along_xyzw(void* out, const void* point, const void*
  * @param point Aligned point.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002D0B70 in 3454-00.
+ * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); place_uraouka_sakkou in 3454-00.
  */
 static inline void vu0_move_against_xyz(void* out, const void* point, const void* direction, float scale)
 {
@@ -180,7 +180,7 @@ static inline void vu0_move_against_xyz(void* out, const void* point, const void
  * @param out Aligned destination.
  * @param first Aligned vector to subtract from.
  * @param second Aligned vector to subtract.
- * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002DF5C0 in 3454-00.
+ * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_cliff_burst_tackle in 3454-00.
  */
 static inline void vu0_subtract_xyz(void* out, const void* first, const void* second)
 {
@@ -203,7 +203,7 @@ static inline void vu0_subtract_xyz(void* out, const void* first, const void* se
  * @param out Aligned destination.
  * @param from Aligned start point.
  * @param to Aligned end point.
- * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0029FA80 in 3454-00.
+ * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); start_path_to_destination in 3454-00.
  */
 static inline void vu0_difference_xyz(void* out, const void* from, const void* to)
 {
@@ -227,7 +227,7 @@ static inline void vu0_difference_xyz(void* out, const void* from, const void* t
  * @param distance Aligned destination of the distance (x).
  * @param from Aligned start point.
  * @param to Aligned end point.
- * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00399320 in 3454-00.
+ * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); set_thunder_direction in 3454-00.
  */
 static inline void vu0_difference_and_distance_xyz(void* out, void* distance, const void* from, const void* to)
 {
@@ -255,7 +255,7 @@ static inline void vu0_difference_and_distance_xyz(void* out, void* distance, co
  * @param out Aligned destination.
  * @param left Aligned first vector.
  * @param right Aligned second vector.
- * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0026B600 in 3454-00.
+ * @see VOPMULA/VOPMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); get_ground_normal in 3454-00.
  */
 static inline void vu0_cross_xyz_unit_w(void* out, const void* left, const void* right)
 {
@@ -276,7 +276,7 @@ static inline void vu0_cross_xyz_unit_w(void* out, const void* left, const void*
  * @param out Aligned destination.
  * @param left Aligned first quaternion.
  * @param right Aligned second quaternion.
- * @see VOPMULA/VMADDAw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0030EC50 in 3454-00.
+ * @see VOPMULA/VMADDAw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); shoot_lesser_eye_projectile in 3454-00.
  */
 static inline void vu0_multiply_quaternion_unit_w(void* out, const void* left, const void* right)
 {
@@ -309,7 +309,7 @@ static inline void vu0_multiply_quaternion_unit_w(void* out, const void* left, c
  * @param from Aligned vector at zero.
  * @param to Aligned vector at one.
  * @param t Blend position.
- * @see VMULAx/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003318B0 in 3454-00.
+ * @see VMULAx/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_machine05_skill_3 in 3454-00.
  */
 static inline void vu0_blend_xyzw(void* out, const void* from, const void* to, float t)
 {
@@ -338,7 +338,7 @@ static inline void vu0_blend_xyzw(void* out, const void* from, const void* to, f
  * @param first Aligned first point.
  * @param out Aligned destination.
  * @param second Aligned second point.
- * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00382C20 in 3454-00.
+ * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); load_ray_bullet in 3454-00.
  */
 static inline void vu0_distance_xyz(const void* first, void* out, const void* second)
 {
@@ -387,7 +387,7 @@ static inline float vector_length(const void* vector)
 /**
  * @brief Move a scalar into vf6 (one qmtc2).
  * @param value Value for the x component.
- * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0032F3B0 in 3454-00.
+ * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_cockatrice_rockfall in 3454-00.
  */
 static inline void vu0_move_to_vf6(float value)
 {
@@ -397,7 +397,7 @@ static inline void vu0_move_to_vf6(float value)
 /**
  * @brief Move a scalar into vf12 (one qmtc2).
  * @param value Value for the x component.
- * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003993A0 in 3454-00.
+ * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
  */
 static inline void vu0_move_to_vf12(float value)
 {
@@ -407,7 +407,7 @@ static inline void vu0_move_to_vf12(float value)
 /**
  * @brief Read the x component of vf2 (one qmfc2).
  * @return The component.
- * @see QMFC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AD110 in 3454-00.
+ * @see QMFC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); trace_battle_ray in 3454-00.
  */
 static inline float vu0_get_vf2()
 {
@@ -419,7 +419,7 @@ static inline float vu0_get_vf2()
 /**
  * @brief Read the x component of vf4 (one qmfc2).
  * @return The component.
- * @see QMFC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CCF20 in 3454-00.
+ * @see QMFC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); start_tiled_spark_trail in 3454-00.
  */
 static inline float vu0_get_vf4()
 {
@@ -431,7 +431,7 @@ static inline float vu0_get_vf4()
 /**
  * @brief Read the x component of vf31 (one qmfc2).
  * @return The component.
- * @see QMFC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AD4F0 in 3454-00.
+ * @see QMFC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); find_nearest_point in 3454-00.
  */
 static inline float vu0_get_vf31()
 {
@@ -445,7 +445,7 @@ static inline float vu0_get_vf31()
  * @param point Aligned point (vf1).
  * @param direction Aligned direction (vf2).
  * @param scale Factor (vf3).
- * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CD610 in 3454-00.
+ * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); set_tiled_spark_motion in 3454-00.
  */
 static inline void vu0_load_point_scale_direction(const void* point, const void* direction, float scale)
 {
@@ -465,7 +465,7 @@ static inline void vu0_load_point_scale_direction(const void* point, const void*
  * @param second Aligned vector (vf2).
  * @param factor0 Value for vf3.
  * @param factor1 Value for vf4.
- * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002C36E0 in 3454-00.
+ * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); get_departure_point in 3454-00.
  */
 static inline void vu0_load_pair_and_factors(const void* first, const void* second, float factor0, float factor1)
 {
@@ -487,7 +487,7 @@ static inline void vu0_load_pair_and_factors(const void* first, const void* seco
  * @param second Aligned vector (vf3).
  * @param factor0 Factor for the first (vf4).
  * @param factor1 Factor for the second (vf5).
- * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003972A0 in 3454-00.
+ * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_shock_wave in 3454-00.
  */
 static inline void vu0_load_scaled_pair(const void* first, const void* second, float factor0, float factor1)
 {
@@ -508,7 +508,7 @@ static inline void vu0_load_scaled_pair(const void* first, const void* second, f
  * @param out Aligned destination.
  * @param first Aligned first vector.
  * @param second Aligned second vector.
- * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CA6D0 in 3454-00.
+ * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); get_cell_tail_position in 3454-00.
  */
 static inline void vu0_add_xyz(void* out, const void* first, const void* second)
 {
@@ -531,7 +531,7 @@ static inline void vu0_add_xyz(void* out, const void* first, const void* second)
  * @param out Aligned destination.
  * @param to Aligned end point.
  * @param from Aligned start point.
- * @see VMULW and VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AD460 in 3454-00.
+ * @see VMULW and VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); battle_get_angle_to in 3454-00.
  */
 static inline void vu0_horizontal_difference_xyz(void* out, const void* to, const void* from)
 {
@@ -554,7 +554,7 @@ static inline void vu0_horizontal_difference_xyz(void* out, const void* to, cons
  * @brief Move the point in vf1 by vf2, take vf3 away from the result, and store both.
  * @param moved Aligned destination of vf1 + vf2.
  * @param offset Aligned destination of that sum minus vf3.
- * @see VADD/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00367E00 in 3454-00.
+ * @see VADD/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); move_arc_demon_beside_actor in 3454-00.
  */
 static inline void vu0_store_moved_and_offset(void* moved, void* offset)
 {
@@ -573,7 +573,7 @@ static inline void vu0_store_moved_and_offset(void* moved, void* offset)
  * @param point Aligned point (vf1).
  * @param direction Aligned direction (vf2).
  * @param scale Factor (vf3).
- * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002D90D0 in 3454-00.
+ * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_gravity_bullet in 3454-00.
  */
 static inline void vu0_begin_move_along_xyz(const void* point, const void* direction, float scale)
 {
@@ -591,7 +591,7 @@ static inline void vu0_begin_move_along_xyz(const void* point, const void* direc
 /**
  * @brief Second half of vu0_move_along_xyz: vf1 plus vf2 times vf3, stored.
  * @param out Aligned destination.
- * @see VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002D90D0 in 3454-00.
+ * @see VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_gravity_bullet in 3454-00.
  */
 static inline void vu0_end_move_along_xyz(void* out)
 {
@@ -609,7 +609,7 @@ static inline void vu0_end_move_along_xyz(void* out)
  * @param out Receives first - second; w comes from first.
  * @param second Vector to subtract.
  * @param first Vector to subtract from.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002208C0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); is_off_screen in 3454-00.
  */
 static inline void vu0_subtract_loaded_xyz(void* out, const void* second, const void* first)
 {
@@ -652,7 +652,7 @@ static inline void vu0_difference_xyz_vf1(void* out, const void* from, const voi
  * @param point Aligned point.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00389930 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); create_gremlin_lair_gate in 3454-00.
  */
 static inline void vu0_move_along_xyz_vf4(void* out, const void* point, const void* direction, float scale)
 {
@@ -678,7 +678,7 @@ static inline void vu0_move_along_xyz_vf4(void* out, const void* point, const vo
 /**
  * @brief Finish the difference of the two points in vf12 and vf13.
  * @param out Aligned destination; w comes from vf12.
- * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003ADD30 in 3454-00.
+ * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); turn_direction_toward in 3454-00.
  */
 static inline void vu0_store_difference_vf12_vf13(void* out)
 {
@@ -696,7 +696,7 @@ static inline void vu0_store_difference_vf12_vf13(void* out)
  * @param vector Aligned vector to turn (vf16).
  * @param axis Aligned unit axis (vf14).
  * @param along Length of the vector along the axis (vf15).
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003ADD30 in 3454-00, which stores vf12.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); turn_direction_toward in 3454-00, which stores vf12.
  */
 static inline void vu0_turn_about_axis_vf12(const void* side, const void* vector, const void* axis, float along)
 {
@@ -764,7 +764,7 @@ static inline void vu0_load_direction_and_scale(const void* direction, float sca
  * @param direction Aligned direction.
  * @param motion Aligned speed (x) and acceleration (y).
  * @param seconds Length of the step.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003C9A70 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); move_flight in 3454-00.
  */
 static inline void vu0_move_accelerated_xyz(void* point, const void* direction, void* motion, float seconds)
 {
@@ -794,7 +794,7 @@ static inline void vu0_move_accelerated_xyz(void* point, const void* direction, 
 /**
  * @brief Finish the difference of the two points in vf1 and vf2, and leave it in vf3.
  * @param out Aligned destination; w is not defined.
- * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0037DC70 in 3454-00.
+ * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_thunder_flare in 3454-00.
  */
 static inline void vu0_store_difference_vf1_vf2(void* out)
 {
@@ -809,7 +809,7 @@ static inline void vu0_store_difference_vf1_vf2(void* out)
 /**
  * @brief Move the point in vf1 back by the vector in vf3 and store it.
  * @param out Aligned destination; w comes from the point.
- * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0037DC70 in 3454-00.
+ * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_thunder_flare in 3454-00.
  */
 static inline void vu0_store_moved_back_vf1_vf3(void* out)
 {
@@ -898,7 +898,7 @@ static inline void vu0_store_opposite_vf1(void* out)
  * @param direction Aligned direction.
  * @param point Aligned point.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00345970 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); splash_dragon_zombie_attacker in 3454-00.
  */
 static inline void vu0_add_scaled_xyz(void* out, const void* direction, const void* point, float scale)
 {
@@ -924,7 +924,7 @@ static inline void vu0_add_scaled_xyz(void* out, const void* direction, const vo
 /**
  * @brief Finish moving a point against a direction, on the ground: vf1 minus vf2 times vf3 in x and z, stored.
  * @param out Aligned destination.
- * @see VMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002D8E80 in 3454-00.
+ * @see VMSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); create_gravity_bullet_rings in 3454-00.
  */
 static inline void vu0_end_move_against_xz(void* out)
 {
@@ -940,7 +940,7 @@ static inline void vu0_end_move_against_xz(void* out)
 /**
  * @brief Write vf1 - vf2 + vf3, first three components; w is the one of vf1.
  * @param out Aligned destination.
- * @see VSUB/VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0033C7F0 in 3454-00.
+ * @see VSUB/VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_azazel_attack in 3454-00.
  */
 static inline void vu0_store_moved_point_vf1_vf2_vf3(void* out)
 {
@@ -959,7 +959,7 @@ static inline void vu0_store_moved_point_vf1_vf2_vf3(void* out)
  * @param from Aligned start point.
  * @param to Aligned end point.
  * @param t Part of the way to go, 1 for all of it.
- * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003137C0 in 3454-00.
+ * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_luther in 3454-00.
  */
 static inline void vu0_begin_move_toward_xyz(const void* from, const void* to, float t)
 {
@@ -977,7 +977,7 @@ static inline void vu0_begin_move_toward_xyz(const void* from, const void* to, f
 /**
  * @brief Finish moving toward a point: vf2 + (vf1 - vf2) * vf3 in the first three components, stored.
  * @param out Aligned destination; its w becomes the one of the end point.
- * @see VSUB/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003137C0 in 3454-00.
+ * @see VSUB/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_luther in 3454-00.
  */
 static inline void vu0_end_move_toward_xyz(void* out)
 {
@@ -997,7 +997,7 @@ static inline void vu0_end_move_toward_xyz(void* out)
  * @param point Aligned point.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00387660 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_ice_needle in 3454-00.
  */
 static inline void vu0_move_along_xyz_scale_first(void* out, const void* point, const void* direction, float scale)
 {
@@ -1025,7 +1025,7 @@ static inline void vu0_move_along_xyz_scale_first(void* out, const void* point, 
  * @param point Aligned point.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AD110 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); trace_battle_ray in 3454-00.
  */
 static inline void vu0_move_along_xyz_vf2(void* out, const void* point, const void* direction, float scale)
 {
@@ -1051,7 +1051,7 @@ static inline void vu0_move_along_xyz_vf2(void* out, const void* point, const vo
 /**
  * @brief Write vf1 + vf2 - vf3, first three components; w is the one of vf1.
  * @param out Aligned destination.
- * @see VADD/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00349360 in 3454-00.
+ * @see VADD/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_stag_beetle_skill_1 in 3454-00.
  */
 static inline void vu0_store_offset_vf1_vf2_vf3(void* out)
 {
@@ -1071,7 +1071,7 @@ static inline void vu0_store_offset_vf1_vf2_vf3(void* out)
  * @param second Aligned second point.
  * @param weight0 Weight of the first point.
  * @param weight1 Weight of the second point.
- * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00331CD0 in 3454-00.
+ * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_machine05_skill_2 in 3454-00.
  */
 static inline void vu0_begin_weighted_sum_xyz(const void* first, const void* second, float weight0, float weight1)
 {
@@ -1090,7 +1090,7 @@ static inline void vu0_begin_weighted_sum_xyz(const void* first, const void* sec
 /**
  * @brief Finish a weighted sum of two points: vf1 * vf3 + vf2 * vf4 in the first three components, stored.
  * @param out Aligned destination; its w is the one of the first point.
- * @see VMULA/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00331CD0 in 3454-00.
+ * @see VMULA/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_machine05_skill_2 in 3454-00.
  */
 static inline void vu0_end_weighted_sum_xyz(void* out)
 {
@@ -1107,7 +1107,7 @@ static inline void vu0_end_weighted_sum_xyz(void* out)
  * @brief Scale the vector in vf1 by vf3, take it away from the point in vf2, and store only the scaled vector.
  * @param scaled Aligned destination of vf1 * vf3.
  * @param moved Destination for the moved point; it is worked out but not written.
- * @see VMUL/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00319840 in 3454-00.
+ * @see VMUL/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_gabriel_celesta_lightning_feather in 3454-00.
  */
 static inline void vu0_store_scaled_vf1(void* scaled, void* moved)
 {
@@ -1125,7 +1125,7 @@ static inline void vu0_store_scaled_vf1(void* scaled, void* moved)
 /**
  * @brief Store the length of the vector whose squared components are in vf24 in out.x.
  * @param out Aligned destination.
- * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B8B60 in 3454-00.
+ * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); calculate_breath_fade_start in 3454-00.
  */
 static inline void vu0_store_length_vf24(void* out)
 {
@@ -1147,7 +1147,7 @@ static inline void vu0_store_length_vf24(void* out)
  * @param start Aligned start.
  * @param step Aligned step.
  * @param scale Aligned scale.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B8B60 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); calculate_breath_fade_start in 3454-00.
  */
 static inline void vu0_begin_scaled_walk(const void* start, const void* step, const void* scale)
 {
@@ -1162,11 +1162,11 @@ static inline void vu0_begin_scaled_walk(const void* start, const void* step, co
 }
 
 /**
- * @brief Move a point over a time step the way the attack at func_0032F3B0 does it.
+ * @brief Move a point over a time step the way the attack at update_cockatrice_rockfall does it.
  * @param point Aligned point to move.
  * @param velocity Aligned velocity (loaded into vf5, but not used).
  * @param seconds Length of the step.
- * @see VMULAx/VMADDw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0032F3B0 in 3454-00.
+ * @see VMULAx/VMADDw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_cockatrice_rockfall in 3454-00.
  */
 static inline void vu0_step_point_xyz(void* point, const void* velocity, float seconds)
 {
@@ -1190,7 +1190,7 @@ static inline void vu0_step_point_xyz(void* point, const void* velocity, float s
  * @param direction Aligned direction.
  * @param point Aligned point.
  * @param scale Factor for the direction.
- * @see VMULx/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002B6A60 in 3454-00.
+ * @see VMULx/VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_strayer_void_skill in 3454-00.
  */
 static inline void vu0_scale_and_subtract_xyz(void* out, const void* direction, const void* point, float scale)
 {
@@ -1276,7 +1276,7 @@ static inline void vu0_store_ends_around_vf1_vf2_vf3(void* back, void* ahead)
  * @param point Aligned point.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002BD0D0 in 3454-00.
+ * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_arts in 3454-00.
  */
 static inline void vu0_move_against_xyzw(void* out, const void* point, const void* direction, float scale)
 {
@@ -1307,7 +1307,7 @@ static inline void vu0_move_against_xyzw(void* out, const void* point, const voi
  * @param from Aligned vector at zero.
  * @param to Aligned vector at one.
  * @param t Blend position.
- * @see VMULAx/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00340ED0 in 3454-00.
+ * @see VMULAx/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_sound_wave in 3454-00.
  */
 static inline void vu0_blend_xyzw_fixed(void* out, const void* from, const void* to, float t)
 {
@@ -1330,7 +1330,7 @@ static inline void vu0_blend_xyzw_fixed(void* out, const void* from, const void*
 /**
  * @brief Finish moving a point along a direction, on the ground: vf1 plus vf2 times vf3 in x and z, stored.
  * @param out Aligned destination.
- * @see VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002B8E30 in 3454-00.
+ * @see VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_frozen_dagger in 3454-00.
  */
 static inline void vu0_end_move_along_xz(void* out)
 {
@@ -1346,7 +1346,7 @@ static inline void vu0_end_move_along_xz(void* out)
 /**
  * @brief Store ones in the xyz lanes of a vector, with vf1's w.
  * @param out Aligned destination.
- * @see VADDbc in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002B8E30 in 3454-00.
+ * @see VADDbc in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_frozen_dagger in 3454-00.
  */
 static inline void vu0_store_ones_xyz(void* out)
 {
@@ -1361,7 +1361,7 @@ static inline void vu0_store_ones_xyz(void* out)
 /**
  * @brief Store the distance between the points in vf1 and vf2 in out.x.
  * @param out Aligned destination.
- * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002B8E30 in 3454-00.
+ * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_frozen_dagger in 3454-00.
  */
 static inline void vu0_store_distance_vf1_vf2(void* out)
 {
@@ -1384,7 +1384,7 @@ static inline void vu0_store_distance_vf1_vf2(void* out)
  * @brief Store the difference in vf3 and its absolute value in vf4 together.
  * @param difference Aligned destination of vf3.
  * @param size Aligned destination of vf4.
- * @see SQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002716B0 in 3454-00.
+ * @see SQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); step_path in 3454-00.
  */
 static inline void vu0_store_vf3_vf4(void* difference, void* size)
 {
@@ -1454,7 +1454,7 @@ static inline void vu0_store_bounds_distances(void* min_distance, void* max_dist
 /**
  * @brief Finish blending from vf20 to vf21 by the factor in vf1x (its complement is in vf2w) and store the result.
  * @param out Aligned destination.
- * @see VMULAx/VMADDw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B7BF0 in 3454-00.
+ * @see VMULAx/VMADDw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
  */
 static inline void vu0_store_blend_vf20_vf21(void* out)
 {
@@ -1470,7 +1470,7 @@ static inline void vu0_store_blend_vf20_vf21(void* out)
 /**
  * @brief Finish blending from vf21 to vf22 by the factor in vf1x (its complement is in vf2w) and store the result.
  * @param out Aligned destination.
- * @see VMULAx/VMADDw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B7BF0 in 3454-00.
+ * @see VMULAx/VMADDw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
  */
 static inline void vu0_store_blend_vf21_vf22(void* out)
 {
@@ -1487,7 +1487,7 @@ static inline void vu0_store_blend_vf21_vf22(void* out)
  * @brief Store the point in vf1 and the same point moved by the origin in vf25.
  * @param local Receives the point.
  * @param world Receives the moved point.
- * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B7BF0 in 3454-00.
+ * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
  */
 static inline void vu0_store_point_and_world(void* local, void* world)
 {
@@ -1503,7 +1503,7 @@ static inline void vu0_store_point_and_world(void* local, void* world)
 /**
  * @brief Move the point in vf1 by the origin in vf25 and store it.
  * @param world Receives the moved point.
- * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B7BF0 in 3454-00.
+ * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
  */
 static inline void vu0_store_world_point(void* world)
 {
@@ -1519,7 +1519,7 @@ static inline void vu0_store_world_point(void* world)
  * @brief Turn a vector of random fractions into one with components between -1 and 1 (1 - 2 * vector).
  * @param out Aligned destination.
  * @param vector Aligned vector.
- * @see VADDAw/VMSUBw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B91A0 in 3454-00.
+ * @see VADDAw/VMSUBw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_breath_particles in 3454-00.
  */
 static inline void vu0_signed_fractions(void* out, const void* vector)
 {
@@ -1543,7 +1543,7 @@ static inline void vu0_signed_fractions(void* out, const void* vector)
  * @param out Aligned destination.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B91A0 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_breath_particles in 3454-00.
  */
 static inline void vu0_move_vf29_along_xyz(void* out, const void* direction, float scale)
 {
@@ -1708,7 +1708,7 @@ static inline void vu0_load_vf4(const void* vector)
  * @param speed Aligned vector loaded into vf7.
  * @param acceleration Aligned vector loaded into vf8.
  * @param angle Aligned vector loaded into vf9.
- * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CCF20 in 3454-00.
+ * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); start_tiled_spark_trail in 3454-00.
  */
 static inline void vu0_load_spin_vf7_vf8_vf9(const void* speed, const void* acceleration, const void* angle)
 {
@@ -1726,7 +1726,7 @@ static inline void vu0_load_spin_vf7_vf8_vf9(const void* speed, const void* acce
  * @param direction Aligned vector loaded into vf3.
  * @param second Aligned vector loaded into vf4.
  * @param third Aligned vector loaded into vf5.
- * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CCF20 in 3454-00.
+ * @see lqc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); start_tiled_spark_trail in 3454-00.
  */
 static inline void vu0_load_path_vf3_vf4_vf5(const void* direction, const void* second, const void* third)
 {
@@ -1816,7 +1816,7 @@ static inline void vu0_walk_back_vf1_vf2(void* out)
  * @param direction Aligned direction.
  * @param speed Distance per tick.
  * @param delta Ticks of the frame.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0038C870 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fire_bolt in 3454-00.
  */
 static inline void vu0_advance_vf1(const void* direction, float speed, const float& delta)
 {
@@ -1868,7 +1868,7 @@ static inline void vu0_load_vf1_advanced(const void* direction, const void* posi
  * @param place Aligned point.
  * @param distance Distance to go back.
  * @param out Aligned destination.
- * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003857B0 in 3454-00.
+ * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_meteor_swarm_spell in 3454-00.
  */
 static inline void vu0_move_back_along_vf2(const void* place, float distance, void* out)
 {
@@ -1896,7 +1896,7 @@ static inline void vu0_move_back_along_vf2(const void* place, float distance, vo
  * @param first Aligned first direction.
  * @param second Aligned second direction.
  * @param third Aligned third direction.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CC0B0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
  */
 static inline void vu0_load_path_vf1_vf3_vf4_vf5(const void* start, const void* first, const void* second, const void* third)
 {
@@ -1916,7 +1916,7 @@ static inline void vu0_load_path_vf1_vf3_vf4_vf5(const void* start, const void* 
  * @param speed Aligned speed.
  * @param acceleration Aligned acceleration.
  * @param start Aligned start angles.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CC0B0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
  */
 static inline void vu0_load_spin_vf8_vf9_vf11(const void* speed, const void* acceleration, const void* start)
 {
@@ -1934,7 +1934,7 @@ static inline void vu0_load_spin_vf8_vf9_vf11(const void* speed, const void* acc
  * @param from Aligned first point.
  * @param to Aligned second point.
  * @param out Aligned destination of to - from; w comes from to.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CC0B0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
  */
 static inline void vu0_store_difference_vf2(const void* from, const void* to, void* out)
 {
@@ -1952,7 +1952,7 @@ static inline void vu0_store_difference_vf2(const void* from, const void* to, vo
  * @brief Load a direction into vf2 and scale it.
  * @param scale Factor.
  * @param direction Aligned direction.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CC0B0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
  */
 static inline void vu0_load_scaled_vf2(float scale, const void* direction)
 {
@@ -1969,7 +1969,7 @@ static inline void vu0_load_scaled_vf2(float scale, const void* direction)
 /**
  * @brief Move the point in vf1 by the step in vf2 and store it.
  * @param out Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CC0B0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
  */
 static inline void vu0_store_advanced_vf1(void* out)
 {
@@ -1984,7 +1984,7 @@ static inline void vu0_store_advanced_vf1(void* out)
 /**
  * @brief Move the point in vf10 along vf1 by the x of vf2 and store it.
  * @param out Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003CC0B0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
  */
 static inline void vu0_store_advanced_vf10(void* out)
 {
@@ -2002,7 +2002,7 @@ static inline void vu0_store_advanced_vf10(void* out)
  * @param point Aligned point to move.
  * @param offset Aligned offset.
  * @param scale Factor for the offset.
- * @see VMULAw/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003993A0 in 3454-00.
+ * @see VMULAw/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
  */
 static inline void vu0_add_spread_xyz(void* point, const void* offset, float scale)
 {
@@ -2105,7 +2105,7 @@ static inline void vu0_move_points_vf1_vf4(void* first, void* second)
  * @brief Load two vectors into vf1 and vf2, and add them in the first three components of vf1.
  * @param first Aligned first vector; w stays in vf1.
  * @param second Aligned second vector, which stays in vf2.
- * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0038E0A0 in 3454-00.
+ * @see VADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_light in 3454-00.
  */
 static inline void vu0_load_sum_vf1(const void* first, const void* second)
 {
@@ -2121,7 +2121,7 @@ static inline void vu0_load_sum_vf1(const void* first, const void* second)
  * @brief Load a vector into vf2 and a scale into the x component of vf3.
  * @param vector Aligned vector.
  * @param scale Scale.
- * @see lqc2 and qmtc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0038E0A0 in 3454-00.
+ * @see lqc2 and qmtc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_light in 3454-00.
  */
 static inline void vu0_load_vf2_and_scale(const void* vector, float scale)
 {
@@ -2137,7 +2137,7 @@ static inline void vu0_load_vf2_and_scale(const void* vector, float scale)
 /**
  * @brief Store the sum of the vectors in vf2 and vf1, scaled by vf3x.
  * @param out Aligned destination; w comes from vf2.
- * @see VADD/VMULx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0038E0A0 in 3454-00.
+ * @see VADD/VMULx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_light in 3454-00.
  */
 static inline void vu0_store_scaled_sum_vf2(void* out)
 {
@@ -2155,7 +2155,7 @@ static inline void vu0_store_scaled_sum_vf2(void* out)
  * @param direction Aligned direction.
  * @param scale Scale for the direction.
  * @param height Height.
- * @see lqc2 and qmtc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0038E0A0 in 3454-00.
+ * @see lqc2 and qmtc2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_light in 3454-00.
  */
 static inline void vu0_load_direction_scale_height(const void* direction, float scale, float height)
 {
@@ -2173,7 +2173,7 @@ static inline void vu0_load_direction_scale_height(const void* direction, float 
 /**
  * @brief Store the point in vf1 moved back in x and z along the direction in vf2 scaled by vf3x, with y lowered by vf4x.
  * @param out Aligned destination; w comes from vf5.
- * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0038E0A0 in 3454-00.
+ * @see VMULAw/VMSUBx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_light in 3454-00.
  */
 static inline void vu0_store_moved_back_xz_lowered_vf5(void* out)
 {
@@ -2190,7 +2190,7 @@ static inline void vu0_store_moved_back_xz_lowered_vf5(void* out)
 /**
  * @brief Move the point in vf1 along the velocity in vf3 scaled by vf4x, keep it in vf1 and store it.
  * @param out Aligned destination.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003A4FF0 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
  */
 static inline void vu0_store_moved_vf1_vf3_vf4(void* out)
 {
@@ -2206,7 +2206,7 @@ static inline void vu0_store_moved_vf1_vf3_vf4(void* out)
 /**
  * @brief Move the point in vf1 along the velocity in vf3 scaled by vf4x like vu0_store_moved_vf1_vf3_vf4, with the result in vf25.
  * @param out Aligned destination.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003A4FF0 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
  */
 static inline void vu0_store_moved_vf25_vf3_vf4(void* out)
 {
@@ -2222,7 +2222,7 @@ static inline void vu0_store_moved_vf25_vf3_vf4(void* out)
 /**
  * @brief Start the square root for the distance from the point in vf25 to another point; vu0_store_root_vf24 finishes it.
  * @param point Aligned point.
- * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003A4FF0 in 3454-00.
+ * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
  */
 static inline void vu0_begin_distance_vf25(const void* point)
 {
@@ -2242,7 +2242,7 @@ static inline void vu0_begin_distance_vf25(const void* point)
 /**
  * @brief Wait for a square root and store it in out.x.
  * @param out Aligned destination.
- * @see VWAITQ in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003A4FF0 in 3454-00.
+ * @see VWAITQ in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
  */
 static inline void vu0_store_root_vf24(void* out)
 {
@@ -2261,7 +2261,7 @@ static inline void vu0_store_root_vf24(void* out)
  * @param acceleration Aligned vector (vf2).
  * @param factor0 Factor for the speed (vf3).
  * @param factor1 Factor for the acceleration (vf4).
- * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003968D0 in 3454-00.
+ * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_shock_wave in 3454-00.
  */
 static inline void vu0_load_motion_vf1_vf2(const void* speed, const void* acceleration, float factor0, float factor1)
 {
@@ -2281,7 +2281,7 @@ static inline void vu0_load_motion_vf1_vf2(const void* speed, const void* accele
  * @brief Load two vectors into vf9 and vf10.
  * @param first Aligned vector (vf9).
  * @param second Aligned vector (vf10).
- * @see LQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003986D0 in 3454-00.
+ * @see LQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_thunder_strands in 3454-00.
  */
 static inline void vu0_load_vf9_and_vf10(const void* first, const void* second)
 {
@@ -2302,7 +2302,7 @@ static inline void vu0_load_vf9_and_vf10(const void* first, const void* second)
  * @param position2 Aligned position of the second body (vf4).
  * @param speed2 Aligned speed of the second body (vf5).
  * @param force2 Aligned acceleration of the second body (vf6).
- * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003962C0 in 3454-00.
+ * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); calculate_shock_wave_end in 3454-00.
  */
 static inline void vu0_load_timed_rigid_steps(float time, float square, const void* position, const void* speed, const void* force, const void* position2, const void* speed2, const void* force2)
 {
@@ -2328,7 +2328,7 @@ static inline void vu0_load_timed_rigid_steps(float time, float square, const vo
  * @param force Aligned acceleration of the first body (vf3).
  * @param speed2 Aligned speed of the second body (vf5).
  * @param force2 Aligned acceleration of the second body (vf6).
- * @see LQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003962C0 in 3454-00.
+ * @see LQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); calculate_shock_wave_end in 3454-00.
  */
 static inline void vu0_load_rigid_step_motions(const void* speed, const void* force, const void* speed2, const void* force2)
 {
@@ -2345,7 +2345,7 @@ static inline void vu0_load_rigid_step_motions(const void* speed, const void* fo
  * @brief Store vf1 and vf4 through separate pointers.
  * @param first Aligned destination of vf1.
  * @param second Aligned destination of vf4.
- * @see SQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003962C0 in 3454-00.
+ * @see SQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); calculate_shock_wave_end in 3454-00.
  */
 static inline void vu0_store_vf1_and_vf4(void* first, void* second)
 {
@@ -2360,7 +2360,7 @@ static inline void vu0_store_vf1_and_vf4(void* first, void* second)
 /**
  * @brief Square the x, y and z of vf1 into vf2 and store them.
  * @param out Aligned destination.
- * @see VMUL and SQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_0039C420 in 3454-00.
+ * @see VMUL and SQC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_sparks in 3454-00.
  */
 static inline void vu0_store_squares_vf1(void* out)
 {
@@ -2375,7 +2375,7 @@ static inline void vu0_store_squares_vf1(void* out)
 /**
  * @brief Load the four rows of a matrix into vf6 to vf9.
  * @param matrix Aligned matrix.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003B06B0 in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); calculate_disc_weights in 3454-00.
  */
 static inline void vu0_load_matrix_vf6_vf9(const void* matrix)
 {
@@ -2394,7 +2394,7 @@ static inline void vu0_load_matrix_vf6_vf9(const void* matrix)
  * @param point Aligned point, changed in place.
  * @param scale Factor for x and y.
  * @param offset Aligned offset added to x, y and z.
- * @see VMULAw, VMADD and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_00395A40 in 3454-00.
+ * @see VMULAw, VMADD and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_shock_wave_vertices in 3454-00.
  */
 static inline void vu0_scale_xy_and_move(void* point, float scale, const void* offset)
 {

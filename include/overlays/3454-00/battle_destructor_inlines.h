@@ -1,8 +1,9 @@
 #ifndef SO3_OVERLAYS_3454_00_BATTLE_DESTRUCTOR_INLINES_H
 #define SO3_OVERLAYS_3454_00_BATTLE_DESTRUCTOR_INLINES_H
 
-#include "overlays/3454-00/battle_objects.h"
+#include "overlays/3454-00/battle_object.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "overlays/3454-00/battle_body_parts.h"
 
 inline BattleObject::~BattleObject()
 {

@@ -1,0 +1,189 @@
+#ifndef SO3_OVERLAYS_3454_00_BATTLE_EFFECT_H
+#define SO3_OVERLAYS_3454_00_BATTLE_EFFECT_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_object.h"
+
+struct Battle36F8B0Object;
+class BattleActor;
+class BattleSequencer;
+
+/** Resource and sound bookkeeping shared by the battle effects, with vtable D_16F640 in main data. */
+class BattleEffectOwner : public BattleModelSettings
+{
+public:
+    BattleEffectOwner();
+
+    /** @brief Release the resource, the model and the sounds. */
+    virtual ~BattleEffectOwner();
+
+    /** @brief Nothing to do here. */
+    virtual void on_no_hit();
+
+    virtual void on_hit_actor();
+
+    virtual void on_hit_object();
+
+    virtual void on_hit_ground();
+
+    virtual void on_leave_field();
+
+    virtual void fade_out();
+
+    virtual void link_owner() = 0;
+
+    u8 unk2ac[0x4];
+    FieldVec4A direction;
+    FieldVec4A hit_flash_color;
+    FieldShapeResource shape;
+    u8 unk2e0[0x4];
+    void* emitters;
+    Battle36F8B0Object* filters;
+    u8 unk2ec[0xC];
+    void* lights;
+    s32 unk2fc[3];
+    float hit_timers[11];
+    void* target;
+    void* unk338;
+    void* shape_node;
+    BattleSequencer* sequencer;
+    void* sounds;
+    s32 sound_count;
+    s32 sound_fade_time;
+    float hit_interval;
+    u8 unk354[0x4];
+    s32 attack_kind;
+    s32 attack_index;
+    float fade_rate;
+    float fade_timer;
+    float timer;
+    u8 state;
+    u8 unk36d;
+    u8 unk36e;
+    u8 unk36f;
+    s32 hit_emitter_index;
+    float unk374;
+    u8 unk378[0x18];
+    s32 power;
+    float power_rate;
+    u8 hit_override_flags;
+    u8 emitter_count;
+    u8 hit_mode;
+    u8 hit_flash_kind;
+    u8 unk39c;
+    u8 is_finished;
+    u8 has_started_fading;
+    u8 ends_itself;
+    u8 has_filters;
+    u8 waits_for_particles;
+    s8 takes_rotation_direction;
+    u8 unk3a3;
+    u8 unk3a4;
+    u8 follows_owner_position;
+    u8 follows_owner_rotation;
+    u8 follows_owner_direction;
+    u8 stops_emitters_at_end;
+    u8 is_fading;
+    u8 shape_follows_node;
+    u8 unk3ab;
+    u8 unk3ac;
+    u8 unk3ad[0x33];
+};
+
+/** Battle effect made of a body and its owner, with vtable D_16F580 in main data. */
+class BattleEffect : public BattleEffectBody, public BattleEffectOwner
+{
+public:
+    BattleEffect();
+
+    virtual ~BattleEffect()
+    {
+    }
+
+    /** @brief Advance the effect. */
+    virtual void update();
+
+    virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
+
+    virtual void fade_out();
+
+    virtual void link_owner();
+
+    FieldVec4A unk3e0;
+    FieldVec4A unk3f0;
+    FieldVec4A unk400;
+    FieldVec4A unk410;
+    void* unk420;
+    float unk424;
+    float unk428;
+    float unk42c;
+    float unk430;
+    u8 unk434;
+    u8 unk435;
+    u8 unk436;
+    u8 unk437;
+    u8 unk438;
+    u8 unk439;
+    u8 unk43a[0x6];
+    s32 unk440;
+    s32 unk444;
+    void* unk448;
+    s32 unk44c;
+    float hit_start_time;
+    float hit_end_time;
+    s8 unk458[2];
+    u8 has_child_effects;
+    u8 unk45b[0x5];
+};
+
+/** Battle effect made of a single model and its owner, with vtable D_16F5E0 in main data. */
+class BattleModelEffect : public BattleModelObject, public BattleEffectOwner
+{
+public:
+    virtual ~BattleModelEffect()
+    {
+    }
+
+    /** @brief Advance the effect. */
+    virtual void update();
+
+    virtual u8 load(void* value0, s32 value1, s32 value2);
+
+    virtual void fade_out();
+
+    virtual void link_owner();
+};
+
+/** Scene with vtable D_16D440 in main data. */
+class BattleGutsGuardScene : public LibScene
+{
+public:
+    virtual ~BattleGutsGuardScene()
+    {
+    }
+
+    virtual void* create_object(u8 kind);
+};
+
+/** Battle object with vtable D_15EDC0 in main data. */
+class BattleClass15EDC0 : public BattleModelEffect
+{
+public:
+    BattleClass15EDC0()
+    {
+        unk23c = 0x22;
+    }
+
+    virtual ~BattleClass15EDC0()
+    {
+    }
+
+    u8 unk220[0x10];
+    BattleActor* hit_actor;
+    s32 hp_damage;
+    s32 mp_damage;
+    s32 unk23c;
+};
+
+#endif

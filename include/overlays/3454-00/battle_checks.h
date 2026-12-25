@@ -222,7 +222,7 @@ static inline s32 read_tactical_skill_state(const LibCharacterEquipment* equipme
  * @brief Set a field to the limit unless it is below it.
  * @param value Field to limit.
  * @param limit Limit to apply.
- * @see movz in the EE Core Instruction Set Manual; func_0028EC90 limits its tactics values this way.
+ * @see movz in the EE Core Instruction Set Manual; apply_enemy_difficulty limits its tactics values this way.
  */
 static inline void cap_field(s16& value, s32 limit)
 {
@@ -233,7 +233,7 @@ static inline void cap_field(s16& value, s32 limit)
  * @brief Set a field to the limit unless it is above it.
  * @param value Field to limit.
  * @param limit Limit to apply.
- * @see movz in the EE Core Instruction Set Manual; func_0028EC90 limits its tactics values this way.
+ * @see movz in the EE Core Instruction Set Manual; apply_enemy_difficulty limits its tactics values this way.
  */
 static inline void raise_field(s16& value, s32 limit)
 {
@@ -244,7 +244,7 @@ static inline void raise_field(s16& value, s32 limit)
  * @brief Set a field to the limit when it is below it.
  * @param value Field to limit.
  * @param limit Limit to apply.
- * @see movn in the EE Core Instruction Set Manual; func_0028EC90 limits its tactics values this way.
+ * @see movn in the EE Core Instruction Set Manual; apply_enemy_difficulty limits its tactics values this way.
  */
 static inline void floor_field(s16& value, s32 limit)
 {
@@ -319,7 +319,7 @@ static inline s32 read_character_max_mp(LibCharacterRecord* const& record)
  * @brief Reset a byte index to zero once it reaches a limit, writing the field from the asm itself.
  * @param index Index, changed in place.
  * @param limit First index out of range.
- * @see movz in the EE Core Instruction Set Manual; func_00395A40 steps its corner index this way.
+ * @see movz in the EE Core Instruction Set Manual; update_shock_wave_vertices steps its corner index this way.
  */
 static inline void wrap_index(u8& index, s32 limit)
 {

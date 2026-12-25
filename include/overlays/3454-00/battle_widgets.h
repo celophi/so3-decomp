@@ -15,17 +15,17 @@
 #include "overlays/lib/widget_aggregate.h"
 
 /** Widget that steps an array of image animations, with vtable D_15E230 in main data. */
-class BattleClass15E230 : public LibWidget
+class BattleAnimatedWidget : public LibWidget
 {
 public:
     /** @brief Start without animations. */
-    BattleClass15E230()
+    BattleAnimatedWidget()
     {
         animations = 0;
     }
 
     /** @brief Free the animations. */
-    virtual ~BattleClass15E230()
+    virtual ~BattleAnimatedWidget()
     {
         if (animations != 0)
         {
@@ -42,24 +42,24 @@ public:
     u8 unk4c[4];
     LibImageAnimation* animations;
     s32 animation_count;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    s8 unk68;
-    u8 unk69;
-    s32 unk6c;
+    float red;
+    float green;
+    float blue;
+    float scale;
+    s8 blend_index;
+    u8 needs_rebuild;
+    s32 content;
 };
 
 /** Animated widget with vtable D_15E1D0 in main data. */
-class BattleClass15E1D0 : public BattleClass15E230
+class BattleImageLabel : public BattleAnimatedWidget
 {
 public:
-    BattleClass15E1D0()
+    BattleImageLabel()
     {
     }
 
-    virtual ~BattleClass15E1D0()
+    virtual ~BattleImageLabel()
     {
     }
 
@@ -67,14 +67,14 @@ public:
 };
 
 /** Animated widget with vtable D_15E200 in main data. */
-class BattleClass15E200 : public BattleClass15E230
+class BattleImageNumber : public BattleAnimatedWidget
 {
 public:
-    BattleClass15E200()
+    BattleImageNumber()
     {
     }
 
-    virtual ~BattleClass15E200()
+    virtual ~BattleImageNumber()
     {
     }
 
@@ -82,14 +82,14 @@ public:
 };
 
 /** Quad widget that grows in and then settles, with a color for each end and vtable D_15E320 in main data. */
-class BattleClass15E320 : public LibWidget
+class BattleResultFrame : public LibWidget
 {
 public:
-    BattleClass15E320()
+    BattleResultFrame()
     {
     }
 
-    virtual ~BattleClass15E320()
+    virtual ~BattleResultFrame()
     {
     }
 
@@ -109,14 +109,14 @@ public:
 };
 
 /** Container of two images, with vtable D_15D7A0 in main data. */
-class BattleClass15D7A0 : public LibContainer
+class BattleScrollArrows : public LibContainer
 {
 public:
-    BattleClass15D7A0()
+    BattleScrollArrows()
     {
     }
 
-    virtual ~BattleClass15D7A0();
+    virtual ~BattleScrollArrows();
 
     virtual void update_state();
 
@@ -124,90 +124,90 @@ public:
 };
 
 /** Container with a moving widget, a panel, a marker and two texts, with vtable D_15DEB0 in main data. */
-class BattleClass15DEB0 : public LibContainer
+class BattleCardSlotWindow : public LibContainer
 {
 public:
-    BattleClass15DEB0()
+    BattleCardSlotWindow()
     {
     }
 
-    virtual ~BattleClass15DEB0();
+    virtual ~BattleCardSlotWindow();
 
     virtual void update_state();
 
     u8 unkf0[4];
-    LibMovingWidget mover;
+    LibMovingWidget cursor;
     LibAggregateFrame panel;
     LibMarker marker;
     LibTextWidget texts[2];
-    s32 unk480;
-    s32 unk484;
-    s32 unk488;
-    s8 unk48c;
-    s8 unk48d;
+    s32 selected_slot;
+    s32 result;
+    s32 step;
+    s8 is_first_usable;
+    s8 is_second_usable;
 };
 
 /** Label that grows in, shows its two images and fades out, with vtable D_15DF70 in main data. */
-class BattleClass15DF70 : public LibContainer
+class BattleResultHeading : public LibContainer
 {
 public:
-    BattleClass15DF70()
+    BattleResultHeading()
     {
     }
 
-    virtual ~BattleClass15DF70();
+    virtual ~BattleResultHeading();
 
     virtual void update_state();
 
-    BattleClass15E320 frame;
-    BattleClass15E1D0 unk178;
-    BattleClass15E200 unk1e8;
+    BattleResultFrame frame;
+    BattleImageLabel label;
+    BattleImageNumber number;
     u8 unk258[4];
     float timer;
     s32 state;
 };
 
 /** Container with vtable D_15E030 in main data. */
-class BattleClass15E030 : public LibContainer
+class BattleResultLine : public LibContainer
 {
 public:
-    BattleClass15E030()
+    BattleResultLine()
     {
     }
 
-    virtual ~BattleClass15E030();
+    virtual ~BattleResultLine();
 
     virtual void update_state();
 
     u8 unkf0[4];
-    BattleClass15E320 unkf4;
-    BattleClass15E1D0 unk17c;
+    BattleResultFrame frame;
+    BattleImageLabel heading;
     LibTextWidget text;
-    s32 unk300;
-    float unk304;
+    s32 x;
+    float y;
     u8 unk308[0x10];
-    s8 unk318;
-    s8 unk319;
+    s8 moves_down;
+    s8 step;
 };
 
 /** Container with vtable D_15E0F0 in main data. */
-class BattleClass15E0F0 : public LibContainer
+class BattleResultNumber : public LibContainer
 {
 public:
-    BattleClass15E0F0()
+    BattleResultNumber()
     {
     }
 
-    virtual ~BattleClass15E0F0();
+    virtual ~BattleResultNumber();
 
     virtual void update_state();
 
     u8 unkf0[4];
-    BattleClass15E320 unkf4;
-    BattleClass15E1D0 unk17c;
-    BattleClass15E200 unk1ec;
+    BattleResultFrame frame;
+    BattleImageLabel label;
+    BattleImageNumber number;
     u8 unk25c[0x10];
-    s32 unk26c;
+    s32 step;
 };
 
 /** Container with vtable D_15E260 in main data. */
@@ -222,59 +222,67 @@ public:
 
     virtual void update_state();
 
-    BattleClass15E1D0 unkf0;
-    BattleClass15E200 unk160;
+    BattleImageLabel label;
+    BattleImageNumber number;
     u8 unk1d0[0x10];
-    s32 unk1e0;
+    s32 step;
 };
 
 /** Aggregate container with vtable D_15D970 in main data. */
-class BattleClass15D970 : public LibAggregateContainer
+class BattleMenuList : public LibAggregateContainer
 {
 public:
     /** @brief Construct the container. */
-    inline BattleClass15D970();
+    inline BattleMenuList();
 
-    virtual ~BattleClass15D970();
+    virtual ~BattleMenuList();
 
-    s32 unk410;
+    s32 parent_list;
 };
 
-struct BattleWindowOwner;
+struct BattleMenuWindows;
 
-/** Three images of a BattleClass15DB90 entry. */
-struct BattleClass15DB90Entry
+/** Three images of a BattleCommandList entry. */
+struct BattleCommandEntry
 {
     /** @brief Construct the images. */
-    BattleClass15DB90Entry()
+    BattleCommandEntry()
     {
-        unk12c = unk130 = 0;
+        offset_x = offset_y = 0;
     }
 
     LibImageAnimation image;
-    LibImageAnimation image2;
-    LibImageAnimation image3;
-    s32 unk12c;
-    s32 unk130;
-    s32 unk134;
-    u8 unk138[0x18];
-    s32 unk150;
-    u8 unk154[0x14];
-    s8 unk168;
-    s8 unk169;
-    s8 unk16a;
+    LibImageAnimation label;
+    LibImageAnimation blocked_mark;
+    s32 offset_x;
+    s32 offset_y;
+    s32 finished_count;
+    u8 unk138[0x8];
+    s32 unk140;
+    s32 unk144;
+    s32 unk148;
+    u8 unk14c[0x4];
+    s32 state;
+    s32 unk154;
+    s32 unk158;
+    s32 unk15c;
+    s32 unk160;
+    s32 unk164;
+    s8 command;
+    s8 is_visible;
+    s8 is_blocked;
     u8 unk16b;
 };
 
 /** Transform with six entries of three images, with vtable D_15DB90 in main data. */
-class BattleClass15DB90 : public LibCallbackTransform
+class BattleCommandList : public LibCallbackTransform
 {
 public:
-    BattleClass15DB90()
+    BattleCommandList()
     {
     }
 
-    virtual ~BattleClass15DB90();
+    virtual ~BattleCommandList();
 
     /** @brief Mark the packet active and queue it. */
     virtual void render();
@@ -293,15 +301,20 @@ public:
      */
     virtual void on_packet_complete(u32 value);
 
+    virtual void set_default_draw_bucket();
+
     LibStorageBlock0C storage;
     u8 unkbc[4];
-    BattleClass15DB90Entry entries[6];
-    u8 unk948[4];
-    float unk94c;
-    s32 unk950;
-    s32 unk954;
-    s32 unk958;
-    u8 unk95c[0x44];
+    BattleCommandEntry entries[6];
+    u8 entry_delay[4];
+    float opacity;
+    s32 state;
+    s32 state_step;
+    s32 selected_command;
+    s32 finished_count;
+    u8 pad960[0x20];
+    s32 unk980;
+    u8 unk984[0x1C];
 };
 
 /** Text with a number behind it and the width of the text. */
@@ -310,14 +323,14 @@ struct BattleTextNumber
     LibClass178720 text;
     LibNumberWidget number;
     float width;
-    s32 unk218;
+    s32 text_id;
 };
 
 /** Text with one word behind it. */
 struct BattleTextEntry
 {
     LibTextWidget text;
-    s32 unk114;
+    s32 width;
 };
 
 /** Text of type LibClass178720 with its width behind it. */
@@ -335,10 +348,10 @@ struct BattleItemCodeEntry
 };
 
 /** Container with eight texts and numbers, with vtable D_15DD10 in main data. */
-class BattleClass15DD10 : public BattleClass15D970
+class BattleTextList : public BattleMenuList
 {
 public:
-    virtual ~BattleClass15DD10();
+    virtual ~BattleTextList();
 
     /** @brief Run the step the container is in. */
     virtual void update_state();
@@ -361,45 +374,50 @@ public:
      */
     virtual float get_selected_width();
 
-    BattleWindowOwner* unk420;
-    BattleTextNumber unk424[8];
-    LibSelectionBox unk1504;
-    LibImageWidget unk1558;
+    BattleMenuWindows* windows;
+    BattleTextNumber rows[8];
+    LibSelectionBox current_box;
+    LibImageWidget hint_image;
     LibImageWidget unk1624[2];
-    u8 unk17bc[0x10];
-    s8 unk17cc;
-    s8 unk17cd;
+    u8 unk17bc[0xC];
+    float unk17c8;
+    s8 step;
+    s8 shows_cost_labels;
 };
 
 /** Container with two panels of seven texts each, with vtable D_15DDF0 in main data. */
-class BattleClass15DDF0 : public LibContainer
+class BattleTacticalSkillWindow : public LibContainer
 {
 public:
-    virtual ~BattleClass15DDF0();
+    virtual ~BattleTacticalSkillWindow();
 
     /** @brief Run the step the container is in. */
     virtual void update_state();
 
-    BattleWindowOwner* unkf0;
-    BattleTextEntry unkf4[7];
-    LibAggregateFrame unk89c;
-    LibImageWidget unk92c;
-    LibImageWidget unk9f8[2];
-    LibMovingWidget unkb90;
-    LibMarker unkc0c;
-    BattleTextEntry unkc64[7];
-    LibAggregateFrame unk140c;
-    LibSelectionBox unk149c;
-    LibMovingWidget unk14f0;
-    LibMarker unk156c;
-    u8 unk15c4[0x3C];
+    BattleMenuWindows* windows;
+    BattleTextEntry skill_rows[7];
+    LibAggregateFrame skill_frame;
+    LibImageWidget hint_image;
+    LibImageWidget option_arrows[2];
+    LibMovingWidget skill_cursor;
+    LibMarker skill_underline;
+    BattleTextEntry option_rows[7];
+    LibAggregateFrame option_frame;
+    LibSelectionBox option_box;
+    LibMovingWidget option_cursor;
+    LibMarker option_underline;
+    u8 unk15c4[0xC];
+    s32 selected_row;
+    u8 unk15d4[0x14];
+    s8 skill_states[23];
+    u8 has_toggled_training;
 };
 
 /** Container with two groups of four texts, with vtable D_15E350 in main data. */
-class BattleClass15E350 : public BattleClass15D970
+class BattleEquipmentList : public BattleMenuList
 {
 public:
-    virtual ~BattleClass15E350();
+    virtual ~BattleEquipmentList();
 
     /** @brief Run the step the container is in. */
     virtual void update_state();
@@ -416,18 +434,18 @@ public:
      */
     virtual float get_selected_width();
 
-    BattleWindowOwner* unk420;
-    LibTextWidget unk424[4];
-    BattleText178720Entry unk874[4];
-    LibImageWidget unkcd4;
+    BattleMenuWindows* windows;
+    LibTextWidget slot_labels[4];
+    BattleText178720Entry item_names[4];
+    LibImageWidget image;
     u8 unkda0[0x10];
 };
 
 /** Container with eleven item names, with vtable D_15DAB0 in main data. */
-class BattleClass15DAB0 : public BattleClass15D970
+class BattleCampItemList : public BattleMenuList
 {
 public:
-    virtual ~BattleClass15DAB0();
+    virtual ~BattleCampItemList();
 
     /** @brief Run the step the container is in. */
     virtual void update_state();
@@ -450,19 +468,19 @@ public:
      */
     virtual float get_selected_width();
 
-    BattleWindowOwner* unk420;
-    BattleItemCodeEntry unk424[11];
-    LibImageWidget unkf50;
+    BattleMenuWindows* windows;
+    BattleItemCodeEntry rows[11];
+    LibImageWidget hint_image;
     u8 unk101c[9];
-    s8 unk1025;
+    s8 step;
     u8 unk1026[0xA];
 };
 
 /** Frame drawn behind the factor tooltip, with vtable D_15DC20 in main data. */
-class BattleClass15DC20 : public LibWidget
+class BattleFactorTooltipFrame : public LibWidget
 {
 public:
-    virtual ~BattleClass15DC20();
+    virtual ~BattleFactorTooltipFrame();
 
     virtual void draw();
 
@@ -479,8 +497,8 @@ public:
     /** @brief Update the tooltip text animation. */
     virtual void update_state();
 
-    BattleWindowOwner* unkf0;
-    BattleClass15DC20 frame;
+    BattleMenuWindows* windows;
+    BattleFactorTooltipFrame frame;
     LibTextWidget factor_texts[8];
     float position_x;
     float position_y;
@@ -490,29 +508,29 @@ public:
 };
 
 /** Battle object that owns six windows and names the text resource they read. */
-struct BattleWindowOwner
+struct BattleMenuWindows
 {
     u8 unk00[0x1334];
-    void* unk1334;
-    BattleClass15DB90* unk1338;
-    BattleClass15DD10* unk133c;
-    BattleClass15DDF0* unk1340;
-    BattleClass15E350* unk1344;
-    BattleClass15DAB0* unk1348;
+    void* remembered_positions;
+    BattleCommandList* commands;
+    BattleTextList* text_list;
+    BattleTacticalSkillWindow* tactical_window;
+    BattleEquipmentList* equipment_list;
+    BattleCampItemList* item_list;
     BattleFactorTooltip* factor_tooltip;
-    u8 unk1350[8];
-    s32 unk1358;
-    s32 unk135c;
-    s32 unk1360;
-    s32 unk1364;
-    u8 unk1368[0x10];
-    s32 unk1378;
-    u8 unk137c[0x1C];
-    s8 unk1398;
+    u8 character[8];
+    s32 page_kind;
+    s32 step;
+    s32 page_step;
+    s32 pending_sound;
+    u8 chosen_command[0x10];
+    s32 text_slot;
+    u8 chosen_item[0x1C];
+    s8 has_toggled_training;
     s8 unk1399;
     s8 unk139a;
-    u8 unk139b[6];
-    s8 unk13a1;
+    u8 blocked_for_all[6];
+    s8 is_closed;
 };
 
 /**

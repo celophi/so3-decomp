@@ -1,0 +1,12 @@
+// The names the battle code uses for its own data and rodata. The data is part of the code
+// segment, so splat would name these with eight hex digits (D_003DC220 instead of D_3DC220).
+D_3DC210 = 0x003DC210;
+D_3DC220 = 0x003DC220;
+D_3DC8F0 = 0x003DC8F0;
+D_3DC8F2 = 0x003DC8F2;
+D_3DCBC0 = 0x003DCBC0;
+D_3DDB50 = 0x003DDB50;
+D_3E1380 = 0x003E1380;
+D_3E2D00 = 0x003E2D00;
+D_3E32E0 = 0x003E32E0;
+D_3E3350 = 0x003E3350;

@@ -8,8 +8,9 @@
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/3454-00/battle_checks.h"
 #include "overlays/3454-00/battle_data.h"
-#include "overlays/3454-00/battle_objects.h"
+#include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_vu0_steps.h"
+#include "overlays/3454-00/battle_tail_line.h"
 
 /** Bit set of a pool's live cells, with vtable D_15D3A0 after its data. */
 class BattleGridBitset
@@ -153,7 +154,7 @@ public:
 
     virtual ~BattlePoolCell3BE550();
 
-    BattleClass16BB00* unk70;
+    BattleTailLineSource* unk70;
     u8 unk74[0xC];
 };
 
@@ -505,7 +506,7 @@ template <class Cell> inline void advance_battle_pool(BattleAnimatedPool<Cell>* 
 {
     float saved_seconds = g_frame_seconds;
 
-    if (has_missing_bits(D_1B6468->unk68->unk02, pool->pause_mask))
+    if (has_missing_bits(g_battle->status->pause_flags, pool->pause_mask))
     {
         g_frame_seconds = 0.0f;
     }

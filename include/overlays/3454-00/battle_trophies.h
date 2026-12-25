@@ -9,7 +9,7 @@
 #include "overlays/lib/vector.h"
 
 class BattleActor;
-class BattleClass170CA0;
+class BattleScreenCapture;
 class BattlePlayerActor;
 
 #define BATTLE_TROPHY_FIRST 0x3BD9
@@ -28,7 +28,7 @@ struct BattleTrophyNotice
 };
 
 /** Waits some frames, then writes the captured picture into a trophy record. */
-class BattleClass170C80 : public LibListObject
+class BattleTrophyRecorder : public LibListObject
 {
 public:
     /**
@@ -38,16 +38,16 @@ public:
      * @param trophy Number of the trophy.
      * @param delay Frames to wait.
      */
-    BattleClass170C80(BattleClass170CA0* capture, BattleTrophyNotice* record, s32 trophy, s32 delay);
+    BattleTrophyRecorder(BattleScreenCapture* capture, BattleTrophyNotice* record, s32 trophy, s32 delay);
 
-    virtual ~BattleClass170C80();
+    virtual ~BattleTrophyRecorder();
 
     /** @brief After the delay, write the clock, the trophy's key and the captured picture in grey into the record. */
     virtual void update();
 
     s32 delay;
     s32 trophy;
-    BattleClass170CA0* capture;
+    BattleScreenCapture* capture;
     BattleTrophyNotice* record;
 };
 
@@ -56,43 +56,43 @@ struct BattleTrophies
 {
     void* unk00;
     u8 unk04[0x10];
-    u8 unk14;
+    u8 is_disabled;
     u8 unk15;
     u8 unk16;
-    s8 unk17;
-    u8 unk18;
+    s8 has_member_fallen;
+    u8 has_come_close;
     u8 unk19[0x3];
     LibSystemSettings* settings;
     LibTrophyFlags* trophy_flags;
     BattleTrophyNotice* notices;
     s32 awarded_count;
     s32 awarded[BATTLE_TROPHY_LIMIT];
-    float unkac;
-    float unkb0;
-    float unkb4;
-    float unkb8;
+    float battle_seconds;
+    float unpaused_seconds;
+    float idle_seconds;
+    float second_fraction;
     s32 unkbc;
-    s32 unkc0;
-    s32 unkc4;
-    s32 unkc8;
-    s32 unkcc;
+    s32 most_standing_members;
+    s32 consecutive_defeats;
+    s32 frames_since_defeat;
+    s32 fury_survival_count;
     s32 unkd0;
-    s32 unkd4;
-    s32 unkd8;
-    s32 unkdc;
+    s32 hp_damage_taken;
+    s32 mp_damage_taken;
+    s32 battle_id;
     s32 unke0;
-    s32 unke4;
-    s32 unke8;
-    s32 unkec;
-    s32 unkf0;
-    s32 unkf4;
-    s32 unkf8;
-    s32 unkfc;
-    s32 unk100;
-    s32 unk104;
-    s32 unk108;
-    s32 unk10c;
-    s32 unk110;
+    s32 taunt_count;
+    s32 symbology_hit_count;
+    s32 minor_attack_hit_count;
+    s32 major_attack_hit_count;
+    s32 charge_hit_count;
+    s32 other_attack_hit_count;
+    s32 battle_skill_hit_count;
+    s32 aura_hit_count;
+    s32 item_hit_count;
+    s32 non_item_hit_count;
+    s32 consecutive_guards;
+    s32 blocked_hits_in_row;
 };
 
 /**
@@ -171,7 +171,7 @@ static inline u8 checked_difficulty(const LibSystemSettings* settings)
  */
 static inline bool is_trophy_done(BattleTrophies* self, s32 index, s32 shift)
 {
-    if (self->unk14 != 0)
+    if (self->is_disabled != 0)
     {
         return true;
     }
@@ -189,56 +189,56 @@ static inline bool is_trophy_done(BattleTrophies* self, s32 index, s32 shift)
 /** Check a trophy by its message number. */
 #define IS_TROPHY_DONE(self, trophy) is_trophy_done(self, ((trophy) - BATTLE_TROPHY_FIRST) / 8, ((trophy) - BATTLE_TROPHY_FIRST) % 8)
 
-void func_002331C0(BattleTrophies* self, BattlePlayerActor* object);
+void count_cancel_bonus(BattleTrophies* self, BattlePlayerActor* object);
 
-void func_00233450(BattleTrophies* self, BattleActor* object);
+void count_lucky_star(BattleTrophies* self, BattleActor* object);
 
-void func_00233670(BattleTrophies* self, s32 value, BattleActor* object);
+void check_recovery_trophies(BattleTrophies* self, s32 value, BattleActor* object);
 
-void func_00233810(BattleTrophies* self, BattleActor* object);
+void count_fury_survival(BattleTrophies* self, BattleActor* object);
 
-void func_00233A30(BattleTrophies* self, FieldVec4A* position);
+void award_battle_sphere_trophy(BattleTrophies* self, FieldVec4A* position);
 
-void func_00233AB0(BattleTrophies* self);
+void mark_command_used(BattleTrophies* self);
 
-void func_00233AD0(BattleTrophies* self, FieldVec4A* position);
+void count_avoided_fire_bolt(BattleTrophies* self, FieldVec4A* position);
 
-void func_00233D70(BattleTrophies* self, void* object, BattleActor* object2);
+void check_aura_trophy(BattleTrophies* self, void* object, BattleActor* object2);
 
-void func_00233E10(BattleTrophies* self, s32 value, BattleActor* object);
+void count_guard(BattleTrophies* self, s32 value, BattleActor* object);
 
-void func_00234150(BattleTrophies* self, s32 value);
+void count_received_items(BattleTrophies* self, s32 value);
 
 void func_00234420(BattleTrophies* self, s32 value);
 
-void func_00234440(BattleTrophies* self, BattleActor* object, s32 value, s32 value2, s32 value3);
+void count_damage_taken(BattleTrophies* self, BattleActor* object, s32 value, s32 value2, s32 value3);
 
-void func_00234610(BattleTrophies* self, s32 value, s32 value2, s32 value3, u32 value4, BattleActor* object, BattleActor* object2, FieldVec4A* position, u8 value5);
+void check_damage_trophies(BattleTrophies* self, s32 value, s32 value2, s32 value3, u32 value4, BattleActor* object, BattleActor* object2, FieldVec4A* position, u8 value5);
 
-void func_00235830(BattleTrophies* self, BattleActor* object);
+void count_anger(BattleTrophies* self, BattleActor* object);
 
-void func_00235B70(BattleTrophies* self, BattleActor* object);
+void count_guard_break(BattleTrophies* self, BattleActor* object);
 
-void func_00235F20(BattleTrophies* self, s32 value, s32 value2, BattleActor* object);
+void check_level_trophies(BattleTrophies* self, s32 value, s32 value2, BattleActor* object);
 
-void func_002362B0(BattleTrophies* self, BattleActor* object);
+void count_incapacitation(BattleTrophies* self, BattleActor* object);
 
-void func_002364F0(BattleTrophies* self);
+void count_escape(BattleTrophies* self);
 
-void func_002368A0(BattleTrophies* self, BattleActor* object);
+void check_win_trophies(BattleTrophies* self, BattleActor* object);
 
-void func_00238ED0(BattleTrophies* self, BattleActor* object);
+void count_defeated_enemy(BattleTrophies* self, BattleActor* object);
 
-void func_0023B370(BattleTrophies* self, s32 value, BattleActor* target);
+void check_hit_trophies(BattleTrophies* self, s32 value, BattleActor* target);
 
-void func_0023B770(BattleTrophies* self, s32 item, s32 amount, s32 kinds);
+void start_battle_trophies(BattleTrophies* self, s32 item, s32 amount, s32 kinds);
 
-void func_0023BF60(BattleTrophies* self, s32 value, FieldVec4A* position, s32 value2, s32 value3, s32 value4);
+void award_trophy_at(BattleTrophies* self, s32 value, FieldVec4A* position, s32 value2, s32 value3, s32 value4);
 
-void func_0023C1B0(BattleTrophies* self, s32 value, s32 x, s32 y, s32 width, s32 height, s32 value6);
+void award_trophy_in_area(BattleTrophies* self, s32 value, s32 x, s32 y, s32 width, s32 height, s32 value6);
 
-s32 func_0023C530(BattleTrophies* self, s32 value);
+s32 is_trophy_unavailable(BattleTrophies* self, s32 value);
 
-void func_0023CE70(BattleTrophies* self);
+void update_battle_trophies(BattleTrophies* self);
 
 #endif

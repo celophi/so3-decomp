@@ -8,7 +8,7 @@ HOST_GID := $(shell id -g)
 RUN = $(DOCKER) run --rm --user "$(HOST_UID):$(HOST_GID)" \
 	--mount "type=bind,source=$(PROJECT_DIR),target=/so3" --workdir /so3
 
-.PHONY: help image shell test extract extract-assets inventory split build verify objdiff-objects report ci-inputs compilers compiler-probe compiler-matrix analysis-tools sdk-scan sdk-symbols m2c decompile
+.PHONY: help image shell test extract extract-assets export-models inventory split build verify objdiff-objects report ci-inputs compilers compiler-probe compiler-matrix analysis-tools sdk-scan sdk-symbols m2c decompile
 help:
 	@printf '%s\n' \
 		'make image                         Build dockerfiles/dev.dockerfile' \
@@ -31,6 +31,8 @@ help:
 		'make extract ISO="/path/disc.iso"   Extract a verified disc (mounted read-only)' \
 		'make extract-assets ISO="/path/disc.iso"  Extract assets and message banks to assets/<version>' \
 		'  Optional: RESOURCES="75 95"      Extract selected disc resource indices' \
+		'make export-models                  Export characters from assets/us-disc1 to assets/models as GLB' \
+		'  Optional: ASSETS=assets/us-disc2 CHARACTERS="1700 500"  Choose the disc and characters' \
 		'make inventory ISO="/path/disc.iso" Audit nested containers and IOPRP code' \
 		'  Optional: OUTPUT=/new/path       Choose a new extraction or audit directory'
 
@@ -54,6 +56,9 @@ extract-assets:
 	@test -f "$(ISO)" || { echo 'ISO must name an existing file.' >&2; exit 1; }
 	$(RUN) --mount "type=bind,source=$$(realpath -- "$(ISO)"),target=/input/game.iso,readonly" \
 		"$(IMAGE)" python -m tools.so3.assets.src.extract /input/game.iso $(if $(OUTPUT),--output "$(OUTPUT)") $(foreach resource,$(RESOURCES),--resource "$(resource)")
+
+export-models:
+	$(RUN) "$(IMAGE)" python -m tools.so3.assets.src.models "$(or $(ASSETS),assets/us-disc1)" $(if $(OUTPUT),--output "$(OUTPUT)") $(foreach character,$(CHARACTERS),--character "$(character)")
 
 inventory:
 	@test -n "$(ISO)" || { echo 'Usage: make inventory ISO="/path/disc.iso" [OUTPUT=build/inventory/recheck]' >&2; exit 1; }
