@@ -5,6 +5,7 @@
 #include "overlays/lib/scene.h"
 #include "overlays/lib/emission.h"
 
+class LibGridBitset;
 class LibParticleEmitter;
 class LibImageModel;
 

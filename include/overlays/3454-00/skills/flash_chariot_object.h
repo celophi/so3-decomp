@@ -1,0 +1,32 @@
+#ifndef SO3_OVERLAYS_3454_00_SKILLS_FLASH_CHARIOT_OBJECT_H
+#define SO3_OVERLAYS_3454_00_SKILLS_FLASH_CHARIOT_OBJECT_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_attack.h"
+
+class Battle2B2050Object;
+
+/** Battle object with vtable D_160FA0 in main data. */
+class BattleFlashChariotEffect : public BattleGeneralAttack
+{
+public:
+    BattleFlashChariotEffect()
+    {
+        end_sequence = 0;
+    }
+
+    virtual ~BattleFlashChariotEffect();
+
+    virtual void update();
+
+    virtual void on_model_created();
+
+    virtual void on_hit_actor();
+
+    Battle2B2050Object* fist_node;
+    s32 end_sequence;
+    u8 unk608[0x8];
+};
+
+#endif

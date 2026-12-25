@@ -65,6 +65,8 @@ MAX_COMPILE_JOBS = 8
 # more than it needs to but never misses a change.
 HEADER_FOLDERS = ('include', 'src')
 HEADER_SUFFIXES = ('.h', '.hpp', '.inc')
+# Battle's sources are grouped: a few units that only include a folder of .cpp files.
+INCLUDED_SOURCE = re.compile(r'^#include "([^"]+\.cpp)"', re.M)
 
 OBJDIFF_VERSION = '3.8.2'
 
@@ -210,6 +212,14 @@ def project_headers():
                   if path.suffix in HEADER_SUFFIXES)
 
 
+def included_sources(source):
+    """The .cpp files a unit pulls in with #include, so changing one of them rebuilds the unit."""
+    source = Path(source)
+    if not source.is_file():
+        return []
+    return [str(source.parent / name) for name in INCLUDED_SOURCE.findall(source.read_text())]
+
+
 def write_if_changed(path, content):
     """Only touch the file when it changes, so ninja doesn't think everything is out of date."""
     if not path.exists() or path.read_text() != content:
@@ -268,7 +278,8 @@ class Module:
         """Everything a C/C++ object depends on besides the source itself."""
         # compile.py reads the module's symbol lists and config to put sections in the original order.
         lists = [*(str(path) for path in module_lists(self.name)), str(self.config_path)]
-        return [self.macros, *(str(path) for path in asm_inputs(source)), *headers, *compiler_files,
+        return [self.macros, *(str(path) for path in asm_inputs(source)), *included_sources(source), *headers,
+                *compiler_files,
                 *COMPILE_INPUTS, *lists]
 
     def object_path(self, source, rule):

@@ -557,4 +557,33 @@ static inline void ee_leave_scratchpad_stack()
     asm __volatile__("addu $sp, $17, $zero\n");
 }
 
+/**
+ * @brief Move the stack to the top of the scratchpad.
+ * @return The old stack pointer, for ee_restore_stack.
+ * @see ee_restore_stack; func_0026C890 in overlay 3454, which runs one worker function this way.
+ */
+static inline u32 ee_use_scratchpad_stack()
+{
+    // TODO: Switching the stack pointer has no C form; check whether the original used a macro for this pair.
+    u32 stack;
+    asm __volatile__("addu %0, $sp, $zero\n"
+                     "lui $8, 0x7000\n"
+                     "ori $8, $8, 0x3ff0\n"
+                     "addu $sp, $8, $zero\n"
+                     : "=r"(stack)
+                     :
+                     : "$8");
+    return stack;
+}
+
+/**
+ * @brief Return to the stack that was in use before ee_use_scratchpad_stack.
+ * @param stack The old stack pointer.
+ * @see ee_use_scratchpad_stack.
+ */
+static inline void ee_restore_stack(u32 stack)
+{
+    asm __volatile__("addu $sp, %0, $zero\n" : : "r"(stack));
+}
+
 #endif

@@ -1,0 +1,48 @@
+#ifndef SO3_OVERLAYS_3454_00_ENEMIES_MACHINE03_H
+#define SO3_OVERLAYS_3454_00_ENEMIES_MACHINE03_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_enemy_actor.h"
+
+struct Battle3580E0Object3;
+class BattleEffect;
+class BattleGeneralAttack;
+
+/** Battle object with vtable D_169D60 in main data. */
+class BattleMachine03Actor : public BattleEnemyActor
+{
+public:
+    BattleMachine03Actor();
+
+    virtual ~BattleMachine03Actor();
+
+    virtual void on_state_change(u8 value0, u8 value1);
+
+    virtual void update_attack();
+
+    virtual void update_skill_1();
+
+    virtual void update_skill_2();
+
+    virtual void update_skill_3();
+
+    BattleObjectRef<BattleEffect> effect;
+    BattleObjectRef<BattleGeneralAttack> attack;
+};
+
+/**
+ * @brief Make a shock wave on the ground below a joint that also hits the characters.
+ * @param self Enemy that acts.
+ * @param joint Joint of the machine.
+ */
+void create_machine03_shock_wave(Battle3580E0Object3* self, s32 joint);
+
+/**
+ * @brief Shoot one bullet from the muzzle.
+ * @param self Enemy that acts.
+ */
+void shoot_machine03_bullet(BattleMachine03Actor* self);
+
+#endif

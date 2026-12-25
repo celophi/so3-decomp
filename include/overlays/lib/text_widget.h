@@ -220,7 +220,13 @@ struct LibTextWidget : public LibDrawWidget
 /** Text widget that draws its records straight away, with vtable 0x178720 in main data. */
 struct LibClass178720 : public LibTextWidget
 {
+#ifdef SO3_INLINE_TEXT_DESTRUCTOR
+    virtual ~LibClass178720()
+    {
+    }
+#else
     virtual ~LibClass178720();
+#endif
 
     /** @brief Lay the text out and draw its records once, waiting for the texture upload when one is queued. */
     virtual void draw();

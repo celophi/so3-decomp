@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from tools.so3.disc.inventory import Audit
-from tools.so3.disc.archives import ioprp_entries, pack_entries, zls_entries
+from tools.so3.disc.archives import field_entries, ioprp_entries, is_field_header, pack_entries, zls_entries
 from tools.so3.formats import FormatError
 
 
@@ -23,6 +23,16 @@ def zls(payload):
     stride = (16 + len(payload) + 127) & ~127
     return (b'ZLS\0' + struct.pack('<III', len(payload), 0, stride) + payload
             + bytes(stride - 16 - len(payload)) + b'DNE\0' + struct.pack('<III', 0, stride, 0))
+
+
+def field_archive(*members):
+    """Build a field archive from (tag, key, data) members, padded to 16 bytes like the real ones."""
+    offset = 16 + len(members) * 16
+    directory, body = bytearray(struct.pack('<4I', 0, len(members), offset, 0)), bytearray()
+    for tag, key, data in members:
+        directory.extend(struct.pack('<4s3I', tag[::-1].encode(), key, len(data), offset + len(body)))
+        body.extend(data + bytes(-len(data) % 16))
+    return bytes(directory + body)
 
 
 def ioprp():
@@ -64,6 +74,24 @@ class ArchiveTests(unittest.TestCase):
                 zls_entries(data)
         with self.assertRaises(FormatError):
             zls_entries(valid[:-16])
+
+    def test_field_members_have_readable_tags_and_skip_padding(self):
+        data = field_archive(('CHAR', 0x6A4, b'someone'), ('ANIM', 0x106A4, b'moves'))
+        self.assertTrue(is_field_header(data))
+        entries = field_entries(data)
+        self.assertEqual([(e['tag'], e['key'], data[e['offset']:e['end']]) for e in entries],
+                         [('CHAR', 0x6A4, b'someone'), ('ANIM', 0x106A4, b'moves')])
+        self.assertEqual(field_entries(data[:48], len(data)), entries)
+
+    def test_field_archive_rejects_bad_directories(self):
+        valid = field_archive(('CHAR', 1, b'data'))
+        for where, value in ((0, 1), (4, 0), (8, 48), (12, 1), (16, 0x20202020), (24, 1000), (28, 0)):
+            data = bytearray(valid)
+            struct.pack_into('<I', data, where, value)
+            with self.subTest(where=where), self.assertRaises(FormatError):
+                field_entries(data)
+        self.assertFalse(is_field_header(b''))
+        self.assertFalse(is_field_header(bytes(16)))
 
     def test_ioprp_alignment_and_unpadded_last_member(self):
         data = ioprp()

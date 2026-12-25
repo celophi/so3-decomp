@@ -1,0 +1,695 @@
+#ifndef SO3_OVERLAYS_3454_00_BATTLE_MODELS_H
+#define SO3_OVERLAYS_3454_00_BATTLE_MODELS_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_model_settings.h"
+#include "overlays/lib/emission.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/render_buffer.h"
+#include "sdk/main/libkernl_00121940.h"
+
+/** Image model whose update can be suspended, with vtable D_15D3E0 in main data. */
+class BattleMaskedImageModel : public LibImageModel
+{
+public:
+    virtual ~BattleMaskedImageModel();
+
+    /** @brief Advance the model when unk02 is clear apart from the bits this object allows. */
+    virtual void update();
+
+    u8 pause_mask;
+};
+
+/** Image model whose update can be suspended, with vtable D_15D4D0 in main data. */
+class BattlePausableImageModel : public LibImageModel
+{
+public:
+    virtual ~BattlePausableImageModel();
+
+    /** @brief Advance the model when unk02 is clear. */
+    virtual void update();
+};
+
+/** Particle emitter whose update can be suspended, with vtable D_15D5C0 in main data. */
+class BattleMaskedEmitter : public LibParticleEmitter
+{
+public:
+    virtual ~BattleMaskedEmitter();
+
+    /** @brief Advance the emitter when unk02 is clear apart from the bits this object allows. */
+    virtual void update();
+
+    u8 pause_mask;
+};
+
+/** Particle emitter whose update can be suspended, with vtable D_15D660 in main data. */
+class BattlePausableEmitter : public LibParticleEmitter
+{
+public:
+    virtual ~BattlePausableEmitter();
+
+    /** @brief Advance the emitter when unk02 is clear. */
+    virtual void update();
+};
+
+/** Transform that applies an extra matrix after its own, with vtable D_15D700 in main data. */
+class BattleMatrixTransform : public LibTransform
+{
+public:
+    BattleMatrixTransform()
+    {
+        extra_matrix.set_identity();
+        extra_enabled = 0;
+        type_id = 0x4000;
+    }
+
+    virtual ~BattleMatrixTransform();
+
+    /** @brief Update the matrices, then apply the extra matrix once if it is enabled. */
+    virtual void update_transform_matrix();
+
+    LibMatrix44Value extra_matrix;
+    u8 extra_enabled;
+};
+
+/** Model with vtable D_15E490 in main data. */
+class BattleClass15E490 : public LibModel
+{
+public:
+    virtual ~BattleClass15E490();
+
+    /**
+     * @brief Build the camera's stepped matrices once per frame, then build the model's packet.
+     * @param matrix Matrix supplied by the caller; a LibCamera.
+     * @param context Opaque caller context.
+     */
+    virtual void build_packet(const void* matrix, void* context);
+
+    /**
+     * @brief Write the stepped matrices before the draw packet unless unk80 is set.
+     * @param block Block address (uncached).
+     * @param address Address of the model's draw packet.
+     * @return End of what was written.
+     */
+    virtual s32 build_before_packet(s32 block, s32 address);
+
+    /**
+     * @brief Write a jump into the draw packet after it unless unk80 is set.
+     * @param block Block address (uncached).
+     * @param address Address of the model's draw packet.
+     * @return End of what was written.
+     */
+    virtual s32 build_after_packet(s32 block, s32 address);
+};
+
+/** Texture that a model puts in place of the one in its mesh. */
+struct BattleModelTexture
+{
+    void* image;
+    u8 unk04[0x8];
+    LibImageHeader* replacement;
+    u8 unk10[0x10];
+};
+
+/** Textures a model supplies for one texture record. */
+struct BattleModelTextureSet
+{
+    s32 count;
+    BattleModelTexture* textures;
+};
+
+/** Model that supplies its own textures, with vtable D_15E590 in main data. */
+class BattleTexturedModel : public LibModel
+{
+public:
+    virtual ~BattleTexturedModel();
+
+    /**
+     * @brief Find a texture of the model and its palette.
+     * @param image Image header the record draws.
+     * @param index Record's index.
+     * @param palette Receives the palette packet.
+     * @return VRAM address, or zero to skip the texture.
+     */
+    virtual s32 place_texture(void* image, s16 index, void** palette);
+
+    /**
+     * @brief Swap a texture record for the one the model supplies.
+     * @param image Image header the record draws.
+     * @param index Record's index.
+     * @return The replacement, or zero for none.
+     */
+    virtual s32 replace_texture(void* image, s32 index);
+
+    BattleModelTextureSet* texture_sets[8];
+};
+
+/** Entry of a model that marks itself for BattleBufferedModel, with vtable D_16BC50 in main data. */
+class BattleModelEntry : public LibClass1734B0
+{
+public:
+    BattleModelEntry()
+    {
+    }
+
+    virtual ~BattleModelEntry()
+    {
+    }
+};
+
+/** Entry that BattleShockWaveModel attaches to itself, with vtable D_16DFE0 in main data. */
+class BattleShockWaveModelEntry : public BattleModelEntry
+{
+public:
+    BattleShockWaveModelEntry(LibModel* owner)
+    {
+        unk19 = 1;
+        kind = 0x80;
+        wave_model = owner;
+        blue_tint = 0;
+        green_tint = 0;
+        red_tint = 0;
+        segment = 0;
+        corner = 0;
+        circle_side = 1;
+    }
+
+    virtual ~BattleShockWaveModelEntry()
+    {
+    }
+
+    virtual void func_slot10(LibEntryOutput* output, s32 index);
+
+    virtual s32 func_slot14();
+
+    virtual s32 func_slot1C(LibTransform* root);
+
+    LibModel* wave_model;
+    s32 red_tint;
+    s32 green_tint;
+    s32 blue_tint;
+    s8 segment;
+    s8 corner;
+    s8 circle_side;
+    u8 unk43;
+};
+
+/** Entry that BattleMagicStartRing attaches to itself, with vtable D_16BC70 in main data. */
+class BattleMagicStartRingEntry : public BattleShockWaveModelEntry
+{
+public:
+    BattleMagicStartRingEntry(LibModel* owner) : BattleShockWaveModelEntry(owner)
+    {
+        kind = 130;
+    }
+
+    virtual ~BattleMagicStartRingEntry()
+    {
+    }
+};
+
+/** Entry that BattleSphereModel attaches to itself, with vtable D_16E340 in main data. */
+class BattleSphereModelEntry : public BattleModelEntry
+{
+public:
+    BattleSphereModelEntry()
+    {
+        unk19 = 1;
+        kind = 0x87;
+        has_new_radius = 0;
+        has_new_color = 0;
+    }
+
+    virtual ~BattleSphereModelEntry();
+
+    virtual void func_slot10(LibEntryOutput* output, s32 index);
+
+    virtual s32 func_slot14();
+
+    virtual s32 func_slot1C(LibTransform* root);
+
+    float radius;
+    s32 color;
+    s8 has_new_radius;
+    s8 has_new_color;
+    u8 unk3a[0x2];
+};
+
+/** Entry that BattleFaintLightModel attaches to itself, with vtable D_16EE20 in main data. */
+class BattleFaintLightModelEntry : public BattleModelEntry
+{
+public:
+    BattleFaintLightModelEntry()
+    {
+        unk19 = 1;
+        kind = 0x84;
+        has_new_radius = 0;
+        has_new_color = 0;
+    }
+
+    virtual ~BattleFaintLightModelEntry();
+
+    virtual void func_slot10(LibEntryOutput* output, s32 index);
+
+    virtual s32 func_slot14();
+
+    virtual s32 func_slot1C(LibTransform* root);
+
+    float radius;
+    s32 center_color;
+    s32 edge_color;
+    s8 has_new_radius;
+    s8 has_new_color;
+    u8 unk3e[0x2];
+};
+
+/** Model that draws from its own buffer, with vtable D_16E480 in main data. */
+class BattleBufferedModel : public LibModel, public BattleModelSettings
+{
+public:
+    BattleBufferedModel();
+
+    /** @brief Delete the entry, then destroy the buffer and the model. */
+    virtual ~BattleBufferedModel()
+    {
+        if (entry != 0)
+        {
+            delete entry;
+            entry = 0;
+            FlushCache(0);
+        }
+    }
+
+    virtual s32 get_default_list_kind()
+    {
+        return (s16)(unk949 != 0 ? 9 : 3);
+    }
+
+    virtual void update();
+
+    virtual s32 owner_slot08();
+
+    LibDrawBuffer draw_buffer;
+    FieldVec4A facing;
+    LibModelEntry* entry;
+    void* texture;
+    float fade_time;
+    float bounds_radius;
+    s32 elapsed_time;
+    s32 time_offset;
+    s32 unk938;
+    s32 uv_start;
+    s32 uv_end;
+    s8 unk944;
+    s8 unk945;
+    s8 unk946;
+    s8 unk947;
+    s8 unk948;
+    u8 unk949;
+    u8 fades_after_battle;
+    u8 unk94b[0x5];
+};
+
+/** BattleBufferedModel with vtable D_16E370 in main data. */
+class BattleSphereModel : public BattleBufferedModel
+{
+public:
+    BattleSphereModel();
+
+    virtual ~BattleSphereModel();
+
+    virtual void update();
+
+    virtual s32 owner_slot08();
+
+    u8 unk950[0x8];
+    s32 radius;
+    s32 color;
+    s8 side_count;
+    s8 unk961;
+    u8 ring_count;
+    s8 is_bursting;
+    u8 unk964[0xC];
+};
+
+/** BattleBufferedModel with vtable D_16E780 in main data. */
+class BattleRangeCircleModel : public BattleBufferedModel
+{
+public:
+    BattleRangeCircleModel();
+
+    virtual ~BattleRangeCircleModel();
+
+    virtual void update();
+
+    virtual s32 owner_slot08();
+
+    FieldVec4A* points;
+    void* sines;
+    void* cosines;
+    float height;
+    s32 radius;
+    float pulse_speed;
+    s32 color;
+    float pulse_position;
+    s8 side_count;
+    s8 ring_count;
+    s8 needs_placing;
+    u8 has_pulse_ended;
+    s8 is_pulsing;
+    u8 unk975[0xB];
+};
+
+/** BattleBufferedModel with vtable D_16E8C0 in main data. */
+class BattleMultiWaveModel : public BattleBufferedModel
+{
+public:
+    BattleMultiWaveModel();
+
+    virtual ~BattleMultiWaveModel();
+
+    virtual void update();
+
+    virtual s32 owner_slot08();
+
+    FieldVec4A spin_velocity;
+    FieldVec4A spin_acceleration;
+    u8 unk970[0x98];
+    s32 unka08;
+    u8 unka0c[0x30];
+    FieldVec4A* rings;
+    FieldVec4A* waves;
+    void* sines;
+    void* cosines;
+    FieldVec4A* ground_points;
+    u8 wave_count[0x4];
+    s8 segment_count;
+    s8 is_spinning;
+    s8 ends_when_idle;
+    s8 follows_ground;
+    s8 hides_next;
+    s8 hits_actors;
+    u8 unka5a[0x6];
+};
+
+/** BattleBufferedModel with vtable D_16EA00 in main data. */
+class BattleLightMapModel : public BattleBufferedModel
+{
+public:
+    BattleLightMapModel();
+
+    virtual ~BattleLightMapModel();
+
+    virtual void update();
+
+    virtual s32 owner_slot08();
+
+    FieldVec4A* points;
+    s32 light;
+    float brightness;
+    s32 half_size;
+    s32 color;
+    s32 segment_count;
+    u8 unk968[0x8];
+    float size_rate;
+    s32 spot_blend_mode;
+    float height;
+    float brightness_rate;
+};
+
+/** BattleBufferedModel with vtable D_16F240 in main data. */
+class BattleDiscModel : public BattleBufferedModel
+{
+public:
+    BattleDiscModel()
+    {
+        radius = 0;
+        center_color = 0;
+        edge_color = 0;
+        segment_count = 0x10;
+    }
+
+    virtual ~BattleDiscModel()
+    {
+    }
+
+    virtual s32 owner_slot08();
+
+    virtual void build_disc();
+
+    s32 radius;
+    s32 center_color;
+    s32 edge_color;
+    s32 segment_count;
+};
+
+/** BattleDiscModel with vtable D_16EE50 in main data. */
+class BattleFaintLightModel : public BattleDiscModel
+{
+public:
+    BattleFaintLightModel();
+
+    virtual ~BattleFaintLightModel();
+
+    virtual void update();
+
+    virtual s32 owner_slot08();
+};
+
+/** BattleBufferedModel with vtable D_16F0B0 in main data. */
+class BattleRingModel : public BattleBufferedModel
+{
+public:
+    BattleRingModel();
+
+    virtual ~BattleRingModel()
+    {
+    }
+
+    virtual s32 owner_slot08();
+
+    virtual void build_strip();
+
+    virtual void build_quads();
+
+    virtual s32 get_corner_uv();
+
+    s32 outer_radius;
+    s32 outer_alpha;
+    s32 outer_color;
+    s32 inner_radius;
+    s32 inner_alpha;
+    s32 inner_color;
+    s32 height;
+    s8 segment_count;
+    u8 shown_segment_count;
+    s8 uses_strip;
+    u8 unk96f;
+};
+
+/** BattleRingModel with vtable D_16E010 in main data. */
+class BattleShockWaveModel : public BattleRingModel
+{
+public:
+    BattleShockWaveModel();
+
+    virtual ~BattleShockWaveModel();
+
+    virtual void update();
+
+    virtual s32 owner_slot08();
+
+    virtual void create_entry();
+
+    virtual void advance();
+
+    virtual float calculate_end();
+
+    FieldVec4A outer_velocity;
+    FieldVec4A outer_acceleration;
+    FieldVec4A outer_size;
+    float outer_alpha_speed;
+    float outer_alpha_acceleration;
+    u8 unk9a8[0x8];
+    FieldVec4A inner_velocity;
+    FieldVec4A inner_acceleration;
+    FieldVec4A inner_size;
+    float inner_alpha_speed;
+    float inner_alpha_acceleration;
+    u8 unk9e8[0x8];
+    FieldVec4A spin_velocity;
+    FieldVec4A spin_acceleration;
+    u8 unka10[0x98];
+    float unkaa8;
+    s32 unkaac;
+    u8 unkab0[0x4];
+    u8 flickers;
+    u8 is_finished;
+    u8 is_spinning;
+    u8 follows_ground;
+    u8 hits_actors;
+    u8 unkab9[0x7];
+};
+
+/** BattleShockWaveModel with vtable D_16C9E0 in main data. */
+class BattleJaggedRingModel : public BattleShockWaveModel
+{
+public:
+    BattleJaggedRingModel()
+    {
+        type_id = 0x5001;
+    }
+
+    virtual ~BattleJaggedRingModel()
+    {
+    }
+
+    virtual void build_strip();
+};
+
+/** BattleJaggedRingModel with vtable D_16BB20 in main data. */
+class BattleMagicStartRing : public BattleJaggedRingModel
+{
+public:
+    BattleMagicStartRing()
+    {
+        type_id = 0x5002;
+        fade_in_rate = 0.0f;
+        unkac4 = 0.0f;
+        segment_count = 20;
+        unk938 = 2;
+        FieldVec4A zero;
+        clear_vector((LibVector4*)&zero);
+        *(FieldVec4A*)&base_color_factor = zero;
+        update_combined_color_factor();
+        is_fading_in = 1;
+    }
+
+    virtual ~BattleMagicStartRing();
+
+    virtual void create_entry();
+
+    virtual void advance();
+
+    virtual float calculate_end();
+
+    float fade_in_rate;
+    float unkac4;
+    s8 is_fading_in;
+    u8 unkac9[0x7];
+};
+
+/** Image model with the settings of BattleModelSettings, with vtable D_16DD20 in main data. */
+class BattleParticleModel : public LibImageModel, public BattleModelSettings
+{
+public:
+    BattleParticleModel()
+    {
+        emission_flags = 0;
+        offscreen_emission_rate = 0;
+        emission_rate = 1.0f;
+        emission_count = 0;
+        primitive = 0;
+        unkb28 = 2;
+        start_radius = 0;
+        image_file = 0;
+        image_index = 0;
+    }
+
+    virtual ~BattleParticleModel()
+    {
+    }
+
+    virtual void copy_image_state(LibImageModel* source);
+
+    virtual void set_up_drawing() = 0;
+
+    virtual void update_emission() = 0;
+
+    s32 image_file;
+    s32 image_index;
+    s32 emission_flags;
+    s32 offscreen_emission_rate;
+    float emission_rate;
+    float emission_count;
+    s32 primitive;
+    s32 unkb28;
+    float start_radius;
+};
+
+/** BattleParticleModel with vtable D_16E240 in main data. */
+class BattleThunderModel : public BattleParticleModel
+{
+public:
+    virtual ~BattleThunderModel();
+
+    virtual void set_up_drawing();
+
+    virtual void update_emission();
+};
+
+/** BattleParticleModel with vtable D_16E5C0 in main data. */
+class BattleSparkModel : public BattleParticleModel
+{
+public:
+    virtual ~BattleSparkModel();
+
+    virtual void set_scale(float x, float y, float z);
+
+    virtual void set_up_drawing();
+
+    virtual void update_emission();
+
+    u8 unkb30[0x70];
+    float unkba0;
+    float unkba4;
+    float unkba8;
+    u8 unkbac[0x4];
+};
+
+/** BattleParticleModel with vtable D_16EC10 in main data. */
+class BattleLaserModel : public BattleParticleModel
+{
+public:
+    virtual ~BattleLaserModel();
+
+    virtual void set_up_drawing();
+
+    virtual void update_emission();
+};
+
+/** BattleParticleModel with vtable D_16EFB0 in main data. */
+class BattleElasticLineModel : public BattleParticleModel
+{
+public:
+    virtual ~BattleElasticLineModel();
+
+    virtual void set_up_drawing();
+
+    virtual void update_emission();
+};
+
+/** BattleParticleModel with vtable D_16F7B0 in main data. */
+class BattleBreathModel : public BattleParticleModel
+{
+public:
+    virtual ~BattleBreathModel();
+
+    virtual void set_up_drawing();
+
+    virtual void update_emission();
+};
+
+/** BattleParticleModel with vtable D_16FC60 in main data. */
+class BattleTailLineModel : public BattleParticleModel
+{
+public:
+    virtual ~BattleTailLineModel();
+
+    virtual void set_up_drawing();
+
+    virtual void update_emission();
+};
+
+#endif

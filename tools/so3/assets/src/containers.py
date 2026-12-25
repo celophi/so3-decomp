@@ -6,8 +6,8 @@ from typing import BinaryIO
 
 from tools.so3.assets.src.messages import UnsupportedMessageBank, parse_message_bank
 from tools.so3.assets.src.text import GlyphMapping
-from tools.so3.disc.archives import pack_entries, zls_entries
-from tools.so3.disc.extract import hash_file, read_at, save
+from tools.so3.disc.archives import field_entries, is_field_header, pack_entries, zls_entries
+from tools.so3.disc.extract import digest, hash_file, read_at, save
 from tools.so3.formats import (
     FormatError,
     MAX_DECODED_SIZE,
@@ -27,6 +27,8 @@ BLOCK_HEADER_SIZE = 16
 def asset_format(data: bytes) -> str:
     if data.startswith(b"so3mclib "):
         return "so3mclib"
+    if is_field_header(data):
+        return "field-archive"
     return classify(data)
 
 
@@ -48,6 +50,8 @@ class AssetExtractor:
         self.glyph_mapping = glyph_mapping
         self.nodes: list[dict] = []
         self.expanded_bytes = 0
+        # The location of each different field archive member, by hash.
+        self.field_members: dict[str, str] = {}
 
     def extract_resource(self, stream: BinaryIO, entry: dict) -> None:
         """Read one disc allocation, streaming large unknown resources to disk."""
@@ -95,6 +99,8 @@ class AssetExtractor:
             self._extract_messages(data, node)
         elif kind == "PACK":
             self._expand_pack(data, node, depth)
+        elif kind == "field-archive":
+            self._expand_field_archive(data, node, depth)
         elif kind == "ZLS":
             entries = zls_entries(data)
             self._extract_members(data, node, entries, "zls", depth)
@@ -129,6 +135,35 @@ class AssetExtractor:
             return
 
         self._extract_members(data, node, entries, "pack", depth)
+
+    def _expand_field_archive(self, data: bytes, node: dict, depth: int) -> None:
+        try:
+            entries = field_entries(data)
+        except FormatError:
+            # There's no signature to go by, so this was something else.
+            node["format"] = "unknown"
+            return
+
+        node.update(status="expanded", entries=entries)
+        location = node["location"]
+        for entry in entries:
+            member_data = data[entry["offset"]:entry["end"]]
+            member_hash = digest(member_data)
+            # Every area a character appears in has its own copy of them, so
+            # most members are repeats. Point those at the first copy.
+            if member_hash in self.field_members:
+                entry["duplicate_of"] = self.field_members[member_hash]
+                continue
+
+            member_location = f'{location}/field-{entry["index"]:04d}'
+            self.field_members[member_hash] = member_location
+            self.visit(
+                member_data,
+                member_location,
+                parent=location,
+                offset=entry["offset"],
+                depth=depth + 1,
+            )
 
     def _extract_members(
         self,
