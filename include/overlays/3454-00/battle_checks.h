@@ -4,6 +4,8 @@
 #include "types.h"
 #include "overlays/lib/character_record.h"
 
+#define ABS(value) ((value) >= 0 ? (value) : -(value))
+
 /**
  * @brief Check whether two pointers name the same object.
  * @param a First object.
@@ -61,6 +63,55 @@ static inline s32 character_flags(const LibCharacterRecord* record)
 }
 
 /**
+ * @brief Decode a character's status flags like character_flags, with the checksum written out in the comparison.
+ * @param record Character record.
+ * @return Status flags; down and 0x4 for an invalid checksum.
+ */
+static inline s32 character_status_flags(const LibCharacterRecord* record)
+{
+    if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
+    {
+        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04;
+    }
+
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Decode the agility after validating its checksum.
+ * @param record Character record.
+ * @return Agility, or zero for an invalid checksum.
+ */
+static inline s32 character_agility(const LibCharacterRecord* record)
+{
+    if (record->agility_checksum != (record->checksum_salt ^ (record->encoded_agility ^ (record->encoded_base_agility + record->encoded_effective_agility))))
+    {
+        return 0;
+    }
+
+    return record->encoded_agility ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Read a character's status flags, loading the stored checksum before anything else.
+ *
+ * Same as character_flags apart from the order of the loads.
+ * @param record Character record.
+ * @return Flags, or down with bit 2 for a failed checksum.
+ */
+static inline s32 read_character_flags(const LibCharacterRecord* record)
+{
+    u32 stored = record->flags_experience_checksum;
+
+    if (stored != flags_experience_checksum(record))
+    {
+        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04;
+    }
+
+    return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
  * @brief Turn a byte that counts sixteenths into a float.
  * @param value Number of sixteenths.
  * @return The value divided by 16.
@@ -68,6 +119,211 @@ static inline s32 character_flags(const LibCharacterRecord* record)
 static inline float from_sixteenths(u8 value)
 {
     return 0.0625f * value;
+}
+
+/** @brief Header of a pool's slot mask: one bit for each slot, 64 to a word. */
+struct BattleSlotMask
+{
+    u8 unk00[0x8];
+    u64* words;
+};
+
+/**
+ * @brief Check whether a slot of a pool is in use.
+ * @param mask Slot mask of the pool.
+ * @param index Slot to check.
+ * @return Whether the slot's bit is set.
+ */
+static inline bool is_slot_used(const BattleSlotMask* mask, u32 index)
+{
+    u32 bit = index & 63;
+    return (mask->words[index >> 6] >> bit) & 1;
+}
+
+/**
+ * @brief Compare two integers.
+ * @param value Value to test.
+ * @param expected Value to compare with.
+ * @return Whether they are equal.
+ */
+static inline u8 is_equal(s32 value, s32 expected)
+{
+    return value == expected;
+}
+
+/**
+ * @brief Compare two integers for a difference.
+ * @param value Value to test.
+ * @param other Value to compare with.
+ * @return Whether they differ.
+ */
+static inline u8 is_different(s32 value, s32 other)
+{
+    return value != other;
+}
+
+/**
+ * @brief Compare an integer with a limit.
+ * @param value Value to test.
+ * @param limit Limit.
+ * @return Whether the value is below the limit.
+ */
+static inline u8 is_less(s32 value, s32 limit)
+{
+    return value < limit;
+}
+
+/**
+ * @brief Give a slot of a pool back.
+ * @param mask Slot mask of the pool.
+ * @param index Slot whose bit is cleared.
+ */
+static inline void clear_slot_used(BattleSlotMask* mask, u32 index)
+{
+    u32 bit = index & 63;
+    mask->words[index >> 6] &= ~((u64)1 << bit);
+}
+
+/**
+ * @brief Decode a tactical skill state after validating the state checksum and the index.
+ * @param equipment Character equipment record.
+ * @param index State index.
+ * @return State, or zero for an invalid checksum or index.
+ */
+static inline s32 read_tactical_skill_state(const LibCharacterEquipment* equipment, s32 index)
+{
+    u32 checksum = 0x8D3C43F9;
+
+    for (s32 entry = 0; entry < 7; entry++)
+    {
+        checksum ^= equipment->encoded_tactical_skill_states[entry];
+        checksum = checksum * 2 + 0x31;
+    }
+
+    if (equipment->tactical_skill_states_checksum != checksum)
+    {
+        return 0;
+    }
+
+    if (index < 0)
+    {
+        return 0;
+    }
+
+    if ((u32)index >= 7)
+    {
+        return 0;
+    }
+
+    return (s8)equipment->encoded_tactical_skill_states[index] ^ 0x77;
+}
+
+/**
+ * @brief Set a field to the limit unless it is below it.
+ * @param value Field to limit.
+ * @param limit Limit to apply.
+ * @see movz in the EE Core Instruction Set Manual; func_0028EC90 limits its tactics values this way.
+ */
+static inline void cap_field(s16& value, s32 limit)
+{
+    asm __volatile__("movz %0, %1, %2" : "+r"(value) : "r"(limit), "r"(value < limit));
+}
+
+/**
+ * @brief Set a field to the limit unless it is above it.
+ * @param value Field to limit.
+ * @param limit Limit to apply.
+ * @see movz in the EE Core Instruction Set Manual; func_0028EC90 limits its tactics values this way.
+ */
+static inline void raise_field(s16& value, s32 limit)
+{
+    asm __volatile__("movz %0, %1, %2" : "+r"(value) : "r"(limit), "r"(value > limit));
+}
+
+/**
+ * @brief Set a field to the limit when it is below it.
+ * @param value Field to limit.
+ * @param limit Limit to apply.
+ * @see movn in the EE Core Instruction Set Manual; func_0028EC90 limits its tactics values this way.
+ */
+static inline void floor_field(s16& value, s32 limit)
+{
+    asm __volatile__("movn %0, %1, %2" : "+r"(value) : "r"(limit), "r"(value < limit));
+}
+
+/**
+ * @brief Decode the current HP of a record the caller holds in a variable of its own, after validating the HP checksum.
+ * @param record Variable holding the character record.
+ * @return Decoded value, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 read_character_hp(LibCharacterRecord* const& record)
+{
+    if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
+    {
+        add_character_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_hp ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Decode the maximum HP of a record the caller holds in a variable of its own, after validating the HP checksum.
+ * @param record Variable holding the character record.
+ * @return Decoded value, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 read_character_max_hp(LibCharacterRecord* const& record)
+{
+    if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
+    {
+        add_character_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_max_hp ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Decode the current MP of a record the caller holds in a variable of its own, after validating the MP checksum.
+ * @param record Variable holding the character record.
+ * @return Decoded value, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 read_character_mp(LibCharacterRecord* const& record)
+{
+    if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
+    {
+        add_character_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_mp ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Decode the maximum MP of a record the caller holds in a variable of its own, after validating the MP checksum.
+ * @param record Variable holding the character record.
+ * @return Decoded value, or zero (setting the down flag) for an invalid checksum.
+ */
+static inline s32 read_character_max_mp(LibCharacterRecord* const& record)
+{
+    if (record->mp_checksum != (record->checksum_salt ^ (record->encoded_mp ^ (record->encoded_base_mp + record->encoded_max_mp))))
+    {
+        add_character_flags(record, 1);
+        return 0;
+    }
+
+    return record->encoded_max_mp ^ LIB_CHARACTER_XOR_WORD;
+}
+
+/**
+ * @brief Reset a byte index to zero once it reaches a limit, writing the field from the asm itself.
+ * @param index Index, changed in place.
+ * @param limit First index out of range.
+ * @see movz in the EE Core Instruction Set Manual; func_00395A40 steps its corner index this way.
+ */
+static inline void wrap_index(u8& index, s32 limit)
+{
+    asm __volatile__("movz %0, %1, %2" : "+r"(index) : "r"(0), "r"(index < limit));
 }
 
 #endif

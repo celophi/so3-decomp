@@ -3,7 +3,9 @@
 
 #include "types.h"
 
+class BattleClass16AB60;
+
 /** Forward the receiver to func_0027F800. */
-void func_0035FCF0(void* object);
+void func_0035FCF0(BattleClass16AB60* self);
 
 #endif

@@ -1,0 +1,148 @@
+#ifndef SO3_OVERLAYS_3454_00_BATTLE_PARTS_H
+#define SO3_OVERLAYS_3454_00_BATTLE_PARTS_H
+
+#include "main/resident_data.h"
+#include "main/sound.h"
+
+/**
+ * @brief Find a slot of an object's sound list for a new sound; a slot whose sound has ended is emptied first.
+ * @param sounds The list, or null.
+ * @param count Number of slots.
+ * @return The slot, or -1 when every sound is still playing.
+ */
+template <class List> static inline s32 find_free_sound(List* const& sounds, const s32& count)
+{
+    if (sounds != 0)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            s32 sound = ((s32*)sounds)[i];
+
+            if (sound < 0)
+            {
+                return i;
+            }
+
+            if (resident_sound_is_active(g_sound, sound) == 0)
+            {
+                ((s32*)sounds)[i] = -1;
+                return i;
+            }
+        }
+    }
+
+    return -1;
+}
+
+/**
+ * @brief Check whether one of an object's sounds is still playing, and empty the slots of those that ended.
+ * @param sounds The list, or null.
+ * @param count Number of slots.
+ * @return Whether a sound is playing.
+ */
+template <class List> static inline bool has_playing_sound(List* const& sounds, const s32& count)
+{
+    if (sounds != 0)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            s32 sound = ((s32*)sounds)[i];
+
+            if (sound >= 0)
+            {
+                if (resident_sound_is_active(g_sound, sound) != 0)
+                {
+                    return true;
+                }
+
+                ((s32*)sounds)[i] = -1;
+            }
+        }
+    }
+
+    return false;
+}
+
+/**
+ * @brief Clear the byte at 0x3EC of every part an object is made of.
+ * @param list The parts, or null.
+ * @param part_count Number of parts.
+ */
+template <class List> static inline void reset_parts(List* const& list, const u8& part_count)
+{
+    s32 count;
+    List* parts;
+    s32 i;
+    parts = list;
+
+    if (parts != 0)
+    {
+        count = part_count;
+
+        for (i = 0; i < count; i++)
+        {
+            if (parts->unk00[i] != 0)
+            {
+                parts->unk00[i]->unk3ec = 0;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Clear the byte at 0x3EC of every part of a list, walking the list with a pointer.
+ * @param list The parts, or null.
+ * @param part_count Number of parts.
+ */
+template <class List> static inline void reset_each_part(List* const& list, const u8& part_count)
+{
+    s32 count;
+    List* parts;
+    s32 i;
+    parts = list;
+
+    if (parts != 0)
+    {
+        count = part_count;
+
+        for (i = 0; i < count; i++)
+        {
+            if (parts->unk00[0] != 0)
+            {
+                parts->unk00[0]->unk3ec = 0;
+            }
+
+            parts = (List*)((u8*)parts + 4);
+        }
+    }
+}
+
+/**
+ * @brief Move every part of a list out of sight, walking the list with a pointer.
+ * @param list The parts, or null.
+ * @param part_count Number of parts.
+ */
+template <class List> static inline void hide_each_part(List* const& list, const u8& part_count)
+{
+    s32 count;
+    List* parts;
+    s32 i;
+    parts = list;
+    count = part_count;
+
+    if (parts != 0)
+    {
+        for (i = 0; i < count; i++)
+        {
+            if (parts->unk00[0] != 0)
+            {
+                parts->unk00[0]->unk29c = -256.0f;
+                parts->unk00[0]->unk2bc = -128.0f;
+            }
+
+            parts = (List*)((u8*)parts + 4);
+        }
+    }
+}
+
+#endif

@@ -3,6 +3,9 @@
 
 #include "types.h"
 
+class BattleEnemyActor;
+class BattlePlayerActor;
+
 void func_002B3BE0(u8* object, void* context);
 
 void func_002B0EF0(u8* receiver, void* value1, void* value2, void* value3);
@@ -90,13 +93,6 @@ void func_002B0930(void* object);
 void func_002B0940(void* object);
 
 /**
- * @brief Return the fixed value 4.
- * @param object Receiver or first argument; unused.
- * @return Always 4.
- */
-s32 func_002B0AD0(void* object);
-
-/**
  * @brief Perform no work.
  * @param object Receiver or first argument; unused.
  */
@@ -111,109 +107,109 @@ s32 func_002B0BC0(void* object);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_002B1090(void* object);
+void func_002B1090(BattlePlayerActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B1110(void* object);
+s32 func_002B1110(BattlePlayerActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B1120(void* object);
+s32 func_002B1120(BattlePlayerActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B1130(void* object);
+s32 func_002B1130(BattlePlayerActor* self);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_002B1140(void* object);
+void func_002B1140(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B1150(void* object);
+s32 func_002B1150(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B1160(void* object);
+s32 func_002B1160(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B11A0(void* object);
+s32 func_002B11A0(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B11B0(void* object);
+s32 func_002B11B0(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B11C0(void* object);
+s32 func_002B11C0(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B11D0(void* object);
+s32 func_002B11D0(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_002B11E0(void* object);
+s32 func_002B11E0(BattleEnemyActor* self);
 
 /** Return the word at receiver offset 0xD30. */
-u32 func_002B10A0(const void* object);
+u32 func_002B10A0(const BattlePlayerActor* self);
 
 /** Return the word at receiver offset 0xD34. */
-u32 func_002B10B0(const void* object);
+u32 func_002B10B0(const BattlePlayerActor* self);
 
 /** Return the word at receiver offset 0xD38. */
-u32 func_002B10C0(const void* object);
+u32 func_002B10C0(const BattlePlayerActor* self);
 
 /** Return the unsigned byte at receiver offset 0xCDF. */
-u8 func_002B10D0(const void* object);
+u8 func_002B10D0(const BattlePlayerActor* self);
 
 /** Return the unsigned byte at receiver offset 0xCDA. */
-u8 func_002B10E0(const void* object);
+u8 func_002B10E0(const BattlePlayerActor* self);
 
 /** Return the unsigned byte at receiver offset 0xCD1. */
-u8 func_002B10F0(const void* object);
+u8 func_002B10F0(const BattlePlayerActor* self);
 
 /** Return the unsigned byte at receiver offset 0xCE7. */
-u8 func_002B1100(const void* object);
+u8 func_002B1100(const BattlePlayerActor* self);
 
 /** Return the unsigned byte at receiver offset 0xF16. */
-u8 func_002B1170(const void* object);
+u8 func_002B1170(const BattleEnemyActor* self);
 
 /** Return the signed halfword at receiver offset 0x18. */
 s16 func_002B1080(const void* object);

@@ -5,13 +5,19 @@
 #include "main/sound_stream.h"
 #include "overlays/lib/character.h"
 #include "overlays/lib/clip_region.h"
+#include "overlays/lib/counted_list.h"
 #include "overlays/lib/height_grid.h"
 #include "overlays/lib/transform.h"
 #include "overlays/lib/vector.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/shape.h"
 #include "overlays/3454-00/battle_object_ref.h"
+#include "overlays/3454-00/battle_random.h"
 
 class LibImageModel;
 class BattleActor;
+class BattleEffect;
+class BattleClass170160;
 
 /**
  * @brief Free storage from the default heap.
@@ -36,7 +42,6 @@ struct BattleFlagBits
 class BattleObject : public LibListObject
 {
 public:
-    /** @brief Detach the object from its list. */
     virtual ~BattleObject();
 
     u8 unk14[0xC];
@@ -52,6 +57,8 @@ public:
 class BattleModelObject : public BattleObject
 {
 public:
+    BattleModelObject();
+
     /** @brief Release the model, then destroy the object. */
     virtual ~BattleModelObject();
 
@@ -172,19 +179,298 @@ struct BattleActionTiming
 /** Data of one action an actor can take. */
 struct BattleActionData
 {
-    u8 unk00[0x14];
+    u8 unk00[0xF];
+    u8 unk0f;
+    u8 unk10;
+    u8 unk11[0x3];
     u16 unk14;
     u16 unk16;
-    u8 unk18[0x8];
+    u8 unk18[0x4];
+    s16 unk1c;
+    s16 unk1e;
     BattleActionTiming timings[3];
-    u8 unk38[0x1C];
+    u8 unk38[0x18];
+    u16 unk50;
+    u16 unk52;
     u16 unk54;
+};
+
+/** Members of BattleClass15EF20 in front of its vtable pointer. */
+struct BattleClass15EF20Data
+{
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    LibTransform* unk0c;
+    s32 unk10;
+    s32 unk14;
+    s32 unk18;
+    s32 unk1c;
+    s32 unk20;
+    s32 unk24[16];
+    u8 unk64[0xC0];
+    u8 unk124[0x40];
+    u8 unk164[0x90];
+    s8 unk1f4;
+    s8 unk1f5;
+    s8 unk1f6;
+    s8 unk1f7;
+    s8 unk1f8;
+    s8 unk1f9;
+    s8 unk1fa;
+    s8 unk1fb;
+    u8 unk1fc;
+    u8 unk1fd[0x3];
+};
+
+/** Object that func_003ACF40 creates from an entry of an actor's data and registers, with vtable D_15EF20. */
+class BattleClass15EF20 : public BattleClass15EF20Data
+{
+public:
+    virtual void func_slot08();
+
+    virtual ~BattleClass15EF20();
+};
+
+/** Members of BattleClass15EDA0 in front of its vtable pointer. */
+struct BattleClass15EDA0Data
+{
+    LibImageModel* model;
+    void* unk04;
+    s8 unk08;
+    u8 unk09[0x3];
+};
+
+/** Second base of the battle objects that own an image model, with vtable D_15EDA0. */
+class BattleClass15EDA0 : public BattleClass15EDA0Data
+{
+public:
+    BattleClass15EDA0()
+    {
+        model = 0;
+        unk04 = 0;
+        unk08 = 0;
+    }
+
+    virtual ~BattleClass15EDA0()
+    {
+    }
+
+    virtual s32 func_slot0C(const void* settings) = 0;
+
+    virtual void func_slot10(void* settings) = 0;
+
+    virtual void func_slot14();
+
+    virtual s32 func_slot18();
+};
+
+/** Base of BattleClass16F680, with vtable D_15EE90. */
+class BattleClass15EE90 : public LibListObject
+{
+public:
+    BattleClass15EE90()
+    {
+        unk1c = -1.0f;
+        unk20 = 0.0f;
+        unk24 = 1.0f;
+        unk28 = 0.0f;
+        unk2c = 0;
+        unk2e = 0;
+        unk2d = 0;
+    }
+
+    virtual ~BattleClass15EE90()
+    {
+    }
+
+    /** @brief Count the lifetime and the interval of func_slot1C, or end the object once func_slot20 says so. */
+    virtual void update();
+
+    virtual s32 get_default_list_kind()
+    {
+        return 4;
+    }
+
+    virtual void func_slot1C() = 0;
+
+    virtual bool func_slot20() = 0;
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+
+    s32 unk14;
+    s32 unk18;
+    float unk1c;
+    float unk20;
+    float unk24;
+    float unk28;
+    u8 unk2c;
+    u8 unk2d;
+    u8 unk2e;
+    u8 unk2f[0x1];
+};
+
+/** Object that func_003B62B0 creates and registers, with vtable D_16F680. */
+class BattleClass16F680 : public BattleClass15EE90, public BattleClass15EDA0
+{
+public:
+    BattleClass16F680()
+    {
+        unk44 = 0;
+        unk40 = 0;
+        unk48 = 0;
+        unk2e = 0;
+        unk5d = 0;
+    }
+
+    virtual ~BattleClass16F680();
+
+    /** @brief Advance the object. */
+    virtual void update();
+
+    virtual s32 func_slot0C(const void* settings);
+
+    virtual void func_slot10(void* settings);
+
+    virtual void func_slot1C();
+
+    virtual bool func_slot20();
+
+    virtual void func_slot28();
+
+    BattleClass15EF20* unk40;
+    s32 unk44;
+    void* unk48;
+    u8 unk4c[0x11];
+    s8 unk5d;
+    u8 unk5e[0x2];
+};
+
+/** BattleClass16F680 with vtable D_16F9C0 in main data. */
+class BattleClass16F9C0 : public BattleClass16F680
+{
+public:
+    virtual ~BattleClass16F9C0()
+    {
+    }
+
+    virtual void update();
+};
+/** Second base of the battle objects that draw their image model, with vtable D_16E590. */
+class BattleClass16E590 : public BattleClass15EDA0
+{
+public:
+    BattleClass16E590();
+
+    virtual ~BattleClass16E590();
+
+    virtual s32 func_slot0C(const void* settings);
+
+    virtual void func_slot10(void* settings);
+};
+
+/** Listed battle object with a drawn image model, with vtable D_15EE40. */
+class BattleClass15EE40 : public BattleClass15EE90, public BattleClass16E590
+{
+public:
+    virtual ~BattleClass15EE40()
+    {
+    }
+
+    virtual void func_slot1C();
+
+    virtual bool func_slot20();
+};
+
+/** BattleClass15EE40 with its own update, with vtable D_16F970. */
+class BattleClass16F970 : public BattleClass15EE40
+{
+public:
+    BattleClass16F970()
+    {
+        unk40 = 0;
+    }
+
+    virtual ~BattleClass16F970()
+    {
+    }
+
+    virtual void update();
+
+    virtual void func_slot1C();
+
+    virtual bool func_slot20();
+
+    s32 unk40;
+};
+
+/** Listed battle object that func_slot20 ends, with vtable D_15ED70. */
+class BattleClass15ED70 : public LibListObject
+{
+public:
+    BattleClass15ED70()
+    {
+        unk14 = -1;
+        unk18 = -1;
+        unk1c = 0;
+        unk20 = 0;
+        unk25 = 0;
+    }
+
+    virtual ~BattleClass15ED70();
+
+    virtual s32 get_default_list_kind();
+
+    virtual void update();
+
+    virtual void func_slot1C() = 0;
+
+    virtual void func_slot20();
+
+    s32 unk14;
+    s32 unk18;
+    s32 unk1c;
+    s32 unk20;
+    u8 unk24;
+    s8 unk25;
+    u8 unk26[0x2];
+};
+
+/** BattleClass15ED70 with vtable D_16F8B0. */
+class BattleClass16F8B0 : public BattleClass15ED70
+{
+public:
+    BattleClass16F8B0()
+    {
+        unk58 = 0;
+        unk5c = 0;
+    }
+
+    virtual ~BattleClass16F8B0();
+
+    virtual void update();
+
+    virtual void func_slot1C();
+
+    u8 unk28[0x8];
+    FieldVec4A unk30;
+    s32 unk40;
+    s32 unk44;
+    void* unk48;
+    s32 unk4c;
+    u8 unk50[0x8];
+    s32 unk58;
+    s32 unk5c;
 };
 
 /** Battle object built from an array of parts, with vtable D_15F9B0 in main data. */
 class BattleEffectBody : public BattleModelObject
 {
 public:
+    BattleEffectBody();
+
     /** @brief Delete the parts, then destroy the object. */
     virtual ~BattleEffectBody();
 
@@ -194,11 +480,11 @@ public:
     /** @brief Look up the body's named node once the model has been created. */
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     BattleBodyPart* parts;
     s32 part_index;
-    u8 unkd8[0x4];
+    s32 unkd8;
     s32 unkdc;
     float unke0;
     float unke4;
@@ -238,9 +524,11 @@ public:
 /** First 0x18 bytes of BattleEffectOwner: its data ahead of the vtable pointer. */
 struct BattleEffectOwnerLinks
 {
-    void* unk290;
+    s32 unk290;
     s32 unk294;
-    u8 unk298[0xC];
+    s32 unk298;
+    s32 unk29c;
+    u8 unk2a0[0x4];
     u8 unk2a4;
     u8 unk2a5;
     u8 unk2a6[0x2];
@@ -250,6 +538,8 @@ struct BattleEffectOwnerLinks
 class BattleEffectOwner : public BattleEffectOwnerLinks
 {
 public:
+    BattleEffectOwner();
+
     /**
      * @brief Report whether the effect is supported.
      * @return Always one here.
@@ -292,7 +582,7 @@ public:
     void* unk334;
     void* unk338;
     void* unk33c;
-    void* unk340;
+    BattleClass15EF20* unk340;
     void* unk344;
     s32 unk348;
     s32 unk34c;
@@ -321,7 +611,8 @@ public:
     u8 unk39f;
     u8 unk3a0;
     u8 unk3a1;
-    u8 unk3a2[0x3];
+    s8 unk3a2;
+    u8 unk3a3[0x2];
     u8 unk3a5;
     u8 unk3a6;
     u8 unk3a7;
@@ -335,6 +626,8 @@ public:
 class BattleEffect : public BattleEffectBody, public BattleEffectOwner
 {
 public:
+    BattleEffect();
+
     virtual ~BattleEffect()
     {
     }
@@ -342,7 +635,7 @@ public:
     /** @brief Advance the effect. */
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void owner_slot28();
 
@@ -370,7 +663,7 @@ public:
     s32 unk44c;
     float unk450;
     float unk454;
-    u8 unk458[0x2];
+    s8 unk458[2];
     u8 unk45a;
     u8 unk45b[0x5];
 };
@@ -386,17 +679,81 @@ public:
     /** @brief Advance the effect. */
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     virtual void owner_slot28();
 
     virtual void owner_slot2C();
 };
 
+/** Scene with vtable D_16D440 in main data. */
+class BattleClass16D440 : public LibScene
+{
+public:
+    virtual ~BattleClass16D440()
+    {
+    }
+
+    virtual void* create_object(u8 kind);
+};
+
+/** Model effect with its own scene, with vtable D_16ED20 in main data. */
+class BattleClass16ED20 : public BattleModelEffect
+{
+public:
+    virtual ~BattleClass16ED20();
+
+    virtual void update();
+
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
+
+    u8 unk220[0x4];
+    void* unk224;
+    u8 unk228[0x318];
+    BattleClass16D440 unk540;
+    void* unk5f0;
+    u8 unk5f4[0x4];
+    s8 unk5f8;
+    u8 unk5f9[0x7];
+};
+/** Shape of a battle body: attributes, one descriptor and its records. */
+struct BattleBodyShape
+{
+    FieldShapeAttributes data;
+    FieldShapeDescriptor descriptor;
+    FieldShapeRecord records[3];
+};
+
 /** Battle effect body with two packet buffers, with vtable D_15F5C0 in main data. */
 class BattleClass15F5C0 : public BattleEffectBody
 {
 public:
+    BattleClass15F5C0();
+
+    /** Return the address of the position. */
+    FieldVec4A* get_position()
+    {
+        return &position;
+    }
+
+    /** Return the address of the rotation. */
+    FieldVec4A* get_rotation()
+    {
+        return &rotation;
+    }
+
+    /** Return the float at offset 0x520. */
+    float get_unk520()
+    {
+        return unk520;
+    }
+
+    /** Return the float at offset 0x698. */
+    float get_unk698()
+    {
+        return unk698;
+    }
+
     virtual ~BattleClass15F5C0();
 
     /** @brief Advance the object. */
@@ -405,22 +762,16 @@ public:
     virtual void func_slot24();
 
     void* unk290;
-    u8 unk294[0x4];
-    s32 unk298;
-    u8 unk29c;
-    u8 unk29d[0x3];
-    s32 unk2a0;
-    u8 unk2a4[0x4];
-    s32 unk2a8;
-    u8 unk2ac;
-    u8 unk2ad[0x3];
-    s32 unk2b0;
-    u8 unk2b4[0x26C];
+    FieldShapeResource unk294;
+    FieldShapeResource unk2a4;
+    BattleBodyShape unk2c0;
+    BattleBodyShape unk370;
+    u8 unk420[0x100];
     float unk520;
     u8 unk524;
     u8 unk525[0x3];
     s32 unk528;
-    u8 unk52c[0x4];
+    s32 unk52c;
     u8 unk530;
     u8 unk531;
     u8 unk532;
@@ -543,7 +894,7 @@ public:
     s32 unk5ac;
     s32 unk5b0;
     s32 unk5b4;
-    u8 unk5b8[0x4];
+    s32 unk5b8;
     s32 unk5bc;
     void* unk5c0;
     void* unk5c4;
@@ -634,7 +985,7 @@ public:
     float unk738;
     float unk73c;
     float unk740;
-    u8 unk744[0x14];
+    float unk744[5];
     float unk758;
     float unk75c;
     float unk760;
@@ -660,6 +1011,8 @@ public:
 class BattleActor : public BattleClass15F5C0
 {
 public:
+    BattleActor();
+
     virtual ~BattleActor();
 
     /** @brief Advance the object. */
@@ -667,13 +1020,97 @@ public:
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot24();
 
     virtual void func_slot28();
 
     virtual void func_slot2C();
+
+    virtual void func_slot30(void* value0) = 0;
+
+    virtual void func_slot34(s32 value0, BattleActor* value1, const FieldVec4A* value2);
+
+    virtual void func_slot38(u8 value0, u8 value1);
+
+    virtual void func_slot3C(void* value0, s32 value1, s32 value2, s32 value3, s32 value4, s32 value5);
+
+    virtual void func_slot40(void* value0, s32 value1, s32 value2, s32 value3, s32 value4, u8 value5);
+
+    virtual void func_slot44(BattleActor* value0, s32 value1, s32 value2);
+
+    virtual s32 func_slot48() = 0;
+
+    virtual s32 func_slot4C() = 0;
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual u8 func_slot58();
+
+    virtual void func_slot5C();
+
+    virtual void func_slot60();
+
+    virtual void func_slot64();
+
+    virtual s32 func_slot68(s32 value0);
+
+    virtual s32 func_slot6C(s32 value0);
+
+    virtual s32 func_slot70(s32 value0);
+
+    virtual s32 func_slot74();
+
+    virtual void func_slot78(s32 value0);
+
+    virtual s32 func_slot7C();
+
+    virtual void func_slot80();
+
+    virtual float func_slot84(s32 value0);
+
+    virtual s32 func_slot88(s32 value0, void* value1);
+
+    virtual s32 func_slot8C();
+
+    virtual s32 func_slot90(s32 value0);
+
+    virtual s32 func_slot94(s32 value0);
+
+    virtual s32 func_slot98();
+
+    virtual s32 func_slot9C();
+
+    virtual s32 func_slotA0();
+
+    virtual s32 func_slotA4();
+
+    virtual s32 func_slotA8();
+
+    virtual s32 func_slotAC();
+
+    virtual s32 func_slotB0();
+
+    virtual s32 func_slotB4();
+
+    virtual s32 func_slotB8();
+
+    virtual s32 func_slotBC();
+
+    virtual s32 func_slotC0();
+
+    virtual s32 func_slotC4();
+
+    virtual s32 func_slotC8();
+
+    virtual s32 func_slotCC();
+
+    virtual void func_slotD0();
+
+    virtual void func_slotD4();
 
     void* unkaa0;
     float unkaa4;
@@ -693,10 +1130,12 @@ public:
     FieldVec4A unkaf0;
     FieldVec4A unkb00;
     s32 unkb10;
-    u8 unkb14[0x30];
+    u8 unkb14[0xC];
+    s32 unkb20;
+    u8 unkb24[0x20];
     s32 unkb44;
     void* unkb48;
-    u8 unkb4c[0x38];
+    s32 unkb4c[14];
     LibCharacterRecord* record;
     BattleActor* target;
     void* unkb8c;
@@ -710,7 +1149,7 @@ public:
     void* unkbac;
     void* unkbb0;
     void* unkbb4;
-    void* unkbb8;
+    BattleClass15EF20* unkbb8;
     void* unkbbc;
     u8 unkbc0[0xC];
     s32 unkbcc;
@@ -736,13 +1175,23 @@ public:
 /** First 0x24 bytes of BattleClass15FA80: its data ahead of the vtable pointer. */
 struct BattleClass15FA80Data
 {
-    u8 unk00[0x24];
+    u8 unk00[0x18];
+    float unk18;
+    u8 unk1c[0x4];
+    u8 unk20;
+    u8 unk21[0x3];
 };
 
 /** Extra base of a few battle effects, with vtable D_15FA80 in main data. */
 class BattleClass15FA80 : public BattleClass15FA80Data
 {
 public:
+    BattleClass15FA80()
+    {
+        unk18 = 0;
+        unk20 = 0;
+    }
+
     virtual ~BattleClass15FA80()
     {
     }
@@ -751,13 +1200,28 @@ public:
 /** First 0xA0 bytes of BattleClass15EE20: its data ahead of the vtable pointer. */
 struct BattleClass15EE20Data
 {
-    u8 unk00[0xA0];
+    u8 unk460[0x60];
+    s32 unk4c0;
+    u8 unk4c4[0x1C];
+    float unk4e0;
+    u8 unk4e4[0xC];
+    s8 unk4f0;
+    u8 unk4f1[0x2];
+    u8 unk4f3;
+    u8 unk4f4[0x4];
+    s8 unk4f8;
+    u8 unk4f9[0x2];
+    u8 unk4fb;
+    s8 unk4fc;
+    u8 unk4fd[0x3];
 };
 
 /** Extra base of many battle effects, with vtable D_15EE20 in main data. */
 class BattleClass15EE20 : public BattleClass15EE20Data
 {
 public:
+    BattleClass15EE20();
+
     virtual ~BattleClass15EE20()
     {
     }
@@ -771,13 +1235,39 @@ public:
 class BattleClass15EDC0 : public BattleModelEffect
 {
 public:
+    BattleClass15EDC0()
+    {
+        unk23c = 0x22;
+    }
+
     virtual ~BattleClass15EDC0()
     {
     }
+
+    u8 unk220[0x10];
+    void* unk230;
+    s32 unk234;
+    s32 unk238;
+    s32 unk23c;
+};
+
+/** Second base of BattleClass16BE80, starts with both of its flags set. */
+struct BattleClass16BE80Part
+{
+    BattleClass16BE80Part()
+    {
+        unk478 = 1;
+        unk479 = 1;
+    }
+
+    u8 unk460[0x18];
+    u8 unk478;
+    u8 unk479;
+    u8 unk47a[0x6];
 };
 
 /** Battle object with vtable D_16BE80 in main data. */
-class BattleClass16BE80 : public BattleEffect
+class BattleClass16BE80 : public BattleEffect, public BattleClass16BE80Part
 {
 public:
     virtual ~BattleClass16BE80()
@@ -789,8 +1279,6 @@ public:
     virtual void func_slot3C();
 
     virtual void func_slot40();
-
-    u8 unk460[0x20];
 };
 
 /** Battle object with vtable D_15F370 in main data. */
@@ -820,6 +1308,8 @@ public:
 class BattleClass15EF90 : public BattleModelObject, public BattleClass15EEE0, public BattleClass15EED0
 {
 public:
+    BattleClass15EF90();
+
     virtual ~BattleClass15EF90();
 
     virtual void update();
@@ -859,16 +1349,26 @@ public:
     s8 unk1f1;
 };
 
-/** First 0xE4 bytes of BattleClass15F0B0: its data ahead of the vtable pointer. */
-struct BattleClass15F0B0Data
+/** Entry of BattleClass15F0B0. */
+struct BattleClass15F0B0Entry
 {
-    u8 unk00[0xE4];
+    FieldVec4A unk00;
+    FieldVec4A unk10[4];
+    u8 unk50[0x10];
 };
 
 /** Extra base of BattleClass15F060, with vtable D_15F0B0 in main data. */
-class BattleClass15F0B0 : public BattleClass15F0B0Data
+class BattleClass15F0B0
 {
 public:
+    BattleClass15F0B0()
+    {
+    }
+
+    u8 unk00[0x20];
+    BattleClass15F0B0Entry unk20[2];
+    s32 unke0;
+
     virtual void update();
 };
 
@@ -876,11 +1376,22 @@ public:
 class BattleClass15F060 : public BattleClass15EF90, public BattleClass15F0B0
 {
 public:
+    /**
+     * @brief Create the object for a battle stage.
+     * @param stage Number of the stage.
+     */
+    BattleClass15F060(s32 stage) : stage(stage)
+    {
+    }
+
     virtual ~BattleClass15F060();
 
     virtual void update();
 
     virtual void func_slot14();
+
+    s32 stage;
+    u8 unk2f4[0xC];
 };
 
 /** First 0x1C bytes of BattleClass15EEC0: its data ahead of the vtable pointer. */
@@ -907,7 +1418,7 @@ public:
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual s32 func_slot0C();
 
@@ -920,12 +1431,14 @@ public:
 class BattleClass15F2F0 : public BattleClass15F0C0
 {
 public:
+    BattleClass15F2F0();
+
     /** @brief Free the owned array and leave the global table of these effects. */
     virtual ~BattleClass15F2F0();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void func_slot10();
 
@@ -945,6 +1458,13 @@ public:
 class BattleClass15F270 : public BattleClass15F2F0
 {
 public:
+    BattleClass15F270()
+    {
+        unk4f0 = -1.0f;
+        unk4f4 = -1.0f;
+        unk4f8 = 0;
+    }
+
     virtual ~BattleClass15F270();
 
     virtual void update();
@@ -964,6 +1484,23 @@ public:
 class BattleClass15F530 : public BattleClass16BE80
 {
 public:
+    BattleClass15F530()
+    {
+        unk484 = 0;
+        unk488 = 0;
+        unk490 = 0;
+        unk4a0 = 0;
+        unk4a1 = 0;
+        unk4a2 = 1;
+        unk4b0 = 0;
+        unk4ac = 0;
+        unk49c = 0;
+        unk480 = 0;
+        unk498 = 0;
+        unk4a3 = 0;
+        unk4a4 = 0;
+    }
+
     virtual ~BattleClass15F530();
 
     virtual void update();
@@ -978,7 +1515,7 @@ public:
     s32 unk48c;
     s32 unk490;
     s32 unk494;
-    u8 unk498[0x4];
+    s32 unk498;
     void* unk49c;
     u8 unk4a0;
     u8 unk4a1;
@@ -996,6 +1533,8 @@ public:
 class BattlePlayerActor : public BattleActor
 {
 public:
+    BattlePlayerActor();
+
     virtual ~BattlePlayerActor();
 
     virtual void update();
@@ -1006,19 +1545,19 @@ public:
 
     virtual void func_slot30(void* value0);
 
-    virtual void func_slot34();
+    virtual void func_slot34(s32 value0, BattleActor* value1, const FieldVec4A* value2);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
-    virtual void func_slot3C();
+    virtual void func_slot3C(void* value0, s32 value1, s32 value2, s32 value3, s32 value4, s32 value5);
 
     virtual void func_slot40(void* value0, s32 value1, s32 value2, s32 value3, s32 value4, u8 value5);
 
-    virtual void func_slot44(u32 value0, s32 value1);
+    virtual void func_slot44(BattleActor* value0, s32 value1, s32 value2);
 
-    virtual void func_slot48();
+    virtual s32 func_slot48();
 
-    virtual void func_slot4C();
+    virtual s32 func_slot4C();
 
     virtual void func_slot50();
 
@@ -1026,63 +1565,63 @@ public:
 
     virtual u8 func_slot58();
 
-    virtual void func_slot5C(s32 value0);
+    virtual void func_slot5C();
 
     virtual void func_slot60();
 
     virtual void func_slot64();
 
-    virtual void func_slot68(s32 value0);
+    virtual s32 func_slot68(s32 value0);
 
-    virtual void func_slot6C(s32 value0);
+    virtual s32 func_slot6C(s32 value0);
 
-    virtual void func_slot70();
+    virtual s32 func_slot70(s32 value0);
 
-    virtual void func_slot74();
+    virtual s32 func_slot74();
 
     virtual void func_slot78(s32 value0);
 
-    virtual void func_slot7C();
+    virtual s32 func_slot7C();
 
     virtual void func_slot80();
 
     virtual float func_slot84(s32 value0);
 
-    virtual void func_slot88(s32 value0, void* value1);
+    virtual s32 func_slot88(s32 value0, void* value1);
 
-    virtual void func_slot8C();
+    virtual s32 func_slot8C();
 
-    virtual void func_slot90();
+    virtual s32 func_slot90(s32 value0);
 
-    virtual void func_slot94();
+    virtual s32 func_slot94(s32 value0);
 
-    virtual void func_slot98();
+    virtual s32 func_slot98();
 
-    virtual void func_slot9C();
+    virtual s32 func_slot9C();
 
-    virtual void func_slotA0();
+    virtual s32 func_slotA0();
 
-    virtual void func_slotA4();
+    virtual s32 func_slotA4();
 
-    virtual void func_slotA8();
+    virtual s32 func_slotA8();
 
-    virtual void func_slotAC();
+    virtual s32 func_slotAC();
 
-    virtual void func_slotB0();
+    virtual s32 func_slotB0();
 
-    virtual void func_slotB4();
+    virtual s32 func_slotB4();
 
-    virtual void func_slotB8();
+    virtual s32 func_slotB8();
 
-    virtual void func_slotBC();
+    virtual s32 func_slotBC();
 
-    virtual void func_slotC0();
+    virtual s32 func_slotC0();
 
-    virtual void func_slotC4();
+    virtual s32 func_slotC4();
 
-    virtual void func_slotC8();
+    virtual s32 func_slotC8();
 
-    virtual void func_slotCC();
+    virtual s32 func_slotCC();
 
     virtual void func_slotD0();
 
@@ -1119,7 +1658,7 @@ public:
     virtual void func_slot110(u8 value0, u8 value1);
 
     float unkcc0;
-    u8 unkcc4[0x4];
+    s32 unkcc4;
     float unkcc8;
     float unkccc;
     u8 unkcd0;
@@ -1146,7 +1685,8 @@ public:
     u8 unkce5;
     u8 unkce6;
     u8 unkce7;
-    u8 unkce8[0x2];
+    s8 unkce8;
+    s8 unkce9;
     s8 unkcea;
     s8 unkceb;
     u8 unkcec;
@@ -1155,8 +1695,7 @@ public:
     u8 unkcef[0x1];
     s16 unkcf0;
     u8 unkcf2[0x12];
-    s32 unkd04;
-    u8 unkd08[0x28];
+    s32 unkd04[11];
     s32 unkd30;
     s32 unkd34;
     s32 unkd38;
@@ -1165,12 +1704,10 @@ public:
     void* unkd50;
     s32 unkd54;
     LibCharacterEquipment* equipment;
-    s32 unkd5c;
-    u8 unkd60[0x14];
-    s32 unkd74;
-    u8 unkd78[0x14];
-    s32 unkd8c;
-    u8 unkd90[0x44];
+    s32 unkd5c[6];
+    s32 unkd74[6];
+    s32 unkd8c[6];
+    BattleIndexedData unkda4[6];
     s32 unkdd4;
     s32 unkdd8;
     s32 unkddc;
@@ -1182,11 +1719,12 @@ public:
     s32 unke0c;
     s32 unke10;
     s32 unke14;
-    u8 unke18[0x1FB8];
+    u8 unke18[0x1F28];
+    float unk2d40[36];
     float unk2dd0;
     float unk2dd4;
     float unk2dd8;
-    u8 unk2ddc[0x2C];
+    s32 unk2ddc[11];
     s32 unk2e08;
     s32 unk2e0c;
     s32 unk2e10;
@@ -1272,6 +1810,8 @@ public:
 class BattleEnemyActor : public BattleActor
 {
 public:
+    BattleEnemyActor();
+
     virtual ~BattleEnemyActor()
     {
     }
@@ -1282,7 +1822,7 @@ public:
 
     virtual void func_slot30(void* value0);
 
-    virtual void func_slot34();
+    virtual void func_slot34(s32 value0, BattleActor* value1, const FieldVec4A* value2);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -1290,11 +1830,11 @@ public:
 
     virtual void func_slot40(void* value0, s32 value1, s32 value2, s32 value3, s32 value4, u8 value5);
 
-    virtual void func_slot44(u32 value0, s32 value1);
+    virtual void func_slot44(BattleActor* value0, s32 value1, s32 value2);
 
-    virtual void func_slot48();
+    virtual s32 func_slot48();
 
-    virtual void func_slot4C();
+    virtual s32 func_slot4C();
 
     virtual void func_slot50();
 
@@ -1302,63 +1842,63 @@ public:
 
     virtual u8 func_slot58();
 
-    virtual void func_slot5C(s32 value0);
+    virtual void func_slot5C();
 
     virtual void func_slot60();
 
     virtual void func_slot64();
 
-    virtual void func_slot68();
+    virtual s32 func_slot68(s32 value0);
 
-    virtual void func_slot6C();
+    virtual s32 func_slot6C(s32 value0);
 
-    virtual void func_slot70(s32 value0);
+    virtual s32 func_slot70(s32 value0);
 
-    virtual void func_slot74();
+    virtual s32 func_slot74();
 
-    virtual void func_slot78();
+    virtual void func_slot78(s32 value0);
 
-    virtual void func_slot7C();
+    virtual s32 func_slot7C();
 
     virtual void func_slot80();
 
     virtual float func_slot84(s32 value0);
 
-    virtual void func_slot88();
+    virtual s32 func_slot88(s32 value0, void* value1);
 
-    virtual void func_slot8C();
+    virtual s32 func_slot8C();
 
-    virtual void func_slot90(s32 value0);
+    virtual s32 func_slot90(s32 value0);
 
-    virtual void func_slot94(void* value0);
+    virtual s32 func_slot94(s32 value0);
 
-    virtual void func_slot98();
+    virtual s32 func_slot98();
 
-    virtual void func_slot9C();
+    virtual s32 func_slot9C();
 
-    virtual void func_slotA0();
+    virtual s32 func_slotA0();
 
-    virtual void func_slotA4();
+    virtual s32 func_slotA4();
 
-    virtual void func_slotA8();
+    virtual s32 func_slotA8();
 
-    virtual void func_slotAC();
+    virtual s32 func_slotAC();
 
-    virtual void func_slotB0();
+    virtual s32 func_slotB0();
 
-    virtual void func_slotB4();
+    virtual s32 func_slotB4();
 
-    virtual void func_slotB8();
+    virtual s32 func_slotB8();
 
-    virtual void func_slotBC();
+    virtual s32 func_slotBC();
 
-    virtual void func_slotC0();
+    virtual s32 func_slotC0();
 
-    virtual void func_slotC4();
+    virtual s32 func_slotC4();
 
-    virtual void func_slotC8();
+    virtual s32 func_slotC8();
 
-    virtual void func_slotCC();
+    virtual s32 func_slotCC();
 
     virtual void func_slotD0();
 
@@ -1404,11 +1944,14 @@ public:
 
     virtual void func_slot124();
 
-    virtual void func_slot128(s32 value0);
+    // TODO: The parameter list is inferred from the callers.
+    virtual void func_slot128();
 
-    virtual void func_slot12C(s32 value0, s32 value1);
+    // TODO: The parameter list is inferred from the callers.
+    virtual void func_slot12C(s32 value0);
 
-    virtual void func_slot130(s32 value0);
+    // TODO: The parameter list is inferred from the callers.
+    virtual void func_slot130();
 
     virtual void func_slot134();
 
@@ -1421,15 +1964,16 @@ public:
     virtual void func_slot144();
 
     BattleIndexedData unkcc0;
-    u8 unkcc8[0x8];
-    u8 unkcd0[0x3C];
+    s32 unkcc8;
+    s32 unkccc[16];
     float unkd0c;
     float unkd10;
     s32 unkd14;
     u8 unkd18;
     u8 unkd19[0x3];
     u16 unkd1c;
-    u8 unkd1e[0x1E6];
+    u8 unkd1e[0x1DA];
+    s32 unkef8[3];
     s32 unkf04;
     s32 unkf08;
     u8 unkf0c;
@@ -1461,16 +2005,10 @@ public:
     s32 unk2e28;
     s32 unk2e2c;
     u8 unk2e30[0x18];
-    s32 unk2e48;
-    u8 unk2e4c[0x8C];
+    float unk2e48[36];
     float unk2ed8;
     float unk2edc;
-    s32 unk2ee0;
-    s32 unk2ee4;
-    s32 unk2ee8;
-    s32 unk2eec;
-    s32 unk2ef0;
-    u8 unk2ef4[0x18];
+    s32 unk2ee0[11];
     s32 unk2f0c;
     u8 unk2f10;
     u8 unk2f11;
@@ -1522,6 +2060,11 @@ public:
 class BattleClass15FA10 : public BattleEffect
 {
 public:
+    BattleClass15FA10()
+    {
+        unk460 = 0;
+    }
+
     virtual ~BattleClass15FA10();
 
     virtual void update();
@@ -1534,11 +2077,18 @@ public:
 class BattleClass15FA90 : public BattleEffect
 {
 public:
+    BattleClass15FA90()
+    {
+        unk460 = 0;
+        unk470 = 0;
+        unk471 = 0;
+    }
+
     virtual ~BattleClass15FA90();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     void* unk460;
     s32 unk464;
@@ -1567,23 +2117,17 @@ public:
 
     virtual void func_slot54();
 
-    virtual void func_slot5C(s32 value0);
+    virtual void func_slot5C();
 
     virtual void func_slotDC();
 
     virtual void func_slotEC();
 
-    void* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
+    BattleEffectHandle<BattleClass170160> unk2ec0;
     u8 unk2ecc[0x1C];
     s16 unk2ee8;
     u8 unk2eea[0x6];
-    void* unk2ef0;
-    s16 unk2ef4;
-    s16 unk2ef6;
-    s32 unk2ef8;
+    BattleEffectHandle<BattleClass170160> unk2ef0;
     float unk2efc;
     u8 unk2f00[0xC];
     void* unk2f0c;
@@ -1591,8 +2135,8 @@ public:
     s32 unk2f14;
     s32 unk2f18;
     s32 unk2f1c;
-    void* unk2f20;
-    void* unk2f24;
+    BattleEffect* unk2f20;
+    BattleEffect* unk2f24;
     void* unk2f28[8];
     u8 unk2f48;
     u8 unk2f49;
@@ -1603,6 +2147,13 @@ public:
 class BattleClass15FC10 : public BattleEffect
 {
 public:
+    BattleClass15FC10()
+    {
+        unk39a = 2;
+        unk350 = 6.0f;
+        unk468 = 0;
+    }
+
     virtual ~BattleClass15FC10();
 
     virtual void update();
@@ -1619,13 +2170,15 @@ public:
 class BattleClass170160 : public BattleEffect
 {
 public:
+    BattleClass170160();
+
     virtual ~BattleClass170160()
     {
     }
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void owner_slot18();
 
@@ -1641,10 +2194,12 @@ public:
     float unk4f8;
     u8 unk4fc[0x74];
     float unk570;
-    u8 unk574[0x80];
+    u8 unk574[0x7C];
+    s32 unk5f0;
     u8 unk5f4;
     u8 unk5f5;
-    u8 unk5f6[0x2];
+    u8 unk5f6;
+    u8 unk5f7[0x1];
     u8 unk5f8;
     u8 unk5f9;
     u8 unk5fa[0x6];
@@ -1654,6 +2209,13 @@ public:
 class BattleClass15FC70 : public BattleClass170160
 {
 public:
+    BattleClass15FC70()
+    {
+        unk608 = 0;
+        unk60c = 0;
+        unk614 = 0;
+    }
+
     virtual ~BattleClass15FC70();
 
     virtual void update();
@@ -1662,7 +2224,8 @@ public:
 
     s32 unk600;
     s32 unk604;
-    u8 unk608[0x8];
+    s32 unk608;
+    s32 unk60c;
     s32 unk610;
     u8 unk614;
     u8 unk615[0xB];
@@ -1672,11 +2235,16 @@ public:
 class BattleClass15FCE0 : public BattleEffect
 {
 public:
+    BattleClass15FCE0()
+    {
+        unk504 = 0;
+    }
+
     virtual ~BattleClass15FCE0();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     FieldVec4A unk460;
     void* unk470;
@@ -1696,13 +2264,26 @@ public:
 class BattleClass15FD70 : public BattleEffect
 {
 public:
+    BattleClass15FD70()
+    {
+        unk36c = 0;
+        unk488 = 0;
+        unk498 = 6.2831855f * battle_random_fraction();
+        unk490 = 20.0f;
+        unk49c = 0;
+        unk49d = 1;
+        unk49e = 0;
+        unk49f = 0;
+        unk4a0 = 0;
+    }
+
     virtual ~BattleClass15FD70();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     FieldVec4A unk460;
     FieldVec4A unk470;
@@ -1737,10 +2318,7 @@ public:
 
     virtual void func_slotEC();
 
-    void* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
+    BattleEffectHandle<BattleEffect> unk2ec0;
     u8 unk2ecc[0x24];
     FieldVec4A unk2ef0;
     FieldVec4A unk2f00;
@@ -1759,20 +2337,27 @@ public:
 class BattleClass15FEF0 : public BattleClass170160
 {
 public:
+    BattleClass15FEF0()
+    {
+        unk600 = 0;
+        unk604 = 0;
+        unk608 = 0;
+    }
+
     virtual ~BattleClass15FEF0();
 
     virtual void update();
 
     virtual void owner_slot18();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void owner_slot1C();
 
     virtual void owner_slot20();
 
     void* unk600;
-    u8 unk604[0x4];
+    BattleActor* unk604;
     u8 unk608;
     u8 unk609[0x7];
 };
@@ -1781,6 +2366,13 @@ public:
 class BattleClass15FF60 : public BattleEffect
 {
 public:
+    BattleClass15FF60()
+    {
+        unk36c = 0;
+        unk464 = 0;
+        unk470 = 0;
+    }
+
     virtual ~BattleClass15FF60();
 
     virtual void update();
@@ -1790,7 +2382,7 @@ public:
     virtual void owner_slot18();
 
     void* unk460;
-    void* unk464;
+    BattleEffect* unk464;
     void* unk468;
     void* unk46c;
     u8 unk470;
@@ -1801,6 +2393,16 @@ public:
 class BattleClass15FFD0 : public BattleEffect
 {
 public:
+    BattleClass15FFD0()
+    {
+        unk36d = 0;
+        unk4b0 = 0;
+        unk470[0] = 0;
+        unk470[1] = 0;
+        unk470[2] = 0;
+        unk350 = 20.0f;
+    }
+
     virtual ~BattleClass15FFD0();
 
     virtual void update();
@@ -1814,10 +2416,11 @@ public:
     virtual void owner_slot14();
 
     s32 unk460;
-    u8 unk464[0x8];
+    s32 unk464;
+    s32 unk468;
     void* unk46c;
-    void* unk470;
-    u8 unk474[0xC];
+    BattleObject* unk470[3];
+    u8 unk47c[0x4];
     FieldVec4A unk480;
     FieldVec4A unk490;
     FieldVec4A unk4a0;
@@ -1829,21 +2432,34 @@ public:
 class BattleClass160040 : public BattleClass170160
 {
 public:
+    BattleClass160040()
+    {
+        unk610 = 0;
+    }
+
     virtual ~BattleClass160040();
 
     virtual void update();
 
     virtual void owner_slot18();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
-    u8 unk600[0x20];
+    u8 unk600[0x10];
+    void* unk610;
+    u8 unk614[0xC];
 };
 
 /** Battle object with vtable D_1600B0 in main data. */
 class BattleClass1600B0 : public BattleEffect, public BattleClass15FA80
 {
 public:
+    BattleClass1600B0()
+    {
+        unk36c = 0;
+        unk18 = 35.0f;
+    }
+
     virtual ~BattleClass1600B0();
 
     virtual void update();
@@ -1859,6 +2475,12 @@ public:
 class BattleClass160130 : public BattleEffect, public BattleClass15FA80
 {
 public:
+    BattleClass160130()
+    {
+        unk36c = 0;
+        unk4a0 = 0;
+    }
+
     virtual ~BattleClass160130();
 
     virtual void update();
@@ -1877,6 +2499,13 @@ public:
 class BattleClass1601A0 : public BattleModelEffect, public BattleClass15FA80
 {
 public:
+    BattleClass1601A0()
+    {
+        unk36c = 0;
+        unk250 = 0;
+        unk254 = 0;
+    }
+
     virtual ~BattleClass1601A0();
 
     virtual void update();
@@ -1895,6 +2524,12 @@ public:
 class BattleClass160210 : public BattleEffect
 {
 public:
+    BattleClass160210()
+    {
+        unk468 = 3.0f;
+        unk46c = 0;
+    }
+
     virtual ~BattleClass160210();
 
     virtual void update();
@@ -1923,6 +2558,11 @@ public:
 class BattleClass1602E0 : public BattleEffect
 {
 public:
+    BattleClass1602E0()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass1602E0();
 
     virtual void update();
@@ -1955,10 +2595,7 @@ public:
 
     virtual void func_slotEC();
 
-    void* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
+    BattleEffectHandle<BattleClass170160> unk2ec0;
     u8 unk2ecc[0x24];
     s32 unk2ef0;
     s32 unk2ef4;
@@ -2011,11 +2648,18 @@ public:
 class BattleClass160470 : public BattleEffect
 {
 public:
+    BattleClass160470()
+    {
+        unk470 = 0;
+        unk471 = 0;
+        unk350 = 5.0f;
+    }
+
     virtual ~BattleClass160470();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     s32 unk460;
     void* unk464;
@@ -2036,7 +2680,7 @@ public:
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void third_slotC();
 
@@ -2057,19 +2701,40 @@ public:
 class BattleClass1604D0 : public BattleClass1701D0
 {
 public:
+    BattleClass1604D0()
+    {
+        unk520 = 0;
+        unk524 = 0;
+    }
+
     virtual ~BattleClass1604D0();
 
     virtual void owner_slot20();
 
     virtual void third_slot10();
 
-    u8 unk510[0x20];
+    u8 unk510[0x10];
+    s32 unk520;
+    s8 unk524;
+    u8 unk525[0xB];
 };
 
 /** Battle object with vtable D_160560 in main data. */
 class BattleClass160560 : public BattleEffect
 {
 public:
+    BattleClass160560()
+    {
+        unk36c = 0;
+        unk48c = 0;
+        unk490 = 0;
+
+        for (s32 i = 0; i < 9; i++)
+        {
+            unk494[i] = 0;
+        }
+    }
+
     virtual ~BattleClass160560();
 
     virtual void update();
@@ -2089,15 +2754,7 @@ public:
     s32 unk488;
     void* unk48c;
     void* unk490;
-    void* unk494;
-    s32 unk498;
-    s32 unk49c;
-    s32 unk4a0;
-    s32 unk4a4;
-    s32 unk4a8;
-    s32 unk4ac;
-    s32 unk4b0;
-    s32 unk4b4;
+    void* unk494[9];
     u8 unk4b8[0x8];
 };
 
@@ -2111,7 +2768,7 @@ public:
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     virtual void third_slotC();
 
@@ -2126,6 +2783,88 @@ public:
     virtual void third_slot28();
 
     u8 unk2c4[0xC];
+};
+
+/** Members of BattleClass162048 in front of its vtable pointer. */
+struct BattleClass162048Data
+{
+    void* unk00;
+    s8 unk04;
+    s8 unk05;
+    s8 unk06;
+    s8 unk07;
+    s32 unk08;
+    s32 unk0c;
+    s32 unk10;
+    s32 unk14;
+    float unk18;
+};
+
+/** Settings in front of some battle effects, with vtable D_162048 in main data. */
+class BattleClass162048 : public BattleClass162048Data
+{
+public:
+    BattleClass162048()
+    {
+        unk04 = 0;
+        unk05 = 0;
+        unk06 = 0;
+        unk07 = 0;
+        unk08 = -1;
+        unk14 = 0;
+        unk18 = 3.4028235e38f;
+    }
+
+    virtual s32 func_slot08(void* object) = 0;
+};
+
+/** Battle effect with settings in front, with vtable D_161FA0 in main data. */
+class BattleClass161FA0 : public BattleClass162048, public BattleClass170260
+{
+public:
+    virtual s32 func_slot08(void* object);
+
+    virtual void owner_slot18();
+
+    virtual void owner_slot1C();
+
+    virtual void owner_slot20();
+
+    virtual ~BattleClass161FA0()
+    {
+    }
+};
+
+/** BattleClass161FA0 with a different last value, with vtable D_164DB0 in main data. */
+class BattleClass164DB0 : public BattleClass161FA0
+{
+public:
+    BattleClass164DB0()
+    {
+        unk2f0 = -16.0f;
+    }
+
+    virtual ~BattleClass164DB0();
+
+    virtual void update();
+
+    float unk2f0;
+    u8 unk2f4[0xC];
+};
+
+/** Battle effect with settings in front, with vtable D_161EF0 in main data. */
+class BattleClass161EF0 : public BattleClass162048, public BattleClass1701D0
+{
+public:
+    virtual s32 func_slot08(void* object);
+
+    virtual void owner_slot18();
+
+    virtual void owner_slot1C();
+
+    virtual void owner_slot20();
+
+    virtual ~BattleClass161EF0();
 };
 
 /** Battle object with vtable D_1605C0 in main data. */
@@ -2176,6 +2915,13 @@ public:
 class BattleClass160750 : public BattleEffect
 {
 public:
+    BattleClass160750()
+    {
+        unk36c = 0;
+        unk464 = 0;
+        unk350 = 8.0f;
+    }
+
     virtual ~BattleClass160750();
 
     virtual void update();
@@ -2205,10 +2951,7 @@ public:
 
     virtual void func_slotEC();
 
-    void* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
+    BattleEffectHandle<BattleEffect> unk2ec0;
     s32 unk2ecc;
     u8 unk2ed0[0x20];
     void* unk2ef0;
@@ -2243,6 +2986,11 @@ public:
 class BattleClass1608D0 : public BattleEffect
 {
 public:
+    BattleClass1608D0()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass1608D0();
 
     virtual void update();
@@ -2252,6 +3000,15 @@ public:
 class BattleClass160930 : public BattleEffect
 {
 public:
+    BattleClass160930()
+    {
+        unk36c = 0;
+        unk474 = 0;
+        unk478 = 0;
+        unk480 = 0;
+        unk481 = 0;
+    }
+
     virtual ~BattleClass160930();
 
     virtual void update();
@@ -2290,6 +3047,13 @@ public:
 class BattleClass160A10 : public BattleClass170260
 {
 public:
+    BattleClass160A10()
+    {
+        unk2d0 = 0;
+        unk2d4 = 0;
+        unk2dc = 0;
+    }
+
     virtual ~BattleClass160A10();
 
     virtual void update();
@@ -2305,6 +3069,11 @@ public:
 class BattleClass160AA0 : public BattleClass1701D0
 {
 public:
+    BattleClass160AA0()
+    {
+        unk510 = 0;
+    }
+
     virtual ~BattleClass160AA0();
 
     virtual void update();
@@ -2322,6 +3091,14 @@ public:
 class BattleClass160B30 : public BattleEffect
 {
 public:
+    BattleClass160B30()
+    {
+        unk36c = 0;
+        unk478 = 0.0f;
+        unk48c = 0;
+        unk48d = 0;
+    }
+
     virtual ~BattleClass160B30();
 
     virtual void update();
@@ -2350,7 +3127,7 @@ public:
 
     virtual void func_slot1C();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     void* unk460;
     void* unk464;
@@ -2362,6 +3139,14 @@ public:
 class BattleClass160BF0 : public BattleEffect
 {
 public:
+    BattleClass160BF0()
+    {
+        unk36c = 0;
+        unk470 = 0;
+        unk478 = 0;
+        unk479 = 0;
+    }
+
     virtual ~BattleClass160BF0();
 
     virtual void update();
@@ -2382,6 +3167,14 @@ public:
 class BattleClass160C60 : public BattleEffect
 {
 public:
+    BattleClass160C60()
+    {
+        unk36c = 0;
+        unk460 = 0;
+        unk464 = 0;
+        unk46c = 0;
+    }
+
     virtual ~BattleClass160C60();
 
     virtual void update();
@@ -2405,7 +3198,7 @@ public:
 
     virtual void func_slot38(u8 value0, u8 value1);
 
-    virtual void func_slot5C(s32 value0);
+    virtual void func_slot5C();
 
     virtual void func_slotDC();
 
@@ -2441,6 +3234,11 @@ public:
 class BattleClass160DE0 : public BattleEffect
 {
 public:
+    BattleClass160DE0()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass160DE0();
 
     virtual void update();
@@ -2453,21 +3251,28 @@ public:
 
     void* unk460;
     void* unk464;
-    s32 unk468;
-    u8 unk46c[0x14];
+    void* unk468[3];
+    u8 unk474[0xC];
 };
 
 /** Battle object with vtable D_160E50 in main data. */
 class BattleClass160E50 : public BattleEffect
 {
 public:
+    BattleClass160E50()
+    {
+        unk464 = 0;
+        unk460 = 2.413793f;
+        unk478 = 1;
+    }
+
     virtual ~BattleClass160E50();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void owner_slot18();
 
@@ -2494,19 +3299,30 @@ public:
 class BattleClass160F30 : public BattleClass170160
 {
 public:
+    BattleClass160F30()
+    {
+        unk600 = 0;
+    }
+
     virtual ~BattleClass160F30();
 
     virtual void update();
 
     virtual void owner_slot18();
 
-    u8 unk600[0x10];
+    s8 unk600;
+    u8 unk601[0xF];
 };
 
 /** Battle object with vtable D_160FA0 in main data. */
 class BattleClass160FA0 : public BattleClass170160
 {
 public:
+    BattleClass160FA0()
+    {
+        unk604 = 0;
+    }
+
     virtual ~BattleClass160FA0();
 
     virtual void update();
@@ -2524,20 +3340,30 @@ public:
 class BattleClass161010 : public BattleEffect
 {
 public:
+    BattleClass161010()
+    {
+        unk36c = 0;
+        unk464[0] = 0;
+        unk464[1] = 0;
+        unk46c = 0;
+        unk470 = 0;
+        unk474 = 0;
+    }
+
     virtual ~BattleClass161010();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     void* unk460;
-    void* unk464;
-    u8 unk468[0x4];
-    void* unk46c;
+    s32 unk464[2];
+    BattleObject* unk46c;
     void* unk470;
-    u8 unk474[0xC];
+    s32 unk474;
+    u8 unk478[0x8];
 };
 
 /** Battle object with vtable D_161070 in main data. */
@@ -2554,10 +3380,7 @@ public:
 
     virtual void func_slotEC();
 
-    void* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
+    BattleEffectHandle<BattleEffect> unk2ec0;
     u8 unk2ecc[0x24];
     FieldVec4A unk2ef0;
     float unk2f00;
@@ -2586,17 +3409,27 @@ public:
 class BattleClass1611F0 : public BattleClass170160
 {
 public:
+    BattleClass1611F0()
+    {
+        unk5f8 = 0;
+    }
+
     virtual ~BattleClass1611F0();
 
     virtual void owner_slot18();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 };
 
 /** Battle object with vtable D_161260 in main data. */
 class BattleClass161260 : public BattleClass1701D0
 {
 public:
+    BattleClass161260()
+    {
+        unk514 = 0;
+    }
+
     virtual ~BattleClass161260();
 
     virtual void update();
@@ -2618,13 +3451,19 @@ public:
 class BattleClass1612F0 : public BattleEffect
 {
 public:
+    BattleClass1612F0()
+    {
+        unk36c = 0;
+        unk470 = 0;
+    }
+
     virtual ~BattleClass1612F0();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk460[0x10];
     void* unk470;
@@ -2649,15 +3488,9 @@ public:
 
     virtual void func_slotEC();
 
-    void* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
+    BattleEffectHandle<BattleClass170160> unk2ec0;
     u8 unk2ecc[0x24];
-    void* unk2ef0;
-    s16 unk2ef4;
-    s16 unk2ef6;
-    s32 unk2ef8;
+    BattleEffectHandle<BattleClass170160> unk2ef0;
     s32 unk2efc;
     s16 unk2f00;
     s16 unk2f02;
@@ -2673,39 +3506,66 @@ public:
 class BattleClass161470 : public BattleEffect
 {
 public:
+    BattleClass161470()
+    {
+        unk36c = 0;
+        unk4cc = 0;
+        unk4c8 = 0;
+        unk468 = 0;
+        unk46c = 0;
+    }
+
     virtual ~BattleClass161470();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     s32 unk460;
     s32 unk464;
-    u8 unk468[0x8];
+    s32 unk468;
+    s32 unk46c;
     FieldVec4A unk470;
     void* unk480;
     void* unk484;
     float unk488;
     u8 unk48c[0x38];
     s32 unk4c4;
-    u8 unk4c8[0x8];
+    s32 unk4c8;
+    s32 unk4cc;
+};
+
+/** Vector whose constructor leaves the values alone. */
+struct BattlePoint
+{
+    BattlePoint()
+    {
+    }
+
+    float values[4];
 };
 
 /** Battle object with vtable D_1614D0 in main data. */
 class BattleClass1614D0 : public BattleModelEffect
 {
 public:
+    BattleClass1614D0()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass1614D0();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
-    u8 unk220[0x40];
+    u8 unk220[0x10];
+    BattlePoint unk230[3];
 };
 
 /** Battle object with vtable D_161530 in main data. */
@@ -2725,14 +3585,8 @@ public:
     s16 unk2ec6;
     s32 unk2ec8;
     u8 unk2ecc[0x24];
-    void* unk2ef0;
-    s16 unk2ef4;
-    s16 unk2ef6;
-    s32 unk2ef8;
-    void* unk2efc;
-    s16 unk2f00;
-    s16 unk2f02;
-    s32 unk2f04;
+    BattleEffectHandle<BattleClass170160> unk2ef0;
+    BattleEffectHandle<BattleEffect> unk2efc;
     u8 unk2f08[0x8];
 };
 
@@ -2744,7 +3598,7 @@ public:
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     float unk510;
     u8 unk514;
@@ -2790,10 +3644,7 @@ public:
 
     virtual void func_slotEC();
 
-    void* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
+    BattleEffectHandle<BattleClass170160> unk2ec0;
     s32 unk2ecc;
     u8 unk2ed0[0x8];
     void* unk2ed8;
@@ -2841,6 +3692,12 @@ public:
 class BattleClass1619D0 : public BattleClass170160
 {
 public:
+    BattleClass1619D0()
+    {
+        unk604 = 0;
+        unk608 = 0;
+    }
+
     virtual ~BattleClass1619D0();
 
     virtual void update();
@@ -2857,6 +3714,15 @@ public:
 class BattleClass161A40 : public BattleClass1701D0
 {
 public:
+    BattleClass161A40()
+    {
+        clear_vector((LibVector4*)&unk530);
+        unk518 = 0.0f;
+        unk51c = 0;
+        unk520 = 0;
+        unk540_word = 0;
+    }
+
     virtual ~BattleClass161A40();
 
     virtual void update();
@@ -2874,7 +3740,9 @@ public:
     void* unk510;
     s32 unk514;
     float unk518;
-    u8 unk51c[0x14];
+    s32 unk51c;
+    s32 unk520;
+    u8 unk524[0xC];
     float unk530;
     float unk534;
     float unk538;
@@ -2882,6 +3750,7 @@ public:
 
     union
     {
+        s32 unk540_word;
         u8 unk540;
         BattleFlagBits unk540_bits;
     };
@@ -2951,6 +3820,13 @@ public:
 class BattleClass161C50 : public BattleEffect
 {
 public:
+    BattleClass161C50()
+    {
+        unk468[0] = 1.0f;
+        unk468[1] = 1.0f;
+        unk468[2] = 1.0f;
+    }
+
     virtual ~BattleClass161C50();
 
     virtual void update();
@@ -2959,14 +3835,16 @@ public:
 
     s32 unk460;
     void* unk464;
-    float unk468;
-    u8 unk46c[0x14];
+    float unk468[3];
+    u8 unk474[0xC];
 };
 
 /** Battle object with vtable D_161CB0 in main data. */
 class BattleClass161CB0 : public BattleEnemyActor
 {
 public:
+    BattleClass161CB0();
+
     virtual ~BattleClass161CB0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -2980,14 +3858,9 @@ public:
     virtual void func_slot11C();
 
     BattleObjectRef<BattleClass170160> unk2f90;
-    s32 unk2fa0;
-    s32 unk2fa4;
-    s32 unk2fa8;
-    BattleEffect* unk2fac;
+    BattleObjectRef<BattleEffect> unk2fa0;
     FieldVec4A unk2fb0;
-    s32 unk2fc0;
-    s32 unk2fc4;
-    s32 unk2fc8;
+    s32 unk2fc0[3];
     u8 unk2fcc[0x4];
 };
 
@@ -3004,19 +3877,32 @@ public:
 class BattleClass161E60 : public BattleClass1701D0
 {
 public:
+    BattleClass161E60()
+    {
+        unk514 = 0;
+        unk510 = 0;
+    }
+
     virtual ~BattleClass161E60();
 
     virtual void owner_slot18();
 
     virtual void owner_slot20();
 
-    u8 unk510[0x10];
+    void* unk510;
+    s32 unk514;
+    u8 unk518[0x8];
 };
 
 /** Battle object with vtable D_162060 in main data. */
 class BattleClass162060 : public BattleClass1701D0
 {
 public:
+    BattleClass162060()
+    {
+        unk510 = 0;
+    }
+
     virtual ~BattleClass162060();
 
     virtual void update();
@@ -3031,6 +3917,8 @@ public:
 class BattleClass1700F0 : public BattleModelEffect
 {
 public:
+    BattleClass1700F0();
+
     virtual ~BattleClass1700F0();
 
     virtual void update();
@@ -3039,7 +3927,7 @@ public:
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     virtual void owner_slot0C();
 
@@ -3072,41 +3960,64 @@ public:
 class BattleClass1620F0 : public BattleClass1700F0
 {
 public:
+    BattleClass1620F0()
+    {
+        unk280 = 0;
+    }
+
     virtual ~BattleClass1620F0();
 
     virtual void owner_slot20();
 
-    u8 unk280[0x10];
+    void* unk280;
+    u8 unk284[0xC];
 };
 
 /** Battle object with vtable D_162160 in main data. */
 class BattleClass162160 : public BattleClass170260
 {
 public:
+    BattleClass162160()
+    {
+        unk2d0 = 0;
+    }
+
     virtual ~BattleClass162160();
 
     virtual void owner_slot20();
 
-    u8 unk2d0[0x10];
+    void* unk2d0;
+    s32 unk2d4;
+    u8 unk2d8[0x8];
 };
 
 /** Battle object with vtable D_1621F0 in main data. */
 class BattleClass1621F0 : public BattleClass170260
 {
 public:
+    BattleClass1621F0()
+    {
+        unk2d4 = 0;
+        unk2d0 = 0;
+    }
+
     virtual ~BattleClass1621F0();
 
     virtual void owner_slot18();
 
     virtual void owner_slot20();
 
-    u8 unk2d0[0x10];
+    void* unk2d0;
+    s32 unk2d4;
+    u8 unk2d8[0x8];
 };
 
 /** Battle object with vtable D_162280 in main data. */
 class BattleClass162280 : public BattleEnemyActor
 {
 public:
+    BattleClass162280();
+
     virtual ~BattleClass162280();
 
     virtual void func_slot30(void* value0);
@@ -3126,10 +4037,9 @@ public:
     virtual void func_slot108();
 
     BattleEffectHandle<BattleEffect> unk2f90;
-    s32 unk2f9c;
-    u8 unk2fa0[0x8];
+    BattleEffectHandle<BattleActor> unk2f9c;
     BattleEffectHandle<BattleEffect> unk2fa8;
-    u8 unk2fb4[0xC];
+    BattleEffectHandle<BattleEffect> unk2fb4;
     FieldVec4A unk2fc0;
     float unk2fd0;
     float unk2fd4;
@@ -3144,6 +4054,8 @@ public:
 class BattleClass1623D0 : public BattleEnemyActor
 {
 public:
+    BattleClass1623D0();
+
     virtual ~BattleClass1623D0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -3158,15 +4070,10 @@ public:
 
     virtual void func_slot108();
 
-    void* unk2f90;
-    s16 unk2f94;
-    s16 unk2f96;
-    s32 unk2f98;
+    BattleEffectHandle<BattleClass170160> unk2f90;
     BattleEffectHandle<BattleEffect> unk2f9c;
-    s32 unk2fa8;
-    u8 unk2fac[0x8];
-    s32 unk2fb4;
-    u8 unk2fb8[0x8];
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
     BattleEffectHandle<BattleEffect> unk2fc0;
     BattleEffectHandle<BattleEffect> unk2fcc;
     BattleEffectHandle<BattleEffect> unk2fd8;
@@ -3181,6 +4088,8 @@ public:
 class BattleClass162520 : public BattleEnemyActor
 {
 public:
+    BattleClass162520();
+
     virtual ~BattleClass162520();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -3198,7 +4107,9 @@ public:
     virtual void func_slot108();
 
     BattleEffectHandle<BattleEffect> unk2f90;
-    u8 unk2f9c[0x24];
+    BattleEffectHandle<BattleEffect> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
     float unk2fc0;
     u8 unk2fc4[0xC];
     s32 unk2fd0;
@@ -3211,6 +4122,8 @@ public:
 class BattleClass162670 : public BattleEnemyActor
 {
 public:
+    BattleClass162670();
+
     virtual ~BattleClass162670();
 
     virtual void func_slot1C();
@@ -3230,7 +4143,9 @@ public:
     virtual void func_slot108();
 
     BattleEffectHandle<BattleEffect> unk2f90;
-    u8 unk2f9c[0x24];
+    BattleEffectHandle<BattleEffect> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
     BattleEffectHandle<BattleEffect> unk2fc0;
     BattleEffectHandle<BattleEffect> unk2fcc;
     void* unk2fd8[2];
@@ -3252,6 +4167,8 @@ public:
 class BattleClass1627C0 : public BattleEnemyActor
 {
 public:
+    BattleClass1627C0();
+
     virtual ~BattleClass1627C0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -3268,12 +4185,10 @@ public:
 
     virtual void func_slot108();
 
-    void* unk2f90;
-    s16 unk2f94;
-    s16 unk2f96;
-    s32 unk2f98;
-    s32 unk2f9c;
-    u8 unk2fa0[0x20];
+    BattleEffectHandle<BattleClass170160> unk2f90;
+    BattleEffectHandle<BattleActor> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
     void* unk2fc0;
     s16 unk2fc4;
     s16 unk2fc6;
@@ -3306,6 +4221,8 @@ public:
 class BattleClass162910 : public BattleEnemyActor
 {
 public:
+    BattleClass162910();
+
     virtual ~BattleClass162910();
 
     virtual void func_slot30(void* value0);
@@ -3327,7 +4244,9 @@ public:
     virtual void func_slot10C();
 
     BattleEffectHandle<BattleEffect> unk2f90;
-    u8 unk2f9c[0x24];
+    BattleEffectHandle<BattleEffect> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
     FieldVec4A unk2fc0;
     float unk2fd0;
     float unk2fd4;
@@ -3341,6 +4260,8 @@ public:
 class BattleClass162A60 : public BattleEnemyActor
 {
 public:
+    BattleClass162A60();
+
     virtual ~BattleClass162A60();
 
     virtual void update();
@@ -3349,7 +4270,7 @@ public:
 
     virtual void func_slot38(u8 value0, u8 value1);
 
-    virtual void func_slot5C(s32 value0);
+    virtual void func_slot5C();
 
     virtual void func_slotD8();
 
@@ -3364,11 +4285,10 @@ public:
     virtual void func_slot108();
 
     BattleEffectHandle<BattleEffect> unk2f90;
-    u8 unk2f9c[0x24];
-    void* unk2fc0;
-    s16 unk2fc4;
-    s16 unk2fc6;
-    s32 unk2fc8;
+    BattleEffectHandle<BattleEffect> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
+    BattleEffectHandle<BattleClass170160> unk2fc0;
     u8 unk2fcc[0x4];
     FieldVec4A unk2fd0;
     void* unk2fe0;
@@ -3384,6 +4304,8 @@ public:
 class BattleClass162BB0 : public BattleEnemyActor
 {
 public:
+    BattleClass162BB0();
+
     virtual ~BattleClass162BB0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -3403,15 +4325,11 @@ public:
     virtual void func_slot110();
 
     BattleEffectHandle<BattleEffect> unk2f90;
-    u8 unk2f9c[0x24];
-    void* unk2fc0;
-    s16 unk2fc4;
-    s16 unk2fc6;
-    s32 unk2fc8;
-    void* unk2fcc;
-    s16 unk2fd0;
-    s16 unk2fd2;
-    s32 unk2fd4;
+    BattleEffectHandle<BattleEffect> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
+    BattleEffectHandle<BattleClass170160> unk2fc0;
+    BattleEffectHandle<BattleEffect> unk2fcc;
     u8 unk2fd8[0x8];
 };
 
@@ -3419,6 +4337,8 @@ public:
 class BattleClass162D00 : public BattleEnemyActor
 {
 public:
+    BattleClass162D00();
+
     virtual ~BattleClass162D00();
 
     virtual void func_slot1C();
@@ -3429,7 +4349,7 @@ public:
 
     virtual void func_slot54();
 
-    virtual void func_slot5C(s32 value0);
+    virtual void func_slot5C();
 
     virtual void func_slotDC();
 
@@ -3442,7 +4362,11 @@ public:
     virtual void func_slot108();
 
     BattleEffectHandle<BattleEffect> unk2f90;
-    u8 unk2f9c[0x50];
+    BattleEffectHandle<BattleEffect> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
+    // TODO: The length is what fits before the next member; no loop bound proves it.
+    s32 unk2fc0[11];
     void* unk2fec;
     u8 unk2ff0;
     u8 unk2ff1;
@@ -3455,6 +4379,8 @@ public:
 class BattleClass162E50 : public BattleEnemyActor
 {
 public:
+    BattleClass162E50();
+
     virtual ~BattleClass162E50();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -3475,6 +4401,8 @@ public:
 class BattleClass162FA0 : public BattleEnemyActor
 {
 public:
+    BattleClass162FA0();
+
     virtual ~BattleClass162FA0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -3492,6 +4420,8 @@ public:
 class BattleClass1630F0 : public BattleEnemyActor
 {
 public:
+    BattleClass1630F0();
+
     virtual ~BattleClass1630F0();
 
     virtual void func_slot1C();
@@ -3511,13 +4441,15 @@ public:
 class BattleClass163240 : public BattleEnemyActor
 {
 public:
+    BattleClass163240();
+
     virtual ~BattleClass163240();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot2C();
 
@@ -3534,7 +4466,7 @@ public:
     s32 unk2f90;
     BattleObjectRef<BattleEffect> unk2f94;
     BattleObjectRef<BattleClass170160> unk2fa4;
-    u8 unk2fb4[0x18];
+    void* unk2fb4[6];
     float unk2fcc;
     float unk2fd0;
     BattleObjectRef<BattleClass170160> unk2fd4;
@@ -3551,6 +4483,18 @@ public:
 class BattleClass163390 : public BattleClass1701D0
 {
 public:
+    BattleClass163390()
+    {
+        unk510 = 0;
+        unk514 = 0;
+        unk518 = 1;
+        unk51c = 0.0f;
+        unk520 = 0.0f;
+        unk524 = 0;
+        unk528 = 0;
+        unk52c = 65535.0f;
+    }
+
     virtual ~BattleClass163390();
 
     virtual void update();
@@ -3559,18 +4503,22 @@ public:
 
     virtual void owner_slot20();
 
-    u8 unk510[0x8];
+    s32 unk510;
+    s32 unk514;
     s32 unk518;
     float unk51c;
     float unk520;
     void* unk524;
-    u8 unk528[0x8];
+    s32 unk528;
+    float unk52c;
 };
 
 /** Battle object with vtable D_163420 in main data. */
 class BattleClass163420 : public BattleEnemyActor
 {
 public:
+    BattleClass163420();
+
     virtual ~BattleClass163420();
 
     virtual void update();
@@ -3597,20 +4545,12 @@ public:
 
     BattleObjectRef<BattleEffect> unk2f90;
     BattleObjectRef<BattleClass170160> unk2fa0;
-    s32 unk2fb0;
-    s32 unk2fb4;
-    s32 unk2fb8;
-    void* unk2fbc;
-    s32 unk2fc0;
-    s32 unk2fc4;
-    s32 unk2fc8;
-    void* unk2fcc;
-    s32 unk2fd0;
-    u8 unk2fd4[0x4];
+    BattleObjectRef<BattleClass163390> unk2fb0[2];
+    s32 unk2fd0[2];
     void* unk2fd8;
     float unk2fdc;
     s32 unk2fe0;
-    u8 unk2fe4[0x2C];
+    float unk2fe4[11];
     void* unk3010;
     s16 unk3014;
     s16 unk3016;
@@ -3633,6 +4573,8 @@ public:
 class BattleClass163570 : public BattleEnemyActor
 {
 public:
+    BattleClass163570();
+
     virtual ~BattleClass163570();
 
     virtual void update();
@@ -3654,17 +4596,17 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    float unk2f94;
-    u8 unk2f98[0x4];
+    float unk2f94[2];
     float unk2f9c;
     float unk2fa0;
     void* unk2fa4;
     void* unk2fa8;
     void* unk2fac;
     BattleObjectRef<BattleClass170160> unk2fb0;
-    void* unk2fc0;
+    BattleClass16F680* unk2fc0;
     void* unk2fc4;
-    u8 unk2fc8[0x2C];
+    // TODO: The length is what fits before the next member; no loop bound proves it.
+    s32 unk2fc8[11];
     s32 unk2ff4;
     u8 unk2ff8[0x8];
 };
@@ -3673,6 +4615,8 @@ public:
 class BattleClass1636F0 : public BattleEnemyActor
 {
 public:
+    BattleClass1636F0();
+
     virtual ~BattleClass1636F0();
 
     virtual void update();
@@ -3696,16 +4640,9 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    void* unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    s32 unk2fa0;
-    void* unk2fa4;
-    u8 unk2fa8[0x30];
-    s32 unk2fd8;
-    s32 unk2fdc;
-    s32 unk2fe0;
-    BattleEffect* unk2fe4;
+    BattleClass16F680* unk2f94;
+    BattleObjectRef<BattleEffect> unk2f98[4];
+    BattleObjectRef<BattleEffect> unk2fd8;
     s32 unk2fe8;
     u8 unk2fec;
     u8 unk2fed[0x3];
@@ -3717,6 +4654,8 @@ public:
 class BattleClass163840 : public BattleEnemyActor
 {
 public:
+    BattleClass163840();
+
     virtual ~BattleClass163840();
 
     virtual void update();
@@ -3742,7 +4681,7 @@ public:
     s32 unk2fc4;
     s32 unk2fc8;
     s32 unk2fcc;
-    void* unk2fd0;
+    BattleEffect* unk2fd0;
     void* unk2fd4;
     void* unk2fd8;
     u8 unk2fdc[0x4];
@@ -3752,6 +4691,8 @@ public:
 class BattleClass163990 : public BattleEnemyActor
 {
 public:
+    BattleClass163990();
+
     virtual ~BattleClass163990();
 
     virtual void update();
@@ -3776,11 +4717,8 @@ public:
     s16 unk2fbc;
     s16 unk2fbe;
     void* unk2fc0;
-    s32 unk2fc4;
-    s32 unk2fc8;
-    s32 unk2fcc;
-    s32 unk2fd0;
-    u8 unk2fd4[0x8];
+    s32 unk2fc4[3];
+    s32 unk2fd0[3];
     s32 unk2fdc;
 };
 
@@ -3788,6 +4726,12 @@ public:
 class BattleClass163AE0 : public BattleClass1700F0
 {
 public:
+    BattleClass163AE0()
+    {
+        unk284 = 0;
+        unk280 = 0;
+    }
+
     virtual ~BattleClass163AE0();
 
     virtual void update();
@@ -3795,7 +4739,7 @@ public:
     virtual void owner_slot18();
 
     s32 unk280;
-    u8 unk284[0x4];
+    s32 unk284;
     s32 unk288;
     s32 unk28c;
 };
@@ -3804,6 +4748,8 @@ public:
 class BattleClass163B50 : public BattleEnemyActor
 {
 public:
+    BattleClass163B50();
+
     virtual ~BattleClass163B50();
 
     virtual void update();
@@ -3828,7 +4774,10 @@ public:
     BattleObjectRef<BattleClass170160> unk2f94;
     BattleObjectRef<BattleEffect> unk2fa4;
     s32 unk2fb4;
-    u8 unk2fb8[0xF0];
+    s32 unk2fb8[2][12];
+    float unk3018[12];
+    float unk3048[12];
+    float unk3078[12];
     s32 unk30a8;
     s32 unk30ac;
     s32 unk30b0;
@@ -3839,27 +4788,24 @@ public:
     void* unk30c4;
     s16 unk30c8;
     s16 unk30ca;
-    void* unk30cc;
-    void* unk30d0;
-    u8 unk30d4[0x8];
-    void* unk30dc;
-    s32 unk30e0;
-    s32 unk30e4;
-    float unk30e8;
-    u8 unk30ec[0x8];
-    float unk30f4;
-    u8 unk30f8[0x8];
+    BattleActor* unk30cc;
+    void* unk30d0[3];
+    void* unk30dc[3];
+    float unk30e8[3];
+    float unk30f4[3];
 };
 
 /** Battle object with vtable D_163CA0 in main data. */
 class BattleClass163CA0 : public BattleEnemyActor
 {
 public:
+    BattleClass163CA0();
+
     virtual ~BattleClass163CA0();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -3877,7 +4823,7 @@ public:
     s32 unk2f94;
     s32 unk2f98;
     s32 unk2f9c;
-    void* unk2fa0;
+    BattleClass16F680* unk2fa0;
     s32 unk2fa4;
     s32 unk2fa8;
     u8 unk2fac[0x4];
@@ -3887,6 +4833,8 @@ public:
 class BattleClass163DF0 : public BattleEnemyActor
 {
 public:
+    BattleClass163DF0();
+
     virtual ~BattleClass163DF0();
 
     virtual void update();
@@ -3926,6 +4874,8 @@ public:
 class BattleClass163F40 : public BattleEnemyActor
 {
 public:
+    BattleClass163F40();
+
     virtual ~BattleClass163F40();
 
     virtual void update();
@@ -3952,6 +4902,8 @@ public:
 class BattleClass164090 : public BattleEnemyActor
 {
 public:
+    BattleClass164090();
+
     virtual ~BattleClass164090();
 
     virtual void update();
@@ -3981,6 +4933,8 @@ public:
 class BattleClass1641E0 : public BattleEnemyActor
 {
 public:
+    BattleClass1641E0();
+
     virtual ~BattleClass1641E0();
 
     virtual void func_slot1C();
@@ -3998,11 +4952,8 @@ public:
     s32 unk2f90;
     float unk2f94;
     float unk2f98;
-    s32 unk2f9c;
-    s32 unk2fa0;
-    s32 unk2fa4;
-    BattleClass170160* unk2fa8;
-    u8 unk2fac[0x4C];
+    BattleObjectRef<BattleClass170160> unk2f9c[3];
+    u8 unk2fcc[0x2C];
     s32 unk2ff8;
     s32 unk2ffc;
     s32 unk3000;
@@ -4026,6 +4977,8 @@ public:
 class BattleClass164330 : public BattleEnemyActor
 {
 public:
+    BattleClass164330();
+
     virtual ~BattleClass164330();
 
     virtual void update();
@@ -4054,6 +5007,8 @@ public:
 class BattleClass164480 : public BattleEnemyActor
 {
 public:
+    BattleClass164480();
+
     virtual ~BattleClass164480();
 
     virtual void func_slot1C();
@@ -4065,7 +5020,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     u8 unk2f98[0x8];
 };
 
@@ -4073,6 +5028,8 @@ public:
 class BattleClass1645D0 : public BattleEnemyActor
 {
 public:
+    BattleClass1645D0();
+
     virtual ~BattleClass1645D0();
 
     virtual void func_slot1C();
@@ -4084,10 +5041,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    BattleClass170160* unk2fa0;
+    BattleObjectRef<BattleClass170160> unk2f94;
     u8 unk2fa4[0xC];
 };
 
@@ -4095,6 +5049,8 @@ public:
 class BattleClass164720 : public BattleEnemyActor
 {
 public:
+    BattleClass164720();
+
     virtual ~BattleClass164720();
 
     virtual void func_slot1C();
@@ -4121,6 +5077,8 @@ public:
 class BattleClass164870 : public BattleEnemyActor
 {
 public:
+    BattleClass164870();
+
     virtual ~BattleClass164870();
 
     virtual void update();
@@ -4142,7 +5100,7 @@ public:
     BattleObjectRef<BattleModelEffect> unk2fa4;
     BattleObjectRef<BattleClass170160> unk2fb4;
     void* unk2fc4;
-    u8 unk2fc8[0xC];
+    s32 unk2fc8[3];
     void* unk2fd4;
     s32 unk2fd8;
     s32 unk2fdc;
@@ -4157,6 +5115,8 @@ public:
 class BattleClass1649C0 : public BattleEnemyActor
 {
 public:
+    BattleClass1649C0();
+
     virtual ~BattleClass1649C0();
 
     virtual void update();
@@ -4181,6 +5141,8 @@ public:
 class BattleClass164B10 : public BattleEnemyActor
 {
 public:
+    BattleClass164B10();
+
     virtual ~BattleClass164B10();
 
     virtual void func_slot1C();
@@ -4194,7 +5156,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     void* unk2f98;
     s32 unk2f9c;
     BattleObjectRef<BattleClass170160> unk2fa0;
@@ -4207,6 +5169,8 @@ public:
 class BattleClass164C60 : public BattleEnemyActor
 {
 public:
+    BattleClass164C60();
+
     virtual ~BattleClass164C60();
 
     virtual void func_slot1C();
@@ -4222,7 +5186,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     BattleObjectRef<BattleEffect> unk2f98;
     u8 unk2fa8[0x8];
     FieldVec4A unk2fb0;
@@ -4232,6 +5196,8 @@ public:
 class BattleClass164E60 : public BattleEnemyActor
 {
 public:
+    BattleClass164E60();
+
     virtual ~BattleClass164E60();
 
     virtual void update();
@@ -4256,6 +5222,8 @@ public:
 class BattleClass164FB0 : public BattleEnemyActor
 {
 public:
+    BattleClass164FB0();
+
     virtual ~BattleClass164FB0();
 
     virtual void update();
@@ -4273,18 +5241,24 @@ public:
     s32 unk2f98;
     s32 unk2f9c;
     BattleObjectRef<BattleEffect> unk2fa0;
-    u8 unk2fb0[0x30];
+    u8 unk2fb0[0x2C];
+    u8 unk2fdc[0x4];
 };
 
 /** Battle object with vtable D_165100 in main data. */
 class BattleClass165100 : public BattleEffect
 {
 public:
+    BattleClass165100()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass165100();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk460[0x10];
 };
@@ -4293,6 +5267,8 @@ public:
 class BattleClass165160 : public BattleEnemyActor
 {
 public:
+    BattleClass165160();
+
     virtual ~BattleClass165160();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -4310,6 +5286,8 @@ public:
 class BattleClass1652B0 : public BattleEnemyActor
 {
 public:
+    BattleClass1652B0();
+
     virtual ~BattleClass1652B0();
 
     virtual void update();
@@ -4330,9 +5308,13 @@ public:
     s32 unk2fa8;
     s32 unk2fac;
     void* unk2fb0;
-    u8 unk2fb4[0x1C];
+    s32 unk2fb4;
+    s32 unk2fb8;
+    u8 unk2fbc[0x4];
+    FieldVec4A unk2fc0;
     float unk2fd0;
-    u8 unk2fd4[0x1C];
+    u8 unk2fd4[0xC];
+    FieldVec4A unk2fe0;
     FieldVec4A unk2ff0;
     s32 unk3000[2];
     u8 unk3008[0x8];
@@ -4342,6 +5324,8 @@ public:
 class BattleClass165400 : public BattleEnemyActor
 {
 public:
+    BattleClass165400();
+
     virtual ~BattleClass165400();
 
     virtual void func_slot1C();
@@ -4365,6 +5349,11 @@ public:
 class BattleClass165550 : public BattleClass170260
 {
 public:
+    BattleClass165550()
+    {
+        unk2d0 = 0;
+    }
+
     virtual ~BattleClass165550();
 
     virtual void update();
@@ -4380,6 +5369,8 @@ public:
 class BattleClass1655E0 : public BattleEnemyActor
 {
 public:
+    BattleClass1655E0();
+
     virtual ~BattleClass1655E0();
 
     virtual void func_slot1C();
@@ -4393,7 +5384,7 @@ public:
     virtual void func_slot100();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     float unk2f98;
     u8 unk2f9c[0x4];
 };
@@ -4402,6 +5393,8 @@ public:
 class BattleClass165730 : public BattleEnemyActor
 {
 public:
+    BattleClass165730();
+
     virtual ~BattleClass165730();
 
     virtual void update();
@@ -4435,6 +5428,8 @@ public:
 class BattleClass165880 : public BattleEnemyActor
 {
 public:
+    BattleClass165880();
+
     virtual ~BattleClass165880();
 
     virtual void update();
@@ -4474,6 +5469,8 @@ public:
 class BattleClass1659D0 : public BattleEnemyActor
 {
 public:
+    BattleClass1659D0();
+
     virtual ~BattleClass1659D0();
 
     virtual void update();
@@ -4501,6 +5498,8 @@ public:
 class BattleClass165B20 : public BattleEnemyActor
 {
 public:
+    BattleClass165B20();
+
     virtual ~BattleClass165B20();
 
     virtual void func_slot1C();
@@ -4522,6 +5521,8 @@ public:
 class BattleClass165C70 : public BattleEnemyActor
 {
 public:
+    BattleClass165C70();
+
     virtual ~BattleClass165C70();
 
     virtual void update();
@@ -4541,10 +5542,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    BattleEffect* unk2fa0;
+    BattleObjectRef<BattleEffect> unk2f94;
     float unk2fa4;
     float unk2fa8;
     float unk2fac;
@@ -4557,6 +5555,8 @@ public:
 class BattleClass165DC0 : public BattleEnemyActor
 {
 public:
+    BattleClass165DC0();
+
     virtual ~BattleClass165DC0();
 
     virtual void func_slot1C();
@@ -4576,13 +5576,26 @@ public:
 class BattleClass165F10 : public BattleClass1701D0
 {
 public:
+    BattleClass165F10()
+    {
+        unk510 = 0;
+        unk514 = 0.0f;
+        unk518 = 0;
+        FieldVec4A vector;
+        vector.x = 0.1f;
+        vector.y = 0.0f;
+        vector.z = 0.1f;
+        vector.w = 1.0f;
+        *(FieldVec4A*)unk460 = vector;
+    }
+
     virtual ~BattleClass165F10();
 
     virtual void update();
 
     virtual void owner_slot18();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     s32 unk510;
     float unk514;
@@ -4594,13 +5607,15 @@ public:
 class BattleClass165FA0 : public BattleEnemyActor
 {
 public:
+    BattleClass165FA0();
+
     virtual ~BattleClass165FA0();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -4618,11 +5633,11 @@ public:
 
     virtual void func_slot11C();
 
-    virtual void func_slot128(s32 value0);
+    virtual void func_slot128();
 
-    virtual void func_slot12C(s32 value0, s32 value1);
+    virtual void func_slot12C(s32 value0);
 
-    virtual void func_slot130(s32 value0);
+    virtual void func_slot130();
 
     virtual void func_slot138();
 
@@ -4631,18 +5646,12 @@ public:
     virtual void func_slot144();
 
     s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    BattleClass170160* unk2fa0;
+    BattleObjectRef<BattleClass170160> unk2f94;
     s32 unk2fa4;
     s32 unk2fa8;
     s32 unk2fac;
     void* unk2fb0;
-    s32 unk2fb4;
-    s32 unk2fb8;
-    s32 unk2fbc;
-    BattleEffect* unk2fc0;
+    BattleObjectRef<BattleEffect> unk2fb4;
     void* unk2fc4;
     u8 unk2fc8;
     u8 unk2fc9[0x3];
@@ -4655,6 +5664,8 @@ public:
 class BattleClass1660F0 : public BattleEnemyActor
 {
 public:
+    BattleClass1660F0();
+
     virtual ~BattleClass1660F0();
 
     virtual void func_slot1C();
@@ -4674,6 +5685,8 @@ public:
 class BattleClass166240 : public BattleEnemyActor
 {
 public:
+    BattleClass166240();
+
     virtual ~BattleClass166240();
 
     virtual void func_slot1C();
@@ -4696,6 +5709,8 @@ public:
 class BattleClass166390 : public BattleEnemyActor
 {
 public:
+    BattleClass166390();
+
     virtual ~BattleClass166390();
 
     virtual void func_slot1C();
@@ -4718,6 +5733,8 @@ public:
 class BattleClass1664E0 : public BattleEnemyActor
 {
 public:
+    BattleClass1664E0();
+
     virtual ~BattleClass1664E0();
 
     virtual void update();
@@ -4745,13 +5762,15 @@ public:
 class BattleClass166630 : public BattleEnemyActor
 {
 public:
+    BattleClass166630();
+
     virtual ~BattleClass166630();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -4780,6 +5799,8 @@ public:
 class BattleClass166780 : public BattleEnemyActor
 {
 public:
+    BattleClass166780();
+
     virtual ~BattleClass166780();
 
     virtual void update();
@@ -4812,6 +5833,8 @@ public:
 class BattleClass1668D0 : public BattleEnemyActor
 {
 public:
+    BattleClass1668D0();
+
     virtual ~BattleClass1668D0();
 
     virtual void func_slot1C();
@@ -4830,6 +5853,8 @@ public:
 class BattleClass166A20 : public BattleEnemyActor
 {
 public:
+    BattleClass166A20();
+
     virtual ~BattleClass166A20();
 
     virtual void func_slot1C();
@@ -4851,6 +5876,8 @@ public:
 class BattleClass166B70 : public BattleEnemyActor
 {
 public:
+    BattleClass166B70();
+
     virtual ~BattleClass166B70();
 
     virtual void func_slot1C();
@@ -4872,6 +5899,8 @@ public:
 class BattleClass166CC0 : public BattleEnemyActor
 {
 public:
+    BattleClass166CC0();
+
     virtual ~BattleClass166CC0();
 
     virtual void func_slot1C();
@@ -4887,7 +5916,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     void* unk2f98;
     BattleObjectRef<BattleClass170160> unk2f9c;
     s32 unk2fac;
@@ -4901,6 +5930,8 @@ public:
 class BattleClass166E10 : public BattleEnemyActor
 {
 public:
+    BattleClass166E10();
+
     virtual ~BattleClass166E10();
 
     virtual void func_slot1C();
@@ -4909,7 +5940,7 @@ public:
 
     virtual void func_slotFC();
 
-    virtual void func_slot12C(s32 value0, s32 value1);
+    virtual void func_slot12C(s32 value0);
 
     s32 unk2f90;
     BattleObjectRef<BattleClass170160> unk2f94;
@@ -4923,6 +5954,8 @@ public:
 class BattleClass166F60 : public BattleEnemyActor
 {
 public:
+    BattleClass166F60();
+
     virtual ~BattleClass166F60();
 
     virtual void func_slot1C();
@@ -4949,6 +5982,12 @@ public:
 class BattleClass1670B0 : public BattleClass170260
 {
 public:
+    BattleClass1670B0()
+    {
+        unk2d0 = 0.0f;
+        unk2d4 = 0.0f;
+    }
+
     virtual ~BattleClass1670B0();
 
     virtual void update();
@@ -4964,11 +6003,13 @@ public:
 class BattleClass167140 : public BattleEnemyActor
 {
 public:
+    BattleClass167140();
+
     virtual ~BattleClass167140();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slotDC();
 
@@ -4986,6 +6027,8 @@ public:
 class BattleClass167290 : public BattleEnemyActor
 {
 public:
+    BattleClass167290();
+
     virtual ~BattleClass167290();
 
     virtual void update();
@@ -5008,11 +6051,11 @@ public:
 
     virtual void func_slot120();
 
-    virtual void func_slot128(s32 value0);
+    virtual void func_slot128();
 
-    virtual void func_slot12C(s32 value0, s32 value1);
+    virtual void func_slot12C(s32 value0);
 
-    virtual void func_slot130(s32 value0);
+    virtual void func_slot130();
 
     virtual void func_slot138();
 
@@ -5021,11 +6064,8 @@ public:
     virtual void func_slot144();
 
     s32 unk2f90;
-    void* unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    s32 unk2fa0;
-    BattleClass170160* unk2fa4;
+    BattleClass16F680* unk2f94;
+    BattleObjectRef<BattleClass170160> unk2f98;
     u8 unk2fa8[0x4];
     float unk2fac;
     u8 unk2fb0[0x28];
@@ -5040,6 +6080,8 @@ public:
 class BattleClass1673E0 : public BattleEnemyActor
 {
 public:
+    BattleClass1673E0();
+
     virtual ~BattleClass1673E0();
 
     virtual void func_slot1C();
@@ -5050,7 +6092,7 @@ public:
 
     virtual void func_slot100();
 
-    void* unk2f90;
+    BattleClass16F680* unk2f90;
     s32 unk2f94;
     u8 unk2f98[0x8];
 };
@@ -5059,13 +6101,15 @@ public:
 class BattleClass167530 : public BattleEnemyActor
 {
 public:
+    BattleClass167530();
+
     virtual ~BattleClass167530();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -5084,6 +6128,8 @@ public:
 class BattleClass167680 : public BattleEnemyActor
 {
 public:
+    BattleClass167680();
+
     virtual ~BattleClass167680();
 
     virtual void update();
@@ -5104,6 +6150,8 @@ public:
 class BattleClass1677D0 : public BattleEnemyActor
 {
 public:
+    BattleClass1677D0();
+
     virtual ~BattleClass1677D0();
 
     virtual void func_slot1C();
@@ -5121,16 +6169,9 @@ public:
     s32 unk2f90;
     u8 unk2f94[0xC];
     FieldVec4A unk2fa0;
-    s32 unk2fb0;
-    s32 unk2fb4;
-    s32 unk2fb8;
-    BattleClass170160* unk2fbc;
-    s32 unk2fc0;
-    s32 unk2fc4;
-    s32 unk2fc8;
-    BattleEffect* unk2fcc;
-    s32 unk2fd0;
-    s32 unk2fd4;
+    BattleObjectRef<BattleClass170160> unk2fb0;
+    BattleObjectRef<BattleEffect> unk2fc0;
+    s32 unk2fd0[2];
     u8 unk2fd8[0x8];
 };
 
@@ -5138,6 +6179,8 @@ public:
 class BattleClass167920 : public BattleEnemyActor
 {
 public:
+    BattleClass167920();
+
     virtual ~BattleClass167920();
 
     virtual void func_slot1C();
@@ -5154,7 +6197,7 @@ public:
 
     s32 unk2f90;
     void* unk2f94;
-    void* unk2f98;
+    BattleClass16F680* unk2f98;
     u8 unk2f9c[0x4];
 };
 
@@ -5162,6 +6205,16 @@ public:
 class BattleClass167A70 : public BattleClass1701D0
 {
 public:
+    BattleClass167A70()
+    {
+        unk510 = 0;
+        unk514 = 0;
+        clear_vector((LibVector4*)&unk520);
+        unk520.w = 1.0f;
+        unk530 = 0.0f;
+        unk534 = 0.0f;
+    }
+
     virtual ~BattleClass167A70();
 
     virtual void update();
@@ -5183,6 +6236,8 @@ public:
 class BattleClass167B00 : public BattleEnemyActor
 {
 public:
+    BattleClass167B00();
+
     virtual ~BattleClass167B00();
 
     virtual void func_slot1C();
@@ -5197,11 +6252,7 @@ public:
 
     s32 unk2f90;
     BattleObjectRef<BattleClass170160> unk2f94;
-    s32 unk2fa4;
-    s32 unk2fa8;
-    s32 unk2fac;
-    void* unk2fb0;
-    u8 unk2fb4[0x30];
+    BattleObjectRef<BattleClass170160> unk2fa4[4];
     s32 unk2fe4;
     u8 unk2fe8[0x8];
 };
@@ -5219,6 +6270,12 @@ public:
 class BattleClass167CC0 : public BattleClass1701D0
 {
 public:
+    BattleClass167CC0()
+    {
+        unk510 = -20.0f;
+        unk514 = 0;
+    }
+
     virtual ~BattleClass167CC0();
 
     virtual void update();
@@ -5236,6 +6293,8 @@ public:
 class BattleClass167D50 : public BattleEnemyActor
 {
 public:
+    BattleClass167D50();
+
     virtual ~BattleClass167D50();
 
     virtual void func_slotDC();
@@ -5250,13 +6309,15 @@ public:
 class BattleClass167EA0 : public BattleEnemyActor
 {
 public:
+    BattleClass167EA0();
+
     virtual ~BattleClass167EA0();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -5270,11 +6331,11 @@ public:
 
     virtual void func_slot108();
 
-    virtual void func_slot128(s32 value0);
+    virtual void func_slot128();
 
-    virtual void func_slot12C(s32 value0, s32 value1);
+    virtual void func_slot12C(s32 value0);
 
-    virtual void func_slot130(s32 value0);
+    virtual void func_slot130();
 
     virtual void func_slot138();
 
@@ -5305,6 +6366,8 @@ public:
 class BattleClass167FF0 : public BattleEnemyActor
 {
 public:
+    BattleClass167FF0();
+
     virtual ~BattleClass167FF0();
 
     virtual void func_slot1C();
@@ -5316,8 +6379,7 @@ public:
     virtual void func_slotFC();
 
     s32 unk2f90;
-    BattleObjectRef<BattleEffect> unk2f94;
-    u8 unk2fa4[0x20];
+    BattleObjectRef<BattleEffect> unk2f94[3];
     BattleObjectRef<BattleClass170160> unk2fc4;
     s32 unk2fd4;
     s32 unk2fd8;
@@ -5328,8 +6390,7 @@ public:
     s32 unk2fec;
     float unk2ff0;
     float unk2ff4;
-    s32 unk2ff8;
-    u8 unk2ffc[0x8];
+    s32 unk2ff8[3];
     u8 unk3004;
     u8 unk3005;
     u8 unk3006;
@@ -5348,6 +6409,8 @@ public:
 class BattleClass168140 : public BattleEnemyActor
 {
 public:
+    BattleClass168140();
+
     virtual ~BattleClass168140();
 
     virtual void func_slot1C();
@@ -5362,11 +6425,13 @@ public:
 class BattleClass168290 : public BattleEnemyActor
 {
 public:
+    BattleClass168290();
+
     virtual ~BattleClass168290();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -5375,10 +6440,7 @@ public:
     virtual void func_slot100();
 
     s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    BattleClass170160* unk2fa0;
+    BattleObjectRef<BattleClass170160> unk2f94;
     u8 unk2fa4[0xC];
 };
 
@@ -5404,6 +6466,8 @@ public:
 class BattleClass168470 : public BattleEnemyActor
 {
 public:
+    BattleClass168470();
+
     virtual ~BattleClass168470();
 
     virtual void update();
@@ -5422,15 +6486,19 @@ public:
 
     s32 unk2f90;
     float unk2f94;
-    u8 unk2f98[0x8];
+    s32 unk2f98;
+    s32 unk2f9c;
     void* unk2fa0;
-    u8 unk2fa4[0xC];
+    s32 unk2fa4;
+    u8 unk2fa8[0x8];
 };
 
 /** Battle object with vtable D_1685C0 in main data. */
 class BattleClass1685C0 : public BattleEnemyActor
 {
 public:
+    BattleClass1685C0();
+
     virtual ~BattleClass1685C0();
 
     virtual void func_slot1C();
@@ -5440,7 +6508,7 @@ public:
     virtual void func_slotFC();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     u8 unk2f98[0x8];
 };
 
@@ -5448,6 +6516,8 @@ public:
 class BattleClass168710 : public BattleEnemyActor
 {
 public:
+    BattleClass168710();
+
     virtual ~BattleClass168710();
 
     virtual void func_slot1C();
@@ -5465,6 +6535,8 @@ public:
 class BattleClass168860 : public BattleEnemyActor
 {
 public:
+    BattleClass168860();
+
     virtual ~BattleClass168860();
 
     virtual void update();
@@ -5484,7 +6556,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     float unk2f98;
     float unk2f9c;
     float unk2fa0;
@@ -5499,6 +6571,8 @@ public:
 class BattleClass1689B0 : public BattleEnemyActor
 {
 public:
+    BattleClass1689B0();
+
     virtual ~BattleClass1689B0();
 
     virtual void update();
@@ -5521,6 +6595,8 @@ public:
 class BattleClass168B00 : public BattleEnemyActor
 {
 public:
+    BattleClass168B00();
+
     virtual ~BattleClass168B00();
 
     virtual void func_slot1C();
@@ -5546,6 +6622,8 @@ public:
 class BattleClass168C50 : public BattleEnemyActor
 {
 public:
+    BattleClass168C50();
+
     virtual ~BattleClass168C50();
 
     virtual void func_slot1C();
@@ -5562,6 +6640,8 @@ public:
 class BattleClass168DA0 : public BattleEnemyActor
 {
 public:
+    BattleClass168DA0();
+
     virtual ~BattleClass168DA0();
 
     virtual void func_slot1C();
@@ -5587,6 +6667,8 @@ public:
 class BattleClass168EF0 : public BattleEnemyActor
 {
 public:
+    BattleClass168EF0();
+
     virtual ~BattleClass168EF0();
 
     virtual void func_slot1C();
@@ -5599,7 +6681,7 @@ public:
 
     virtual void func_slot11C();
 
-    void* unk2f90;
+    BattleClass16F680* unk2f90;
     s32 unk2f94;
     u8 unk2f98[0x8];
 };
@@ -5608,6 +6690,8 @@ public:
 class BattleClass169040 : public BattleEnemyActor
 {
 public:
+    BattleClass169040();
+
     virtual ~BattleClass169040();
 
     virtual void func_slot1C();
@@ -5630,6 +6714,8 @@ public:
 class BattleClass169190 : public BattleEnemyActor
 {
 public:
+    BattleClass169190();
+
     virtual ~BattleClass169190();
 
     virtual void func_slot1C();
@@ -5639,7 +6725,7 @@ public:
     virtual void func_slotFC();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     BattleObjectRef<BattleEffect> unk2f98;
     u8 unk2fa8[0x8];
 };
@@ -5648,6 +6734,8 @@ public:
 class BattleClass1692E0 : public BattleEnemyActor
 {
 public:
+    BattleClass1692E0();
+
     virtual ~BattleClass1692E0();
 
     virtual void func_slot1C();
@@ -5672,6 +6760,8 @@ public:
 class BattleClass169430 : public BattleEnemyActor
 {
 public:
+    BattleClass169430();
+
     virtual ~BattleClass169430();
 
     virtual void update();
@@ -5685,7 +6775,7 @@ public:
     s32 unk2f90;
     u8 unk2f94[0x8];
     s32 unk2f9c;
-    void* unk2fa0;
+    BattleEffect* unk2fa0;
     s32 unk2fa4;
     s32 unk2fa8;
     u8 unk2fac[0x4];
@@ -5695,6 +6785,8 @@ public:
 class BattleClass169580 : public BattleEnemyActor
 {
 public:
+    BattleClass169580();
+
     virtual ~BattleClass169580();
 
     virtual void func_slot1C();
@@ -5709,7 +6801,7 @@ public:
 
     virtual void func_slot108();
 
-    void* unk2f90;
+    BattleClass16F680* unk2f90;
     BattleObjectRef<BattleEffect> unk2f94;
     BattleObjectRef<BattleClass170160> unk2fa4;
     s32 unk2fb4;
@@ -5720,21 +6812,22 @@ public:
 class BattleClass1696D0 : public BattleEnemyActor
 {
 public:
+    BattleClass1696D0();
+
     virtual ~BattleClass1696D0();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slotFC();
 
     virtual void func_slot100();
 
     s32 unk2f90;
-    s32 unk2f94;
-    u8 unk2f98[0x8];
+    s32 unk2f94[3];
     s32 unk2fa0;
     u8 unk2fa4[0xC];
     float unk2fb0;
@@ -5747,13 +6840,15 @@ public:
 class BattleClass169820 : public BattleEnemyActor
 {
 public:
+    BattleClass169820();
+
     virtual ~BattleClass169820();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -5762,7 +6857,7 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f94;
     u8 unk2f98;
     u8 unk2f99[0x7];
 };
@@ -5771,6 +6866,8 @@ public:
 class BattleClass169970 : public BattleEnemyActor
 {
 public:
+    BattleClass169970();
+
     virtual ~BattleClass169970();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -5791,6 +6888,8 @@ public:
 class BattleClass169AC0 : public BattleEnemyActor
 {
 public:
+    BattleClass169AC0();
+
     virtual ~BattleClass169AC0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -5811,6 +6910,8 @@ public:
 class BattleClass169C10 : public BattleEnemyActor
 {
 public:
+    BattleClass169C10();
+
     virtual ~BattleClass169C10();
 
     virtual void func_slot1C();
@@ -5844,6 +6945,8 @@ public:
 class BattleClass169D60 : public BattleEnemyActor
 {
 public:
+    BattleClass169D60();
+
     virtual ~BattleClass169D60();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -5856,10 +6959,7 @@ public:
 
     virtual void func_slot104();
 
-    s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    BattleEffect* unk2f9c;
+    BattleObjectRef<BattleEffect> unk2f90;
     BattleObjectRef<BattleClass170160> unk2fa0;
 };
 
@@ -5867,6 +6967,11 @@ public:
 class BattleClass169EB0 : public BattleClass170160
 {
 public:
+    BattleClass169EB0()
+    {
+        unk608 = 0;
+    }
+
     virtual ~BattleClass169EB0();
 
     virtual void update();
@@ -5883,9 +6988,11 @@ public:
 class BattleClass169F20 : public BattleEnemyActor
 {
 public:
+    BattleClass169F20();
+
     virtual ~BattleClass169F20();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot38(u8 value0, u8 value1);
 
@@ -5903,14 +7010,10 @@ public:
 
     virtual void func_slot10C();
 
-    s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    BattleEffect* unk2f9c;
+    BattleObjectRef<BattleEffect> unk2f90;
     BattleObjectRef<BattleClass170160> unk2fa0;
-    void* unk2fb0;
-    s32 unk2fb4;
-    s32 unk2fb8;
+    BattleClass16F680* unk2fb0;
+    s32 unk2fb4[2];
     u8 unk2fbc;
     u8 unk2fbd[0x3];
 };
@@ -5919,13 +7022,22 @@ public:
 class BattleClass16A070 : public BattleClass170160
 {
 public:
+    BattleClass16A070()
+    {
+        unk601 = 0;
+        unk604 = 0;
+        unk608 = 0;
+        unk60c = 0;
+        unk600 = 0;
+    }
+
     virtual ~BattleClass16A070();
 
     virtual void update();
 
     virtual void owner_slot18();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk600;
     u8 unk601;
@@ -5942,6 +7054,8 @@ public:
 class BattleClass16A0E0 : public BattleEnemyActor
 {
 public:
+    BattleClass16A0E0();
+
     virtual ~BattleClass16A0E0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -5950,19 +7064,17 @@ public:
 
     virtual void func_slot100();
 
-    s32 unk2f90;
-    u8 unk2f94[0x8];
+    s32 unk2f90[3];
     s32 unk2f9c;
-    s32 unk2fa0;
-    s32 unk2fa4;
-    s32 unk2fa8;
-    void* unk2fac;
+    BattleObjectRef<BattleClass170160> unk2fa0;
 };
 
 /** Battle object with vtable D_16A230 in main data. */
 class BattleClass16A230 : public BattleEnemyActor
 {
 public:
+    BattleClass16A230();
+
     virtual ~BattleClass16A230();
 
     virtual void update();
@@ -5986,7 +7098,7 @@ public:
     s32 unk2f98;
     s32 unk2f9c;
     void* unk2fa0;
-    void* unk2fa4;
+    BattleClass16F680* unk2fa4;
     void* unk2fa8;
     u8 unk2fac[0x2C];
     u8 unk2fd8;
@@ -5998,6 +7110,8 @@ public:
 class BattleClass16A380 : public BattleEnemyActor
 {
 public:
+    BattleClass16A380();
+
     virtual ~BattleClass16A380();
 
     virtual void update();
@@ -6014,11 +7128,11 @@ public:
 
     virtual void func_slot10C();
 
-    virtual void func_slot128(s32 value0);
+    virtual void func_slot128();
 
-    virtual void func_slot12C(s32 value0, s32 value1);
+    virtual void func_slot12C(s32 value0);
 
-    virtual void func_slot130(s32 value0);
+    virtual void func_slot130();
 
     virtual void func_slot138();
 
@@ -6026,11 +7140,8 @@ public:
 
     virtual void func_slot144();
 
-    s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    void* unk2f9c;
-    void* unk2fa0;
+    BattleObjectRef<BattleEffect> unk2f90;
+    BattleClass16F680* unk2fa0;
     u8 unk2fa4[0x2C];
     u8 unk2fd0;
     u8 unk2fd1[0x3];
@@ -6043,11 +7154,13 @@ public:
 class BattleClass16A4D0 : public BattleEnemyActor
 {
 public:
+    BattleClass16A4D0();
+
     virtual ~BattleClass16A4D0();
 
     virtual void update();
 
-    virtual void func_slot20(s32 value0, s32 value1, s32 value2, float value3);
+    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     virtual void func_slot104();
 
@@ -6059,6 +7172,8 @@ public:
 class BattleClass16A620 : public BattleEnemyActor
 {
 public:
+    BattleClass16A620();
+
     virtual ~BattleClass16A620();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -6069,8 +7184,8 @@ public:
 
     virtual void func_slot100();
 
-    void* unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f90;
+    BattleClass16F680* unk2f94;
     void* unk2f98;
     u8 unk2f9c[0x4];
 };
@@ -6079,6 +7194,8 @@ public:
 class BattleClass16A770 : public BattleEnemyActor
 {
 public:
+    BattleClass16A770();
+
     virtual ~BattleClass16A770()
     {
     }
@@ -6098,6 +7215,8 @@ public:
 class BattleClass16A8C0 : public BattleEnemyActor
 {
 public:
+    BattleClass16A8C0();
+
     virtual ~BattleClass16A8C0();
 
     virtual void func_slotFC();
@@ -6113,6 +7232,8 @@ public:
 class BattleClass16AA10 : public BattleEnemyActor
 {
 public:
+    BattleClass16AA10();
+
     virtual ~BattleClass16AA10();
 
     virtual void func_slot1C();
@@ -6130,6 +7251,8 @@ public:
 class BattleClass16AB60 : public BattleClass16A770
 {
 public:
+    BattleClass16AB60();
+
     virtual ~BattleClass16AB60();
 
     virtual void update();
@@ -6141,6 +7264,8 @@ public:
 class BattleClass16ACB0 : public BattleEnemyActor
 {
 public:
+    BattleClass16ACB0();
+
     virtual ~BattleClass16ACB0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -6159,6 +7284,8 @@ public:
 class BattleClass16AE00 : public BattleEnemyActor
 {
 public:
+    BattleClass16AE00();
+
     virtual ~BattleClass16AE00();
 
     virtual void update();
@@ -6184,6 +7311,8 @@ public:
 class BattleClass16AF50 : public BattleEnemyActor
 {
 public:
+    BattleClass16AF50();
+
     virtual ~BattleClass16AF50();
 
     virtual void update();
@@ -6221,6 +7350,8 @@ public:
 class BattleClass16B0A0 : public BattleEnemyActor
 {
 public:
+    BattleClass16B0A0();
+
     virtual ~BattleClass16B0A0();
 
     virtual void update();
@@ -6243,8 +7374,7 @@ public:
 
     s32 unk2f90;
     BattleObjectRef<BattleClass170160> unk2f94;
-    float unk2fa4;
-    u8 unk2fa8[0xC];
+    float unk2fa4[4];
     float unk2fb4;
     s32 unk2fb8;
     float unk2fbc;
@@ -6258,6 +7388,8 @@ public:
 class BattleClass16B1F0 : public BattleEnemyActor
 {
 public:
+    BattleClass16B1F0();
+
     virtual ~BattleClass16B1F0();
 
     virtual void func_slot1C();
@@ -6271,22 +7403,21 @@ public:
     virtual void func_slot108();
 
     s32 unk2f90;
-    u8 unk2f94[0x5C];
+    u8 unk2f94[0xC];
+    u8 unk2fa0[0x50];
     BattleObjectRef<BattleClass170160> unk2ff0;
     BattleObjectRef<BattleEffect> unk3000;
     BattleObjectRef<BattleEffect> unk3010;
-    float unk3020;
-    s32 unk3024;
-    s32 unk3028;
-    s32 unk302c;
-    s32 unk3030;
-    u8 unk3034[0x1C];
+    float unk3020[11];
+    u8 unk304c[0x4];
 };
 
 /** Battle object with vtable D_16B340 in main data. */
 class BattleClass16B340 : public BattleEnemyActor
 {
 public:
+    BattleClass16B340();
+
     virtual ~BattleClass16B340();
 
     virtual void func_slot1C();
@@ -6311,17 +7442,20 @@ public:
     BattleObjectRef<BattleEffect> unk2f94;
     BattleObjectRef<BattleModelEffect> unk2fa4;
     BattleObjectRef<BattleClass170160> unk2fb4;
-    void* unk2fc4;
+    BattleClass16F680* unk2fc4;
     void* unk2fc8;
     void* unk2fcc;
     FieldVec4A unk2fd0;
-    u8 unk2fe0[0x30];
+    float unk2fe0[11];
+    u8 unk300c[0x4];
 };
 
 /** Battle object with vtable D_16B490 in main data. */
 class BattleClass16B490 : public BattleEnemyActor
 {
 public:
+    BattleClass16B490();
+
     virtual ~BattleClass16B490();
 
     virtual void update();
@@ -6358,6 +7492,8 @@ public:
 class BattleClass16B5E0 : public BattleEnemyActor
 {
 public:
+    BattleClass16B5E0();
+
     virtual ~BattleClass16B5E0();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -6380,17 +7516,11 @@ public:
 
     virtual void func_slot11C();
 
-    void* unk2f90;
-    void* unk2f94;
+    BattleClass16F680* unk2f90;
+    BattleClass16F680* unk2f94;
     void* unk2f98;
-    s32 unk2f9c;
-    s32 unk2fa0;
-    s32 unk2fa4;
-    BattleEffect* unk2fa8;
-    s32 unk2fac;
-    s32 unk2fb0;
-    s32 unk2fb4;
-    BattleClass170160* unk2fb8;
+    BattleObjectRef<BattleEffect> unk2f9c;
+    BattleObjectRef<BattleClass170160> unk2fac;
     u8 unk2fbc[0x4];
 };
 
@@ -6398,11 +7528,18 @@ public:
 class BattleClass16B730 : public BattleClass170260
 {
 public:
+    BattleClass16B730()
+    {
+        unk2d0 = 0;
+        unk2d4 = 0;
+        unk2d8 = 0;
+    }
+
     virtual ~BattleClass16B730();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     s32 unk2d0;
     void* unk2d4;
@@ -6414,6 +7551,8 @@ public:
 class BattleClass16B7C0 : public BattleEnemyActor
 {
 public:
+    BattleClass16B7C0();
+
     virtual ~BattleClass16B7C0();
 
     virtual void update();
@@ -6433,14 +7572,8 @@ public:
     virtual void func_slot11C();
 
     s32 unk2f90;
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    void* unk2fa0;
-    s32 unk2fa4;
-    s32 unk2fa8;
-    s32 unk2fac;
-    BattleClass170160* unk2fb0;
+    BattleObjectRef<BattleEffect> unk2f94;
+    BattleObjectRef<BattleClass170160> unk2fa4;
     BattleActor* unk2fb4[3];
     BattleObjectRef<BattleEffect> unk2fc0[3];
     s32 unk2ff0;
@@ -6454,6 +7587,8 @@ public:
 class BattleClass16B910 : public BattleEnemyActor
 {
 public:
+    BattleClass16B910();
+
     virtual ~BattleClass16B910();
 
     virtual void func_slot38(u8 value0, u8 value1);
@@ -6472,19 +7607,15 @@ public:
 
     virtual void func_slot10C();
 
-    void* unk2f90;
-    s16 unk2f94;
-    s16 unk2f96;
-    s32 unk2f98;
-    u8 unk2f9c[0x24];
+    BattleEffectHandle<BattleClass170160> unk2f90;
+    BattleEffectHandle<BattleEffect> unk2f9c;
+    BattleEffectHandle<BattleEffect> unk2fa8;
+    BattleEffectHandle<BattleEffect> unk2fb4;
     void* unk2fc0;
     s16 unk2fc4;
     s16 unk2fc6;
     s32 unk2fc8;
-    void* unk2fcc;
-    s16 unk2fd0;
-    s16 unk2fd2;
-    s32 unk2fd4;
+    BattleEffectHandle<BattleClass170160> unk2fcc;
     u8 unk2fd8[0x18];
     s32 unk2ff0;
     u8 unk2ff4;
@@ -6495,7 +7626,7 @@ public:
 };
 
 /** Battle object with vtable D_16BEF0 in main data. */
-class BattleClass16BEF0 : public BattleModelEffect
+class BattleClass16BEF0 : public BattleModelEffect, public BattleClass16BE80Part
 {
 public:
     virtual ~BattleClass16BEF0()
@@ -6521,7 +7652,6 @@ public:
 
     virtual void func_slot48();
 
-    u8 unk220[0x20];
     float unk240;
     float unk244;
     u8 unk248[0x8];
@@ -6534,21 +7664,30 @@ public:
     virtual ~BattleClass16BE10();
 
     virtual void func_slot3C();
-
-    u8 unk220[0x20];
 };
 
 /** Battle object with vtable D_16BF90 in main data. */
 class BattleClass16BF90 : public BattleEffect
 {
 public:
+    BattleClass16BF90()
+    {
+        unk470 = 0;
+        unk474 = 0;
+        unk478 = 0;
+        unk47c = 0;
+        unk480 = 0;
+        unk494 = 0;
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16BF90();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     FieldVec4A unk460;
     void* unk470;
@@ -6567,6 +7706,11 @@ public:
 class BattleClass16C010 : public BattleEffect
 {
 public:
+    BattleClass16C010()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C010();
 
     virtual void update();
@@ -6575,7 +7719,7 @@ public:
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     s32 unk460;
     u8 unk464[0xC];
@@ -6585,17 +7729,27 @@ public:
 class BattleClass16C070 : public BattleEffect
 {
 public:
+    BattleClass16C070()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C070();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 };
 
 /** Battle object with vtable D_16C0D0 in main data. */
 class BattleClass16C0D0 : public BattleEffect
 {
 public:
+    BattleClass16C0D0()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C0D0();
 
     virtual void update();
@@ -6605,13 +7759,20 @@ public:
 class BattleClass16C130 : public BattleEffect
 {
 public:
+    BattleClass16C130()
+    {
+        unk36c = 0;
+        unk470 = 0.017453292f;
+        unk478 = 0;
+    }
+
     virtual ~BattleClass16C130();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     FieldVec4A unk460;
     float unk470;
@@ -6624,6 +7785,13 @@ public:
 class BattleClass16C190 : public BattleEffect
 {
 public:
+    BattleClass16C190()
+    {
+        unk36c = 0;
+        unk464 = 0;
+        unk468 = 0;
+    }
+
     virtual ~BattleClass16C190();
 
     virtual void update();
@@ -6632,7 +7800,7 @@ public:
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void owner_slot18();
 
@@ -6648,22 +7816,32 @@ public:
 class BattleClass16C200 : public BattleEffect
 {
 public:
+    BattleClass16C200()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C200();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 };
 
 /** Battle object with vtable D_16C260 in main data. */
 class BattleClass16C260 : public BattleEffect
 {
 public:
+    BattleClass16C260()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C260();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     s32 unk460;
     s32 unk464;
@@ -6674,11 +7852,18 @@ public:
 class BattleClass16C2C0 : public BattleEffect
 {
 public:
+    BattleClass16C2C0()
+    {
+        unk478 = 0;
+        unk479 = 0;
+        unk47a = 0;
+    }
+
     virtual ~BattleClass16C2C0();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     FieldVec4A unk460;
     float unk470;
@@ -6707,13 +7892,20 @@ public:
 class BattleClass16C3E0 : public BattleModelEffect
 {
 public:
+    BattleClass16C3E0()
+    {
+        unk36c = 0;
+        unk230 = 0;
+        unk234 = 0;
+    }
+
     virtual ~BattleClass16C3E0();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     FieldVec4A unk220;
     void* unk230;
@@ -6725,30 +7917,46 @@ public:
 class BattleClass16C440 : public BattleEffect
 {
 public:
+    BattleClass16C440()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C440();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 };
 
 /** Battle object with vtable D_16C4A0 in main data. */
 class BattleClass16C4A0 : public BattleClass170160
 {
 public:
+    BattleClass16C4A0()
+    {
+        unk608 = 0;
+        unk60c = 0;
+        unk610 = 1.0f;
+        unk614 = 0;
+    }
+
     virtual ~BattleClass16C4A0();
 
     virtual void update();
 
     virtual void func_slot1C();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     void* unk600;
     s32 unk604;
-    u8 unk608[0x10];
+    s32 unk608;
+    s32 unk60c;
+    float unk610;
+    s32 unk614;
     s32 unk618;
     float unk61c;
 };
@@ -6773,13 +7981,23 @@ public:
 class BattleClass16C660 : public BattleModelEffect
 {
 public:
+    BattleClass16C660()
+    {
+        unk230 = 0;
+        unk234 = 0;
+        unk238 = 0;
+        unk23c = 0;
+        unk36c = 0;
+        unk248 = 0;
+    }
+
     virtual ~BattleClass16C660();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     FieldVec4A unk220;
     void* unk230;
@@ -6788,7 +8006,8 @@ public:
     void* unk23c;
     s32 unk240;
     s32 unk244;
-    u8 unk248[0x8];
+    s32 unk248;
+    u8 unk24c[0x4];
 };
 
 /** Battle object with vtable D_16C6C0 in main data. */
@@ -6801,7 +8020,7 @@ public:
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     FieldVec4A unk460;
     FieldVec4A unk470;
@@ -6846,20 +8065,35 @@ public:
     u8 unk4a7[0x9];
 };
 
+/** One of the objects a BattleClass16C790 keeps, with its place in the pool. */
+struct BattleClass16C790Entry
+{
+    void* unk00;
+    s16 unk04;
+    s16 unk06;
+    s32 unk08;
+};
+
 /** Battle object with vtable D_16C790 in main data. */
 class BattleClass16C790 : public BattleClass170160
 {
 public:
+    BattleClass16C790()
+    {
+        for (s32 i = 0; i < 0xB; i++)
+        {
+            unk604[i].unk00 = 0;
+        }
+
+        unk688 = 0;
+    }
+
     virtual ~BattleClass16C790();
 
     virtual void update();
 
     s32 unk600;
-    void* unk604;
-    s16 unk608;
-    s16 unk60a;
-    s32 unk60c;
-    u8 unk610[0x78];
+    BattleClass16C790Entry unk604[11];
     s32 unk688;
     u8 unk68c[0x4];
 };
@@ -6868,24 +8102,37 @@ public:
 class BattleClass16C800 : public BattleEffect
 {
 public:
+    BattleClass16C800()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C800();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 };
 
 /** Battle object with vtable D_16C860 in main data. */
 class BattleClass16C860 : public BattleEffect
 {
 public:
+    BattleClass16C860()
+    {
+        unk36c = 0;
+        unk470 = 0;
+        unk4c4 = 0;
+        unk4c0 = 0;
+    }
+
     virtual ~BattleClass16C860();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     FieldVec4A unk460;
     void* unk470;
@@ -6904,26 +8151,37 @@ public:
 class BattleClass16C8C0 : public BattleEffect
 {
 public:
+    BattleClass16C8C0()
+    {
+        unk36c = 0;
+    }
+
     virtual ~BattleClass16C8C0();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 };
 
 /** Battle object with vtable D_16C920 in main data. */
 class BattleClass16C920 : public BattleEffect
 {
 public:
+    BattleClass16C920()
+    {
+        unk36c = 0;
+        unk460 = 0;
+    }
+
     virtual ~BattleClass16C920();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     void* unk460;
     u8 unk464[0xC];
@@ -6933,13 +8191,20 @@ public:
 class BattleClass16C980 : public BattleModelEffect
 {
 public:
+    BattleClass16C980()
+    {
+        unk36c = 0;
+        unk250 = 0;
+        unk24c = 0;
+    }
+
     virtual ~BattleClass16C980();
 
     virtual void update();
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     u8 unk220[0x2C];
     s32 unk24c;
@@ -6953,11 +8218,13 @@ public:
 class BattleClass16E720 : public BattleModelEffect
 {
 public:
+    BattleClass16E720();
+
     virtual ~BattleClass16E720();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     virtual void func_slot3C();
 
@@ -6973,6 +8240,21 @@ public:
 class BattleClass16E6C0 : public BattleClass16E720
 {
 public:
+    BattleClass16E6C0()
+    {
+        unk260 = 40;
+        unk270 = 1;
+        unk240 = operator new[](160, 0);
+
+        if (unk240 != 0)
+        {
+            for (s32 i = 0; i < 40; i++)
+            {
+                ((s32*)unk240)[i] = 0;
+            }
+        }
+    }
+
     virtual ~BattleClass16E6C0();
 
     virtual void update();
@@ -6986,7 +8268,8 @@ public:
     float unk264;
     float unk268;
     float unk26c;
-    u8 unk270[0x10];
+    s32 unk270;
+    u8 unk274[0xC];
 };
 
 /** Battle object with vtable D_16F1D0 in main data. */
@@ -6995,7 +8278,7 @@ class BattleClass16F1D0 : public BattleModelEffect
 public:
     virtual ~BattleClass16F1D0();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2);
 
     u8 unk220[0x10];
 };
@@ -7016,23 +8299,35 @@ public:
 class BattleClass16F8E0 : public BattleClass1701D0
 {
 public:
+    BattleClass16F8E0()
+    {
+        unk510 = 0;
+    }
+
     virtual ~BattleClass16F8E0();
 
     virtual void update();
 
     virtual void owner_slot18();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     virtual void owner_slot14();
 
-    u8 unk510[0x20];
+    s32 unk510;
+    u8 unk514[0x1C];
 };
 
 /** Battle object with vtable D_16FA10 in main data. */
 class BattleClass16FA10 : public BattleClass16E720
 {
 public:
+    BattleClass16FA10()
+    {
+        unk248 = 0;
+        unk250 = 0;
+    }
+
     virtual ~BattleClass16FA10();
 
     virtual void update();
@@ -7049,6 +8344,11 @@ public:
 class BattleClass16FA70 : public BattleClass16E720
 {
 public:
+    BattleClass16FA70()
+    {
+        unk24c = 0;
+    }
+
     virtual ~BattleClass16FA70();
 
     virtual void update();
@@ -7064,6 +8364,11 @@ public:
 class BattleClass16FB00 : public BattleClass16E720
 {
 public:
+    BattleClass16FB00()
+    {
+        unk240 = 0;
+    }
+
     virtual ~BattleClass16FB00();
 
     virtual void update();
@@ -7076,11 +8381,17 @@ public:
 class BattleClass16FD60 : public BattleEffect
 {
 public:
+    BattleClass16FD60()
+    {
+        unk475 = 0;
+        unk476 = 0;
+    }
+
     virtual ~BattleClass16FD60();
 
     virtual void update();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 
     float unk460;
     float unk464;
@@ -7097,7 +8408,14 @@ public:
 class BattleClass16FDC0 : public BattleModelEffect
 {
 public:
-    virtual ~BattleClass16FDC0();
+    BattleClass16FDC0()
+    {
+        unk220 = 0;
+    }
+
+    virtual ~BattleClass16FDC0()
+    {
+    }
 
     virtual void update();
 
@@ -7109,7 +8427,9 @@ public:
 class BattleClass16FE20 : public BattleEffect
 {
 public:
-    virtual ~BattleClass16FE20();
+    virtual ~BattleClass16FE20()
+    {
+    }
 
     virtual void update();
 
@@ -7125,10 +8445,6 @@ public:
 
     virtual void update();
 
-    u8 unk220[0x14];
-    s32 unk234;
-    s32 unk238;
-    s32 unk23c;
     u8 unk240[0x10];
     FieldVec4A unk250;
     void* unk260;
@@ -7149,10 +8465,6 @@ public:
 
     virtual void update();
 
-    u8 unk220[0x14];
-    s32 unk234;
-    s32 unk238;
-    s32 unk23c;
     FieldVec4A unk240;
     FieldVec4A unk250;
     void* unk260;
@@ -7176,11 +8488,6 @@ public:
 
     virtual void update();
 
-    u8 unk220[0x10];
-    void* unk230;
-    s32 unk234;
-    s32 unk238;
-    s32 unk23c;
     FieldVec4A unk240;
     void* unk250;
     void* unk254;
@@ -7203,11 +8510,6 @@ public:
 
     virtual void update();
 
-    u8 unk220[0x10];
-    void* unk230;
-    s32 unk234;
-    s32 unk238;
-    s32 unk23c;
     u8 unk240[0x24];
     void* unk264;
     u8 unk268[0x98];
@@ -7219,17 +8521,18 @@ public:
 class BattleClass170000 : public BattleClass15EDC0
 {
 public:
+    BattleClass170000()
+    {
+        unk250 = 0;
+    }
+
     virtual ~BattleClass170000();
 
     virtual void update();
 
-    u8 unk220[0x10];
-    void* unk230;
-    s32 unk234;
-    s32 unk238;
-    s32 unk23c;
     FieldVec4A unk240;
-    u8 unk250[0x10];
+    s32 unk250;
+    u8 unk254[0xC];
 };
 
 /** Battle object with vtable D_170060 in main data. */
@@ -7240,11 +8543,6 @@ public:
 
     virtual void update();
 
-    u8 unk220[0x10];
-    void* unk230;
-    s32 unk234;
-    s32 unk238;
-    s32 unk23c;
     void* unk240;
     float unk244;
     u8 unk248[0x8];
@@ -7260,19 +8558,238 @@ public:
 
     virtual void owner_slot28();
 
-    virtual void func_slot30();
+    virtual u8 func_slot30(void* value0, s32 value1, s32 value2, s32 value3);
 };
 
 /** Battle object with vtable D_170350 in main data. */
 class BattleClass170350 : public BattleModelEffect
 {
 public:
+    BattleClass170350()
+    {
+        unk220 = 0;
+    }
+
     virtual ~BattleClass170350();
 
     virtual void update();
 
     void* unk220;
     u8 unk224[0xC];
+};
+
+/** Battle list node with vtable D_15FA70 in main data. */
+class BattleClass15FA70 : public LibListSentinel
+{
+public:
+    BattleClass15FA70()
+    {
+        unk24 = 0;
+        unk30 = 0;
+        unk40 = 0;
+        unk4c = 0;
+    }
+
+    virtual ~BattleClass15FA70();
+
+    FieldVec4A unk10;
+    float unk20;
+    s32 unk24;
+    s32 unk28;
+    float unk2c;
+    s32 unk30;
+    s32 unk34;
+    float unk38;
+    float unk3c;
+    s32 unk40;
+    u8 unk44[0x8];
+    u8 unk4c;
+    u8 unk4d[0x3];
+};
+
+/** Battle list node holding one model effect, with vtable D_160120 in main data. */
+class BattleClass160120 : public LibListSentinel
+{
+public:
+    BattleClass160120()
+    {
+        unk34 = 0;
+        unk38 = 0;
+    }
+
+    /** @brief Delete the held effect. */
+    virtual ~BattleClass160120();
+
+    FieldVec4A unk10;
+    FieldVec4A unk20;
+    void* unk30;
+    BattleModelEffect* unk34;
+    s32 unk38;
+    s32 unk3c;
+};
+
+/** Base of the battle objects with vtable D_16BB00 in main data. */
+class BattleClass16BB00
+{
+public:
+    FieldVec4A unk00;
+    FieldVec4A unk10;
+    float unk20;
+    float unk24;
+    s32 unk28;
+    u8 unk2c;
+    u8 unk2d;
+    u8 unk2e;
+    u8 unk2f[0x1];
+    void* unk30;
+    s32 unk34;
+    u8 unk38[0x4];
+    float unk3c;
+    float unk40;
+
+    BattleClass16BB00()
+    {
+        unk2c = 0;
+        unk2d = 0;
+        unk2e = 0;
+        unk34 = 0;
+        unk3c = 1.0f;
+        unk40 = 1.0f;
+        unk30 = 0;
+    }
+
+    /** @brief Delete the array at unk30. */
+    virtual ~BattleClass16BB00();
+
+    virtual void* func_slot0C() = 0;
+
+    virtual float func_slot10() = 0;
+};
+
+/** Battle object with vtable D_16BAE0 in main data. */
+class BattleClass16BAE0 : public BattleClass16BB00
+{
+public:
+    virtual ~BattleClass16BAE0();
+
+    virtual void* func_slot0C();
+
+    virtual float func_slot10();
+
+    BattleObject* unk50;
+    u8 unk54[0xC];
+    FieldVec4A unk60;
+};
+
+/** Battle object with vtable D_16CB30 in main data. */
+class BattleClass16CB30 : public BattleClass16BB00
+{
+public:
+    virtual ~BattleClass16CB30();
+
+    virtual void* func_slot0C();
+
+    virtual float func_slot10();
+
+    void* unk50;
+    void* unk54;
+    u8 unk58[0x18];
+};
+
+/** Battle object with vtable D_16D650 in main data. */
+class BattleClass16D650 : public BattleClass16BB00
+{
+public:
+    virtual ~BattleClass16D650();
+
+    virtual void* func_slot0C();
+
+    virtual float func_slot10();
+
+    void* unk50;
+    u8 unk54[0xC];
+};
+
+/** Battle object with vtable D_16D690 in main data. */
+class BattleClass16D690 : public BattleClass16BB00
+{
+public:
+    virtual ~BattleClass16D690();
+
+    virtual void* func_slot0C();
+
+    virtual float func_slot10();
+
+    void* unk50;
+    void* unk54;
+    s32 unk58;
+    u8 unk5c[0x14];
+};
+
+/**
+ * Base of the queues that play up to four voice lines one after the other, each after a delay, with vtable D_15BF40 in
+ * main data. The queue deletes itself once every line has finished.
+ */
+class BattleClass15BF40 : public LibListObject
+{
+public:
+    /** @brief Start with an empty queue and count it as running. */
+    BattleClass15BF40();
+
+    /** @brief Take the queue off the count of running ones. */
+    virtual ~BattleClass15BF40();
+
+    /** @brief Start the lines whose turn it is, and delete the queue when all have finished. */
+    virtual void update();
+
+    /**
+     * @brief Start one line and keep its voice.
+     * @param index Which line.
+     */
+    virtual void start_line(s32 index) = 0;
+
+    s32 line_count;
+    s32 unk18;
+    s32 finished_count;
+    s32 turn;
+    float delay_scale;
+    s32 files[4];
+    s32 data[4];
+    BattleActor* actors[4];
+    s32 states[4];
+    s32 voices[4];
+    float delays[4];
+    u8 has_length[4];
+};
+
+/** Voice line queue with vtable D_15BF00 in main data. */
+class BattleClass15BF00 : public BattleClass15BF40
+{
+public:
+    /** @brief Wait 0.18 of each line's length before the next. */
+    BattleClass15BF00()
+    {
+        delay_scale = 0.18f;
+    }
+
+    virtual ~BattleClass15BF00();
+
+    virtual void start_line(s32 index);
+};
+
+/** Voice line queue with vtable D_15BF20 in main data. */
+class BattleClass15BF20 : public BattleClass15BF40
+{
+public:
+    /** @brief Wait three quarters of each line's length before the next. */
+    BattleClass15BF20()
+    {
+        delay_scale = 0.75f;
+    }
+
+    virtual ~BattleClass15BF20();
+
+    virtual void start_line(s32 index);
 };
 
 #endif

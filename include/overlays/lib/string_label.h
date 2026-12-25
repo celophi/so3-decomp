@@ -75,10 +75,7 @@ class LibImageWidget : public LibWidget
 {
 public:
     /** @brief Initialize the owned storage and drawing state for kind 7. */
-    LibImageWidget()
-    {
-        kind = 7;
-    }
+    inline LibImageWidget();
 
     virtual ~LibImageWidget();
 
@@ -180,5 +177,9 @@ struct LibStringLabel : public LibDrawWidget
 
     const char* text;
 };
+
+#ifndef SO3_LATE_IMAGE_WIDGET_CONSTRUCTOR
+#include "overlays/lib/image_widget_inlines.h"
+#endif
 
 #endif

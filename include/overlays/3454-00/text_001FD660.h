@@ -6,9 +6,6 @@
 /** Store the byte constant at receiver offset 0x12E. */
 void func_00208EA0(void* object);
 
-/** Forward the receiver to func_4D00B0. */
-void func_001FF090(void* object);
-
 void func_001FF1C0(void* object);
 
 #endif

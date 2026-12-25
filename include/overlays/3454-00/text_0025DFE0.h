@@ -3,6 +3,8 @@
 
 #include "types.h"
 
+class BattlePlayerActor;
+
 void func_00268FB0(void* receiver);
 
 /** Install the record's pointer at offset 0x200, reset it, and return it. */
@@ -216,21 +218,21 @@ void func_002631C0(void* object);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_00263EA0(void* object);
+void func_00263EA0(BattlePlayerActor* self);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_00263EB0(void* object);
+void func_00263EB0(BattlePlayerActor* self);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_00263EC0(void* object);
+void func_00263EC0(BattlePlayerActor* self);
 
 /**
  * @brief Return the fixed value 1.
@@ -284,9 +286,6 @@ void func_00262190(void* object);
 /** Store the byte constant at receiver offset 0x60. */
 void func_002621A0(void* object);
 
-/** Return the second pointer argument unchanged. */
-void* func_00261B00(void* object, void* value);
-
 /** Return the receiver address at byte offset 0x570. */
 void* func_00260C40(void* object);
 
@@ -307,9 +306,6 @@ void* func_00260CF0(void* object);
 
 /** Return the receiver address at byte offset 0x79C. */
 void* func_00261A60(void* object);
-
-/** Return the second pointer argument unchanged. */
-void* func_00261B10(void* object, void* value);
 
 /** Run the preparation helper, then update the receiver. */
 void func_00260ED0(void* object);

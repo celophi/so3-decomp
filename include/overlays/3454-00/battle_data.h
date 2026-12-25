@@ -2,23 +2,11 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_DATA_H
 
 #include "types.h"
+#include "overlays/lib/clip_region.h"
 #include "overlays/lib/vector.h"
 
-/** Object at 0x18, then 0x114, then 0x4 of the shared battle state. */
-struct BattleData_18_114_4
-{
-    u8 unk00[0x543];
-    union
-    {
-        u8 unk543;
-        struct
-        {
-            u8 bit0 : 5;
-            u8 bit5 : 1;
-            u8 bit6 : 2;
-        } unk543_bits;
-    };
-};
+class BattleActor;
+class BattleScript;
 
 /** Object at 0x18, then 0x18, then 0x74 of the shared battle state. */
 struct BattleData_18_18_74
@@ -56,60 +44,6 @@ struct BattleData_18_6c_78
     float unk1b8;
     float unk1bc;
     float unk1c0;
-};
-
-/** Object at 0x18, then 0x70, then 0x78 of the shared battle state. */
-struct BattleData_18_70_78
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-    u8 unk10[0x10];
-    FieldVec4A unk20;
-    u8 unk30[0x30];
-    float unk60;
-    float unk64;
-    float unk68;
-    u8 unk6c[0x4D6];
-    union
-    {
-        u8 unk542;
-        struct
-        {
-            u8 bit0 : 5;
-            u8 bit5 : 1;
-            u8 bit6 : 2;
-        } unk542_bits;
-    };
-    u8 unk543[0x2];
-    union
-    {
-        u8 unk545;
-        struct
-        {
-            u8 bit0 : 5;
-            u8 bit5 : 1;
-            u8 bit6 : 2;
-        } unk545_bits;
-    };
-    u8 unk546[0x10];
-    u8 unk556;
-    u8 unk557[0x7];
-    u8 unk55e;
-    u8 unk55f[0x105];
-    float unk664;
-    u8 unk668[0x30];
-    float unk698;
-    u8 unk69c[0x10];
-    float unk6ac;
-    u8 unk6b0[0x4C];
-    float unk6fc;
-    float unk700;
-    float unk704;
-    float unk708;
-    float unk70c;
-    float unk710;
-    u8 unk714[0x470];
-    void* unkb84;
 };
 
 /** Object at 0x18, then 0x70, then 0x7C of the shared battle state. */
@@ -156,6 +90,13 @@ struct BattleData_18_e4_0
 {
     u8 unk00[0x220];
     void* unk220;
+};
+
+/** Object at 0x68, then 0x114, then 0x0 of the shared battle state. */
+struct BattleData_68_114_0
+{
+    u8 unk00[0x6];
+    u16 unk06;
 };
 
 /** Object at 0x68, then 0x8C, then 0x4 of the shared battle state. */
@@ -236,14 +177,6 @@ struct BattleData_18_108
     u8 unk1d;
 };
 
-/** Object at 0x18, then 0x114 of the shared battle state. */
-struct BattleData_18_114
-{
-    void* unk00;
-    BattleData_18_114_4* unk04;
-    s32 unk08;
-};
-
 /** Object at 0x18, then 0x118 of the shared battle state. */
 struct BattleData_18_118
 {
@@ -313,8 +246,9 @@ struct BattleData_18_6c
 /** Object at 0x18, then 0x70 of the shared battle state. */
 struct BattleData_18_70
 {
-    u8 unk00[0x78];
-    BattleData_18_70_78* unk78;
+    FieldVec4A unk00;
+    u8 unk10[0x68];
+    BattleActor* unk78;
     BattleData_18_70_7c* unk7c;
     u8 unk80[0xB4];
     s32 unk134;
@@ -455,14 +389,34 @@ struct BattleData_18_fc
     u8 unke8;
 };
 
+/** Object at 0x68, then 0x114 of the shared battle state. */
+struct BattleData_68_114
+{
+    BattleData_68_114_0* unk00;
+    s32 unk04;
+};
+
 /** Object at 0x68, then 0x84 of the shared battle state. */
 struct BattleData_68_84
 {
     u8 unk00[0x6];
     u16 unk06;
-    u8 unk08[0x1D8];
+    s32 unk08;
+    u8 unk0c[0x2C];
+    s32 unk38;
+    u8 unk3c[0x4];
+    s32 unk40;
+    u8 unk44[0x14];
+    s32 unk58;
+    u8 unk5c[0x14];
+    s32 unk70;
+    u8 unk74[0x16C];
     s32 unk1e0;
-    u8 unk1e4[0x34];
+    u8 unk1e4[0x1C];
+    s32 unk200;
+    u8 unk204[0xC];
+    s32 unk210;
+    u8 unk214[0x4];
     s32 unk218;
 };
 
@@ -512,23 +466,45 @@ struct BattleData_70_b84
     s16 unk00;
 };
 
-/** Object at 0x0 of the shared battle state. */
-struct BattleData_0
+/** Motor level of a pad that moves from start_level to end_level over a duration. */
+struct BattlePadMotor
 {
-    u8 unk00[0x14];
-    s32 unk14;
-    u8 unk18[0x4];
-    s32 unk1c;
-    u8 unk20[0x4];
-    s32 unk24;
-    u8 unk28[0xC];
-    s32 unk34;
-    u8 unk38[0x1C];
-    u8 unk54;
-    u8 unk55[0x3];
-    s32 unk58;
-    u8 unk5c[0xC];
-    s32 unk68;
+    s16 level;
+    s16 start_level;
+    s16 end_level;
+    s16 elapsed;
+    s16 duration;
+};
+
+/** Buttons, sticks and vibration of one pad. */
+struct BattlePad
+{
+    s32 held;
+    s32 held_since_clear;
+    s32 pressed;
+    s32 repeated;
+    s32 button_mask;
+    s32 vibration_time;
+    u32 vibration_id;
+    s32 right_x;
+    s32 right_y;
+    s32 left_x;
+    s32 left_y;
+    BattlePadMotor motors[2];
+    u8 sticks_disabled;
+    u8 unk41[0x3];
+};
+
+/** The two pads of the battle, with vtable D_15BC50 in main data. */
+class BattlePads : public LibListObject
+{
+public:
+    virtual ~BattlePads();
+
+    /** @brief Read both pads and advance their vibration. */
+    virtual void update();
+
+    BattlePad pads[2];
 };
 
 /** Object at 0x10 of the shared battle state. */
@@ -591,7 +567,7 @@ struct BattleData_18
     BattleData_18_108* unk108;
     u8 unk10c[0x4];
     void* unk110;
-    BattleData_18_114* unk114;
+    BattleScript* unk114;
     BattleData_18_118* unk118;
     u8 unk11c[0xB0];
     s32 unk1cc;
@@ -622,7 +598,8 @@ struct BattleData_4
     u16 unk0e;
     u8 unk10[0x10];
     u8 unk20;
-    u8 unk21[0x3];
+    u8 unk21;
+    u8 unk22[0x2];
     union
     {
         u8 unk24;
@@ -780,7 +757,7 @@ struct BattleData_68
     s32 unk108;
     s32 unk10c;
     s32 unk110;
-    void* unk114;
+    BattleData_68_114* unk114;
 };
 
 /** Object at 0x70 of the shared battle state. */
@@ -801,7 +778,7 @@ struct BattleData_70
 /** Shared battle state, as far as its fields are known. */
 struct BattleData
 {
-    BattleData_0* unk00;
+    BattlePads* pads;
     BattleData_4* unk04;
     void* unk08;
     void* unk0c;
@@ -845,7 +822,7 @@ struct BattleData
     s8 unk30;
     s8 unk31;
     s8 unk32;
-    u8 unk33[0xD];
+    s16 unk34[6];
     float unk40;
     float unk44;
     float unk48;
@@ -860,6 +837,15 @@ struct BattleData
     s32 unk6c;
     BattleData_70* unk70;
     void* unk74;
+
+    /**
+     * @brief Read the pads of the battle state.
+     * @return The pads.
+     */
+    BattlePads* get_pads() const
+    {
+        return pads;
+    }
 
     /**
      * @brief Read the object at 0x18 of the battle state.

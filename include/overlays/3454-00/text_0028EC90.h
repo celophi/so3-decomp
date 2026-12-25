@@ -3,6 +3,9 @@
 
 #include "types.h"
 
+class BattleEnemyActor;
+class BattlePlayerActor;
+
 /**
  * @brief Return the fixed value 0.
  * @param object Receiver or first argument; unused.
@@ -12,23 +15,23 @@ s32 func_002907A0(void* object);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_00292830(void* object);
+s32 func_00292830(BattleEnemyActor* self);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_00292840(void* object);
+void func_00292840(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_00292850(void* object);
+s32 func_00292850(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
@@ -45,63 +48,63 @@ void func_00298730(void* object);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_00298740(void* object);
+void func_00298740(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_00298750(void* object);
+s32 func_00298750(BattleEnemyActor* self);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_0029D440(void* object);
+void func_0029D440(BattlePlayerActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_0029D540(void* object);
+s32 func_0029D540(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_0029D550(void* object);
+s32 func_0029D550(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_0029D560(void* object);
+s32 func_0029D560(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 0.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 0.
  */
-s32 func_0029D570(void* object);
+s32 func_0029D570(BattleEnemyActor* self);
 
 /**
  * @brief Perform no work.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  */
-void func_0029D580(void* object);
+void func_0029D580(BattleEnemyActor* self);
 
 /**
  * @brief Return the fixed value 16.
- * @param object Receiver or first argument; unused.
+ * @param self Receiver; unused.
  * @return Always 16.
  */
-s32 func_0029D590(void* object);
+s32 func_0029D590(BattleEnemyActor* self);
 
 /**
  * @brief Perform no work.

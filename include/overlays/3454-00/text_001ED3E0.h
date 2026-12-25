@@ -3,13 +3,18 @@
 
 #include "types.h"
 
-void func_001F84D0(u8* object);
-
 /** Forward the receiver to func_001F30E0. */
 void func_001F3300(void* object);
 
-/** Forward the receiver to func_4D00B0. */
-void func_001F8510(void* object);
+class BattleEnemyActor;
+
+/**
+ * @brief Create the actor of an enemy kind.
+ * @param self Object that asks for the actor; not used.
+ * @param kind Enemy kind, which selects the class.
+ * @return New actor, or null when there is no memory.
+ */
+BattleEnemyActor* func_001F34C0(void* self, u32 kind);
 
 typedef struct DescriptorF2520
 {

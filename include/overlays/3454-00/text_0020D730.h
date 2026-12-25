@@ -42,18 +42,6 @@ void func_00215750(const void* object, float* output);
 void func_00216950(const void* object, float* output);
 
 /**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002115A0(void* object);
-
-/**
- * @brief Perform no work.
- * @param object Receiver or first argument; unused.
- */
-void func_002115B0(void* object);
-
-/**
  * @brief Return the fixed value 3.
  * @param object Receiver or first argument; unused.
  * @return Always 3.
@@ -543,15 +531,6 @@ void func_00211D10(void* object);
 /** Store the byte constant at receiver offset 0x60. */
 void func_00211DD0(void* object);
 
-/** Clear the byte at receiver offset 0x60. */
-void func_00211DE0(void* object);
-
-/** Build and return a pointer to the four-word stack value. */
-void* func_00211DF0(void);
-
-/** Store the byte constant at receiver offset 0x60. */
-void func_00211E20(void* object);
-
 /** Store the byte constant at receiver offset 0x60. */
 void func_00211EC0(void* object);
 
@@ -560,9 +539,6 @@ void func_00211F60(void* object);
 
 /** Store the byte constant at receiver offset 0x60. */
 void func_00212000(void* object);
-
-/** Store the byte constant at receiver offset 0x60. */
-void func_00212010(void* object);
 
 /** Store the byte constant at receiver offset 0x60. */
 void func_002120B0(void* object);
@@ -587,9 +563,6 @@ void func_00216940(const void* object, float* value);
 
 /** Return the address of the shared global at 0x50CD30. */
 const void* func_00211990(void);
-
-/** Return the receiver or first pointer argument unchanged. */
-void* func_00218910(void* value);
 
 /** Return the first pointer argument unchanged. */
 void* func_00218F00(void* value);
