@@ -283,7 +283,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a key; the base ignores it.
@@ -444,7 +446,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a key; the base ignores it.

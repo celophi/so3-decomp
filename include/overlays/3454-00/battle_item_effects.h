@@ -41,7 +41,11 @@ class BattleCommonModelEffect : public BattleItemEffect
 public:
     virtual ~BattleCommonModelEffect();
 
+#ifdef SO3_BATTLE_3253
+    virtual s32 start_at(const FieldVec4A* position, s32 index);
+#else
     virtual void start_at();
+#endif
 };
 
 /** Battle object with vtable D_16BEF0 in main data. */

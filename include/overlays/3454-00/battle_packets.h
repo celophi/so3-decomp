@@ -358,7 +358,11 @@ class BattleClass15C630 : public BattleScreenCallbackPass
 {
 public:
     /** @brief Set up the packets and the values that the object draws. */
+#ifdef SO3_BATTLE_3253
+    BattleClass15C630();
+#else
     BattleClass15C630(s32 index);
+#endif
 
     virtual ~BattleClass15C630();
 
@@ -367,14 +371,25 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+#ifdef SO3_BATTLE_3253
+    u8 step;
+    u8 unke1;
+    u8 start_time;
+    u8 unke3;
+#else
     s8 step;
     s8 unke1;
     s8 start_time;
     s8 unke3;
+#endif
     s32 characters;
     s32 kernel;
     float slide_x;
+#ifdef SO3_BATTLE_3253
+    float slide_y;
+#else
     s32 slide_y;
+#endif
     float slide_speed;
     s32 unkf8;
     float x;
@@ -382,10 +397,20 @@ public:
     u8 pad104[0x4];
     u8 shaded_quad_tag[16];
     u8 sprite_tag[16];
+#ifndef SO3_BATTLE_3253
     s8 player;
+#endif
     s8 distance_state;
+#ifdef SO3_BATTLE_3253
+    u8 is_closing;
+#else
     s8 is_closing;
+#endif
+#ifdef SO3_BATTLE_3253
+    u8 unk12b[0x6];
+#else
     u8 unk12b[0x5];
+#endif
 };
 
 /** Packet object with vtable D_15C6C0 in main data. */
@@ -468,6 +493,11 @@ public:
     /** @brief Set up the packets and the values that the object draws. */
     BattleTargetSelector(s32 index);
 
+#ifdef SO3_BATTLE_3253
+    /** @brief Set up the packets and the values that the object draws. */
+    BattleTargetSelector();
+#endif
+
     virtual ~BattleTargetSelector();
 
     virtual void update();
@@ -501,7 +531,11 @@ public:
     float name_width;
     float name_slide_x;
     float unk1c0;
+#ifdef SO3_BATTLE_3253
+    u8 marker_radius[0x1A];
+#else
     u8 marker_radius[0x1C];
+#endif
     u8 result;
     u8 selection_kind[0x1];
     u8 selected_side;
@@ -511,7 +545,11 @@ public:
     u8 steps_forward;
     u8 skips_single_side;
     u8 selects_self;
+#ifdef SO3_BATTLE_3253
+    u8 has_no_target[0x109];
+#else
     u8 has_no_target[0xF7];
+#endif
 };
 
 /** Packet object with vtable D_15C110 in main data. */
@@ -547,7 +585,11 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+#ifdef SO3_BATTLE_3253
+    u8 members[0x170];
+#else
     u8 members[0x180];
+#endif
 };
 
 /** Drawing area of the display. */
@@ -644,6 +686,10 @@ public:
     u8 request_kind;
     u8 is_paused;
     u8 is_reading;
+#ifdef SO3_BATTLE_3253
+    u8 request_count;
+    u8 has_failed;
+#endif
 };
 
 /** One entry of BattleClass15E690. */
@@ -670,8 +716,12 @@ public:
     virtual void set_default_draw_bucket();
 
     GsGifTag sprite_tag;
+#ifdef SO3_BATTLE_3253
+    BattleWordPopup popups[32];
+#else
     BattleWordPopup popups[18];
     s32 random_color;
+#endif
 };
 
 /** Packet object with vtable D_15E720 in main data. */
@@ -759,7 +809,11 @@ public:
     /** @brief Draw in bucket 6. */
     virtual void set_default_draw_bucket();
 
+#ifdef SO3_BATTLE_3253
+    BattleDamageNumber numbers[0x30];
+#else
     BattleDamageNumber numbers[0x40];
+#endif
     GsGifTag sprite_tag;
     s32 active_count;
 };
@@ -822,7 +876,9 @@ public:
     GsGifTag unk140;
     u8 unk150[0x4];
     s32 gauge_blink_time;
+#ifndef SO3_BATTLE_3253
     s32 player_index;
+#endif
     s32 color_time1;
     s32 color_time2;
     s32 color_time3;

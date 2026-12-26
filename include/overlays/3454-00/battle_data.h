@@ -42,7 +42,11 @@ struct BattleData_18_c0_4
 /** Object at 0x18, then 0xE4, then 0x0 of the shared battle state. */
 struct BattleData_18_e4_0
 {
+#ifdef SO3_BATTLE_3253
+    u8 unk00[0x210];
+#else
     u8 unk00[0x220];
+#endif
     void* unk220;
 };
 
@@ -141,7 +145,11 @@ struct BattleData_18_14
     u8 unk00[0x3C6C];
     s16 unk3c6c;
     s16 unk3c6e;
+#ifdef SO3_BATTLE_3253
+    u8 unk3c70[0x1E4];
+#else
     u8 unk3c70[0x1FC];
+#endif
     s8 unk3e6c;
     u8 unk3e6d[0x3];
     float unk3e70;
@@ -150,13 +158,27 @@ struct BattleData_18_14
 /** Object at 0x18, then 0x18 of the shared battle state. */
 struct BattleKernel
 {
+#ifdef SO3_BATTLE_3253
+    u8 unk00[0x5C];
+#else
     u8 unk00[0x74];
+#endif
     BattleActor* targets;
+#ifndef SO3_BATTLE_3253
     u8 unk78[0x4];
+#endif
     s32 item_target;
+#ifdef SO3_BATTLE_3253
+    u8 unk80[0x20];
+#else
     u8 unk80[0x30];
+#endif
     s32 unkb0;
+#ifdef SO3_BATTLE_3253
+    u8 escape_view_time[0x20];
+#else
     u8 escape_view_time[0x28];
+#endif
     s32 selection_kind;
     s32 selectable_targets;
     u8 light_attack_buttons[0x10];
@@ -282,6 +304,10 @@ struct BattleData_18_98
     s32 hit_count;
     u8 unk124[0x2C];
     s8 is_closing;
+#ifdef SO3_BATTLE_3253
+    u8 unk151[0x3];
+    s8 keeps_longer;
+#endif
 };
 
 /** Object at 0x18, then 0xAC of the shared battle state. */
@@ -309,7 +335,14 @@ struct BattleEffectManager
     u8 unk7c[0x14];
     s8 is_accepting;
     s8 inserts_first;
+#ifdef SO3_BATTLE_3253
+    s8 records_caller;
+    u8 unk93;
+    void* return_addresses;
+    u8 unk98[0x163];
+#else
     u8 unk92[0x169];
+#endif
     s8 unk1fb;
 };
 
@@ -324,7 +357,20 @@ struct BattleData_18_c0
 struct BattleData_18_e4
 {
     BattleData_18_e4_0* unk00;
+#ifdef SO3_BATTLE_3253
+    u8 unk04[0x4];
+    class BattleDebugTextLayer* debug_texts;
+#endif
 };
+
+#ifdef SO3_BATTLE_3253
+/** Object at 0x18, then 0x1E8 of the shared battle state. */
+struct BattleDebugScene
+{
+    u8 unk00[0x90];
+    LibUpdateList lines;
+};
+#endif
 
 /** Object at 0x18, then 0xE8 of the shared battle state. */
 struct BattleData_18_e8
@@ -433,6 +479,15 @@ struct BattleData_10
     s32 unk04;
 };
 
+#ifdef SO3_BATTLE_3253
+/** Object at 0x28 and 0x2C of the battle's object at 0x18. */
+struct BattleData_18_28
+{
+    u8 unk00[0x38];
+    u8 unk38;
+};
+#endif
+
 /** Object at 0x18 of the shared battle state. */
 struct BattleData_18
 {
@@ -440,13 +495,30 @@ struct BattleData_18
     s32 frame_count;
     u8 heap_size;
     s8 unk09;
+#ifdef SO3_BATTLE_3253
+    u8 unk0a[0x2];
+    s32 used_packet_memory;
+    u8 unk10[0x4];
+#else
     u8 unk0a[0xA];
+#endif
     BattleData_18_14* display;
     BattleKernel* kernel;
     u8 party_records[0xC];
+#ifdef SO3_BATTLE_3253
+    BattleData_18_28* party_equipment[2];
+#else
     LibWidget* party_equipment;
     LibWidget* unk2c;
+#endif
+#ifdef SO3_BATTLE_3253
+    u8 unk30[0x4];
+    LibCharacterRecord* enemy_records[8];
+    s32 start_voice_buffers[2];
+    u8 unk5c[0x4];
+#else
     u8 unk30[0x30];
+#endif
     void* decompressor;
     void* file_reader;
     BattleMagicManager* magic;
@@ -456,7 +528,11 @@ struct BattleData_18
     BattleCamera* camera;
     u8 unk7c[0x4];
     BattleData_18_80* radar;
+#ifdef SO3_BATTLE_3253
+    u8 distance_panels[0x4];
+#else
     u8 distance_panels[0x8];
+#endif
     BattleMenuControl* menu;
     BattleData_18_90* member_panels;
     BattleBonusGauge* bonus_gauge;
@@ -481,7 +557,9 @@ struct BattleData_18
     BattleData_18_e8* hit_marks;
     u8 unkec[0x4];
     void* unkf0;
+#ifndef SO3_BATTLE_3253
     void* versus_result;
+#endif
     s32 pads;
     BattleData_18_fc* field_file_reader;
     s32 unk100;
@@ -491,23 +569,78 @@ struct BattleData_18
     void* notices;
     BattleMagicScript* item_effects;
     BattleData_18_118* result_actor;
+#ifdef SO3_BATTLE_3253
+    u8 unk11c[0xC];
+#else
     u8 unk11c[0x4];
+#endif
     u8 screen_matrix[1];
     u8 unk121[0x3F];
     u8 field_files[108];
     s32 field_file_count;
+#ifdef SO3_BATTLE_3253
+    u8 sound_range[0x8];
+#else
     u8 sound_range[0x10];
+#endif
     s32 pending_release_count;
     union
     {
         u8 unk1e4;
         struct
         {
+#ifdef SO3_BATTLE_3253
+            u8 lacks_enemy_file : 1;
+            u8 bit1 : 2;
+#else
             u8 lacks_enemy_file : 3;
+#endif
             u8 has_advantage_banner : 1;
             u8 bit4 : 4;
         } unk1e4_bits;
     };
+#ifdef SO3_BATTLE_3253
+    class BattleDebugKeys* debug_keys;
+    u8 unk1e4_3253[0x4];
+    struct BattleDebugScene* debug_scene;
+    void* unk1ec;
+    u8 shows_debug_texts;
+    u8 shows_movement_shapes;
+    u8 shows_attack_shapes;
+    u8 shows_extra_shapes;
+    u8 unk1f4;
+    u8 unk1f5[0x3];
+    void* unk1f8;
+    u8 stops_enemies;
+    u8 stops_camera;
+    u8 has_quick_attacks;
+    u8 is_invincible;
+    u8 has_reshuffled_characters;
+    u8 shows_sound_info;
+    u8 unk202;
+    u8 can_take_snapshots;
+    float motion_blend_frames;
+    float attack_space;
+    float levitation_height;
+    s32 damage_mode;
+    s32 draw_scanlines;
+    s32 motion_slot;
+    s32 track_pool_sizes[8];
+    s32 physique_modifiers[32];
+    s32 physique_character_ids[32];
+    void* unk33c[32];
+    void* unk3bc[32];
+    void* unk43c[32];
+    u8 is_file_buffer_purged;
+    s32 purged_buffer_address;
+    s32 capture_buffer;
+    u8 is_step_button_held;
+    u8 is_capturing;
+    s32 captured_frames;
+    s32 freeze_phase;
+    class BattleTypedKeys* typed_keys;
+    u8 unk4d8[0x8];
+#endif
 };
 
 /** Object at 0x4 of the shared battle state. */
@@ -524,14 +657,25 @@ struct BattleData_4
     u8 unk10[0x10];
     u8 unk20;
     u8 unk21;
+#ifdef SO3_BATTLE_3253
+    u8 unk22[0x1];
+#else
     u8 unk22[0x2];
+#endif
     union
     {
         u8 unk24;
         struct
         {
+#ifdef SO3_BATTLE_3253
+            u8 bit0 : 1;
+            u8 bit1 : 1;
+            u8 bit2 : 1;
+            u8 bit3 : 1;
+#else
             u8 bit0 : 2;
             u8 bit2 : 2;
+#endif
             u8 bit4 : 1;
             u8 bit5 : 1;
             u8 bit6 : 1;
@@ -553,7 +697,11 @@ struct BattleData_4
     u8 unk28;
     u8 unk29[0xB];
     s32 unk34;
+#ifdef SO3_BATTLE_3253
+    u8 unk38[0x68];
+#else
     u8 unk38[0x6C];
+#endif
     u16 unka4;
     u16 unka6;
     u8 unka8[0x2C];
@@ -626,8 +774,12 @@ struct BattleStatus
             u8 bit6 : 2;
         } unk09_bits;
     };
+#ifndef SO3_BATTLE_3253
     u8 winning_player;
+#endif
+#ifndef SO3_BATTLE_3253
     u8 unk0b[0x1];
+#endif
     s16 battle_id;
     s16 music_id;
     s16 tutorial_id;
@@ -640,15 +792,21 @@ struct BattleStatus
     s16 face_palette_address;
     s16 banner_image_address;
     s16 banner_palette_address;
+#ifndef SO3_BATTLE_3253
     s16 unk62;
+#endif
+#ifndef SO3_BATTLE_3253
     s16 unk64;
+#endif
     u16 bonus_rate_key;
     u16 down_count;
     s16 enemy_defense_rate;
     s16 enemy_attack_bonus;
     s16 experience_rate;
     s16 money_rate;
+#ifndef SO3_BATTLE_3253
     u8 unk72[0x2];
+#endif
     s32 party_effects;
     s32 money_check;
     s32 setup_flags;
@@ -658,7 +816,9 @@ struct BattleStatus
     BattleData_68_8c* image_table;
     BattleData_68_90* face_image_table;
     BattleData_68_8c* versus_image_table;
+#ifndef SO3_BATTLE_3253
     void* random_padding;
+#endif
     s32 encoded_experience;
     s32 encoded_money;
     float time_scale;
@@ -667,7 +827,9 @@ struct BattleStatus
     float hp_loss_timer;
     float mp_loss_timer;
     float mp_recovery_timer;
+#ifndef SO3_BATTLE_3253
     float time_left;
+#endif
     s32 enemy_file_allocations[4];
     s32 enemy_files[4];
     s32 packet_heap_allocations;
@@ -715,6 +877,7 @@ struct BattleState
             u8 is_versus : 1;
         } unk2c_bits;
     };
+#ifndef SO3_BATTLE_3253
     union
     {
         u8 unk2d;
@@ -728,6 +891,7 @@ struct BattleState
             u8 bit7 : 1;
         } unk2d_bits;
     };
+#endif
     s8 disabled_menu_commands;
     u8 unk2f;
     s8 dying_boss_count;

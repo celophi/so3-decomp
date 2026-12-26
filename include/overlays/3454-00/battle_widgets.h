@@ -329,7 +329,11 @@ struct BattleTextNumber
 /** Text with one word behind it. */
 struct BattleTextEntry
 {
+#ifdef SO3_BATTLE_3253
+    LibClass178720 text;
+#else
     LibTextWidget text;
+#endif
     s32 width;
 };
 
@@ -380,7 +384,9 @@ public:
     LibImageWidget hint_image;
     LibImageWidget unk1624[2];
     u8 unk17bc[0xC];
+#ifndef SO3_BATTLE_3253
     float unk17c8;
+#endif
     s8 step;
     s8 shows_cost_labels;
 };

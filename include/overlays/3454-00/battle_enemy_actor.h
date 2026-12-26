@@ -96,11 +96,17 @@ public:
 
     virtual s32 is_ability_active();
 
+#ifndef SO3_BATTLE_3253
     virtual s32 get_chain_bonus();
+#endif
 
+#ifndef SO3_BATTLE_3253
     virtual s32 get_chain_count();
+#endif
 
+#ifndef SO3_BATTLE_3253
     virtual void reset_chain();
+#endif
 
     virtual void refresh_equipment();
 

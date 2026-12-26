@@ -64,9 +64,15 @@ public:
     u8 unk36f;
     s32 hit_emitter_index;
     float unk374;
+#ifdef SO3_BATTLE_3253
+    u8 unk378[0xC];
+    float power_rate;
+    s32 power;
+#else
     u8 unk378[0x18];
     s32 power;
     float power_rate;
+#endif
     u8 hit_override_flags;
     u8 emitter_count;
     u8 hit_mode;
@@ -82,13 +88,21 @@ public:
     u8 unk3a4;
     u8 follows_owner_position;
     u8 follows_owner_rotation;
+#ifndef SO3_BATTLE_3253
     u8 follows_owner_direction;
+#endif
     u8 stops_emitters_at_end;
     u8 is_fading;
     u8 shape_follows_node;
     u8 unk3ab;
     u8 unk3ac;
+#ifdef SO3_BATTLE_3253
+    u8 unk3ad[0x24];
+    void* shape_lines;
+    u8 unk3d5[0x8];
+#else
     u8 unk3ad[0x33];
+#endif
 };
 
 /** Battle effect made of a body and its owner, with vtable D_16F580 in main data. */
@@ -172,7 +186,9 @@ class BattleClass15EDC0 : public BattleModelEffect
 public:
     BattleClass15EDC0()
     {
+#ifndef SO3_BATTLE_3253
         unk23c = 0x22;
+#endif
     }
 
     virtual ~BattleClass15EDC0()

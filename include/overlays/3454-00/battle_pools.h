@@ -11,6 +11,9 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_vu0_steps.h"
 #include "overlays/3454-00/battle_tail_line.h"
+#ifdef SO3_BATTLE_3253
+#include "overlays/3253-00/battle_debug.h"
+#endif
 
 /** Bit set of a pool's live cells, with vtable D_15D3A0 after its data. */
 class BattleGridBitset
@@ -45,7 +48,11 @@ public:
 
         this->count = count;
         words = (count + 63) >> 6;
+#ifdef SO3_BATTLE_3253
+        bits = new (52, D_3E08B8) u64[words];
+#else
         bits = new (0) u64[words];
+#endif
         borrowed = 0;
     }
 

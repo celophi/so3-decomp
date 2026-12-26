@@ -1,0 +1,82 @@
+#ifndef SO3_OVERLAYS_3253_00_SKILLS_SOPHIA_H
+#define SO3_OVERLAYS_3253_00_SKILLS_SOPHIA_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_player_actor.h"
+
+class BattleEffect;
+class BattleGeneralAttack;
+
+/** Battle object with vtable D_15CB10 in main data. */
+class BattleSophiaActor : public BattlePlayerActor
+{
+public:
+    BattleSophiaActor();
+
+    virtual ~BattleSophiaActor();
+
+    virtual void update();
+
+    virtual void on_state_change(u8 value0, u8 value1);
+
+    virtual void update_attack();
+
+    virtual void update_ability();
+
+    BattleEffectHandle<BattleEffect> skill_effect[4];
+    BattleEffectHandle<BattleGeneralAttack> attack_effect;
+    BattleEffectHandle<BattleEffect> charge_effect;
+    u8 unk2f08[0x8];
+};
+
+/**
+ * @brief Run Sophia's cast of a spell that has no motion of its own. Her motion loops until the spell is finished.
+ * @param self Actor to work on.
+ */
+void update_sophia_spell(BattleSophiaActor* self);
+
+/**
+ * @brief Run Sophia's dash attack. The dash effect is hidden until the next step.
+ * @param self Actor to work on.
+ */
+void update_sophia_dash_attack(BattleSophiaActor* self);
+
+/**
+ * @brief Run Sophia's strong attack at short range, which creates one attack at her position.
+ * @param self Actor to work on.
+ */
+void update_sophia_strong_short_attack(BattleSophiaActor* self);
+
+/**
+ * @brief Run one of Sophia's three shots: create the charge, which fires by itself, and wait for the end of the motion.
+ * @param self Actor to work on.
+ */
+void update_sophia_shot_attack(BattleSophiaActor* self);
+
+/**
+ * @brief Stop a spell early and end its effect.
+ * @param self Actor to work on.
+ */
+void stop_sophia_spell(BattleSophiaActor* self);
+
+/**
+ * @brief Run Sophia's cast of Laser Beams. Her motion loops until the spell is finished.
+ * @param self Actor to work on.
+ */
+void update_sophia_laser_beams(BattleSophiaActor* self);
+
+/**
+ * @brief Run Sophia's cast of Lightning Blast: an effect while she prepares, then a turn to the target and the spell.
+ * @param self Actor to work on.
+ */
+void update_sophia_lightning_blast(BattleSophiaActor* self);
+
+/**
+ * @brief Run Sophia's cast of Gremlins. The spell starts in the middle of the motion.
+ * @param self Actor to work on.
+ */
+void update_sophia_gremlins(BattleSophiaActor* self);
+
+#endif

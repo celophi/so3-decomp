@@ -1,0 +1,89 @@
+#ifndef SO3_OVERLAYS_3253_00_ENEMIES_EARTH_DRAGON_H
+#define SO3_OVERLAYS_3253_00_ENEMIES_EARTH_DRAGON_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_enemy_actor.h"
+
+struct Battle35C9F0Object4;
+struct Battle35C9F0Object5;
+struct Battle35CC10Object3;
+struct Battle35CC10Object4;
+struct Battle35CC10Object5;
+struct Battle35CC10Object6;
+class BattleBreathObject;
+class BattleEffect;
+
+/** Battle object with vtable D_164280 in main data. */
+class BattleEarthDragonActor : public BattleEnemyActor
+{
+public:
+    BattleEarthDragonActor();
+
+    virtual ~BattleEarthDragonActor();
+
+    virtual void update();
+
+    virtual void on_state_change(u8 value0, u8 value1);
+
+    virtual void update_skill_1();
+
+    virtual void update_skill_2();
+
+    virtual void update_skill_3();
+
+    virtual void update_skill_4();
+
+    virtual void update_skill_5();
+
+    virtual void begin_attack();
+
+    virtual void begin_skill(s32 value0);
+
+    virtual void begin_special_attack();
+
+    virtual void start_random_attack();
+
+    virtual void start_skill(s32 value0, s32 value1);
+
+    virtual void start_special_in_reach();
+
+    BattleObjectRef<BattleEffect> effect;
+    BattleBreathObject* breath;
+    u8 unk2fa4[0x2C];
+    u8 wants_flight_change;
+    u8 unk2fd1[0x3];
+    float flight_change_delay;
+    float vertical_speed;
+    u8 unk2fdc[0x4];
+};
+
+/**
+ * @brief Hit every character within a radius of a point, each one again only after the hit interval.
+ * @param self Enemy that acts.
+ * @param position Middle of the area.
+ * @param radius Radius of the area.
+ */
+void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, Battle35C9F0Object5* position, float radius);
+
+/**
+ * @brief Create an effect for the dragon and place it.
+ * @param self Enemy that acts.
+ * @param records Records of the effect.
+ * @param position Position, or null.
+ * @param rotation Rotation, or null.
+ * @param parent Model it hangs on, or 0.
+ * @param handle Receives the effect slot and the effect, or null.
+ * @param duration Time it lasts, or 0 to keep it until it is released.
+ * @return Effect, or null if it could not be created.
+ */
+void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Object3* records, Battle35CC10Object4* position, Battle35CC10Object5* rotation, s32 parent, Battle35CC10Object6* handle, float duration);
+
+/**
+ * @brief Run a breath skill of the dragon while the hit window is open.
+ * @param self Enemy that acts.
+ * @param kind 0 for skill 1, 1 for skill 2.
+ */
+void update_earth_dragon_breath(BattleEarthDragonActor* self, s32 kind);
+
+#endif

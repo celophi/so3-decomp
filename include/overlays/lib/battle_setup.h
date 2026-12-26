@@ -128,8 +128,11 @@ struct LibBattleSetupData
     u8 unk66E;
     u8 unk66F;
     u8 unk670;
+    // The older battle build (3253-00) doesn't have these two values.
+#ifndef SO3_BATTLE_3253
     u8 unk671;
     u8 unk672;
+#endif
     u8 unk673_0 : 1;
     u8 unk673_1 : 1;
     u8 unk673_2 : 1;

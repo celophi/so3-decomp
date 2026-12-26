@@ -16,7 +16,9 @@ struct BattleSequencerData
     s32 slot;
     s32 entry_count;
     s32 vibration_id;
+#ifndef SO3_BATTLE_3253
     s32 pad_index;
+#endif
     s32 time;
     s32 sounds[16];
     u8 condition_counts[0xC0];

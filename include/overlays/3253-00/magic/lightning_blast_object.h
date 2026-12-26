@@ -1,0 +1,40 @@
+#ifndef SO3_OVERLAYS_3253_00_MAGIC_LIGHTNING_BLAST_OBJECT_H
+#define SO3_OVERLAYS_3253_00_MAGIC_LIGHTNING_BLAST_OBJECT_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_emitters.h"
+
+class BattleActor;
+
+/** Lightning of Lightning Blast, with vtable D_166190 in main data. */
+class BattleLightningBlast : public BattlePooledEffect
+{
+public:
+    BattleLightningBlast()
+    {
+        thunder = 0;
+        hit_timer = 6.0f;
+        is_finished = 0;
+    }
+
+    virtual ~BattleLightningBlast();
+
+    virtual void update();
+
+    virtual void func_slot1C();
+
+    FieldVec4A position;
+    FieldVec4A direction;
+    BattleActor* caster;
+    BattleActor* target;
+    s32 texture;
+    void* thunder;
+    float hit_timer;
+    s32 attack_kind;
+    s32 attack_index;
+    u8 is_finished;
+    u8 unk6d[0x3];
+};
+
+#endif

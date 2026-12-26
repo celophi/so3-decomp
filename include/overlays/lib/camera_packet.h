@@ -19,6 +19,14 @@ public:
     /** @brief Start with type ID 0x200 and no packet buffer. */
     LibPacketList();
 
+#ifdef SO3_BATTLE_3253
+    /**
+     * @brief Start with a packet buffer.
+     * @param size Size of the buffer.
+     */
+    LibPacketList(s32 size);
+#endif
+
     /** @brief Delete the packet buffer. */
     virtual ~LibPacketList();
 

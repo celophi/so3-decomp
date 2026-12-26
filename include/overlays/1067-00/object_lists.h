@@ -872,11 +872,13 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     /**
      * @brief Read the number of keys the array can hold.
      * @return The key capacity.
      */
     virtual s16 get_key_capacity() const;
+#endif
 #endif
 
     /**

@@ -72,7 +72,17 @@ class ResidentHeap
          */
         virtual void* allocate(s32 size, u32 value);
 
+#ifdef SO3_BATTLE_3253
+        /**
+         * @brief Allocate a block from the top of the free ones.
+         * @param size Requested payload size in bytes.
+         * @param value Unclear; always zero.
+         * @return Allocation base, or null when no block is available.
+         */
+        virtual void* allocate_top(s32 size, u32 value);
+#else
         virtual void func_slot18();
+#endif
 
         virtual void func_slot1c();
 
@@ -89,7 +99,11 @@ class ResidentHeap
          * @param free_size Receives the free size in bytes.
          * @param used_size Receives the allocated size in bytes.
          */
+#ifdef SO3_BATTLE_3253
+        virtual s32 get_usage(s32* free_size, s32* used_size);
+#else
         virtual void get_usage(s32* free_size, s32* used_size);
+#endif
 
         /** @brief Print the blocks that are still allocated. */
         virtual void report_used_blocks();

@@ -586,4 +586,18 @@ static inline void ee_restore_stack(u32 stack)
     asm __volatile__("addu $sp, %0, $zero\n" : : "r"(stack));
 }
 
+#ifdef SO3_BATTLE_3253
+/**
+ * @brief Read the address the running function returns to.
+ * @return The value of ra, so only useful before the first call.
+ */
+static inline s32 ee_get_return_address()
+{
+    // TODO: There's no C form for reading ra; check whether the original was asm too.
+    s32 address;
+    asm __volatile__("move %0, $31" : "=r"(address));
+    return address;
+}
+#endif
+
 #endif

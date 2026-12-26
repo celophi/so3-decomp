@@ -183,7 +183,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a keyframe; the base ignores it.
@@ -428,7 +430,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a keyframe; the base ignores it.
@@ -818,7 +822,9 @@ class LibVectorTrackBase : public LibTrackRoot
 
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Append a keyframe; the base ignores it.
@@ -1017,7 +1023,9 @@ class LibQuaternionCurveTrackBase : public LibTrackRoot
 
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Append a keyframe; the base ignores it.
@@ -1262,7 +1270,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a keyframe; the base ignores it.
@@ -1529,7 +1539,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a keyframe; the base ignores it.
@@ -1801,7 +1813,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a keyframe; the base ignores it.
@@ -2039,7 +2053,9 @@ public:
 
     virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 
     /**
      * @brief Append a keyframe; the base ignores it.

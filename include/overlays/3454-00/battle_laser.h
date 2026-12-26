@@ -36,7 +36,12 @@ public:
     void* front_node;
     void* rear_node;
     float speed;
+#ifdef SO3_BATTLE_3253
+    float range;
+    float ray_radius;
+#else
     u8 unk25c[0x8];
+#endif
     float max_length;
     float inverse_max_length;
     float hit_radius;

@@ -1,0 +1,4 @@
+// Scratchpad and uncached addresses built as numbers, which the disassembler takes for symbols.
+rom:0x8DBA0 reloc:MIPS_NONE symbol:D_20000010
+rom:0x1C9E90 reloc:MIPS_NONE symbol:D_70000080
+rom:0x1C9FA4 reloc:MIPS_NONE symbol:D_70000080

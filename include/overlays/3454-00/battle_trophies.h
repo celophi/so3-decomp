@@ -60,8 +60,12 @@ struct BattleTrophies
     u8 unk15;
     u8 unk16;
     s8 has_member_fallen;
+#ifndef SO3_BATTLE_3253
     u8 has_come_close;
+#endif
+#ifndef SO3_BATTLE_3253
     u8 unk19[0x3];
+#endif
     LibSystemSettings* settings;
     LibTrophyFlags* trophy_flags;
     BattleTrophyNotice* notices;
@@ -70,12 +74,20 @@ struct BattleTrophies
     float battle_seconds;
     float unpaused_seconds;
     float idle_seconds;
+#ifndef SO3_BATTLE_3253
     float second_fraction;
+#endif
     s32 unkbc;
     s32 most_standing_members;
+#ifndef SO3_BATTLE_3253
     s32 consecutive_defeats;
+#endif
+#ifndef SO3_BATTLE_3253
     s32 frames_since_defeat;
+#endif
+#ifndef SO3_BATTLE_3253
     s32 fury_survival_count;
+#endif
     s32 unkd0;
     s32 hp_damage_taken;
     s32 mp_damage_taken;
@@ -211,7 +223,11 @@ void count_received_items(BattleTrophies* self, s32 value);
 
 void func_00234420(BattleTrophies* self, s32 value);
 
+#ifdef SO3_BATTLE_3253
+void count_damage_taken(BattleTrophies* self, BattleActor* object, s32 value, s32 value2);
+#else
 void count_damage_taken(BattleTrophies* self, BattleActor* object, s32 value, s32 value2, s32 value3);
+#endif
 
 void check_damage_trophies(BattleTrophies* self, s32 value, s32 value2, s32 value3, u32 value4, BattleActor* object, BattleActor* object2, FieldVec4A* position, u8 value5);
 

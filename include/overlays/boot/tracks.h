@@ -4,6 +4,10 @@
 #include "types.h"
 #include "overlays/boot/boot.h"
 
+#ifdef SO3_BATTLE_3253
+#include "overlays/3253-00/battle_debug.h"
+#endif
+
 /** Fixed pool of tracks with a bitmap of used slots. */
 template <class T> struct BootTrackPool
 {
@@ -17,10 +21,17 @@ template <class T> struct BootTrackPool
             s32 index;
             s32 word_count;
             s32 word;
+#ifdef SO3_BATTLE_3253
+            items = new (73, D_3E0890) T[count];
+#else
             items = new (0) T[count];
+#endif
 
             if (items == 0)
             {
+#ifdef SO3_BATTLE_3253
+                func_115C20(75, D_3E0890, 0x40, count, 0, 0, 0);
+#endif
                 return 0;
             }
 
@@ -36,7 +47,11 @@ template <class T> struct BootTrackPool
 
             capacity = count;
             words = (u32)(count + 63) >> 6;
+#ifdef SO3_BATTLE_3253
+            used = new (52, D_3E08B8) u64[words];
+#else
             used = new (0) u64[words];
+#endif
             external = false;
             this->count = count;
             unk04 = 0;
@@ -83,6 +98,28 @@ template <class T> struct BootTrackPool
             count = 0;
         }
 
+#ifdef SO3_BATTLE_3253
+        /**
+         * @brief Count the tracks in use.
+         * @return Number of used slots.
+         */
+        s32 count_used() const
+        {
+            s32 limit = count;
+            s32 used_count = 0;
+
+            for (s32 index = 0; index < limit; index++)
+            {
+                if ((used[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+                {
+                    used_count++;
+                }
+            }
+
+            return used_count;
+        }
+
+#endif
         s32 count;
         s32 unk04;
         T* items;
@@ -538,11 +575,13 @@ class BootFloatTrackBase : public BootTrack
         /** @brief Reset the sequence fields and set both modes to one. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Handle a keyframe with a key; the base implementation ignores it.
@@ -880,11 +919,13 @@ class BootVectorTrackBase : public BootTrack
         /** @brief Reset the sequence fields and set both modes to one. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -1187,11 +1228,13 @@ class BootSlerpQuaternionTrackBase : public BootTrack
         /** @brief Clear the key storage, counts, modes and cached indices. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -1480,11 +1523,13 @@ class BootFloatCurveTrackBase : public BootTrack
         /** @brief Reset the entry array pointer, counters, indices, nibbles and ownership flags. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity() const;
+#endif
 
         /**
          * @brief Default append handler.
@@ -1878,11 +1923,13 @@ class BootVectorCurveTrackBase : public BootTrack
         /** @brief Reset the sequence fields and set both modes to one. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -2233,11 +2280,13 @@ class BootFloatQuaternionTrackBase : public BootTrack
         /** @brief Clear the key storage, counts, modes and cached indices. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -2502,11 +2551,13 @@ class BootQuaternionCurveTrackBase : public BootTrack
         /** @brief Clear the key storage, counts, modes and cached indices. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Handle a vector set with a key; the base implementation ignores it.
@@ -2778,11 +2829,13 @@ class BootQuaternionTrackBase : public BootTrack
         /** @brief Clear the key storage, counts, modes and cached indices. */
         virtual void reset_state();
 
+#ifndef SO3_BATTLE_3253
         /**
          * @brief Return the number of keys the storage can hold.
          * @return Key capacity.
          */
         virtual s16 get_key_capacity();
+#endif
 
         /**
          * @brief Handle a vector set with a key; the base implementation ignores it.

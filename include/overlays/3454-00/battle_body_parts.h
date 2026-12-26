@@ -148,11 +148,23 @@ public:
     s8 unkf7;
     u8 unkf8[0xA8];
     s32 unk1a0;
+#ifdef SO3_BATTLE_3253
+    u8 unk1a4[0x2D];
+#else
     u8 unk1a4[0x39];
+#endif
     s8 unk1dd;
+#ifdef SO3_BATTLE_3253
+    u8 unk1de[0xA];
+#else
     u8 unk1de[0xB];
+#endif
     s8 unk1e9;
+#ifdef SO3_BATTLE_3253
+    u8 unk1ea[0x13];
+#else
     u8 unk1ea[0x6];
+#endif
     BattlePartSet part_set;
     void* look_joint;
     void* left_hand_joint;
