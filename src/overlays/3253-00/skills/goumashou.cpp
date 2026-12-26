@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/goumashou.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -34,16 +33,12 @@ void BattleAlbelActor::update_albel_goumashou()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -56,8 +51,8 @@ void BattleAlbelActor::update_albel_goumashou()
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, target, this);
-            set_effect_attack(*attack, 2, ability);
+            attack->set_actors(target, this);
+            attack->set_attack(2, ability);
             attack->model->linked = model;
             FieldVec4A position = this->position;
             attack->position = position;
@@ -70,8 +65,8 @@ void BattleAlbelActor::update_albel_goumashou()
 
             if (shape_data != 0 && attack->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 2), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, attack, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(attack, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -79,20 +74,20 @@ void BattleAlbelActor::update_albel_goumashou()
                     attack->slot = slot;
                     attack->hit_interval = 15.0f;
                     has_failed = 0;
-                    s32 first_window = add_attack_window(attack, 4, 52.0f, 58.0f);
-                    s32 second_window = add_attack_window(attack, 4, 69.0f, 75.0f);
-                    s32 third_window = add_attack_window(attack, 8, 92.0f, 101.0f);
-                    s32 last_window = add_attack_window(attack, 8, 114.0f, 124.0f);
-                    set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
-                    set_attack_window_knockback(get_attack_windows(attack), first_window, 60.0f, 0.0f);
-                    set_attack_window_knockback(get_attack_windows(attack), second_window, 60.0f, 0.0f);
-                    set_attack_window_knockback(get_attack_windows(attack), third_window, 52.0f, 20.0f);
-                    set_attack_window_down_chance(get_attack_windows(attack), third_window, 0xFF);
-                    set_attack_window_knockback(get_attack_windows(attack), last_window, 60.0f, 25.0f);
-                    set_attack_window_down_chance(get_attack_windows(attack), last_window, 0xFF);
+                    s32 first_window = attack->add_window(4, 52.0f, 58.0f);
+                    s32 second_window = attack->add_window(4, 69.0f, 75.0f);
+                    s32 third_window = attack->add_window(8, 92.0f, 101.0f);
+                    s32 last_window = attack->add_window(8, 114.0f, 124.0f);
+                    attack->set_all_windows_resistance(0x20);
+                    attack->set_window_knockback(first_window, 60.0f, 0.0f);
+                    attack->set_window_knockback(second_window, 60.0f, 0.0f);
+                    attack->set_window_knockback(third_window, 52.0f, 20.0f);
+                    attack->set_window_down_chance(third_window, 0xFF);
+                    attack->set_window_knockback(last_window, 60.0f, 25.0f);
+                    attack->set_window_down_chance(last_window, 0xFF);
                     skill_effect.pool = 4;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -171,11 +166,7 @@ void BattleAlbelActor::update_albel_goumashou()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

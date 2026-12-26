@@ -1,4 +1,3 @@
-
 class LibScene;
 
 #include "overlays/3454-00/skills/laser_emission.h"
@@ -15,7 +14,7 @@ class LibScene;
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/maria.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
@@ -82,13 +81,13 @@ void BattleLaserEmissionEffect::on_model_created()
     Battle2D8520Object2 name;
     BattleLaserEmissionEffect* self = this;
     void* model_scene = self->model;
-    self->beam_start_node = (void*)func_00473940(model_scene, (const char*)D_3E0BB0);
+    self->beam_start_node = (void*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0BB0);
     self->beam_end_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0C50);
 
     for (s32 i = 0; i < 3; i++)
     {
         sprintf((char*)&name, (const char*)D_3E0C68, i);
-        self->fade_nodes[i] = (void*)func_004737E0((s32)model_scene, &name);
+        self->fade_nodes[i] = (void*)((LibScene*)model_scene)->lib_find_light_entry((const char*)&name);
     }
 }
 
@@ -132,7 +131,7 @@ void BattleLaserEmissionEffect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
 
     switch (this->state)
     {
@@ -280,13 +279,7 @@ void* func_002D89B0(Battle2D89B0Object* self)
 void BattleMariaActor::stop_laser_emission()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -311,302 +304,82 @@ void BattleMariaActor::stop_laser_emission()
     }
 }
 
-struct Battle2D8AD0Object5
-{
-    u8 unk00[0x8];
-};
-
-class Battle2D8AD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    LibEntryManager* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x617];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2D8AD0Object5 unkda4[1059];
-    u8 unk2ebc[0x4];
-    Battle2D8AD0Object2* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
-class Battle2D8AD0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2D8AD0Object4* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-    u8 unk39b[0xBD];
-    s8 unk458;
-};
-
-/**
- * @brief Update Laser Emission: create the beam at Maria's place and wait for the end of the motion.
- * @param self Maria.
- */
-void update_laser_emission_skill(Battle2D8AD0Object4* self)
+/** @brief Update Laser Emission: create the beam at Maria's place and wait for the end of the motion. */
+void BattleMariaActor::update_laser_emission_skill()
 {
     FieldVec4A start_position;
     FieldVec4A start_rotation;
 
-    switch (self->unk570)
+    switch (action_step)
     {
     case 0:
-        ((BattleMariaActor*)self)->stop_maria_skill_effects();
-        self->unkcd1 = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
-        self->unk570++;
-        void* old_sequencer = (void*)self->unkbb8;
+        stop_maria_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, (u8)0);
+        action_step++;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
-        }
-
-        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
-        self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5));
-        Battle2D8AD0Object2* made = (Battle2D8AD0Object2*)new (0) BattleLaserEmissionEffect;
-        Battle2D8AD0Object2* effect = made;
+        void* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = (BattleSequencer*)((int)battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5)));
+        BattleLaserEmissionEffect* made = new (0) BattleLaserEmissionEffect;
+        BattleLaserEmissionEffect* effect = made;
 
         if (effect != 0)
         {
-            effect->unk334 = self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-            s32 ability = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = ability;
-            effect->unk458 = 0;
-            effect->unk50->linked = self->unk50;
-            effect->unk60 = start_position = self->unk60;
-            effect->unk90 = start_rotation = self->unk90;
+            effect->set_actors(target, this);
+            s32 ability = this->ability;
+            effect->set_attack(2, ability);
+            effect->unk458[0] = 0;
+            effect->model->linked = (LibEntryManager*)model;
+            effect->position = start_position = position;
+            effect->rotation = start_rotation = rotation;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, 3) - shape_source);
             bool has_failed = 1;
 
             if (shape_data != 0)
             {
-                if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, 0),
+                if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)ability_data, 0)),
                                         battle_get_indexed_entry((BattleIndexedData*)ability_data, 1), shape_data, 1) &
                     0xFF)
                 {
                     s32 effect_slot;
-                    void* manager = (void*)(s32)g_battle->app->effects;
-                    effect_slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    effect_slot = manager->add(effect, 1, 4);
 
                     if (effect_slot >= 0)
                     {
-                        float chain_bonus = from_sixteenths(self->func_slotC8());
+                        float chain_bonus = from_sixteenths(get_chain_bonus());
                         has_failed = 0;
-                        effect->unk394 = chain_bonus;
-                        effect->unk39a = 2;
-                        effect->unk290 = 4;
-                        effect->unk294 = effect_slot;
-                        self->unk2ec6 = 4;
-                        self->unk2ec4 = effect_slot;
-                        self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)manager, 4, effect_slot);
+                        effect->power_rate = chain_bonus;
+                        effect->hit_mode = 2;
+                        effect->pool = 4;
+                        effect->slot = effect_slot;
+                        ability_effect.pool = 4;
+                        ability_effect.slot = effect_slot;
+                        ability_effect.serial = manager->get_serial(4, effect_slot);
                     }
                 }
             }
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->unk2ec0 = effect;
+        ability_effect.object = (BattleEffect*)effect;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished(&part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = (void*)self->unkbb8;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 300);
-                self->unkbb8 = 0;
-            }
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(300);
         }
 
         break;

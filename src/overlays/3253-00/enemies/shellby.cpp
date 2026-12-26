@@ -7,7 +7,6 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
@@ -60,7 +59,6 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 extern u8 D_3E52C0[];
 extern const char D_3E7C40[];
@@ -245,5 +243,5 @@ void BattleShellbyActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

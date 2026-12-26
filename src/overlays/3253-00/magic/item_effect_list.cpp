@@ -8,17 +8,13 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_equipment.h"
 #include "overlays/3253-00/characters/character_status.h"
-#include "overlays/3253-00/characters/character_voice.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/guard_mark_effect_custom.h"
 #include "overlays/3253-00/magic/item_effects_sub.h"
-#include "overlays/3253-00/system/battle_app.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
-struct BattleIndexedData;
 
-class Battle2AAB30Object4;
 struct Battle37D400Object5;
 
 class Battle377A40Burst
@@ -361,7 +357,7 @@ static inline void start_light(BattleItemEffectPlayer* self, u32 color)
 
     if (light != 0)
     {
-        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, light, 1, 2);
+        s32 slot = g_battle->app->effects->add(light, 1, 2);
 
         if (slot >= 0)
         {
@@ -1120,7 +1116,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 30:
         if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.3f, 0.3f);
+            revive_actor((BattleActor*)target, 0.3f, 0.3f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1128,7 +1124,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1B:
         if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.6f, 0.6f);
+            revive_actor((BattleActor*)target, 0.6f, 0.6f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1136,7 +1132,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1C:
         if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.9f, 0.9f);
+            revive_actor((BattleActor*)target, 0.9f, 0.9f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1144,7 +1140,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1D:
         if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 1.0f, 1.0f);
+            revive_actor((BattleActor*)target, 1.0f, 1.0f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1152,7 +1148,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1F:
         if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.5f, 0.5f);
+            revive_actor((BattleActor*)target, 0.5f, 0.5f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1160,7 +1156,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x20:
         if (target->is_down())
         {
-            revive_actor((Battle2AAB30Object4*)target, 0.7f, 0.7f);
+            revive_actor((BattleActor*)target, 0.7f, 0.7f);
             target->play_line_to_actor((BattleActor*)source);
         }
 

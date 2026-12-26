@@ -1,13 +1,9 @@
-#include "overlays/3253-00/characters/character_element_palette.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "sdk/main/libc_0013C6D0.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/3454-00/battle_actor.h"
 
 class BattleActor;
-
-
-void* func_00100E10(u32 size, s32 line, const char* file);
 
 /**
  * @brief Set the colors of the tint palettes of an actor to a point between the old and the new tint.
@@ -371,7 +367,7 @@ static inline void show_colored_debug_text(BattleDebugText* message, const char*
 {
     message->color = color;
     memcpy(message->text, text, strlen(text));
-    battle_add_debug_text(g_battle->app->clut_changer->debug_texts, message);
+    battle_add_debug_text(g_battle->app->effect_textures->debug_texts, message);
 }
 
 /**
@@ -388,7 +384,7 @@ void BattleActor::create_tint_palettes()
 
         if (model->unk38 == 0)
         {
-            part = (Battle281180Part*)func_004A0690(scene, part);
+            part = (Battle281180Part*)lib_find_next_renderable_entry((const LibEntryManager*)scene, part);
             continue;
         }
 
@@ -688,7 +684,7 @@ void BattleActor::create_tint_palettes()
             node = (Battle281180Node*)((u8*)model + node->next_offset);
         }
 
-        part = (Battle281180Part*)func_004A0690(scene, part);
+        part = (Battle281180Part*)lib_find_next_renderable_entry((const LibEntryManager*)scene, part);
     }
 }
 

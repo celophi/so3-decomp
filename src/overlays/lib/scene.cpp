@@ -1732,7 +1732,7 @@ void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
                           (source->unk80 ? 0x40 : 0));
     }
 
-    emitter->unk3ec = source->unka4;
+    emitter->emission_rate = source->unka4;
     emitter->unk3f0 = source->unka8;
 
     if (source->unk1cf)
@@ -4682,24 +4682,6 @@ static inline void lib_light_set_color(LibLight* light, float red, float green, 
     light->color.z = blue;
 }
 
-/**
- * @brief Recompute the attenuation at the light's cutoff distance from its range and falloff.
- * @param light Light to update.
- */
-static inline void lib_light_update_attenuation(LibLight* light)
-{
-    switch (light->falloff)
-    {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            light->cutoff_attenuation = (light->range * light->range) / (light->cutoff_distance * light->cutoff_distance);
-            break;
-    }
-}
-
 /** Chunk-6 record: a scene camera to put on one of the renderer's layers. */
 struct LibSceneCameraSlot
 {
@@ -5005,7 +4987,7 @@ extern LibListObject* g_active_renderer;
 // original did.
 #pragma push
 #pragma inline_depth(1)
-s32 lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList* list, LibLightList* lights,
+bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList* list, LibLightList* lights,
                                         LibDisplayManager* manager, LibRenderer* renderer, u8 flag)
 {
     FieldVec4B quaternion;
@@ -5426,9 +5408,9 @@ s32 lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList*
                                     light->unk289 = data->unk02;
                                     light->unk28a = data->unk03;
                                     light->falloff = data->unk38;
-                                    lib_light_update_attenuation(light);
+                                    light->update_attenuation();
                                     light->range = data->unk20;
-                                    lib_light_update_attenuation(light);
+                                    light->update_attenuation();
                                     light->unk274 = data->unk2c;
                                     light->cone_angle = data->cone_angle;
                                     lib_light_update_cone(light);
@@ -5438,7 +5420,7 @@ s32 lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList*
                                     light->unk28c = data->unk39;
                                     light->has_cutoff = data->unk3a;
                                     light->cutoff_distance = data->unk30;
-                                    lib_light_update_attenuation(light);
+                                    light->update_attenuation();
                                     light->unk284 = data->unk3c;
                                     light->unk28e = data->unk40;
                                     light->unk290 = data->unk41 != 0;

@@ -21,7 +21,7 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class Battle35C6D0Object
@@ -303,13 +303,8 @@ void* BattleEarthDragonActor::create_earth_dragon_effect(Battle35CC10Object3* re
     s32 animation_index;
     void* records_table;
     s32 animation_data;
-    void* effects;
-    effect = (BattleEffect*)operator new(0x450, 329, D_3E7DD0);
-
-    if (effect != 0)
-    {
-        effect = (BattleEffect*)func_003AE200(effect);
-    }
+    BattleEffectManager* effects;
+    effect = new (329, D_3E7DD0) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -372,13 +367,13 @@ void* BattleEarthDragonActor::create_earth_dragon_effect(Battle35CC10Object3* re
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)), animation_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
+            slot = effects->add(effect, 1, pool);
 
             if (slot >= 0)
             {
                 effect->pool = pool;
                 effect->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
+                serial = effects->get_serial(pool, slot);
                 has_failed = 0;
             }
         }
@@ -567,17 +562,11 @@ void BattleEarthDragonActor::update_skill_3()
 
             if (sequencer != 0)
             {
-                sequencer->signal7 = 1;
+                sequencer->signals[7] = 1;
             }
 
             BattleEffectOwner* aura_part = (BattleEffectOwner*)&effect.object->pool;
-            void* part_sequencer = (void*)(s32)aura_part->sequencer;
-
-            if (part_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, part_sequencer, 20);
-                aura_part->sequencer = 0;
-            }
+            aura_part->release_sequencer(20);
 
             effect.object = 0;
         }
@@ -624,7 +613,7 @@ void BattleEarthDragonActor::update_skill_3()
 
                 if (glow->func_slot108() != 0)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, glow, 0, 2);
+                    s32 slot = g_battle->app->effects->add(glow, 0, 2);
 
                     if (slot >= 0)
                     {
@@ -669,17 +658,11 @@ void BattleEarthDragonActor::update_skill_3()
 
                 if (sequencer2 != 0)
                 {
-                    sequencer2->signal7 = 1;
+                    sequencer2->signals[7] = 1;
                 }
 
                 BattleEffectOwner* aura_part2 = (BattleEffectOwner*)&effect.object->pool;
-                void* part_sequencer2 = (void*)(s32)aura_part2->sequencer;
-
-                if (part_sequencer2 != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, part_sequencer2, 20);
-                    aura_part2->sequencer = 0;
-                }
+                aura_part2->release_sequencer(20);
 
                 effect.object = 0;
             }
@@ -823,7 +806,7 @@ void BattleEarthDragonActor::on_state_change(u8 new_state, u8 previous_state)
     BattleEffect* aura;
     BattleSequencer* sequencer;
     BattleEffectOwner* aura_part;
-    void* part_sequencer;
+    BattleSequencer* part_sequencer;
     BattleEffect* fading_aura;
     s32 hp;
     s32 max_hp;
@@ -849,17 +832,11 @@ void BattleEarthDragonActor::on_state_change(u8 new_state, u8 previous_state)
 
                 if (sequencer != 0)
                 {
-                    sequencer->signal7 = 1;
+                    sequencer->signals[7] = 1;
                 }
 
                 aura_part = (BattleEffectOwner*)&effect.object->pool;
-                part_sequencer = (void*)(s32)aura_part->sequencer;
-
-                if (part_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, part_sequencer, 20);
-                    aura_part->sequencer = 0;
-                }
+                aura_part->release_sequencer(20);
             }
 
             fading_aura = effect.object;

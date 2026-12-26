@@ -15,11 +15,15 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/fate_enchant_weapon.h"
 #include "overlays/3253-00/skills/fayt.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3253-00/system/battle_setup.h"
+
+class Battle2B60B0Object2;
+struct Battle2B60B0Object6;
+struct Battle3B5870Object;
 
 struct Battle2B5C60Object2
 {
@@ -80,7 +84,7 @@ void BattleEtherealBlastEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
     if (is_ending == 0)
@@ -158,13 +162,7 @@ struct Battle2B5FB0Object
 void BattleFaytActor::stop_ethereal_blast()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -431,11 +429,7 @@ void BattleFaytActor::update_ethereal_blast_skill()
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
 
-        if (this->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, this->sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 7));
 
@@ -450,12 +444,9 @@ void BattleFaytActor::update_ethereal_blast_skill()
 
         if (emitter != 0)
         {
-            emitter->target = target;
-            emitter->attacker = this;
-            static_cast<BattleEffectOwner&>(*emitter).link_owner();
+            emitter->set_actors(target, this);
             s32 ability = this->ability;
-            emitter->attack_kind = 2;
-            emitter->attack_index = ability;
+            emitter->set_attack(2, ability);
             emitter->position = position;
             emitter->rotation = rotation;
             emitter->model->linked = (LibEntryManager*)model;
@@ -463,7 +454,7 @@ void BattleFaytActor::update_ethereal_blast_skill()
 
             if (emitter->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, emitter, 1, 4);
+                s32 slot = g_battle->app->effects->add(emitter, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -494,12 +485,9 @@ void BattleFaytActor::update_ethereal_blast_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             s32 index = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = index;
+            effect->set_attack(2, index);
             effect->position = position;
             effect->rotation = rotation;
             effect->unk458[0] = 0;
@@ -512,8 +500,8 @@ void BattleFaytActor::update_ethereal_blast_skill()
                 if (effect->load((void*)battle_get_indexed_entry(record, 2), battle_get_indexed_entry(record, 3), copy, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* manager = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    slot = manager->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -522,7 +510,7 @@ void BattleFaytActor::update_ethereal_blast_skill()
                         ability_effect.pool = 2;
                         has_failed = 0;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        ability_effect.serial = manager->get_serial(2, slot);
                     }
                 }
             }
@@ -549,13 +537,9 @@ void BattleFaytActor::update_ethereal_blast_skill()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer = this->sequencer;
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

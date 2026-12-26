@@ -163,7 +163,7 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
             direction.z = 0.0f;
             direction.w = 0.0f;
             vu0_dot_matrix_rows(rows, &direction, &direction);
-            func_004CF5E0(&direction);
+            lib_normalize_vector3((float*)&direction);
             flight->unkf0 = direction;
             flight->unk1e2 = 0;
             flight->unk2a4 = 0x3DCCCCCD;
@@ -236,7 +236,7 @@ void BattlePorcupineActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        get_motion_marker(&part_set, &marker);
 
         if (!(marker < 2.0f))
         {
@@ -244,7 +244,7 @@ void BattlePorcupineActor::update_skill_1()
 
             if (sound >= 0)
             {
-                func_00110920(D_1B65F8, sound, 10);
+                resident_sound_stop(g_sound, sound, 10);
                 roll_sound = -1;
             }
 
@@ -263,7 +263,7 @@ void BattlePorcupineActor::update_skill_1()
             direction.z = target_node->transform.m[2][3];
             direction.w = 1.0f;
             subtract_xyz(&direction, &direction, &own_position);
-            func_004CF5E0(&direction);
+            lib_normalize_vector3((float*)&direction);
             direction.y = 0.0f;
             turn_to(&direction, 0.5f);
             step.x = 0.0f;
@@ -271,7 +271,7 @@ void BattlePorcupineActor::update_skill_1()
             step.z = 17.0f;
             step.w = 0.0f;
             vu0_dot_matrix_rows(&((LibTransform*)sound_emitter)->transform, &step, (u8*)&velocity);
-            action_timer += D_1B6688;
+            action_timer += g_frame_ticks;
 
             if (!(action_timer < 8.0f))
             {
@@ -407,7 +407,7 @@ void BattlePorcupineActor::update_attack()
                         self->unk90 = rotation;
                     }
 
-                    func_004CC2D0(self->unk2f9c, &direction);
+                    lib_compute_sine_cosine_pair_degree9(self->unk2f9c, (LibVector4*)&direction);
                     direction.z *= 4.0f;
                     float step_x = direction.w * 4.0f;
                     self->unka0 = direction.w = step_x;

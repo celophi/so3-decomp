@@ -121,7 +121,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 class BattleStagBeetleActor;
 
-struct Battle3497A0Object5;
 extern u8 D_3E58B8[];
 extern u8 D_3E58C8[];
 
@@ -333,7 +332,7 @@ void BattleStagBeetleActor::update_skill_1()
 
             if (!(vector_length(&pull) <= 5.0f))
             {
-                func_004EA000(&pull);
+                lib_normalize_vector3((float*)&pull);
                 scale_vector(pull, 5.0f);
             }
 
@@ -394,12 +393,6 @@ void BattleStagBeetleActor::update_skill_1()
     ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
-struct Battle3497A0Object5
-{
-    u8 unk00[0x2A];
-    u16 unk2a;
-};
-
 /** @brief Run a normal attack. Attack 6 carries the enemy to the place where the target stood. */
 void BattleStagBeetleActor::update_attack()
 {
@@ -435,7 +428,7 @@ void BattleStagBeetleActor::update_attack()
                 self->move_end.z = target_node->transform.m[2][3];
                 self->move_end.w = 1.0f;
                 self->move_progress = 0.0f;
-                self->move_duration = (float)(u32)((Battle3497A0Object5*)self->action_data[self->action])->unk2a;
+                self->move_duration = (float)(u32)((BattleActionData*)self->action_data[self->action])->timings[1].start_frame;
             }
 
             self->must_face_target = 1;

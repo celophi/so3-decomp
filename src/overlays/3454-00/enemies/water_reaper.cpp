@@ -13,6 +13,9 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 
+struct Battle339B00Object2;
+struct Battle339B00Object3;
+
 struct Battle339B00Object5
 {
     u8 unk00[0x50];
@@ -123,7 +126,7 @@ void BattleWaterReaperActor::update_skill_1()
                 (Battle339B00Object2*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E23D0, &position,
                                                                 &position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -154,7 +157,7 @@ void BattleWaterReaperActor::update_skill_1()
             ::get_position(&own_position, self);
             ::get_position(&offset2, self->unkb88);
             subtract_xyz(&offset2, &offset2, &own_position);
-            func_004CF5E0(&offset2);
+            lib_normalize_vector3((float*)&offset2);
             offset2.y = 0.0f;
             ((BattleActor*)self)->turn_to(&offset2, 0.5f);
             offset_value.x = 0.0f;
@@ -167,7 +170,7 @@ void BattleWaterReaperActor::update_skill_1()
         }
         else
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -283,7 +286,7 @@ void BattleWaterReaperActor::update_attack()
                 forward.z = 20.0f;
                 forward.y = 0.0f;
                 forward.w = 0.0f;
-                vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &forward, &velocity);
+                vu0_dot_matrix_rows(&sound_emitter->transform, &forward, &velocity);
             }
 
             break;
@@ -318,7 +321,7 @@ void BattleWaterReaperActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

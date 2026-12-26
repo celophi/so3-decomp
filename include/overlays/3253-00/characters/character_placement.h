@@ -3,11 +3,10 @@
 
 #include "types.h"
 
-struct Battle2A8B40Object6;
+class BattleActor;
 class FieldVec4A;
 struct Battle2A8B40Object8;
 class FieldVec4A;
-struct Battle2A91D0Object7;
 struct Battle2A9520Object5;
 struct Battle2A9F80Object3;
 class BattleActor;
@@ -22,7 +21,7 @@ class BattleActor;
  * @param velocity Movement to change.
  * @return 1 if a free movement was found, otherwise 0.
  */
-s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8B40Object8* velocity);
+s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Object8* velocity);
 
 /**
  * @brief Test the movement stored in an actor against the ground, the other actors and the limits of the stage.

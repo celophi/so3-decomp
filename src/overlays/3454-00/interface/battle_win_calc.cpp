@@ -56,6 +56,7 @@ struct Battle252100Object6
 s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Object2* level_gain, Battle252100Object3* sp_gain, Battle252100Object4* cp_gain,
                        Battle252100Object5* learned_abilities, Battle252100Object6* learned_count)
 {
+    // TODO: My guess is something was done to the pointer here; without it the registers come out differently.
     learned_abilities = learned_abilities;
     Battle252100Object* report = (Battle252100Object*)operator new(0x508, 0);
 
@@ -74,6 +75,7 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
     s32 count = 0;
     sp_gain->unk00 = report->unk500;
     cp_gain->unk00 = report->unk504;
+
     while (true)
     {
         s32 battle_skill = func_004005C0(report, record, equipment);

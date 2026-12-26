@@ -13,7 +13,6 @@ struct Battle3B02D0Object;
 struct Battle3B1590Object2;
 struct Battle3B19C0Object;
 class BattleFieldModifiers;
-struct Battle3B2210Object;
 class BattleFieldModifierShape;
 struct Battle3B15E0Object;
 struct Battle3B15E0Object2;
@@ -46,7 +45,7 @@ public:
     /** Do nothing. */
     virtual void func_003CB180();
 
-    BattleFieldModifiers* unk30;
+    u8 unk30[0x4];
     void* unk34;
     float* unk38;
     s32 unk3c;

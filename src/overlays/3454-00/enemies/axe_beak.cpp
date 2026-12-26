@@ -18,13 +18,6 @@
 #include "overlays/3454-00/interface/camera_motion.h"
 
 class BattleActor;
-class BattleGeneralAttack;
-
-class BattleEnemyActor;
-struct BattlePartSet;
-class BattleTutorialEnemyActor;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 struct Battle35F5E0Object2;
 struct Battle35F5E0Object3;
@@ -110,7 +103,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
                 contact.y = center.y - contact.y;
                 contact.z = center.z - contact.z;
                 contact.w = center.w;
-                func_004CF5E0(&contact);
+                lib_normalize_vector3((float*)&contact);
                 vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->unk520);
                 battle_apply_attack_hit(self, actor, &actor_center, 1, 0x12, 0, 0x100, 0, 0);
                 self->unk2fb0[self->unk2fbc] = actor;
@@ -205,7 +198,7 @@ void BattleAxeBeakActor::start_axe_beak_impact()
     amplitude.unk08 = 0.0f;
     amplitude.unk0c = 1.0f;
     start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
-    Battle35F7E0Object2* node = (Battle35F7E0Object2*)func_00473390(model, D_3E3F00);
+    Battle35F7E0Object2* node = (Battle35F7E0Object2*)lib_find_named_entry(model, (const char*)D_3E3F00);
 
     if (node->unk61 == 0)
     {

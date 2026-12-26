@@ -8,13 +8,11 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/item_effect_list.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
 
-struct Battle243E00Object2;
 class Battle3915D0Object4;
 extern u8 D_3E41E0[];
 
@@ -305,7 +303,7 @@ void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
             direction.z = 1.0f - 2.0f * battle_random_fraction();
         }
 
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         soul->unkf0 = direction;
         soul->unk1e2 = 0;
         center.y = 0.0f;
@@ -333,14 +331,14 @@ void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
             speed_settings.w = 0.0f;
         }
 
-        set_flight_homing((Battle3C9A30Object*)&soul->unk220, 2, &turn_settings, 1000.0f);
+        ((BattleFlightState*)&soul->unk220)->set_homing(2, &turn_settings, 1000.0f);
         soul->unk220 = speed_settings;
         bool has_failed = 1;
 
         if (soul->func_slot50(battle_get_indexed_entry(spell_data, 3), 0, 0) & 0xFF)
         {
-            void* effects = g_battle->app->effects;
-            s32 slot = battle_add_effect((Battle243E90Object3*)effects, soul, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            s32 slot = effects->add(soul, 1, 2);
 
             if (slot >= 0)
             {
@@ -351,7 +349,7 @@ void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
                 souls[soul_count].soul = (BattleGeneralFlightModel*)soul;
                 souls[soul_count].pool = 2;
                 souls[soul_count].slot = slot;
-                souls[soul_count].serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                souls[soul_count].serial = effects->get_serial(2, slot);
                 soul_count++;
             }
         }
@@ -372,7 +370,7 @@ void BattleDarkCircleEffect::update()
 {
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C83D0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
 
         switch (third_step)
         {

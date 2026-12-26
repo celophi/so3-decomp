@@ -11,7 +11,7 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/skill_rings.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -54,9 +54,9 @@ void BattleSophiaPachinkoShot::update()
                     inner_growth->set(speed, acceleration, -400.0f, -250.0f);
                     bool is_added = 0;
 
-                    if (ring->owner_slot08() != 0)
+                    if (ring->owner_slot08())
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                        s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -168,9 +168,9 @@ void BattleSophiaPachinkoCharge::update()
             {
                 BattleActor* shot_target = (BattleActor*)target;
                 BattleActor* owner = (BattleActor*)attacker;
-                set_effect_actors(*shot, shot_target, owner);
-                set_effect_attack(*shot, attack_kind, attack_index);
-                get_flight_settings(shot)->unk95 = 1;
+                shot->set_actors(shot_target, owner);
+                shot->set_attack(attack_kind, attack_index);
+                shot->deletes_itself = 1;
                 set_hit_flash((Battle3B4160Object*)&shot->pool, 0x16, 0);
                 float turn_limit;
 
@@ -182,7 +182,7 @@ void BattleSophiaPachinkoCharge::update()
                     turn_limit = 0.08726646f;
                     homing.y = 0.0010471975f;
                     homing.z = 0.02617994f;
-                    set_homing(shot, 2, homing, 50.0f);
+                    shot->set_homing(2, &homing, 50.0f);
                     shot->end_mode = 1;
                     *(float*)&shot->end_limit = range;
                     shot->hit_mode = 1;
@@ -195,18 +195,18 @@ void BattleSophiaPachinkoCharge::update()
                     homing.w = 0.0f;
                     homing.y = 0.0045378557f;
                     homing.z = 0.34906584f;
-                    set_homing(shot, 2, homing, 42.0f);
+                    shot->set_homing(2, &homing, 42.0f);
                     shot->end_mode = 1;
                     *(float*)&shot->end_limit = 850.0f;
                     void* weapon = lib_find_named_entry(owner->model, D_3E4B28);
 
                     if (weapon != 0)
                     {
-                        get_flight_settings(shot)->tail_node = weapon;
+                        shot->goal_node = (LibTransform*)weapon;
                     }
 
-                    get_flight_settings(shot)->unk9c = 1;
-                    get_flight_settings(shot)->hit_target_flags = 3;
+                    shot->pierces = 1;
+                    shot->hit_target_flags = 3;
                     shot->hit_mode = 2;
                     shot->hit_interval = 12.0f;
                 }
@@ -248,7 +248,7 @@ void BattleSophiaPachinkoCharge::update()
                 clear_vector((LibVector4*)&speed);
                 speed.x = 32.0f;
                 speed.z = 32.0f;
-                get_flight_settings(shot)->speed = speed;
+                shot->speed = speed;
                 BattleIndexedData data;
                 set_indexed_data((CachedDescriptorF2520*)&data, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[owner->battle_slot]));
                 s32 shape_data = battle_get_indexed_entry(&data, 0x22);
@@ -269,12 +269,12 @@ void BattleSophiaPachinkoCharge::update()
 
                 if (shot->load((void*)model_data, animation_data, shape_data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shot, 1, 2);
+                    s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
                     if (slot >= 0)
                     {
-                        get_flight_settings(shot)->unk88 = 10.0f;
-                        get_flight_settings(shot)->unk99 = 1;
+                        shot->hit_line_radius = 10.0f;
+                        shot->hits_along_path = 1;
                         shot->pool = 2;
                         shot->slot = slot;
                         has_failed = 0;

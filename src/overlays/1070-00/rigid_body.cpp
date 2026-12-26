@@ -122,7 +122,7 @@
 #include "overlays/1067-00/window_base.h"
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/light_list.h"
-#include "overlays/1067-00/field_light.h"
+#include "overlays/lib/light.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/lib/item_allocation.h"

@@ -13,15 +13,13 @@
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-struct Battle3C7E70Object3;
 class Battle35A620Object11;
 struct Battle35A620Object3;
 struct Battle35A620Object4;
@@ -50,7 +48,7 @@ void hit_actor_with_aqua_regia_attack(Battle35A430Object* self, void* origin, vo
         self->unk604 = (s32)hit_actor;
     }
 
-    apply_attack_window_hit((Battle3C7E70Object3*)self, origin, point, hit_actor);
+    apply_attack_window_hit((BattleGeneralAttack*)self, origin, point, hit_actor);
 }
 
 void battle_set_part_frame(BattlePartSet* object, float value);
@@ -183,8 +181,6 @@ struct Battle35A620Object9
     u8 unk00[0x10];
 };
 
-float func_004E8EE0(void* object0, const void* object1);
-
 /**
  * @brief Set the angles of a turn around the vertical axis.
  * @param axis Receives the angles.
@@ -290,7 +286,7 @@ void BattleAquaRegiaAttack::update()
                 if (!(length <= 20.0f))
                 {
                     length = 20.0f;
-                    func_004EA000(&pull);
+                    lib_normalize_vector3((float*)&pull);
                     FieldVec4A unused_copy = scale_vector(pull, length);
                 }
 
@@ -299,7 +295,7 @@ void BattleAquaRegiaAttack::update()
         }
     }
 
-    func_003C38B0((Battle3C83D0Object6*)self);
+    BattleGeneralAttack::update();
     BattleStatus* status2 = g_battle->status;
 
     if (status2->pause_flags == 0 && status2->phase <= 8 && self->unk60c != 0)
@@ -330,7 +326,7 @@ void BattleAquaRegiaAttack::update()
 
         Battle35A620Object10 angles;
 
-        func_004E8EE0(&rotation, set_axis(&angles, self->unk610));
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)set_axis(&angles, self->unk610));
         self->unk60c->func_slot34((s32)&rotation);
     }
 }
@@ -361,7 +357,6 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle35AB20Object5;
 extern u8 D_3E51B0[];
@@ -463,8 +458,7 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
         attack->attacker = self;
         ((Battle35AB20Object2*)&attack->pool)->func_slot2C();
         s32 action = self->unk561;
-        attack->attack_kind = 1;
-        attack->attack_index = action;
+        attack->set_attack(1, action);
         attack->emitter_count = record_data->unk0c;
         attack->unk458[0] = 0;
         attack->waits_for_particles = 1;
@@ -499,21 +493,19 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
 
         if (attack->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk00)), animation_data, copied_shape_data, 1) & 0xFF)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, attack, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
                 attack->pool = 2;
                 attack->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 has_failed = 0;
                 BattleActionData* action_data = self->unkbf8[self->unk561];
                 BattleActionTiming* timing = action_data->timings;
                 attack->hit_interval = (float)(s32)action_data->hit_interval;
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack,
-                                        add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame),
-                                        action_data->hit_sound);
+                attack->set_window_sound(attack->add_window(4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame), action_data->hit_sound);
             }
         }
 

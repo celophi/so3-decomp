@@ -9,7 +9,6 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element2.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
@@ -21,11 +20,6 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
-
-struct Battle344D10Object3;
-struct Battle345080Object7;
 
 extern u8 D_3E1E70[];
 extern u8 D_3E1EC0[];
@@ -117,11 +111,6 @@ void BattleExecutioner02Actor::update_skill_2()
     enemy_update_action();
 }
 
-struct Battle344D10Object3
-{
-    s32 unk00;
-};
-
 /** @brief Run skill 1: attack, with a sound that follows the enemy. */
 void BattleExecutioner02Actor::update_skill_1()
 {
@@ -155,11 +144,11 @@ void BattleExecutioner02Actor::update_skill_1()
                 attack->sound_emitter->parent_transform = (LibTransform*)((s32)sound_emitter);
                 ((BattleEffectOwner*)(&this->attack.object->pool))->allocate_sound_slots(1);
                 s32 sound_handle = resident_sound_play_at(g_sound, 0x1FC, this->attack.object->sound_emitter, 0, 0, 0x7F, 0);
-                Battle344D10Object3* attack_sound = (Battle344D10Object3*)this->attack.object->sounds;
+                s32* attack_sound = this->attack.object->sounds;
 
                 if (attack_sound != 0)
                 {
-                    attack_sound->unk00 = sound_handle;
+                    attack_sound[0] = sound_handle;
                 }
 
                 this->attack.object->sound_fade_time = 0x18;
@@ -252,11 +241,6 @@ struct Battle345080Object5
 
 extern Battle345080Object5 D_3E1E84[];
 
-struct Battle345080Object7
-{
-    s32 unk00;
-};
-
 struct Battle345080Object11
 {
     u8 unk00[0x4];
@@ -292,7 +276,7 @@ void BattleExecutioner02Actor::update_attack()
         {
         case 0:
             i = 0;
-            emitter_rotation = (void*)((s32)sound_emitter + 0x90);
+            emitter_rotation = &sound_emitter->transform;
             rotation = this->rotation;
 
             while (i < 4)
@@ -320,17 +304,17 @@ void BattleExecutioner02Actor::update_attack()
                 if (attack != 0)
                 {
                     attack->shape_follows_node = 1;
-                    attack->shape_node = (void*)func_00473390(attack->model, D_3E3860);
+                    attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3860);
 
                     if (i == 1)
                     {
                         ((BattleEffectOwner*)(&attack->pool))->allocate_sound_slots(1);
                         s32 result = resident_sound_play_at(g_sound, 0x1FB, (LibTransform*)((u32)(s32)attack->sound_emitter), 0, 0, 0x7F, 0);
-                        Battle345080Object7* attack_sound = (Battle345080Object7*)attack->sounds;
+                        s32* attack_sound = attack->sounds;
 
                         if (attack_sound != 0)
                         {
-                            attack_sound->unk00 = result;
+                            attack_sound[0] = result;
                         }
 
                         attack->sound_fade_time = 0x18;
@@ -373,7 +357,7 @@ void BattleExecutioner02Actor::update_attack()
         case 1:
             timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
             {
                 sound_handles[1] = resident_sound_play_at(g_sound, 0x1EE, (LibTransform*)((u32)((s32)sound_emitter)), 0, 0, 100, 0);
                 action_timer = 0.0f;
@@ -384,7 +368,7 @@ void BattleExecutioner02Actor::update_attack()
         case 2:
             timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
+            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
             {
                 marker_effect.object = 0;
                 i2 = 0;
@@ -395,7 +379,7 @@ void BattleExecutioner02Actor::update_attack()
 
                     if (sound_handle >= 0)
                     {
-                        func_00110920(D_1B65F8, sound_handle, 20);
+                        resident_sound_stop(g_sound, sound_handle, 20);
                         sound_handles[i2] = -1;
                     }
 
@@ -406,12 +390,12 @@ void BattleExecutioner02Actor::update_attack()
             }
             else
             {
-                float ticks = action_timer - D_1B6688;
+                float ticks = action_timer - g_frame_ticks;
                 action_timer = ticks;
 
                 if (ticks <= 0.0f)
                 {
-                    func_004CC2D0(2.0f * (3.1415927f * battle_random_fraction()), &sine_cosine);
+                    lib_compute_sine_cosine_pair_degree9(2.0f * (3.1415927f * battle_random_fraction()), (LibVector4*)&sine_cosine);
                     sine_cosine.y = 0.0f;
                     sine_cosine.x = 80.0f * sine_cosine.w - 40.0f;
                     sine_cosine.z = 80.0f * sine_cosine.z - 40.0f;
@@ -471,7 +455,7 @@ void BattleExecutioner02Actor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

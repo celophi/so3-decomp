@@ -13,15 +13,13 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
 struct BattleIndexedData;
-
-u32 func_0010DA50();
 
 /**
  * @brief Start one of the two endings of the Aerial Raid attack and place it at the actor.
@@ -34,12 +32,12 @@ void BattleAerialRaidEffect::start_aerial_raid_ending(u8 step)
     if (step == 10)
     {
         set_motion_hold(&part_set, 1);
-        enable_attack_window(this, 0);
+        enable_window(0);
     }
     else
     {
         battle_set_part_frame(&part_set, 155.0f);
-        enable_attack_window(this, 1);
+        enable_window(1);
     }
 
     FieldVec4A position;
@@ -53,7 +51,7 @@ void BattleAerialRaidEffect::update()
 {
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C38B0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
 
         switch (third_step)
         {
@@ -85,13 +83,7 @@ void BattleAerialRaidEffect::update()
 void BattleCliffActor::stop_cliff_aerial_raid()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -119,12 +111,6 @@ void BattleCliffActor::stop_cliff_aerial_raid()
     }
 }
 
-struct Battle2DB2C0Object4
-{
-    u8 unk00[0x6];
-    u16 unk06;
-};
-
 /**
  * @brief Run Cliff's Aerial Raid. Chaining the skill chooses the other ending. An actor that no player controls takes one by chance.
  */
@@ -137,11 +123,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step = 1;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -154,8 +136,8 @@ void BattleCliffActor::update_cliff_aerial_raid()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->emitter_count = 6;
             FieldVec4A position = this->position;
             effect->position = position;
@@ -168,8 +150,9 @@ void BattleCliffActor::update_cliff_aerial_raid()
 
             if (shape_or_effects != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 2), (s32)shape_or_effects, 1) & 0xFF)
             {
-                shape_or_effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)shape_or_effects, effect, 1, 2);
+                s32 slot;
+                BattleEffectManager* effects = g_battle->app->effects;
+                slot = effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -179,12 +162,12 @@ void BattleCliffActor::update_cliff_aerial_raid()
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, D_3E3E58);
                     effect->hit_interval = 10.0f;
-                    add_attack_window(effect, 4, 69.0f, 77.0f);
-                    add_attack_window(effect, 4, 183.0f, 202.0f);
-                    set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
+                    effect->add_window(4, 69.0f, 77.0f);
+                    effect->add_window(4, 183.0f, 202.0f);
+                    effect->set_windows_enabled(0);
                     skill_effect.pool = 2;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    skill_effect.serial = effects->get_serial(2, slot);
                 }
             }
 
@@ -216,18 +199,14 @@ void BattleCliffActor::update_cliff_aerial_raid()
 
         if (get_motion_marker(&part_set, &marker))
         {
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
 
             u8 is_controlled = player_controlled;
             BattleActionData* action_data = this->action_data[22];
             BattleActionTiming* timing;
             u8 step;
 
-            if ((is_controlled != 0 && action_counter2 == 0) || (is_controlled == 0 && (func_0010DA50() & 0xFF) < 0xC0))
+            if ((is_controlled != 0 && action_counter2 == 0) || (is_controlled == 0 && (resident_next_random_word() & 0xFF) < 0xC0))
             {
                 action_step = 2;
                 set_motion_hold(&part_set, 1);
@@ -278,11 +257,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -301,11 +276,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

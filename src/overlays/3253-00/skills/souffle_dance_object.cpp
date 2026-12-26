@@ -97,7 +97,7 @@ void BattleSouffleDanceEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
 
     if (is_ending == 0)
     {
@@ -344,18 +344,6 @@ struct Battle2B7820Object9
     s8 unk4c;
 };
 
-struct Battle2B7820Object17
-{
-    float unk00;
-    u8 unk04[0x8];
-};
-
-struct Battle2B7820Object10
-{
-    u8 unk00[0x8];
-    Battle2B7820Object17 unk08[1];
-};
-
 /**
  * @brief Get one actor from the list of all actors.
  * @param manager List of the actors.
@@ -497,7 +485,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
         break;
     }
 
-    float interval = *(float*)((u8*)((Battle2B7820Object10*)D_3E1EF0) + dance_kind * 12 + 8);
+    float interval = *(float*)((u8*)D_3E1EF0 + dance_kind * 12 + 8);
     interval *= interval_rate;
     this->interval = interval;
 

@@ -13,7 +13,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
@@ -23,7 +23,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 class Battle33F880Object;
 struct Battle33F880Object3;
@@ -201,12 +200,12 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
 
         if (shot2->func_slot54(record_entry3, battle_get_indexed_entry((BattleIndexedData*)records, 0x13), record_entry2, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, shot2, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(shot2, 1, 2);
 
             if (slot >= 0)
             {
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 shot2->unk290 = 2;
                 shot2->unk294 = slot;
                 shot2->unk39a = 1;
@@ -266,7 +265,7 @@ void BattleNovasBlazeActor::update_skill_2()
 
         if (is_other_object(effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)((Battle3B3060Object3*)effect))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         action_step++;
@@ -681,7 +680,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         }
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fb4, self->unk2fac, self->unk2fb0) == 0)
+    if (g_battle->app->effects->is_loaded(self->unk2fb4, self->unk2fac, self->unk2fb0) == 0)
     {
         self->unk2fac = -1;
         self->unk2fb0 = -1;
@@ -698,7 +697,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         self->unk2fb8 = 0;
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
+    if (g_battle->app->effects->is_loaded(self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
     {
         self->unk2f9c = -1;
         self->unk2fa0 = -1;
@@ -715,7 +714,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         self->unk2fa8 = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)self))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)self)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the breaths. */

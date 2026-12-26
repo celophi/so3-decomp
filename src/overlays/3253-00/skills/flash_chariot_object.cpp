@@ -15,7 +15,7 @@ void BattleFlashChariotEffect::on_model_created()
 {
     N57Owner600text_002CF600* effect = (N57Owner600text_002CF600*)this;
     ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = func_4A0B70(effect->unk50, D_3E3600);
+    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E3600);
 }
 
 class Battle2B2050Object;
@@ -122,13 +122,6 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, const 
 }
 #pragma pop
 
-struct Battle2DC9C0Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    FieldVec4A unk90;
-};
-
 /**
  * @brief Update the attack. After the fast punches it starts the next sequence and turns to the target for the last ones.
  */
@@ -140,7 +133,7 @@ void BattleFlashChariotEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        func_003C38B0((Battle3C83D0Object6*)self);
+        ((BattleGeneralAttack*)self)->BattleGeneralAttack::update();
 
         if (self->is_fading != 0 || self->is_finished != 0 || g_battle->status->phase >= 6)
         {
@@ -170,11 +163,11 @@ void BattleFlashChariotEffect::update()
         case 2:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 210.0f))
             {
-                rotation = ((Battle2DC9C0Object2*)self->attacker)->unk90;
+                rotation = ((BattleActorBody*)self->attacker)->rotation;
                 self->rotation = rotation;
                 func_004E7600(&rotation, &direction);
                 self->direction = direction;
-                vu0_move_against_xyz((u8*)&self->position, ((Battle2DC9C0Object2*)self->attacker)->unk60, &direction, 279.579f);
+                vu0_move_against_xyz((u8*)&self->position, &((BattleActorBody*)self->attacker)->position, &direction, 279.579f);
                 self->third_step++;
             }
 

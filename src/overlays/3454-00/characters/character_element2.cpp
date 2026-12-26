@@ -55,12 +55,12 @@ s32 BattleActor::choose_attack_target(u32 spread_chance)
     bool by_hp = false;
     bool avoid_shared = false;
 
-    if (target_spread_chance > func_0010CAA0(0xFF))
+    if (target_spread_chance > resident_random_below(0xFF))
     {
         by_hp = true;
     }
 
-    if (func_0010CAA0(0xFF) < spread_chance)
+    if (resident_random_below(0xFF) < spread_chance)
     {
         avoid_shared = true;
     }
@@ -81,7 +81,7 @@ s32 BattleActor::choose_attack_target(u32 spread_chance)
             if (candidate != 0 && side == battle_get_side(candidate, this) && !candidate->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)candidate))
             {
-                if (!(candidate->unk718 < 1.0f) && ((u32)func_0010CF80() & 0xFFFF) < 0xCB20)
+                if (!(candidate->unk718 < 1.0f) && ((u32)resident_next_random_word() & 0xFFFF) < 0xCB20)
                 {
                     found = candidate;
                     break;
@@ -185,13 +185,6 @@ void BattleActor::func_002AA980()
     disable_flags |= 4;
 }
 
-struct Battle2AAA10ObjectBits542
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
 struct Battle2AAA10Object
 {
     u8 unk00[0x542];
@@ -277,8 +270,6 @@ void delay_fury_recovery(ObjAAAA0* actor, float delay)
     }
 }
 
-u16 func_00457470(u16 value0, void* object1, s32 value2);
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -292,7 +283,7 @@ u16 func_00457470(u16 value0, void* object1, s32 value2);
  */
 static inline u8 check_63(u16 checksum, LibSystemSettings* settings)
 {
-    if (checksum != (func_00457470(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
+    if (checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
     {
         return false;
     }
@@ -537,77 +528,15 @@ void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 abi
     }
 }
 
-class Battle2AB440Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual s32 func_slot6C(s32 value0);
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78(s32 value0);
-};
-
 /**
  * @brief Count one use of ability 0x94 if the actor has it set.
  * @param self Actor that enters the battle.
  */
-void func_002AB440(Battle2AB440Object* self)
+void func_002AB440(BattlePlayerActor* self)
 {
-    if (self->func_slot6C(0x94) > 0)
+    if (self->get_ability_level(0x94) > 0)
     {
-        self->func_slot78(0x94);
+        self->add_ability_use(0x94);
     }
 }
 
@@ -617,8 +546,6 @@ struct Battle2AB490Object4
     float unk08;
     float unk0c;
 };
-
-float func_004CE4C0(void* object0, const void* object1);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -713,7 +640,7 @@ s32 update_disabled_actor(BattleActor* self)
         {
             float scale2 = self->action_timer;
             scale2 += (float)g_battle->frame_step * (0.062f + battle_random_scaled(0.015f));
-            float scale = 12.0f + 1.8f * func_004CC690(scale2);
+            float scale = 12.0f + 1.8f * lib_sine_degree9(scale2);
 
             set_motion_speed(self, scale);
 
@@ -746,18 +673,18 @@ s32 update_disabled_actor(BattleActor* self)
 
         value680 += scale3;
         self->action_value2 = value680;
-        func_004CCBE0(&self->rotation, &vector);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&vector);
         clear_vector((LibVector4*)&vector2);
         float result3 = battle_get_angle_between((FieldVec4A*)&vector2, (FieldVec4A*)&vector, 0);
         result3 += scale3;
-        func_004CC2D0((float)result3, (void*)&data);
+        lib_compute_sine_cosine_pair_degree9((float)result3, (LibVector4*)&data);
         clear_vector((LibVector4*)&vector);
         vector.x = data.unk08;
         vector.z = data.unk0c;
-        func_004CF5E0(&vector);
+        lib_normalize_vector3((float*)&vector);
         clear_vector((LibVector4*)&vector3);
-        func_004CEE30(&vector3, &vector, 0.0f);
-        func_004CE4C0(&self->rotation, &vector3);
+        lib_direction_angles_xz((LibVector4*)&vector3, (const LibVector4*)&vector, 0.0f);
+        lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&vector3);
     }
 
     return 0;
@@ -825,18 +752,18 @@ void align_actor_to_model(BattleActor* self)
         forward.x = 1.0f;
         vu0_dot_matrix_rows((void*)body->get_transform_matrix(), &forward, &direction);
         direction.y = 0.0f;
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         old_direction = self->model_direction;
         clear_vector((LibVector4*)&origin);
         float turn = direction_angle(origin, old_direction);
         turn -= direction_angle(old_direction, direction);
-        func_004CCBE0(&self->rotation, &direction);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
         turn += direction_angle(origin, direction);
-        func_004CC2D0(turn, &turned);
+        lib_compute_sine_cosine_pair_degree9(turn, (LibVector4*)&turned);
         clear_vector((LibVector4*)&angles);
         direction.x = turned.z;
         direction.z = turned.w;
-        func_004CEE30(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->turn_target_rotation, (float*)&angles);
         self->turn_ticks = 0.0f;
         self->rotation = self->turn_target_rotation;
@@ -864,7 +791,7 @@ void BattleActor::store_model_direction()
         vector2.x = 1.0f;
         vu0_dot_matrix_rows((void*)target->get_transform_matrix(), &vector2, &vector);
         vector.y = 0.0f;
-        func_004CF5E0(&vector);
+        lib_normalize_vector3((float*)&vector);
         model_direction = vector;
     }
 }

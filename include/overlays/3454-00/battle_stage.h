@@ -4,6 +4,9 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
+class BattleShapeLines;
+class LibPacketBuffer;
+
 /** Interface that samples a height, with vtable D_15EEE0 in main data. */
 class BattleHeightSampler
 {
@@ -78,42 +81,23 @@ public:
      */
     void set_field_dimmed(s8 is_dimmed);
 
-    u8 unkd8[0x4];
-    s8 unkdc;
-    u8 unkdd[0x1F];
-    float unkfc;
-    float unk100;
-    float unk104;
-    u8 unk108[0x4];
-    float unk10c;
-    s32 unk110;
-    s32 unk114;
-    s32 unk118;
-    s8 unk11c;
-    s8 unk11d;
-    u8 unk11e[0x5A];
+    u8 unkd8[0xA0];
     s32 field_modifier;
     void* motion_set;
     BattleObject* motion;
     void* unk184;
     BattleObject* ground;
     void* file;
-    s32 unk190;
+    u8 unk190[0x4];
     LibHeightGridTransform* height_grid;
-    void* unk198;
-    void* unk19c;
-    s32 unk1a0;
-    s32 unk1a4;
-    s32 unk1a8;
-    u32 unk1ac;
-    u8 unk1b0;
-    u8 unk1b1[0x3];
+    u8 unk198[0x1C];
     float min_x;
     float max_x;
     float min_z;
     float max_z;
 #ifdef SO3_BATTLE_3253
-    u8 unk1c4[0x8];
+    float unk1c4;
+    float unk1c8;
 #else
     u8 unk1c4[0xC];
     float unk1d0;
@@ -129,7 +113,8 @@ public:
     s8 is_dimmed;
     u8 unk1f2[0x2];
     s32 unk1f4;
-    u8 unk1f8[0x8];
+    BattleShapeLines* unk1f8;
+    LibPacketBuffer* unk1fc;
 };
 
 /** Entry of BattleRockEmitter. */

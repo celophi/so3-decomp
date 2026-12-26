@@ -17,8 +17,6 @@ struct Battle39EF80Object;
 struct Battle39EFE0Object2;
 struct Battle39EFE0Object;
 
-s32 func_00100E10(u32 size, s32 line, const char* file);
-
 struct Battle39DF10Object
 {
     u8 unk00[0x6C];
@@ -48,7 +46,7 @@ void BattleRangeCircleModel::update()
 
         if (!has_missing_bits(g_battle->status->pause_flags, pause_mask))
         {
-            func_003949F0((Battle39B180Object2*)self);
+            BattleBufferedModel::update();
             draw_range_circle((Battle39E3B0Object10*)self);
 
             if (self->unk974 != 0)
@@ -447,7 +445,7 @@ struct Battle39EAE0Object4
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleRangeCircleModel::owner_slot08()
+bool BattleRangeCircleModel::owner_slot08()
 {
     Battle39EAE0Object5* self = (Battle39EAE0Object5*)this;
     FieldVec4A vector;
@@ -459,7 +457,7 @@ s32 BattleRangeCircleModel::owner_slot08()
         self->unk590 = 4;
     }
 
-    if (func_004D7C30(self, self->unk83c) == 0)
+    if (((LibModelBase*)self)->LibModelBase::set_resource((LibResourceBuffer*)self->unk83c) == 0)
     {
         return 0;
     }
@@ -473,7 +471,7 @@ s32 BattleRangeCircleModel::owner_slot08()
         return 0;
     }
 
-    self->unk950 = func_00147180(func_00100E10(state * 0x10 + 0x10, 119, D_3E9DF0), D_1FCD80, 0, 0x10, state);
+    self->unk950 = func_00147180((s32)operator new[](state * 0x10 + 0x10, 119, D_3E9DF0), D_1FCD80, 0, 0x10, state);
 
     if (self->unk950 == 0)
     {
@@ -481,7 +479,7 @@ s32 BattleRangeCircleModel::owner_slot08()
     }
 
     s32 state2 = (value970 & 0xFF) * 4;
-    Battle39EAE0Object* target5 = (Battle39EAE0Object*)func_00100E10(state2, 126, D_3E9DF0);
+    Battle39EAE0Object* target5 = (Battle39EAE0Object*)operator new[](state2, 126, D_3E9DF0);
 
     if (target5 != 0)
     {
@@ -492,7 +490,7 @@ s32 BattleRangeCircleModel::owner_slot08()
         return 0;
     }
 
-    Battle39EAE0Object2* target6 = (Battle39EAE0Object2*)func_00100E10(state2, 135, D_3E9DF0);
+    Battle39EAE0Object2* target6 = (Battle39EAE0Object2*)operator new[](state2, 135, D_3E9DF0);
 
     if (target6 != 0)
     {
@@ -519,7 +517,7 @@ s32 BattleRangeCircleModel::owner_slot08()
 
         do
         {
-            func_004E6CF0(scale2, &vector);
+            lib_compute_sine_cosine_pair_degree9(scale2, (LibVector4*)&vector);
             state3++;
             scale2 += scale;
             target2->unk00 = vector.w;

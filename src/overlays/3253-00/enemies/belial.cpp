@@ -14,7 +14,6 @@
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_behavior.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
@@ -24,7 +23,7 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
@@ -34,21 +33,15 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 class Battle32CC80Object3;
-struct Battle32D070Object8;
-class Battle32D070Object9;
 struct Battle32DDE0Object2;
 struct Battle3C9DF0Object;
 
-extern Battle32CC80Object3* D_1B6650;
 extern u8 D_3E61F0[];
 extern FieldVec4A D_3E6200[];
 extern u8 D_3E6210[];
 extern u8 D_3E6220[];
-
-u32 func_0010DA50();
 
 struct Battle32CC80Object4
 {
@@ -76,8 +69,6 @@ public:
 
     virtual void func_slot24(void* value0, s32 value1);
 };
-
-s32 func_00100E70(u32 size, s32 line, const char* file);
 
 /**
  * @brief Find the first empty slot of a list.
@@ -152,61 +143,22 @@ void BattleBelialActor::func_0031E1F0(Battle32CC80Object4* position)
             light_position.y -= 30.0f;
             light->set_translation_vector((const LibVector4*)&light_position);
             light->kind = 5;
-            light->falloff = 2;
-
-            switch (light->falloff)
-            {
-            case 0:
-            case 1:
-                light->cutoff_attenuation = light->range / light->cutoff_distance;
-                break;
-            case 2:
-                float light_range = light->cutoff_distance;
-                float light_distance = light->range;
-                light->cutoff_attenuation = light_distance * light_distance / (light_range * light_range);
-                break;
-            }
+            light->set_falloff(2);
 
             light->color.x = 1.0f;
             light->color.y = 1.0f;
             light->color.z = 0.5f;
             light->color.w = 1.0f;
-            light->range = 220.0f;
-
-            switch (light->falloff)
-            {
-            case 0:
-            case 1:
-                light->cutoff_attenuation = light->range / light->cutoff_distance;
-                break;
-            case 2:
-                float light_range2 = light->cutoff_distance;
-                float light_distance2 = light->range;
-                light->cutoff_attenuation = light_distance2 * light_distance2 / (light_range2 * light_range2);
-                break;
-            }
+            light->set_range(220.0f);
 
             light->mask = 3;
             light->unk289 = 1;
             light->unk288 = 1;
             light->unk28e = 1;
             light->has_cutoff = 1;
-            light->cutoff_distance = 550.0f;
+            light->set_cutoff_distance(550.0f);
 
-            switch (light->falloff)
-            {
-            case 0:
-            case 1:
-                light->cutoff_attenuation = light->range / light->cutoff_distance;
-                break;
-            case 2:
-                float light_range3 = light->cutoff_distance;
-                float light_distance3 = light->range;
-                light->cutoff_attenuation = light_distance3 * light_distance3 / (light_range3 * light_range3);
-                break;
-            }
-
-            D_1B6650->func_slot24(light, -1);
+            ((Battle32CC80Object3*)g_light_list)->func_slot24(light, -1);
         }
     }
 }
@@ -318,7 +270,7 @@ public:
     FieldVec4A unk2d0;
     u8 unk2e0[0x74];
     s32 unk354;
-    Battle32D070Object8* unk358;
+    BattleBelialActor* unk358;
     u8 unk35c[0x1C];
     s32 unk378;
     s32 unk37c;
@@ -357,22 +309,6 @@ struct Battle32D070Object2
     s32 unk500;
 };
 
-struct Battle32D070Object8
-{
-    u8 unk00[0x268];
-    Battle32D070Object9* unk268;
-    u8 unk26c[0x2FE];
-    u8 unk561;
-    u8 unk562[0x61D];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcc0[8928];
-    s32 unk2fa0;
-    s32 unk2fa4;
-    s32 unk2fa8;
-    Battle320AB0Object3* unk2fac;
-};
-
 class Battle32D070Object3
 {
 public:
@@ -397,61 +333,6 @@ public:
     virtual void func_slot28();
 
     virtual void func_slot2C();
-};
-
-class Battle32D070Object9
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x2E];
-    u8 unk90[1];
 };
 
 struct Battle32D070Object4
@@ -507,10 +388,6 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 };
 
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
-float func_004E8EE0(void* object0, const void* object1);
-
 /**
  * @brief Shoot a homing shot.
  * @param self Enemy.
@@ -518,7 +395,7 @@ float func_004E8EE0(void* object0, const void* object1);
  * @param duration Life time in ticks.
  * @param turns_faster Nonzero for a shot that turns faster.
  */
-void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 duration, s32 turns_faster)
+void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration, s32 turns_faster)
 {
     FieldVec4A position;
     FieldVec4B forward;
@@ -526,7 +403,7 @@ void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 durati
     FieldVec4A angles;
     Battle32D070Object* rotation;
 
-    if ((rotation = (Battle32D070Object*)func_00100E70(0x520, 413, D_3E7598)) != 0)
+    if ((rotation = (Battle32D070Object*)operator new(0x520, 413, D_3E7598)) != 0)
     {
         Battle32D070Object2* flight = (Battle32D070Object2*)&rotation->unk20;
         ((Battle32D070Head*)rotation)->unk1c = (s32)D_162048;
@@ -557,56 +434,54 @@ void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 durati
         rotation->unk10 = 0;
         rotation->unk14 = 0;
         rotation->unk18 = 38.0f;
-        rotation->unk354 = self->unkb88;
+        rotation->unk354 = (s32)self->target;
         rotation->unk358 = self;
         ((Battle32D070Object3*)&rotation->unk2b0)->func_slot2C();
-        s32 part = self->unk561;
+        s32 part = self->action;
         rotation->unk378 = 1;
         rotation->unk37c = part;
         rotation->unk515 = 1;
         rotation->unk2b8 = 1;
         rotation->unk2bc = duration;
         rotation->unk478 = 1;
-        Battle32D070Object9* joint = self->unk268;
+        LibTransform* joint = self->control_joint3;
 
-        if (joint->unk61 == 0)
+        if (joint->matrix_ready == 0)
         {
-            joint->func_slot60();
+            joint->update_transform_matrix();
         }
 
         const Battle32D070Object4* offset = &D_3E6170[muzzle_index];
         set_xyz((FieldVec4A*)&forward, offset->unk00, offset->unk08, offset->unk04);
         forward.w = 1.0f;
-        vu0_dot_matrix_rows(joint->unk90, &forward, &position);
+        vu0_dot_matrix_rows(&joint->transform, &forward, &position);
         rotation->unk80 = position;
         clear_vector((LibVector4*)&forward2);
         forward2.y = -1.0f;
         forward.y = 0.0f;
-        func_004EA000(&forward);
+        lib_normalize_vector3((float*)&forward);
         forward2 = forward2 * 0.6f + forward * 0.4f;
         forward2.w = 0.0f;
-        vu0_dot_matrix_rows(joint->unk90, &forward2, &forward2);
+        vu0_dot_matrix_rows(&joint->transform, &forward2, &forward2);
         rotation->unk2d0 = *(FieldVec4A*)&forward2;
         rotation->unk3c2 = 0;
         clear_vector((LibVector4*)&angles);
         func_004E9850(&angles, &forward2, 0.0f);
-        func_004E8EE0((void*)rotation->unkb0, (void*)&angles);
+        lib_quaternion_from_euler((FieldVec4B*)rotation->unkb0, (const float*)&angles);
         rotation->unk480 = D_3E6200[0];
 
         if (turns_faster == 0)
         {
-            set_flight_homing((Battle3C9A30Object*)&rotation->unk480, (s32)3,
-                              (FieldVec4A*)&(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 3.0f, 0.0f)), (float)60.0f);
+            ((BattleFlightState*)&rotation->unk480)->set_homing(3, &(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 3.0f, 0.0f)), 60.0f);
         }
         else
         {
-            set_flight_homing((Battle3C9A30Object*)&rotation->unk480, (s32)3,
-                              (FieldVec4A*)&(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 1.1f, 0.0f)), (float)30.0f);
+            ((BattleFlightState*)&rotation->unk480)->set_homing(3, &(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 1.1f, 0.0f)), 30.0f);
         }
 
         s32 shape_data;
         s32 shape_copy;
-        void* records = self->unkcc0;
+        void* records = (u8*)&self->effect_records;
         shape_data = battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x11);
         shape_copy = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x12) - shape_data);
         bool has_failed = 1;
@@ -626,7 +501,7 @@ void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 durati
                     rotation2 = (Battle32D070Object*)&rotation2->unk20;
                 }
 
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, rotation2, (s32)1, (s32)2);
+                s32 slot = g_battle->app->effects->add(rotation2, (s32)1, (s32)2);
 
                 if (slot >= 0)
                 {
@@ -635,15 +510,15 @@ void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 durati
                     rotation->unk3ba = 1;
                     has_failed = 0;
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa8, self->unk2fa0, self->unk2fa4) == 0)
+                    if (g_battle->app->effects->is_loaded(self->trail_effect_pool, self->trail_effect_slot, self->trail_effect_serial) == 0)
                     {
-                        self->unk2fa0 = -1;
-                        self->unk2fa4 = -1;
-                        self->unk2fa8 = -1;
-                        self->unk2fac = 0;
+                        self->trail_effect_slot = -1;
+                        self->trail_effect_serial = -1;
+                        self->trail_effect_pool = -1;
+                        self->trail_effect = 0;
                     }
 
-                    Battle320AB0Object3* trail_effect = self->unk2fac;
+                    Battle320AB0Object3* trail_effect = (Battle320AB0Object3*)self->trail_effect;
 
                     if (trail_effect == 0)
                     {
@@ -653,11 +528,11 @@ void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 durati
                         {
                             s32 new_slot = trail_effect->unkd4;
                             s32 new_pool = trail_effect->unkd0;
-                            s32 serial = battle_get_effect_serial((Battle243E00Object2*)g_battle->app->effects, new_pool, new_slot);
-                            self->unk2fa0 = new_slot;
-                            self->unk2fa4 = serial;
-                            self->unk2fa8 = new_pool;
-                            self->unk2fac = trail_effect;
+                            s32 serial = g_battle->app->effects->get_serial(new_pool, new_slot);
+                            self->trail_effect_slot = new_slot;
+                            self->trail_effect_serial = serial;
+                            self->trail_effect_pool = new_pool;
+                            self->trail_effect = (s32)trail_effect;
                         }
                     }
 
@@ -680,7 +555,7 @@ void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 durati
                 rotation->func_slotA4(1);
             }
 
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 }
@@ -773,7 +648,7 @@ void BattleBelialActor::update_skill_2()
         break;
     case 2:
         bool has_arrived = 0;
-        float ticks = charge_distance - 20.0f * D_1B66B4;
+        float ticks = charge_distance - 20.0f * g_frame_ticks;
         charge_distance = ticks;
 
         if (ticks <= 0.0f)
@@ -794,7 +669,7 @@ void BattleBelialActor::update_skill_2()
         }
 
         subtract_xyz(&offset, &this->target->position, &position);
-        func_004EA000(&offset);
+        lib_normalize_vector3((float*)&offset);
         scale_vector(offset, 20.0f);
         offset.w = 1.0f;
         turn_to_actor(this->target, 0.05f);
@@ -811,7 +686,7 @@ void BattleBelialActor::update_skill_2()
                 set_motion_repeat((BattlePartSet*)attack2->part_set.parts, 0);
                 this->attack.object->loops_endlessly = 0;
                 BattleGeneralAttack* attack4 = this->attack.object;
-                set_attack_windows_enabled((Battle3C8350Object*)attack4, 0);
+                attack4->set_windows_enabled(0);
                 attack4->window_count = 0;
                 this->attack.object = 0;
             }
@@ -876,7 +751,7 @@ void BattleBelialActor::update_skill_1()
     switch (step)
     {
     case 0:
-        ((BattleEnemyActor*)self)->enemy_play_voice(!(func_0010DA50() & 1) ? 0x1156 : 0x1155);
+        ((BattleEnemyActor*)self)->enemy_play_voice(!(resident_next_random_word() & 1) ? 0x1156 : 0x1155);
         self->unk570++;
         break;
     case 1:
@@ -886,10 +761,10 @@ void BattleBelialActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
         {
-            shoot_belial_flight((Battle32D070Object8*)self, 3, 0x5DC, 1);
-            shoot_belial_flight((Battle32D070Object8*)self, 5, 0x5DC, 1);
-            shoot_belial_flight((Battle32D070Object8*)self, 6, 0x5DC, 1);
-            shoot_belial_flight((Battle32D070Object8*)self, 7, 0x5DC, 1);
+            shoot_belial_flight((BattleBelialActor*)self, 3, 0x5DC, 1);
+            shoot_belial_flight((BattleBelialActor*)self, 5, 0x5DC, 1);
+            shoot_belial_flight((BattleBelialActor*)self, 6, 0x5DC, 1);
+            shoot_belial_flight((BattleBelialActor*)self, 7, 0x5DC, 1);
             resident_sound_play_at(g_sound, 0x1D0, self->unk268, 0, 0, 0x7F, 0);
             ((BattleBelialActor*)self)->func_0031E1F0((Battle32CC80Object4*)self->unk60);
             func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)self->unk60, 0, 100.0f);
@@ -954,9 +829,9 @@ void BattleBelialActor::update_attack()
 
             if (!(battle_get_part_frame(&part_set) < (float)(u32)target->start_frame))
             {
-                shoot_belial_flight((Battle32D070Object8*)this, 5, 800, 0);
-                shoot_belial_flight((Battle32D070Object8*)this, 6, 800, 0);
-                shoot_belial_flight((Battle32D070Object8*)this, 7, 800, 0);
+                shoot_belial_flight((BattleBelialActor*)this, 5, 800, 0);
+                shoot_belial_flight((BattleBelialActor*)this, 6, 800, 0);
+                shoot_belial_flight((BattleBelialActor*)this, 7, 800, 0);
                 resident_sound_play_at(g_sound, 0x1D0, control_joint3, 0, 0, 0x7F, 0);
                 action_step++;
             }
@@ -983,7 +858,7 @@ void BattleBelialActor::update_attack()
             {
                 for (s32 i = 0; i < 10; i++)
                 {
-                    shoot_belial_flight((Battle32D070Object8*)this, i, 0x4B0, 0);
+                    shoot_belial_flight((BattleBelialActor*)this, i, 0x4B0, 0);
                 }
 
                 resident_sound_play_at(g_sound, 0x1D0, control_joint3, 0, 0, 0x7F, 0);
@@ -1032,7 +907,7 @@ void BattleBelialActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the enemy and fade its lights. */

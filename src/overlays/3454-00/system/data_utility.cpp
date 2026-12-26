@@ -23,25 +23,11 @@ class BattleActor;
 class BattleGeneralAttack;
 
 struct Battle1E7F00Object15;
-struct Battle1E7F00Object18;
-struct Battle1E7F00Object22;
-struct Battle1E7F00Object23;
-struct Battle1E7F00Object25;
 class Battle1E7F00Object6;
 struct Battle265660Object3;
 struct Battle26FE50Object2;
-struct Battle270F90Object2;
 struct Battle29FB00Object;
-struct Battle2A2070Object3;
-struct Battle2A2190Object2;
-class Battle2AB440Object;
-
 extern s16 D_1B6088[4];
-extern s32 D_1B6624;
-
-s32 func_00100B00(u32 value0, s32 value1);
-
-void func_00120000(s32 value0, s32 value1, s32 value2);
 
 struct Battle1E7F00Object16
 {
@@ -73,7 +59,7 @@ struct Battle1E7F00Object12
     float unkb0;
     float unkb4;
     u8 unkb8[0x18];
-    Battle1E7F00Object18* unkd0;
+    BattleApp* unkd0;
     u8 unkd4[0x8];
     s32 unkdc;
     u8 unke0[0x2C];
@@ -85,35 +71,12 @@ struct Battle1E7F00Object12
     float unk4b0[1];
 };
 
-struct Battle1E7F00Object18
-{
-    u8 unk00[0x6C];
-    Battle1E7F00Object22* unk6c;
-    Battle1E7F00Object15* unk70;
-    u8 unk74[0x4];
-    Battle1E7F00Object23* unk78;
-};
-
 struct Battle1E7F00Object15
 {
     u8 unk00[0x78];
     Battle1E7F00Object6* unk78[11];
     Battle1E7F00Object7* unka4[11];
     s32 unkd0[1];
-};
-
-struct Battle1E7F00Object6Bits544
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle1E7F00Object6Bits545
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
 };
 
 struct Battle1E7F00Reader
@@ -284,24 +247,6 @@ public:
     s8 unk2eaa;
 };
 
-struct Battle1E7F00Object23
-{
-    u8 unk00[0x40];
-    Battle1E7F00Object25* unk40;
-};
-
-struct Battle1E7F00Object25
-{
-    u8 unk00[0x534];
-    u8 unk534;
-};
-
-struct Battle1E7F00Object22
-{
-    u8 unk00[0x78];
-    void* unk78;
-};
-
 u8 create_battle_model(void* object0, void* object1, void* object2, void* object3, void* object4, void* object5, s32 value6, s32 value7, s32 value8);
 
 float battle_set_part_frame(void* object0, float value1);
@@ -443,7 +388,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 {
     s32 j;
     s32 entry_count = file->unk06;
-    Battle1E7F00Object15* characters = self->unkd0->unk70;
+    Battle1E7F00Object15* characters = (Battle1E7F00Object15*)self->unkd0->characters;
     Battle1E7F00Object6* actor = characters->unk78[is_enemy == 0 ? index : index + self->unk54];
     read_actor_settings(self, (Battle1E5B90Object*)actor, (const u8*)find_entry(file, entry_count, 0), is_enemy);
 
@@ -457,9 +402,9 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         scale_enemy_for_difficulty(self, (BattleActor*)actor);
     }
 
-    load_model_data((Battle270F90Object2*)actor, find_entry(file, entry_count, 1), 1);
-    create_battle_model(actor, g_battle->app->display, g_update_list, ((void*)D_1B6624), ((void*)D_1B6628), g_renderer, 1, 2, 0);
-    ((BattleEffectBody*)actor)->set_model_fog(self->unkd0->unk78->unk40->unk534);
+    load_model_data((BattleStage*)actor, find_entry(file, entry_count, 1), 1);
+    create_battle_model(actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0);
+    ((BattleEffectBody*)actor)->set_model_fog(self->unkd0->camera->camera->fog_enabled);
 
     if (is_enemy == 0)
     {
@@ -485,7 +430,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         }
         else if (actor->unk6a8 > 0.0f)
         {
-            void* stage = self->unkd0->unk6c->unk78;
+            void* stage = self->unkd0->stage_holder->stage;
             float height = 0.0f;
             ((BattleStage*)stage)->sample_ground_height(&self->unk430[index], (Battle265660Object3*)&height);
             self->unk430[index].y = height - actor->unk6a8;
@@ -500,8 +445,8 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     if (copies_motions != 0)
     {
         s32 size = (s32)find_entry(file, entry_count, 3) - motions;
-        motion_allocation = func_00100B00(size + 0x100, 0);
-        func_00121FE0(0);
+        motion_allocation = (s32)operator new[](size + 0x100, 0);
+        FlushCache(0);
         s32 source = motions;
         motions = (motion_allocation + 0x7F) & ~0x7F;
         memcpy((void*)motions, (void*)source, size + 0x48);
@@ -510,8 +455,8 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     if (is_enemy == 0)
     {
         s32 size = (s32)find_entry(file, entry_count, 3) - motions;
-        s32 motion_copy = func_00100B00(size + 0x80, 0);
-        func_00121FE0(0);
+        s32 motion_copy = (s32)operator new[](size + 0x80, 0);
+        FlushCache(0);
         memcpy((void*)motion_copy, (void*)motions, size + 0x28);
         actor->unkd54 = motion_copy;
     }
@@ -639,7 +584,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 
                     if ((type & 0xFF00) == 0x7400)
                     {
-                        func_00120000(self->unkdc, member_index, (s32)find_entry(skill_data, count, j));
+                        resident_sound_bank_set_register((ResidentSoundBankSet*)self->unkdc, member_index, (s32*)find_entry(skill_data, count, j));
                     }
                 }
             }
@@ -663,7 +608,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         actor->func_slotD4();
     }
 
-    func_002AB440((Battle2AB440Object*)actor);
+    func_002AB440((BattlePlayerActor*)actor);
     set_up_ground_path((Battle29FB00Object*)actor);
 
     if (actor->unk533 != 0 && actor->unk6a8 > 0.0f)
@@ -676,8 +621,8 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     }
 
     battle_set_part_frame(actor->unk1f0, (float)(battle_random() % 90));
-    find_face_parts((Battle2A2070Object3*)actor);
-    create_actor_aura((Battle2A2190Object2*)actor);
+    find_face_parts((BattlePlayerActor*)actor);
+    create_actor_aura((BattlePlayerActor*)actor);
     ((BattleEffectBody*)actor)->set_visible(0);
     actor->is_ready = 1;
     FieldVec4A position;

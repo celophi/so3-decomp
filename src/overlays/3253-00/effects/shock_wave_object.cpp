@@ -9,7 +9,6 @@
 #include "overlays/3253-00/effects/effect_global.h"
 
 class Battle397480Object;
-class Battle39B180Object2;
 class BattleActor;
 struct Battle395230Object2;
 struct Battle396210Object;
@@ -263,7 +262,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
                 if (vertex_index != vertex_count - 2)
                 {
                     FieldVec4A direction;
-                    func_004E6CF0(angle, &direction);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                     position.x = outer_radius * direction.z;
                     position.y = outer_radius * direction.w;
                 }
@@ -292,7 +291,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
                 if (vertex_index != vertex_count - 1)
                 {
                     FieldVec4A direction;
-                    func_004E6CF0(angle, &direction);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                     position.x = inner_radius * direction.z;
                     position.y = inner_radius * direction.w;
                 }
@@ -1231,7 +1230,7 @@ static inline void set_xyz(FieldVec4A* out, float x, float y, float z)
  */
 void advance_shock_wave(Battle3968D0Object* self)
 {
-    float elapsed_time = self->unk930 + D_1B66B4;
+    float elapsed_time = self->unk930 + g_frame_ticks;
     BattleWaveMotion* outer = &self->unk970;
     float seconds = 0.016666668f * elapsed_time;
     float seconds_squared = seconds * seconds;
@@ -1306,7 +1305,7 @@ void advance_shock_wave(Battle3968D0Object* self)
     if (self->unkab8 != 0 && g_battle->status->phase < 5)
     {
         Battle3968D0Hit* hit_data = &self->unka90;
-        self->unka90.unk1c += D_1B66B4;
+        self->unka90.unk1c += g_frame_ticks;
 
         if (!(self->unka90.unk1c < self->unka90.unk0c))
         {
@@ -1642,7 +1641,7 @@ void BattleShockWaveModel::update()
 
     if (!(self->unk6a & 1))
     {
-        if (!has_missing_bits(g_battle->status->pause_flags, self->unk834) && (func_003949F0((Battle39B180Object2*)self), self->unk920 != 0))
+        if (!has_missing_bits(g_battle->status->pause_flags, self->unk834) && (((BattleBufferedModel*)self)->BattleBufferedModel::update(), self->unk920 != 0))
         {
             if (self->unkab5 == 0)
             {
@@ -1663,7 +1662,7 @@ void BattleShockWaveModel::update()
 
                     float time_offset = self->unk934;
                     float elapsed_time = self->unk930;
-                    float seconds = 0.016666668f * (D_1B66B4 + (elapsed_time + time_offset));
+                    float seconds = 0.016666668f * (g_frame_ticks + (elapsed_time + time_offset));
                     vu0_load_scaled_pair(self->unk9f0, self->unka00, seconds, seconds * seconds);
                     vu0_mulaw_xyz_acc_vf1_one_maddax_xyz_acc_vf2_vf4x_maddx_xyz_vf1_vf3_vf5x();
                     vu0_store_grid_frame_vector(&angles);
@@ -1908,7 +1907,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
         self->unk590 = 4;
     }
 
-    if (func_004D7C30(self, self->unk83c) == 0)
+    if (((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c) == 0)
     {
         is_built = 0;
     }
@@ -1938,7 +1937,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
         return 0;
     }
 
-    func_004789B0(entry, self, g_update_list);
+    ((LibModelEntry*)entry)->attach((LibModel*)self, g_update_list);
 
     if (self->unk9f0 != 0.0f || self->unk9f4 != 0.0f || self->unk9f8 != 0.0f || self->unka00 != 0.0f || self->unka04 != 0.0f || self->unka08 != 0.0f)
     {

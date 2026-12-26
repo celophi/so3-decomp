@@ -15,38 +15,12 @@
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2ECF30Object4
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleMirageActor* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-};
-
 /**
  * @brief Run Mirage's Current Knuckle: three punches, turning to the target before the second and the third.
  * @param self Actor to work on.
  */
 void update_mirage_current_knuckle(BattleMirageActor* self)
 {
-    Battle2ECF30Object4 settings;
-    FieldVec4A first_position;
-    FieldVec4A first_direction;
-    FieldVec4A second_position;
-    FieldVec4A second_direction;
 
     switch (self->action_step)
     {
@@ -55,61 +29,54 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
         self->skill_effect.object = 0;
-        void* old_sequencer = (void*)(s32)self->sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
+        self->release_sequencer(3);
 
         self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(
             self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)]),
                                                   (s32)5)));
         break;
     case 1:
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        s32 skill_data = (s32)&self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
-        settings.unk04 = 0;
-        settings.unk08 = 1;
-        settings.unk0c = 2;
-        settings.unk00 = skill_data;
-        settings.unk10 = (s32)&self->position;
-        settings.unk18 = (s32)&self->rotation;
+    {
+        BattleAttackSettings settings;
+        BattleIndexedData* skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        settings.model_entry = 0;
+        settings.animation_entry = 1;
+        settings.shape_entry = 2;
+        settings.data = skill_data;
+        settings.position = &self->position;
+        settings.rotation = &self->rotation;
         s32 owner_model = (s32)self->model;
-        settings.unk1c = owner_model;
-        settings.unk20 = 7;
-        settings.unk24 = self;
-        settings.unk28 = (s32)self->target;
-        settings.unk2c = 2;
-        settings.unk30 = self->ability;
-        settings.unk34 = 15.0f;
-        BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        settings.parent = (BattleScene*)owner_model;
+        settings.emitter_count = 7;
+        settings.attacker = self;
+        settings.target = self->target;
+        settings.attack_kind = 2;
+        settings.attack_index = self->ability;
+        settings.hit_interval = 15.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)func_00473390(attack->model, D_3E0CE0);
-            s32 first_window = add_attack_window((Battle3C8390Object2*)attack, 4, 19.0f, 30.0f);
-            s32 second_window = add_attack_window((Battle3C8390Object2*)attack, 4, 44.0f, 52.0f);
-            s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 77.0f, 85.0f);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, first_window, (u32)0x20);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (u32)0x20);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, (float)60.0f, (float)25.0f);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, (u32)0x20);
-            set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, (u32)0xFF);
-            self->skill_effect.pool = settings.unk3a;
-            self->skill_effect.slot = settings.unk38;
-            self->skill_effect.serial = settings.unk3c;
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0CE0);
+            s32 first_window = attack->add_window(4, 19.0f, 30.0f);
+            s32 second_window = attack->add_window(4, 44.0f, 52.0f);
+            s32 last_window = attack->add_window(4, 77.0f, 85.0f);
+            attack->set_window_knockback_resistance(first_window, (u32)0x20);
+            attack->set_window_knockback_resistance(second_window, (u32)0x20);
+            attack->set_window_knockback(last_window, (float)60.0f, (float)25.0f);
+            attack->set_window_knockback_resistance(last_window, (u32)0x20);
+            attack->set_window_down_chance(last_window, (u32)0xFF);
+            self->skill_effect.pool = settings.pool;
+            self->skill_effect.slot = settings.slot;
+            self->skill_effect.serial = settings.serial;
         }
 
         self->skill_effect.object = (BattleGeneralAttack*)attack;
         self->action_step++;
         break;
+    }
     case 2:
         if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 33.0f))
         {
@@ -126,11 +93,13 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
 
             if (running_attack != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
+                bool is_loaded = g_battle->app->effects->is_loaded((s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
 
                 if (is_loaded)
                 {
-                    func_004CCBE0(&self->rotation, &first_direction);
+                    FieldVec4A first_position;
+                    FieldVec4A first_direction;
+                    ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&first_direction);
                     vu0_move_against_xyz(&first_position, &self->position, &first_direction, 229.761f);
                     const FieldVec4A* direction = &self->rotation;
                     running_attack->position = first_position;
@@ -162,11 +131,13 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
             if (turned_attack != 0)
             {
                 bool is_still_loaded =
-                    battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
+                    g_battle->app->effects->is_loaded((s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
 
                 if (is_still_loaded)
                 {
-                    func_004CCBE0(&self->rotation, &second_direction);
+                    FieldVec4A second_position;
+                    FieldVec4A second_direction;
+                    ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&second_direction);
                     vu0_move_against_xyz(&second_position, &self->position, &second_direction, 295.834f);
                     const FieldVec4A* direction2 = &self->rotation;
                     turned_attack->position = second_position;
@@ -187,13 +158,7 @@ void update_mirage_current_knuckle(BattleMirageActor* self)
             self->ability_active = 0;
             self->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = (void*)(s32)self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            self->release_sequencer(3);
         }
 
         break;

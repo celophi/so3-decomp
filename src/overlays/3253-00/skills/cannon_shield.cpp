@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/cannon_shield.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -9,10 +8,9 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cannon_shield_object.h"
 #include "overlays/3253-00/skills/roger.h"
-#include "overlays/3253-00/skills/star_fall.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -32,13 +30,7 @@ void BattleRogerActor::update_cannon_shield_skill()
     case 0:
         ability_active = 0;
         has_placed_object = 0;
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
@@ -50,13 +42,7 @@ void BattleRogerActor::update_cannon_shield_skill()
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* current_sequencer = sequencer;
-
-        if (current_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, current_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 0xC));
@@ -70,9 +56,7 @@ void BattleRogerActor::update_cannon_shield_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             bool has_failed = 1;
             set_effect_origin(effect, 2, ability);
             effect->unk458[0] = 0;
@@ -82,8 +66,8 @@ void BattleRogerActor::update_cannon_shield_skill()
             if (effect->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 1), 0, 0) & 0xFF)
             {
                 s32 effect_slot;
-                Battle243E90Object3* effects = get_effect_manager();
-                effect_slot = battle_add_effect(effects, effect, 1, 4);
+                BattleEffectManager* effects = get_effect_manager();
+                effect_slot = effects->add(effect, 1, 4);
 
                 if (effect_slot >= 0)
                 {
@@ -118,7 +102,7 @@ void BattleRogerActor::update_cannon_shield_skill()
                     ability_effect.pool = 4;
                     has_failed = 0;
                     ability_effect.slot = effect_slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, effect_slot);
+                    ability_effect.serial = effects->get_serial(4, effect_slot);
                 }
             }
 
@@ -144,13 +128,7 @@ void BattleRogerActor::update_cannon_shield_skill()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
-            void* last_sequencer = sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

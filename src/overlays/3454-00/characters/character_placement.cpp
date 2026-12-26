@@ -14,15 +14,9 @@
 #include "overlays/3454-00/characters/character_movement.h"
 
 class BattleActor;
-class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-class BattlePlayerActor;
-struct ObjAAAA0;
-struct ObjAE500;
-struct ObjAE810;
 
 struct Battle2A8B40Object10;
 class Battle2A8B40Object11;
@@ -31,25 +25,12 @@ struct Battle2A9520Object3;
 struct Battle2A9520Object4;
 struct Battle2A9F80Object;
 struct Battle2A9F80Object2;
-struct Battle2ABE30Object6;
-struct Battle2AC310Object9;
-struct Battle2AC310ObjectItem;
-struct Battle2AE610Object;
-struct Battle2AE7A0Object2;
-class Battle2AE820Object2;
-struct Battle37B590Object2;
 
-extern ItemCreationAllocationRecord* D_1B64F8;
 extern u16 D_3DCA6C[];
 extern u32 D_3DCBA0[];
 extern s8 D_3DCBB0[];
 extern s8 D_3DCBB1[];
 extern u8 D_3E00B8[];
-extern Battle26BD50Contact D_50CB30;
-
-u32 func_0010CAA0(s32 value0);
-
-s32 func_0010CF80();
 
 s32 func_0042EB50(void* object0, s32 value1);
 
@@ -72,10 +53,6 @@ s32 func_00430AA0(void* object0, s32 value1);
 s32 func_00430B00(void* object0, s32 value1, s32 value2, s32 value3, s32 value4);
 
 s32 func_00430CA0(void* object0, s32 value1, s32 value2);
-
-void func_004C02C0(s32 value0, s32 value1);
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle2A8B40Object
 {
@@ -168,13 +145,6 @@ struct Battle2A8B40Object8
     FieldVec4A unk00;
 };
 
-struct Battle2A8B40Object4Bits20e
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
 /**
  * @brief Count the actors that an actor touches at its place.
  * @param grid Character manager.
@@ -245,8 +215,8 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
 
     for (s32 attempt = 0; attempt < 4; attempt++)
     {
-        func_0045DCC0(&nearest);
-        Battle2A8B40Object* contact = (Battle2A8B40Object*)&D_50CB30;
+        shape_hit_contact_points((LibVector4*)&nearest);
+        Battle2A8B40Object* contact = (Battle2A8B40Object*)&g_last_shape_test;
         Battle2A8B40Object2* surface = &contact->unk10->unk0c;
         bool grounded = false;
 
@@ -266,7 +236,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
             delta.x -= position.x;
             delta.y -= position.y;
             delta.z -= position.z;
-            func_004CF5E0(&delta);
+            lib_normalize_vector3((float*)&delta);
         }
         else
         {
@@ -285,7 +255,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
             delta.x -= centre.x;
             delta.y -= centre.y;
             delta.z -= centre.z;
-            func_004CF5E0(&delta);
+            lib_normalize_vector3((float*)&delta);
         }
 
         float size = contact->unk0c->unk1c;
@@ -339,7 +309,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
         g_shape_test_mask = 0xFF;
         (*(s8*)&g_second_shape_test_mask) = 0x12;
 
-        if (func_0045F5A0(&self->ground_shape, g_battle->app->stage_holder->stage->ground))
+        if (collisions_touch(&self->ground_shape, g_battle->app->stage_holder->stage->ground))
         {
             if (attempt >= 3)
             {
@@ -373,13 +343,6 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
     return 1;
 }
 #pragma pop
-
-struct Battle2A91D0Object2Bits20e
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
 
 struct Battle2A91D0Object7
 {
@@ -418,7 +381,7 @@ s32 BattleActor::find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, 
     }
 
     length = ee_sqrt(length);
-    float angle = func_00142148(movement->unk00.z, movement->unk00.x);
+    float angle = atan2f(movement->unk00.z, movement->unk00.x);
     clear_vector((LibVector4*)&slide);
     float offset = 0.0f;
     slide.w = 1.0f;
@@ -449,7 +412,7 @@ s32 BattleActor::find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, 
                 }
             }
 
-            func_004CC2D0(test_angle, &direction);
+            lib_compute_sine_cosine_pair_degree9(test_angle, (LibVector4*)&direction);
             slide.x = direction.z * length;
             slide.z = direction.w * length;
             place = (*position);
@@ -462,13 +425,13 @@ s32 BattleActor::find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, 
             model->unk20e_0 = 1;
             model->unk20e_1 = 0;
             ee_transpose_matrix(&model->transposed_transform, &model->transform);
-            is_blocked = func_0045F5A0((void*)shape, (void*)obstacle) & 0xFF;
+            is_blocked = collisions_touch((void*)shape, (void*)obstacle) & 0xFF;
 
             if (is_blocked == 0)
             {
                 g_shape_test_mask = 0xFF;
                 g_second_shape_test_mask = 0x12;
-                is_blocked = func_0045F5A0((void*)shape, g_battle->app->stage_holder->stage->ground) & 0xFF;
+                is_blocked = collisions_touch((void*)shape, g_battle->app->stage_holder->stage->ground) & 0xFF;
 
                 if (is_blocked == 0)
                 {
@@ -528,13 +491,6 @@ struct Battle2A9520Object5
     s32 unkca4;
     u8 unkca8[0x4];
     u8 unkcac;
-};
-
-struct Battle2A9520Object2Bits20e
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
 };
 
 struct Battle2A9520Object3
@@ -676,7 +632,7 @@ void test_movement_now(Battle2A9520Object5* self)
     {
         g_shape_test_mask = 0xFF;
         g_second_shape_test_mask = 0x12;
-        is_touching = func_0045F5A0(self->unk294, ground->ground);
+        is_touching = collisions_touch(self->unk294, ground->ground);
         surface = (s32)ground->ground;
 
         if ((flags & 1) && is_touching)
@@ -706,7 +662,7 @@ void test_movement_now(Battle2A9520Object5* self)
                 if (other != 0 && (other->unk55e == 7 || other->unk55e == 0 || other->unk55e == 0xB))
                 {
                     FieldVec4A push = subtracted_vector(other->unk60, added_vector(position, motion->unk00));
-                    func_004CF5E0(&push);
+                    lib_normalize_vector3((float*)&push);
                     float length = vector_length(&motion->unk00);
 
                     if (!(length < 4.5f))
@@ -885,7 +841,7 @@ void BattleActor::find_reachable_place_now()
             {
                 void* stage = stage_holder->stage;
 
-                if (stage != 0 && ((BattleStage*)((Battle265660Object2*)stage))->sample_ground_height(&target_position, (Battle265660Object3*)&ground_y))
+                if (stage != 0 && ((BattleStage*)stage)->sample_ground_height(&target_position, (Battle265660Object3*)&ground_y))
                 {
                     target_position.y = ground_y - flight_height;
                 }
@@ -926,7 +882,7 @@ void BattleActor::find_reachable_place_now()
                     }
                 }
 
-                func_004CC2D0(test_angle, &place);
+                lib_compute_sine_cosine_pair_degree9(test_angle, (LibVector4*)&place);
                 movement.x = target_position.x + place.z * distance;
                 movement.y = target_position.y;
                 movement.z = target_position.z + place.w * distance;
@@ -986,30 +942,6 @@ u8 BattleActor::find_reachable_place(void* position, s32 use_scratchpad)
     return is_reachable;
 }
 
-struct Battle2A9F80Object3
-{
-    u8 unk00[0x10];
-    s32 unk10;
-    u8 unk14[0x4C];
-    FieldVec4A unk60;
-    u8 unk70[0x4E9];
-    u8 unk559;
-    u8 unk55a[0x14E];
-    float unk6a8;
-    u8 unk6ac[0x5E8];
-    Battle2A9F80Object* unkc94;
-    u8 unkc98[0x8];
-    Battle2A9F80Object2* unkca0;
-    u8 unkca4[0x4];
-    float unkca8;
-    u8 unkcac[0x2];
-    u8 unkcae;
-    u8 unkcaf[0x1];
-    s32 unkcb0;
-    u8 unkcb4[0x260];
-    u8 unkf14;
-};
-
 struct Battle2A9F80Object
 {
     FieldVec4A unk00;
@@ -1046,23 +978,23 @@ static inline void add_vector(FieldVec4A* vector, const FieldVec4A* other)
  *
  * @param self Actor to place.
  */
-void find_free_place_now(Battle2A9F80Object3* self)
+void find_free_place_now(BattleActor* self)
 {
     FieldVec4A offset;
     Battle2A9F80Object4 nearby;
     FieldVec4A position;
     float height;
-    Battle2A9F80Object* place_out = self->unkc94;
-    u8 on_ground = self->unkcae;
+    Battle2A9F80Object* place_out = (Battle2A9F80Object*)self->place_output;
+    u8 on_ground = self->places_on_ground;
     s32 mode;
-    Battle2A9F80Object2* center = self->unkca0;
-    float radius = self->unkca8;
-    mode = self->unkcb0;
+    Battle2A9F80Object2* center = (Battle2A9F80Object2*)self->place_center;
+    float radius = self->place_radius;
+    mode = self->place_mode;
     clear_vector((LibVector4*)&offset);
     offset.w = 1.0f;
     bool stay;
 
-    if (((BattleActor*)self)->test_movement(center, 1, 0) == 0)
+    if (self->test_movement(center, 1, 0) == 0)
     {
         stay = true;
     }
@@ -1071,7 +1003,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
         stay = false;
     }
 
-    void* characters = (void*)self->unk10;
+    void* characters = (void*)(s32)self->owner;
 
     if (stay && mode == 2)
     {
@@ -1087,7 +1019,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
 
     if (stay)
     {
-        place_out->unk00 = self->unk60;
+        place_out->unk00 = self->position;
         return;
     }
 
@@ -1099,7 +1031,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
     u8 keep_height = 0;
     s32 one = 1;
 
-    if (mode == 1 && self->unk559 == 1 && self->unkf14 != 0)
+    if (mode == 1 && self->is_enemy == 1 && ((BattleEnemyActor*)self)->enters_by_falling != 0)
     {
         keep_height = one & 0xFF;
     }
@@ -1119,7 +1051,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
             offset.x = center->unk00 + distance * D_3DCBB0[i * 2];
             offset.y = center->unk04;
             offset.z = center->unk08 + distance * D_3DCBB1[i * 2];
-            position = self->unk60;
+            position = self->position;
             add_vector(&position, &offset);
 
             if (position.x > max_x && position.x < min_x && position.z > max_z && position.z < min_z)
@@ -1128,9 +1060,9 @@ void find_free_place_now(Battle2A9F80Object3* self)
                 {
                     ground->sample_ground_height(&position, (Battle265660Object3*)&height);
 
-                    if (mode == 1 && self->unk6a8 > 0.0f)
+                    if (mode == 1 && self->flight_height > 0.0f)
                     {
-                        height -= self->unk6a8;
+                        height -= self->flight_height;
                     }
 
                     if (on_ground || position.y > height)
@@ -1141,7 +1073,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
                     }
                 }
 
-                if (((BattleActor*)self)->test_movement(&offset, 1, 0) == 0)
+                if (self->test_movement(&offset, 1, 0) == 0)
                 {
                     stay = true;
                 }
@@ -1152,8 +1084,8 @@ void find_free_place_now(Battle2A9F80Object3* self)
 
                 if (stay && mode == 2)
                 {
-                    FieldVec4A previous = self->unk60;
-                    self->unk60 = position;
+                    FieldVec4A previous = self->position;
+                    self->position = position;
 
                     if (find_actors_nearby((Battle272D30Object*)characters, (BattleActor*)self, (Battle272D30Object2*)&nearby, 0, 2.8f) > 0)
                     {
@@ -1164,7 +1096,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
                         stay = true;
                     }
 
-                    self->unk60 = previous;
+                    self->position = previous;
                 }
 
                 if (stay)
@@ -1184,7 +1116,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
 void find_free_place_on_scratchpad(void* self)
 {
     u32 stack = ee_use_scratchpad_stack();
-    find_free_place_now((Battle2A9F80Object3*)self);
+    find_free_place_now((BattleActor*)self);
     ee_restore_stack(stack);
 }
 
@@ -1227,5 +1159,5 @@ void BattleActor::find_free_place(void* position, s8 on_ground, s32 mode, s32 ce
         }
     }
 
-    find_free_place_now((Battle2A9F80Object3*)this);
+    find_free_place_now(this);
 }

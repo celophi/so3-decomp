@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2D9570Object5;
-struct Battle2D8E10Object;
+class BattleEffect;
 struct Battle2D9510Object;
 
 /** Battle object with vtable D_160E50 in main data. */
@@ -34,19 +33,28 @@ public:
     /** @brief Go to the end of the bullet's motion and stop the effect on the ground. */
     void fade_out_gravity_bullet();
 
+    /**
+     * @brief Update the bullet: it gets faster on its way and can hit until tick 145. An effect follows it on the ground while it is less than 250 units above it.
+     */
+    void update_gravity_bullet();
+
+    /**
+     * @brief Load the bullet and create the effect that follows it on the ground.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_gravity_bullet(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     float speed;
-    BattleEffectHandle<Battle2D8E10Object> ground_effect;
+    BattleEffectHandle<BattleEffect> ground_effect;
     s32 ground_effect_data[2];
     u8 has_ground_effect;
     u8 unk479[0x7];
 };
 
 void* func_002D9510(Battle2D9510Object* self);
-
-/**
- * @brief Update Gravity Bullet: create the bullet in front of the gun and let it go at the marker of the motion.
- * @param self Maria.
- */
-void update_gravity_bullet_skill(Battle2D9570Object5* self);
 
 #endif

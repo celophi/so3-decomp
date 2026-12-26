@@ -6,6 +6,7 @@
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_player_actor.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_damage.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -118,56 +119,57 @@ void BattleMakousenEffect::create_makousen_particles()
 
     if (emitter != 0)
     {
-        MakousenParticleParams params;
+        BattleSparkSettings params;
         emitter->set_default_settings(&params);
         params.position = position;
         params.position.y -= 150.0f;
         particle_position = params.position;
-        params.unk14 = -0.5f;
-        params.unk88 = 0x40;
-        params.unk20 = 112.0f;
-        params.unk24 = 80.0f;
-        params.unk28 = 128.0f;
-        params.unk2c = 128.0f;
-        params.unk8c = 1.0f;
-        params.unk94 = 3;
-        params.unk9c = 0;
-        params.texture = get_effect_texture(g_battle->app->clut_changer);
-        params.unka0 = 0xB;
-        params.unk30 = 10.0f;
-        params.unk34 = 0.2f;
-        params.unk38 = 30.0f;
-        params.unk50 = 0.008726646f;
-        params.unk54 = 0.0038397243f;
-        params.unk58 = 0.48869219f;
-        params.unkb4 = 50.0f;
-        params.unkb8 = 300.0f;
-        params.unkbc = 2.5f;
-        params.unkc0 = 2.5f;
-        params.unkd0 = 3;
-        params.unkd4 = 1.0f;
-        params.unkdc = 30;
-        params.unke0 = 1;
-        params.unkf0 = 80.0f;
-        params.unkf4 = 80.0f;
-        params.unkf8 = 128.0f;
-        params.unkfc = 96.0f;
-        params.unk100 = 80.0f;
-        params.unk104 = 80.0f;
-        params.unk108 = 128.0f;
-        params.unk10c = 0;
-        params.unk110 = 3.0f;
-        params.unk114 = 2.0f;
-        params.unk118 = 20;
-        params.unk11c = 1;
-        params.unk11d = 0;
-        params.unk11e = 0;
-        params.unk120 = 1;
-        params.unk126 = 1;
+        params.position_range.y = -0.5f;
+        params.emission_flags = 0x40;
+        params.color.x = 112.0f;
+        params.color.y = 80.0f;
+        params.color.z = 128.0f;
+        params.color.w = 128.0f;
+        params.emission_rate = 1.0f;
+        params.primitive = 3;
+        params.start_radius = 0;
+        params.image_file = g_battle->app->effect_textures->get_texture();
+        params.image_index = 0xB;
+        params.velocity.x = 10.0f;
+        params.velocity.y = 0.2f;
+        params.velocity.z = 30.0f;
+        params.spin_speed.x = 0.008726646f;
+        params.spin_speed.y = 0.0038397243f;
+        params.spin_speed.z = 0.48869219f;
+        params.alpha_speed = 50.0f;
+        params.alpha_acceleration = 300.0f;
+        params.width = 2.5f;
+        params.height = 2.5f;
+        params.trail_kind = 3;
+        params.trail_step = 1.0f;
+        params.spark_count = 30;
+        params.trail_length = 1;
+        params.tail_line.start_color.x = 80.0f;
+        params.tail_line.start_color.y = 80.0f;
+        params.tail_line.start_color.z = 128.0f;
+        params.tail_line.start_color.w = 96.0f;
+        params.tail_line.end_color.x = 80.0f;
+        params.tail_line.end_color.y = 80.0f;
+        params.tail_line.end_color.z = 128.0f;
+        params.tail_line.end_color.w = 0;
+        params.tail_line.start_width = 3.0f;
+        params.tail_line.end_width = 2.0f;
+        params.tail_line.point_count = 20;
+        params.tail_line.has_opacity = 1;
+        params.tail_line.scales_with_distance = 0;
+        params.tail_line.pause_mask = 0;
+        params.has_tail_lines = 1;
+        params.flies_to_target = 1;
 
         if (emitter->create_model(&params) == 0)
         {
             delete emitter;
+
             emitter = 0;
             FlushCache(0);
         }
@@ -253,7 +255,7 @@ void BattleMakousenEffect::update()
                 {
                     victim->delay -= g_frame_ticks;
 
-                    if (victim->delay <= 0.0f && (func_0010DA50() & 0xFF) < 8u)
+                    if (victim->delay <= 0.0f && (resident_next_random_word() & 0xFF) < 8u)
                     {
                         victim->delay = 40.0f;
                         BattleActor* actor = victim->actor;
@@ -414,13 +416,7 @@ BattleMakousenEffect::~BattleMakousenEffect()
 void BattleAlbelActor::stop_albel_makousen()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 6)
     {

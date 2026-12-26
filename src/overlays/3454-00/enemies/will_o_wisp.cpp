@@ -17,6 +17,9 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 
+class Battle326ED0Object2;
+class Battle326ED0Object3;
+
 struct Battle326250Object5
 {
     u8 unk00[0x60];
@@ -71,7 +74,7 @@ void hit_actors_near_will_o_wisp(Battle326250Object5* self, float reach, s32 att
 
                     if (gap < 0.0f)
                     {
-                        func_004CF5E0(&offset);
+                        lib_normalize_vector3((float*)&offset);
                         float radius2 = member->radius;
                         offset.x *= radius2;
                         offset.y *= radius2;
@@ -257,9 +260,9 @@ void BattleWillOWispActor::update_attack()
             action_step = next_step;
             break;
         case 1:
-            BattleActionTiming* target3 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+            BattleActionTiming* target3 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)target3->start_frame))
+            if (!(battle_get_part_frame(&part_set) < (float)(u32)target3->start_frame))
             {
                 LibTransform* body_joint = this->body_joint;
 
@@ -315,9 +318,9 @@ void BattleWillOWispActor::update_attack()
 
             break;
         case 2:
-            BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+            BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
+            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
             {
                 BattleModelEffect* effect = burst_effect.get();
 
@@ -366,9 +369,9 @@ void BattleWillOWispActor::update_attack()
             action_step = next_step;
             break;
         case 1:
-            BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+            BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
             {
                 resident_sound_play_at(g_sound, 0x1C3, sound_emitter, 0, 0, 0x7F, 0);
                 resident_sound_play_at(g_sound, 0x1CD, sound_emitter, 0, 0, 0x7F, 0);
@@ -603,7 +606,7 @@ void BattleWillOWispActor::update()
                     }
                 }
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
                 {
                     self->unk2f94 = -1;
                     self->unk2f98 = -1;
@@ -686,19 +689,12 @@ void BattleWillOWispActor::on_state_change(u8 new_state, u8)
 }
 
 class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
-struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle2A8300Object2;
 class Battle3274C0Object;
-class Battle327690Object;
-class Battle327750Object;
 extern u8 D_164870[];
 extern u8 D_3E2810[];
 extern u8 D_3E2820[];
@@ -731,8 +727,6 @@ struct Battle3272E0Object5
     u8 unk00[0x3E4];
     s32 unk3e4;
 };
-
-s32 func_00473940(void* object0, const char* name);
 
 /** @brief Create the effect at the body and find its emitters. */
 void BattleWillOWispActor::update_appearance()
@@ -783,7 +777,7 @@ void BattleWillOWispActor::update_appearance()
         }
     }
 
-    body_node = (void*)func_00473940(model, (const char*)D_3E3D08);
+    body_node = (void*)lib_find_renderable_entry(model, (const char*)D_3E3D08);
     Battle3272E0Object5* node3 = (Battle3272E0Object5*)((LibScene*)model)->func_00473040((char*)D_3E2F58);
 
     if (node3 != 0)

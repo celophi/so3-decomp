@@ -9,7 +9,7 @@
 
 class BattleEnchantWeaponEffect;
 
-class Battle2B4BD0Object;
+class BattleFaytActor;
 struct Battle2B54D0Object;
 class LibColorModel;
 class BattleEffect;
@@ -212,7 +212,7 @@ public:
  * @param self Fayt.
  * @return Nonzero if another action was started.
  */
-u8 update_long_light_attack(Battle2B4BD0Object* self);
+u8 update_long_light_attack(BattleFaytActor* self);
 
 /**
  * @brief Create Fayt with no running effects.

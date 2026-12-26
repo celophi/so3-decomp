@@ -1,4 +1,5 @@
-#include "overlays/3253-00/skills/touga.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -11,8 +12,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/touga_object.h"
@@ -66,11 +66,7 @@ void BattleNelActor::update_touga_skill()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
@@ -84,7 +80,7 @@ void BattleNelActor::update_touga_skill()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, this->target, this);
+            effect->set_actors(this->target, this);
             effect->model->linked = model;
             effect->unk458[0] = 0;
             FieldVec4A position = this->position;
@@ -95,8 +91,8 @@ void BattleNelActor::update_touga_skill()
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -108,7 +104,7 @@ void BattleNelActor::update_touga_skill()
                     effect->slot = slot;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    ability_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -133,12 +129,7 @@ void BattleNelActor::update_touga_skill()
         if (!(battle_get_part_frame(&part_set) < 36.0f))
         {
             BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
-            BattleRootParticleObject* particles = (BattleRootParticleObject*)operator new(sizeof(BattleRootParticleObject), 129, D_3E3660);
-
-            if (particles != 0)
-            {
-                particles = (BattleRootParticleObject*)func_00397050((Battle39D770Object2*)particles, 3);
-            }
+            BattleRootParticleObject* particles = new (129, D_3E3660) BattleRootParticleObject(3);
 
             if (particles != 0)
             {
@@ -146,7 +137,7 @@ void BattleNelActor::update_touga_skill()
 
                 if (particles->load((void*)battle_get_indexed_entry(data, 4), 0, 0) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, particles, 1, 0);
+                    s32 slot = g_battle->app->effects->add(particles, 1, 0);
 
                     if (slot >= 0)
                     {
@@ -201,26 +192,26 @@ void BattleNelActor::update_touga_skill()
 
                 if (kunai != 0)
                 {
-                    set_effect_actors(*kunai, target, this);
-                    set_effect_attack(*kunai, 2, ability);
-                    get_flight_settings(kunai)->homing_mode = 0;
-                    get_flight_settings(kunai)->homing_time = 0;
-                    get_flight_settings(kunai)->unk95 = 1;
+                    kunai->set_actors(target, this);
+                    kunai->set_attack(2, ability);
+                    kunai->homing_mode = 0;
+                    kunai->homing_duration = 0;
+                    kunai->deletes_itself = 1;
                     kunai->set_range(1, 800.0f);
-                    get_flight_settings(kunai)->speed = speed;
+                    kunai->speed = speed;
                     kunai->position = hand_position;
                     FieldVec4A sine_cosine;
-                    func_004E6CF0(angle, &sine_cosine);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                     FieldVec4A kunai_direction;
                     clear_vector((LibVector4*)&kunai_direction);
                     kunai_direction.x = sine_cosine.z;
                     kunai_direction.z = sine_cosine.w;
-                    func_004EA000(&kunai_direction);
+                    lib_normalize_vector3((float*)&kunai_direction);
                     turn_direction_by_yaw_pitch(&hand_position, &goal, &kunai_direction, 0.0f, 0.5235988f);
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
                     func_004E9850(&angles, &kunai_direction, 0.0f);
-                    func_004E8EE0(&kunai->rotation, &angles);
+                    lib_quaternion_from_euler((FieldVec4B*)&kunai->rotation, (const float*)&angles);
                     kunai->direction = kunai_direction;
                     kunai->takes_rotation_direction = 0;
                     s32 shape_data = battle_copy_aligned(shape_source, shape_size);
@@ -228,7 +219,7 @@ void BattleNelActor::update_touga_skill()
 
                     if (shape_data != 0 && kunai->load((void*)battle_get_indexed_entry(data, 2), shape_data, 1) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, kunai, 1, 2);
+                        s32 slot = g_battle->app->effects->add(kunai, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -238,8 +229,8 @@ void BattleNelActor::update_touga_skill()
                                 kunai->particles->user_count++;
                             }
 
-                            get_flight_settings(kunai)->unk88 = 20.0f;
-                            get_flight_settings(kunai)->unk99 = 1;
+                            kunai->hit_line_radius = 20.0f;
+                            kunai->hits_along_path = 1;
                             kunai->hit_mode = 1;
                             kunai->pool = 2;
                             kunai->slot = slot;
@@ -277,11 +268,7 @@ void BattleNelActor::update_touga_skill()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

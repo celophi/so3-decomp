@@ -520,7 +520,7 @@ void BattleDistancePanel::update()
             break;
         default:
             self->unkbe = 0;
-            func_004D65C0(self);
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }

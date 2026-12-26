@@ -102,7 +102,7 @@ public:
     virtual void draw();
 
     LibStorageBlock0C storage;
-    void* unk4c;
+    u8 unk4c[4];
     LibQuadCorner corners[4];
     u32 edge_color;
     u32 color;
@@ -139,7 +139,7 @@ public:
 
     virtual void update_state();
 
-    void* unkf0;
+    u8 unkf0[4];
     LibMovingWidget cursor;
     LibAggregateFrame panel;
     LibMarker marker;
@@ -183,16 +183,13 @@ public:
 
     virtual void update_state();
 
-    void* unkf0;
+    u8 unkf0[4];
     BattleResultFrame frame;
     BattleImageLabel heading;
     LibTextWidget text;
     float x;
     float y;
-    float unk308;
-    u8 unk30c[0x4];
-    float unk310;
-    float unk314;
+    u8 unk308[0x10];
     s8 moves_down;
     s8 step;
 };
@@ -209,14 +206,11 @@ public:
 
     virtual void update_state();
 
-    void* unkf0;
+    u8 unkf0[4];
     BattleResultFrame frame;
     BattleImageLabel label;
     BattleImageNumber number;
-    u8 unk25c[0x4];
-    float unk260;
-    float unk264;
-    float unk268;
+    u8 unk25c[0x10];
     s32 step;
 };
 
@@ -238,6 +232,16 @@ public:
     s32 step;
 };
 
+/** Point on the screen. */
+struct BattleScreenPoint
+{
+    /** @brief Set the point to zero. */
+    BattleScreenPoint();
+
+    float x;
+    float y;
+};
+
 /** Aggregate container with vtable D_15D970 in main data. */
 class BattleMenuList : public LibAggregateContainer
 {
@@ -247,15 +251,102 @@ public:
 
     virtual ~BattleMenuList();
 
-    s32 parent_list;
-    float unk414;
-    float unk418;
-    u8 unk41c;
-    u8 unk41d;
+    /** @brief Forget the last choice. */
+    void clear_choice()
+    {
+        chosen_entry = -1;
+        selected_entry = -1;
+        chosen_button = -1;
+    }
+
+    /**
+     * @brief Once the cursor is back at the list that opened this one, hide it and light up the other's cursor.
+     * @return Whether the cursor has arrived.
+     */
+    bool return_to_parent()
+    {
+        bool has_returned = false;
+
+        if (list_cursor.arrived != 0)
+        {
+            if (parent_list != 0)
+            {
+                list_cursor.enabled = 0;
+                BattleMenuList* parent = parent_list;
+                parent->list_cursor.alpha = 128.0f;
+                parent->list_cursor.needs_redraw = 1;
+            }
+
+            has_returned = true;
+        }
+
+        return has_returned;
+    }
+
+    BattleMenuList* parent_list;
+    float parent_cursor_x;
+    float parent_cursor_y;
+    u8 starts_at_parent;
+    u8 returns_to_parent;
     u8 unk41e[0x2];
 };
 
 struct BattleMenuWindows;
+
+/** Animations of one command of the menu. */
+enum BattleCommandState
+{
+    COMMAND_IDLE = 0,
+    COMMAND_FADING_IN = 1,
+    COMMAND_FADING_OUT = 2,
+    COMMAND_SLIDING_IN = 3,
+    COMMAND_SLIDING_OUT = 4,
+    COMMAND_TURNING = 5,
+    COMMAND_CHANGING_MEMBER = 6,
+    COMMAND_SHOWN = 7
+};
+
+/** Images of the battle menu; each hint shows the buttons of a page. */
+enum BattleMenuImage
+{
+#ifdef SO3_BATTLE_3253
+    MENU_IMAGE_BLOCKED_MARK = 33,
+    MENU_IMAGE_COMMAND_ICONS = 36,
+    MENU_IMAGE_COMMAND_LABELS = 42,
+    MENU_IMAGE_SYMBOLOGY_HINT = 48,
+    MENU_IMAGE_ITEM_HINT = 49,
+    MENU_IMAGE_EQUIPMENT_HINT = 50,
+    MENU_IMAGE_TACTICAL_SKILL_HINT = 51,
+    MENU_IMAGE_STRATEGY_HINT = 52,
+    MENU_IMAGE_COST_LABEL = 53,
+    MENU_IMAGE_OPTION_ARROW = 54
+#else
+    MENU_IMAGE_COMMAND_LABELS = 0,
+    MENU_IMAGE_SYMBOLOGY_HINT = 6,
+    MENU_IMAGE_ITEM_HINT = 7,
+    MENU_IMAGE_EQUIPMENT_HINT = 8,
+    MENU_IMAGE_TACTICAL_SKILL_HINT = 9,
+    MENU_IMAGE_STRATEGY_HINT = 10,
+    MENU_IMAGE_COST_LABEL = 11,
+    MENU_IMAGE_COMMAND_ICONS = 69,
+    MENU_IMAGE_BLOCKED_MARK = 75,
+    MENU_IMAGE_OPTION_ARROW = 76
+#endif
+};
+
+/** Texts of the equipment page. */
+enum BattleEquipmentText
+{
+#ifdef SO3_BATTLE_3253
+    EQUIPMENT_TEXT_ITEM_NAMES = 2635,
+    EQUIPMENT_TEXT_NOTHING = 2639,
+    EQUIPMENT_TEXT_SLOT_LABELS = 2640
+#else
+    EQUIPMENT_TEXT_ITEM_NAMES = 2641,
+    EQUIPMENT_TEXT_NOTHING = 2645,
+    EQUIPMENT_TEXT_SLOT_LABELS = 2646
+#endif
+};
 
 /** Three images of a BattleCommandList entry. */
 struct BattleCommandEntry
@@ -266,28 +357,67 @@ struct BattleCommandEntry
         offset_x = offset_y = 0;
     }
 
+    /**
+     * @brief Start one of the animations of the command from its beginning.
+     * @param new_state Animation, a BattleCommandState.
+     */
+    void set_state(s32 new_state)
+    {
+        state = new_state;
+        state_step = 0;
+        brightness = 0.0f;
+        pulse_angle = 0.0f;
+
+        for (s32 i = 0; i < 2; i++)
+        {
+            state_work[i] = 0.0f;
+            state_values[i] = 0;
+        }
+    }
+
+    /**
+     * @brief Start one of the animations of the command with a value.
+     * @param new_state Animation, a BattleCommandState.
+     * @param value Value the animation works with.
+     */
+    void set_state(s32 new_state, s32 value)
+    {
+        set_state(new_state);
+        state_values[0] = value;
+    }
+
     LibImageAnimation image;
     LibImageAnimation label;
     LibImageAnimation blocked_mark;
-    s32 offset_x;
-    s32 offset_y;
-    s32 finished_count;
-    u8 unk138[0x4];
-    float unk13c;
-    s32 unk140;
-    s32 unk144;
-    s32 unk148;
-    float unk14c;
+    float offset_x;
+    float offset_y;
+    s32* finished_count;
+    float speed;
+    float opacity;
+    float brightness;
+    float pulse_angle;
+    s32 row;
+    float drawn_row;
     s32 state;
-    s32 unk154;
-    s32 unk158;
-    s32 unk15c;
-    s32 unk160;
-    s32 unk164;
-    s8 command;
-    s8 is_visible;
-    s8 is_blocked;
+    s32 state_step;
+    float state_work[2];
+    s32 state_values[2];
+    u8 command;
+    u8 is_visible;
+    u8 is_blocked;
     u8 unk16b;
+};
+
+/** Animations of the command list. */
+enum BattleCommandListState
+{
+    COMMAND_LIST_IDLE = 0,
+    COMMAND_LIST_OPENING = 1,
+    COMMAND_LIST_CLOSING = 2,
+    COMMAND_LIST_TURNING = 3,
+    COMMAND_LIST_RETURNING = 4,
+    COMMAND_LIST_LEAVING = 5,
+    COMMAND_LIST_CHANGING_MEMBER = 6
 };
 
 /** Transform with six entries of three images, with vtable D_15DB90 in main data. */
@@ -322,6 +452,69 @@ public:
     /** @brief Turn the command list to a new selection. */
     void turn_command_list();
 
+    /**
+     * @brief Start one of the animations of the list from its beginning.
+     * @param new_state Animation, a BattleCommandListState.
+     */
+    void set_state(s32 new_state)
+    {
+        state = new_state;
+        state_step = 0;
+        finished_count = 0;
+        entry_delay = 0.0f;
+
+        for (s32 i = 0; i < 8; i++)
+        {
+            state_work[i] = 0;
+            state_values[i] = 0;
+        }
+    }
+
+    /**
+     * @brief Slide the commands in.
+     * @param command Selected command.
+     */
+    void open(s32 command)
+    {
+        set_state(COMMAND_LIST_OPENING);
+        selected_command = command;
+    }
+
+    /**
+     * @brief Turn the list to a command.
+     * @param command Command to select.
+     */
+    void select(s32 command)
+    {
+        set_state(COMMAND_LIST_TURNING);
+        state_values[0] = command;
+    }
+
+    /**
+     * @brief Fold the commands and unfold them again for another party member.
+     * @param blocked_commands Commands the member can't use, one bit each.
+     */
+    void change_member(s32 blocked_commands)
+    {
+        set_state(COMMAND_LIST_CHANGING_MEMBER);
+        state_values[0] = blocked_commands;
+    }
+
+    /**
+     * @brief Mark the commands that can't be used.
+     * @param blocked_commands One bit for each command.
+     */
+    void set_blocked_commands(u8 blocked_commands)
+    {
+        BattleCommandEntry* entry = entries;
+
+        for (s32 i = 0; i < 6; i++, entry++)
+        {
+            entry->is_blocked = blocked_commands & 1;
+            blocked_commands >>= 1;
+        }
+    }
+
     LibStorageBlock0C storage;
     u8 unkbc[4];
     BattleCommandEntry entries[6];
@@ -331,10 +524,8 @@ public:
     s32 state_step;
     s32 selected_command;
     s32 finished_count;
-    u8 pad960[0x20];
-    s32 unk980;
-    s32 unk984;
-    u8 unk988[0x18];
+    s32 state_work[8];
+    s32 state_values[8];
 };
 
 /** Text with a number behind it and the width of the text. */
@@ -343,7 +534,9 @@ struct BattleTextNumber
     LibClass178720 text;
     LibNumberWidget number;
     float width;
-    s32 text_id;
+    u16 text_id;
+    u8 is_current;
+    u8 is_usable;
 };
 
 /** Text with one word behind it. */
@@ -354,7 +547,7 @@ struct BattleTextEntry
 #else
     LibTextWidget text;
 #endif
-    s32 width;
+    float width;
 };
 
 /** Text of type LibClass178720 with its width behind it. */
@@ -369,6 +562,23 @@ struct BattleItemCodeEntry
 {
     LibItemCodeWidget code;
     float width;
+};
+
+/** Steps of the lists of the battle menu. */
+enum BattleListStep
+{
+    LIST_IDLE = 0,
+    LIST_OPENING = 1,
+    LIST_CHOOSING = 3,
+    LIST_CLOSING = 4
+};
+
+/** Length of a list and where its cursor is. */
+struct BattleListPosition
+{
+    s32 entry_count;
+    s32 first_row;
+    s32 cell;
 };
 
 /** Container with eight texts and numbers, with vtable D_15DD10 in main data. */
@@ -402,17 +612,28 @@ public:
     BattleTextNumber rows[8];
     LibSelectionBox current_box;
     LibImageWidget hint_image;
-    LibImageWidget unk1624[2];
-    s32 unk17bc;
-    s32 unk17c0;
-    s32 unk17c4;
+    LibImageWidget cost_labels[2];
+    BattleListPosition opened_position;
 #ifndef SO3_BATTLE_3253
-    float unk17c8;
+    float max_text_width;
 #endif
-    s8 step;
-    s8 shows_cost_labels;
-    u8 unk17ce;
+    u8 step;
+    u8 shows_cost_labels;
+    u8 opens_idle;
     u8 unk17cf[0x1];
+};
+
+/** Steps of the tactical skill window. */
+enum BattleTacticalSkillWindowStep
+{
+    SKILL_WINDOW_IDLE = 0,
+    SKILL_WINDOW_OPENING = 1,
+    SKILL_WINDOW_CHOOSING = 3,
+    SKILL_WINDOW_CLOSING = 4,
+    SKILL_WINDOW_WAITING_FOR_FRAME = 5,
+    SKILL_WINDOW_OPENING_OPTIONS = 6,
+    SKILL_WINDOW_CHOOSING_OPTION = 8,
+    SKILL_WINDOW_CLOSING_OPTIONS = 9
 };
 
 /** Container with two panels of seven texts each, with vtable D_15DDF0 in main data. */
@@ -429,7 +650,7 @@ public:
      * @param windows Menu windows that own it.
      * @return One on success, else zero.
      */
-    s32 init_tactical_window(void* windows);
+    s32 init_tactical_window(BattleMenuWindows* windows);
 
     BattleMenuWindows* windows;
     BattleTextEntry skill_rows[7];
@@ -443,16 +664,20 @@ public:
     LibSelectionBox option_box;
     LibMovingWidget option_cursor;
     LibMarker option_underline;
-    float unk15c4;
-    s32 unk15c8;
-    s32 unk15cc;
+    float option_top;
+    s32 step;
+    s32 row_count;
     s32 selected_row;
-    s32 unk15d4;
-    s32 unk15d8;
-    s32 unk15dc;
-    s32 unk15e0;
-    s32 unk15e4;
-    s8 skill_states[23];
+    s32 chosen_skill;
+    s32 option_count;
+    s32 option_help_text;
+    s32 selected_option;
+    s32 chosen_option;
+    s8 skill_states[7];
+    u8 row_skills[7];
+    u8 option_values[7];
+    u8 learned_auras;
+    s8 previous_training;
     u8 has_toggled_training;
 };
 
@@ -487,7 +712,7 @@ public:
     LibTextWidget slot_labels[4];
     BattleText178720Entry item_names[4];
     LibImageWidget image;
-    u8 unkda0;
+    u8 step;
     u8 unkda1[0xF];
 };
 
@@ -521,8 +746,9 @@ public:
     BattleMenuWindows* windows;
     BattleItemCodeEntry rows[11];
     LibImageWidget hint_image;
-    u8 unk101c[9];
-    s8 step;
+    u8 unk101c[0x8];
+    s8 is_for_equipment;
+    u8 step;
     u8 unk1026[0xA];
 };
 
@@ -538,8 +764,6 @@ public:
     u8 unk4c[4];
 };
 
-struct Battle226F00Object8;
-
 /** Tooltip that lists up to eight factor texts in a frame. */
 class BattleFactorTooltip : public LibContainer
 {
@@ -554,7 +778,7 @@ public:
      * @param windows Menu windows that own the tooltip.
      * @return One on success, else zero.
      */
-    s32 init_factor_tooltip(void* windows);
+    s32 init_factor_tooltip(BattleMenuWindows* windows);
 
     /**
      * @brief Show the tooltip with up to eight texts, once the cursor has rested long enough.
@@ -563,15 +787,37 @@ public:
      * @param y Vertical position.
      * @param delay Ticks to wait.
      */
-    void show_factor_tooltip(Battle226F00Object8* texts, float x, float y, float delay);
+    void show_factor_tooltip(const u16* texts, float x, float y, float delay);
+
+    /**
+     * @brief Show the tooltip with one text, once the cursor has rested long enough.
+     * @param text Text number.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     * @param delay Ticks to wait.
+     */
+    void show_text(s32 text, float x, float y, float delay)
+    {
+        u16 shown_texts[8];
+        shown_texts[0] = text;
+        shown_texts[1] = shown_texts[2] = shown_texts[3] = shown_texts[4] = shown_texts[5] = shown_texts[6] = shown_texts[7] = 0;
+        show_factor_tooltip(shown_texts, x, y, delay);
+    }
+
+    /** @brief Hide the tooltip until the cursor has rested again. */
+    void hide()
+    {
+        rest_time = 0.0f;
+        visible = 0;
+    }
 
     BattleMenuWindows* windows;
     BattleFactorTooltipFrame frame;
     LibTextWidget factor_texts[8];
     float position_x;
     float position_y;
-    float position_z;
-    u16 factor_ids[8];
+    float rest_time;
+    u16 texts[8];
     u8 state;
 };
 
@@ -581,6 +827,75 @@ class BattleEquipmentList;
 class BattleFactorTooltip;
 class BattleTacticalSkillWindow;
 class BattleTextList;
+
+/** Item type in the list of a battle menu page. */
+struct BattleMenuItemType
+{
+    u16 item_type;
+    u16 sort_order;
+    u8 count;
+    u8 unk05;
+};
+
+/** Where each character left the lists of the battle menu. */
+struct BattleMenuPositions
+{
+    u16 item_rows[10];
+    u16 item_cells[10];
+    u8 symbology_rows[10];
+    u8 symbology_cells[10];
+    u8 strategy_rows[10];
+    u8 strategy_cells[10];
+    u8 tactical_rows[10];
+    u8 command;
+    u8 unk5b;
+};
+
+/** Pages of the battle menu that show a list. */
+enum BattleMenuPage
+{
+    MENU_PAGE_SYMBOLOGY = 1,
+    MENU_PAGE_TACTICAL_SKILLS = 2,
+    MENU_PAGE_STRATEGY = 3,
+    MENU_PAGE_ITEMS = 4,
+    MENU_PAGE_EQUIPMENT = 5
+};
+
+/** Steps of the battle menu. */
+enum BattleMenuStep
+{
+    MENU_CLOSED = 0,
+    MENU_OPENING = 1,
+    MENU_CLOSING = 2,
+    MENU_COMMANDS = 3,
+    MENU_TARGET_VIEW = 4,
+    MENU_SYMBOLOGY = 5,
+    MENU_TACTICAL_SKILLS = 6,
+    MENU_STRATEGY = 7,
+    MENU_ITEMS = 8,
+    MENU_EQUIPMENT = 9
+};
+
+/** Commands of the battle menu, in the order of the list. */
+enum BattleMenuCommand
+{
+    MENU_COMMAND_SYMBOLOGY = 0,
+    MENU_COMMAND_ITEMS = 1,
+    MENU_COMMAND_EQUIPMENT = 2,
+    MENU_COMMAND_TACTICAL_SKILLS = 3,
+    MENU_COMMAND_STRATEGY = 4,
+    MENU_COMMAND_CLOSE = 5
+};
+
+/** What a row of the text list shows. */
+struct BattleListRow
+{
+    s32 text;
+    s32 number;
+    s32 color;
+    u8 is_current;
+    u8 is_usable;
+};
 
 /** Windows of the battle menu, with vtable D_15DA90 in main data. */
 class BattleMenuWindows : public LibListObject
@@ -603,8 +918,9 @@ public:
      */
     s32 init_menu_windows(s32 text_slot, u32 base, s32 clear);
 
-    u8 unk14[0x1320];
-    void* remembered_positions;
+    BattleMenuItemType item_types[750];
+    ItemCreationAllocationRecord* item_records[99];
+    BattleMenuPositions* remembered_positions;
     BattleCommandList* commands;
     BattleTextList* text_list;
     BattleTacticalSkillWindow* tactical_window;
@@ -612,26 +928,34 @@ public:
     BattleCampItemList* item_list;
     BattleFactorTooltip* factor_tooltip;
     LibCharacterRecord* character;
-    LibCharacterEquipment* unk1354;
+    LibCharacterEquipment* equipment;
     s32 page_kind;
     s32 step;
     s32 page_step;
     s32 pending_sound;
-    u8 chosen_command[0xC];
-    s32 unk1374;
+    s32 chosen_command;
+    s32 chosen_row;
+    s32 item_type_count;
+    s32 item_record_count;
     s32 text_slot;
-    u8 chosen_item[0xA];
-    s16 unk1386[1];
-    u8 unk1388[0xC];
-    u16 unk1394;
-    u16 unk1396;
-    s8 has_toggled_training;
-    s8 unk1399;
-    s8 unk139a;
-    u8 blocked_for_all[6];
+    s16 chosen_item;
+    s16 previous_equipment[4];
+    s16 new_equipment[4];
+    u16 used_item_type;
+    u16 worn_item_type;
+    u16 held_buttons;
+    u16 pressed_buttons;
+    u16 repeated_buttons;
+    u8 has_toggled_training[3];
+    u8 blocked_for_all;
+    u8 member;
+    u8 blocked_for_member;
+    u8 blocked_commands;
+    u8 equipment_slot;
+    u8 has_changed_equipment;
     u8 is_closed;
-    u8 unk13a2[0x1];
-    u8 unk13a3;
+    s8 has_chosen_command;
+    u8 is_page_interrupted;
 };
 
 /**

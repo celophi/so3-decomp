@@ -14,8 +14,10 @@
 #include "overlays/3454-00/characters/support_auto_complement.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+struct Battle34C0A0Object;
 
 class Battle34C0A0Object4
 {
@@ -268,8 +270,6 @@ struct Battle34C1A0Object5
     s32 unk04;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Launch a missile from the mouth of the corpse. It starts up or down and bends to one side.
  * @param self Enemy that acts.
@@ -294,7 +294,7 @@ void launch_fire_corpse_missile(BattleFireCorpseActor* self, s32 curve)
             missile->unk220 = D_3E1CB0[0];
             missile->unk198 = 1;
             missile->unk19c = 0x12;
-            set_flight_homing((Battle3C9A30Object*)&missile->unk220, 0, 0, 0.0f);
+            ((BattleFlightState*)&missile->unk220)->set_homing(0, 0, 0.0f);
             missile->unk2b5 = 1;
             missile->unkd8 = 1;
             missile->unkdc = 400.0f;
@@ -328,7 +328,7 @@ void launch_fire_corpse_missile(BattleFireCorpseActor* self, s32 curve)
                 break;
             }
 
-            missile->unk2e0.x = -0.17453292f - 0.34906584f * func_0010C8E0();
+            missile->unk2e0.x = -0.17453292f - 0.34906584f * resident_random_fraction();
             records = (u8*)&self->effect_records;
             record = (Battle34C1A0Object5*)((s32)D_3E1C30 + self->variant * 8);
             s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, record->unk04);
@@ -337,7 +337,7 @@ void launch_fire_corpse_missile(BattleFireCorpseActor* self, s32 curve)
 
             if (copied_shape_data != 0 && missile->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), copied_shape_data, 1) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), missile, 1, 2);
+                s32 slot = g_battle->app->effects->add(missile, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -356,7 +356,7 @@ void launch_fire_corpse_missile(BattleFireCorpseActor* self, s32 curve)
                     missile->func_slot08(1);
                 }
 
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
     }
@@ -406,7 +406,7 @@ void BattleFireCorpseActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[19]->timings[1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C620Object2*)D_3E1BE0) + variant * 0x10)), 4,
                                        (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 65535.0f);
@@ -418,7 +418,7 @@ void BattleFireCorpseActor::update_skill_2()
     case 1:
         BattleActionTiming* timing2 = &action_data[19]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
         {
             resident_sound_play_at(g_sound, 0x1BA, sound_emitter, 0, 0, 0x7F, 0x1770);
             action_step++;
@@ -426,13 +426,13 @@ void BattleFireCorpseActor::update_skill_2()
 
         break;
     case 2:
-        if ((battle_part_is_finished((BattlePartSet*)part_set.parts) & 0xFF) == 1)
+        if ((battle_part_is_finished(&part_set) & 0xFF) == 1)
         {
             set_motion(8, 0.0f, 0, 0);
             BattlePartSet* motion = (BattlePartSet*)part_set.parts;
             motion = (BattlePartSet*)((s32)motion + part_set.index * 4);
             motion = (BattlePartSet*)((u8*)motion + 0);
-            battle_set_part_frame((BattlePartSet*)part_set.parts, *(float*)((u8*)((BattleBodyPart*)((void*)*(s32*)((u8*)motion)))->get_motion_section(6)));
+            battle_set_part_frame(&part_set, *(float*)((u8*)((BattleBodyPart*)((void*)*(s32*)((u8*)motion)))->get_motion_section(6)));
             action_step++;
         }
 
@@ -441,8 +441,6 @@ void BattleFireCorpseActor::update_skill_2()
 
     enemy_update_action();
 }
-
-float func_004CE4C0(void* object0, const void* object1);
 
 /** @brief Run skill 1: fire a missile every eighth update while turning to the target, up to 48 updates. */
 void BattleFireCorpseActor::update_skill_1()
@@ -464,7 +462,7 @@ void BattleFireCorpseActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[18] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             u8 shot_count = action_counter2;
 
@@ -486,8 +484,8 @@ void BattleFireCorpseActor::update_skill_1()
         target_position = opponent->position;
         func_004CDA40(&angles, &this->rotation);
         angles_copy = new_angles = angles;
-        new_angles.y = 1.5707964f - func_00142148(target_position.z - own_position.z, target_position.x - own_position.x);
-        func_004CE4C0(&rotation, (const void*)&new_angles);
+        new_angles.y = 1.5707964f - atan2f(target_position.z - own_position.z, target_position.x - own_position.x);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&new_angles);
         this->rotation = rotation;
         break;
     }
@@ -546,8 +544,6 @@ struct Battle34C9E0Name
 
 extern Battle34C9E0Name D_1B6170;
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Update the corpse. After the explosion its body dissolves for 30 ticks and five model parts are hidden.
  */
@@ -569,7 +565,7 @@ void BattleFireCorpseActor::update()
                 if (dissolve_time <= 30.0f)
                 {
                     Battle34C9E0Name name = D_1B6170;
-                    func_00473940((void*)self->unk50, name.text);
+                    lib_find_renderable_entry((LibEntryManager*)self->unk50, name.text);
                     dissolve_rate = 0.033333335f * self->unk2f94;
 
                     if (!(dissolve_rate <= 1.0f))
@@ -634,8 +630,6 @@ struct Names
 
 extern Names D_1B6168;
 
-s32 func_00473940(void* object0, const char* name);
-
 void BattleFireCorpseActor::on_model_created()
 {
     Battle34CB90Object* self = (Battle34CB90Object*)this;
@@ -666,7 +660,7 @@ void BattleFireCorpseActor::on_model_created()
 
     for (s32 i = 0; i < 2; i++)
     {
-        self->unk2fa0[i] = func_00473940(value50, (const char*)data.unk00[i]);
+        self->unk2fa0[i] = (s32)lib_find_renderable_entry((LibEntryManager*)value50, (const char*)data.unk00[i]);
     }
 
     find_model_joints((Battle2A1390Object4*)self);

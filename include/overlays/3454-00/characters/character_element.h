@@ -4,14 +4,11 @@
 #include "types.h"
 
 class BattleActor;
-struct Battle2901D0Object2;
-struct Battle2901D0Object3;
 struct Battle290590Object3;
-struct Battle290620Object2;
 class BattleActor;
 class BattleActor;
 struct Battle2916B0Object4;
-class Battle291A40Object13;
+class BattleActor;
 class BattleActor;
 struct Battle2928D0Object3;
 class BattleActor;
@@ -71,7 +68,7 @@ bool test_attack_hits(Battle2916B0Object4* self);
  * @param self Actor that casts.
  * @return Nonzero once the cast is over.
  */
-s32 update_skill_cast(Battle291A40Object13* self);
+s32 update_skill_cast(BattleActor* self);
 
 /**
  * @brief Throw an actor back and start the fitting motion.

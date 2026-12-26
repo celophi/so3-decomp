@@ -11,7 +11,7 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 /** @brief Move the wave and let its size pulse between two sizes. */
@@ -25,12 +25,12 @@ void BattleSoundWave::update()
         return;
     }
 
-    func_003C9480((Battle3C9480Object4*)self);
+    ((BattleGeneralFlightModel*)self)->BattleGeneralFlightModel::update();
     float pulse_timer = self->pulse_timer;
 
     if (!(pulse_timer <= 0.0f))
     {
-        float ticks = pulse_timer - D_1B6688;
+        float ticks = pulse_timer - g_frame_ticks;
         float progress = 1.0f / self->pulse_time * ticks;
 
         if (!(progress <= 1.0f))
@@ -61,8 +61,6 @@ extern FieldVec4A D_3E1FC0[];
 extern u8 D_3E1FD0[];
 extern u8 D_3E1FF0[];
 extern u8 D_3E2010[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 class Battle340FF0Object
 {
@@ -180,8 +178,6 @@ struct Battle340FF0Object6
     s32 unk04;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Send out a sound wave.
  * @param self Enemy.
@@ -211,7 +207,7 @@ void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* 
 
         wave2->unkd8 = 1;
         wave2->unkdc = duration;
-        set_flight_homing((Battle3C9A30Object*)&wave2->unk220, 0, 0, 0.0f);
+        ((BattleFlightState*)&wave2->unk220)->set_homing(0, 0, 0.0f);
         wave2->unk60 = (*position);
         void* records = (u8*)&self->effect_records;
         wave2->unkf0 = direction->unk00;
@@ -235,7 +231,7 @@ void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* 
 
         if (record_entry2 != 0 && wave2->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), record_entry2, 1) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave2, 1, 2);
+            s32 slot = g_battle->app->effects->add(wave2, 1, 2);
 
             if (slot >= 0)
             {
@@ -249,7 +245,7 @@ void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* 
         {
             wave2->func_slot10();
             wave2 = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
@@ -314,8 +310,8 @@ void BattleGiantBatActor::update_skill_1()
             joint_position.y = body_joint->transform.m[1][3];
             joint_position.z = body_joint->transform.m[2][3];
             joint_position.w = 1.0f;
-            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
-            func_004CCBE0(&rotation, &forward);
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)&sound_emitter->transform);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&forward);
             shoot_giant_bat_sound_wave((BattleGiantBatActor*)this, (Battle340FF0Object6*)D_3E1F70, &joint_position, &forward, 500.0f);
         }
 
@@ -433,7 +429,7 @@ void BattleGiantBatActor::update_giant_bat_dive(Battle3414C0Object4* settings, s
                 float height = target->height;
                 direction.y -= 0.4f * height;
                 float distance = vector_length(&direction);
-                func_004CF5E0(&direction);
+                lib_normalize_vector3((float*)&direction);
                 scale_vector(direction, settings->unk08);
                 direction.w = 1.0f;
                 dive_movement = direction;
@@ -549,6 +545,7 @@ void BattleGiantBatActor::update_attack()
  */
 void BattleGiantBatActor::set_giant_bat_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
+    // TODO: My guess is the arguments were copied here; without it the registers come out differently.
     motion = motion;
 
     if (motion == 0x1A && resident_random_fraction() <= 0.2f)

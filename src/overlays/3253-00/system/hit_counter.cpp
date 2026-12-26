@@ -324,7 +324,7 @@ void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
         value = 1;
     }
 
-    func_0010E1E0(text, value, 0, 0x20);
+    resident_format_decimal(text, value, 0, 0x20);
     s32 count = (s32)strlen(text);
     self->unk10c = count;
     u16 width = 0;
@@ -463,7 +463,7 @@ void BattleHitCounter::update()
             break;
         default:
             self->unkbe = 0;
-            func_004D7EB0(self);
+            resident_thread_wakeup(self);
             self->func_slot10();
             return;
         }

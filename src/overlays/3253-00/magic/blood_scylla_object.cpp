@@ -3,6 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_damage.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -15,65 +16,8 @@
 class BattleActor;
 
 struct BattlePartSet;
-struct FieldArgumentStore12;
 
 class Battle3925E0Object5;
-
-struct Battle3923F0Object5
-{
-    FieldVec4A unk00;
-    u8 unk10[0x4];
-    float unk14;
-    u8 unk18[0x18];
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x14];
-    float unk50;
-    float unk54;
-    float unk58;
-    u8 unk5c[0x24];
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-    u8 unk98[0x4];
-    s32 unk9c;
-    s32 unka0;
-    u8 unka4[0x10];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    u8 unkc4[0xC];
-    s32 unkd0;
-    float unkd4;
-    u8 unkd8[0x4];
-    s32 unkdc;
-    s32 unke0;
-    u8 unke4[0xC];
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
-    float unk108;
-    s32 unk10c;
-    float unk110;
-    float unk114;
-    s32 unk118;
-    u8 unk11c;
-    u8 unk11d;
-    u8 unk11e;
-    u8 unk11f[0x1];
-    u8 unk120;
-    u8 unk121[0x5];
-    u8 unk126;
-    u8 unk127[0x9];
-};
 
 /**
  * @brief Show the effect that gives the caster what was drained. It follows the caster and ends by itself.
@@ -87,9 +31,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
     if (effect != 0)
     {
         BattleActorBody* caster = (BattleActorBody*)attacker;
-        effect->target = caster;
-        effect->attacker = caster;
-        static_cast<BattleEffectOwner&>(*effect).link_owner();
+        effect->set_actors(caster, caster);
         position = caster->position;
         effect->position = position;
         rotation = *(FieldVec4A*)&caster->rotation;
@@ -103,7 +45,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
 
         if (effect->load((void*)cure_model_data, cure_animation_data, 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -134,57 +76,52 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
  */
 void BattleBloodScyllaEffect::create_blood_scylla_sparks()
 {
-    BattleSparkEmitter* sparks = (BattleSparkEmitter*)operator new(0x10, 305, D_3E91D0);
+    BattleSparkEmitter* sparks = new (305, D_3E91D0) BattleSparkEmitter;
 
     if (sparks != 0)
     {
-        sparks = (BattleSparkEmitter*)(s32)func_00395AE0((FieldArgumentStore12*)sparks);
-    }
-
-    if (sparks != 0)
-    {
-        Battle3923F0Object5 settings;
+        BattleSparkSettings settings;
         sparks->set_default_settings(&settings);
-        settings.unk00 = position;
-        settings.unk00.y -= 200.0f;
-        drain_position = settings.unk00;
-        settings.unk14 = -0.5f;
-        settings.unk88 = 0x40;
-        settings.unk8c = 1.0f;
-        settings.unk94 = 3;
-        settings.unk9c = 0;
-        settings.unk80 = get_effect_texture(g_battle->app->clut_changer);
-        settings.unka0 = 0xB;
-        settings.unk30 = 10.0f;
-        settings.unk34 = 0.2f;
-        settings.unk38 = 30.0f;
-        settings.unk50 = 0.008726646f;
-        settings.unk54 = 0.0034906585f;
-        settings.unk58 = 0.43633232f;
-        settings.unkb4 = 50.0f;
-        settings.unkb8 = 200.0f;
-        settings.unkbc = 3.0f;
-        settings.unkc0 = 3.0f;
-        settings.unkd0 = 3;
-        settings.unkd4 = 1.0f;
-        settings.unkdc = 30;
-        settings.unke0 = 1;
-        settings.unkf0 = 128.0f;
-        settings.unkf4 = 128.0f;
-        settings.unkf8 = 64.0f;
-        settings.unkfc = 96.0f;
-        settings.unk100 = 128.0f;
-        settings.unk104 = 128.0f;
-        settings.unk108 = 64.0f;
-        settings.unk10c = 0;
-        settings.unk110 = 3.0f;
-        settings.unk114 = 2.0f;
-        settings.unk118 = 20;
-        settings.unk11c = 1;
-        settings.unk11d = 0;
-        settings.unk11e = 0;
-        settings.unk120 = 1;
-        settings.unk126 = 1;
+        settings.position = position;
+        settings.position.y -= 200.0f;
+        drain_position = settings.position;
+        settings.position_range.y = -0.5f;
+        settings.emission_flags = 0x40;
+        settings.emission_rate = 1.0f;
+        settings.primitive = 3;
+        settings.start_radius = 0.0f;
+        settings.image_file = g_battle->app->effect_textures->get_texture();
+        settings.image_index = 0xB;
+        settings.velocity.x = 10.0f;
+        settings.velocity.y = 0.2f;
+        settings.velocity.z = 30.0f;
+        settings.spin_speed.x = 0.008726646f;
+        settings.spin_speed.y = 0.0034906585f;
+        settings.spin_speed.z = 0.43633232f;
+        settings.alpha_speed = 50.0f;
+        settings.alpha_acceleration = 200.0f;
+        settings.width = 3.0f;
+        settings.height = 3.0f;
+        settings.trail_kind = 3;
+        settings.trail_step = 1.0f;
+        settings.spark_count = 30;
+        settings.trail_length = 1;
+        settings.tail_line.start_color.x = 128.0f;
+        settings.tail_line.start_color.y = 128.0f;
+        settings.tail_line.start_color.z = 64.0f;
+        settings.tail_line.start_color.w = 96.0f;
+        settings.tail_line.end_color.x = 128.0f;
+        settings.tail_line.end_color.y = 128.0f;
+        settings.tail_line.end_color.z = 64.0f;
+        settings.tail_line.end_color.w = 0.0f;
+        settings.tail_line.start_width = 3.0f;
+        settings.tail_line.end_width = 2.0f;
+        settings.tail_line.point_count = 20;
+        settings.tail_line.has_opacity = 1;
+        settings.tail_line.scales_with_distance = 0;
+        settings.tail_line.pause_mask = 0;
+        settings.has_tail_lines = 1;
+        settings.flies_to_target = 1;
 
         if (sparks->create_model(&settings) == 0)
         {
@@ -418,7 +355,7 @@ void BattleBloodScyllaEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
 
     if (g_battle->status->phase >= 6 && self->unk36c != 3)
     {
@@ -449,7 +386,7 @@ void BattleBloodScyllaEffect::update()
 
         for (s32 index = 0; index < victim_count; index++)
         {
-            entry->unk04 -= D_1B66B4;
+            entry->unk04 -= g_frame_ticks;
 
             if (entry->unk04 <= 0.0f && (battle_random() & 0xFF) <= 0x13)
             {
@@ -554,7 +491,7 @@ void BattleBloodScyllaEffect::update()
         break;
     }
 
-    self->unk368 += D_1B66B4;
+    self->unk368 += g_frame_ticks;
 }
 
 struct Battle392BE0Object

@@ -9,6 +9,7 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 class BattleAdrayActor;
+
 /**
  * @brief Run Adray's Titan Fist: an attack placed near the target that shakes the camera. Its model and its added effects depend on the skill level.
  * @param self Actor to work on.

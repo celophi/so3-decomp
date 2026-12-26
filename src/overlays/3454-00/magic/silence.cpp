@@ -12,8 +12,7 @@
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct Battle381180Object
@@ -36,7 +35,7 @@ void fade_out_silence(BattleSilenceEffect* self)
     if (self->timer < 71.0f)
     {
         self->timer = 0.0f;
-        self->fade_timer += D_1B6688;
+        self->fade_timer += g_frame_ticks;
         float opacity = 1.0f - 0.035714287f * self->fade_timer;
         opacity = ee_max(opacity, 0.0f);
         Battle381180Object* wave_filter = (Battle381180Object*)self->wave_filter;
@@ -62,8 +61,6 @@ void fade_out_silence(BattleSilenceEffect* self)
 
 class BattleActor;
 class BattleEffect;
-class BattleGeneralAttack;
-class LibTransform;
 
 class Battle3812C0Object2;
 
@@ -72,7 +69,7 @@ extern const u8 D_3E3FE8[];
 /** @brief Find the wave filter in the model of the effect. */
 void BattleSilenceEffect::on_model_created()
 {
-    wave_filter = func_473390((u32)model, D_3E3FE8);
+    wave_filter = (u32)lib_find_named_entry(model, (const char*)D_3E3FE8);
 }
 
 class Battle3812C0Object2
@@ -179,7 +176,7 @@ void BattleSilenceEffect::update()
     }
     else
     {
-        func_003B2750((Battle3B2750Object11*)this);
+        BattleEffect::update();
 
         if (battle_part_is_finished(&part_set))
         {
@@ -224,13 +221,12 @@ void BattleMagicScript::create_silence_effects()
             effect->target = target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            effect->attack_kind = 0;
-            effect->attack_index = 0x19;
+            effect->set_attack(0, 0x19);
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(&data, (s32)0), battle_get_indexed_entry(&data, (s32)1), 0, 0) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -244,7 +240,7 @@ void BattleMagicScript::create_silence_effects()
             {
                 effect->destroy();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
@@ -267,7 +263,7 @@ void BattleMagicScript::update_silence_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 0, 1.0f);
+            create_magic_start_rings(0, 1.0f);
             create_silence_effects();
             step = 1;
             break;
@@ -283,7 +279,7 @@ void BattleMagicScript::update_silence_spell()
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[index].pool, effects[index].slot);
+                        g_battle->app->effects->remove(effects[index].pool, effects[index].slot);
                         effects[index].effect = 0;
                     }
                     else
@@ -303,7 +299,7 @@ void BattleMagicScript::update_silence_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

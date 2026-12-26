@@ -1,4 +1,4 @@
-#include "overlays/3253-00/skills/infinity_arts.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -22,13 +22,7 @@
 void BattleCliffActor::stop_cliff_infinity_arts()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -85,11 +79,7 @@ void BattleCliffActor::update_cliff_infinity_arts()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -102,8 +92,8 @@ void BattleCliffActor::update_cliff_infinity_arts()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             FieldVec4A position = this->position;
             effect->position = position;
             FieldVec4A rotation = this->rotation;
@@ -116,8 +106,8 @@ void BattleCliffActor::update_cliff_infinity_arts()
 
             if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 2), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -127,33 +117,33 @@ void BattleCliffActor::update_cliff_infinity_arts()
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, D_3E3E58);
                     effect->hit_interval = 12.0f;
-                    add_attack_window(effect, 4, 21.0f, 28.0f);
-                    s32 second_window = add_attack_window(effect, 4, 54.0f, 70.0f);
-                    s32 third_window = add_attack_window(effect, 4, 94.0f, 100.0f);
-                    s32 fourth_window = add_attack_window(effect, 4, 114.0f, 118.0f);
-                    s32 fifth_window = add_attack_window(effect, 4, 131.0f, 134.0f);
-                    s32 sixth_window = add_attack_window(effect, 4, 158.0f, 162.0f);
-                    s32 seventh_window = add_attack_window(effect, 4, 175.0f, 180.0f);
-                    s32 eighth_window = add_attack_window(effect, 4, 204.0f, 213.0f);
-                    s32 ninth_window = add_attack_window(effect, 4, 234.0f, 242.0f);
-                    s32 last_window = add_attack_window(effect, 4, 264.0f, 270.0f);
-                    set_all_attack_windows_resistance((Battle3C8150Object2*)effect, 0x20);
-                    set_attack_windows_down_chance((s32)effect, third_window, last_window, 0xFF);
-                    set_attack_window_knockback(get_attack_windows(effect), second_window, 30.0f, 0.0f);
-                    set_attack_window_knockback(get_attack_windows(effect), third_window, 24.0f, 38.0f);
-                    set_attack_window_sound(get_attack_windows(effect), third_window, 0x137);
-                    set_attack_window_knockback(get_attack_windows(effect), fourth_window, 22.0f, 30.0f);
-                    set_attack_window_knockback(get_attack_windows(effect), fifth_window, 26.0f, 32.0f);
-                    set_attack_window_knockback(get_attack_windows(effect), sixth_window, 26.0f, 25.0f);
-                    set_attack_window_knockback(get_attack_windows(effect), seventh_window, 26.0f, 35.0f);
-                    set_attack_window_knockback(get_attack_windows(effect), eighth_window, 35.0f, 45.0f);
-                    set_attack_window_sound(get_attack_windows(effect), eighth_window, 0x137);
-                    set_attack_window_knockback(get_attack_windows(effect), ninth_window, 30.0f, 0.0f);
-                    set_attack_window_knockback(get_attack_windows(effect), last_window, 20.0f, 90.0f);
-                    set_attack_window_sound(get_attack_windows(effect), last_window, 0x137);
+                    effect->add_window(4, 21.0f, 28.0f);
+                    s32 second_window = effect->add_window(4, 54.0f, 70.0f);
+                    s32 third_window = effect->add_window(4, 94.0f, 100.0f);
+                    s32 fourth_window = effect->add_window(4, 114.0f, 118.0f);
+                    s32 fifth_window = effect->add_window(4, 131.0f, 134.0f);
+                    s32 sixth_window = effect->add_window(4, 158.0f, 162.0f);
+                    s32 seventh_window = effect->add_window(4, 175.0f, 180.0f);
+                    s32 eighth_window = effect->add_window(4, 204.0f, 213.0f);
+                    s32 ninth_window = effect->add_window(4, 234.0f, 242.0f);
+                    s32 last_window = effect->add_window(4, 264.0f, 270.0f);
+                    effect->set_all_windows_resistance(0x20);
+                    effect->set_windows_down_chance(third_window, last_window, 0xFF);
+                    effect->set_window_knockback(second_window, 30.0f, 0.0f);
+                    effect->set_window_knockback(third_window, 24.0f, 38.0f);
+                    effect->set_window_sound(third_window, 0x137);
+                    effect->set_window_knockback(fourth_window, 22.0f, 30.0f);
+                    effect->set_window_knockback(fifth_window, 26.0f, 32.0f);
+                    effect->set_window_knockback(sixth_window, 26.0f, 25.0f);
+                    effect->set_window_knockback(seventh_window, 26.0f, 35.0f);
+                    effect->set_window_knockback(eighth_window, 35.0f, 45.0f);
+                    effect->set_window_sound(eighth_window, 0x137);
+                    effect->set_window_knockback(ninth_window, 30.0f, 0.0f);
+                    effect->set_window_knockback(last_window, 20.0f, 90.0f);
+                    effect->set_window_sound(last_window, 0x137);
                     skill_effect.pool = 2;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    skill_effect.serial = manager->get_serial(2, slot);
                 }
             }
 
@@ -226,11 +216,7 @@ void BattleCliffActor::update_cliff_infinity_arts()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

@@ -5,13 +5,12 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/item_effect_base.h"
 #include "overlays/3253-00/magic/item_effects_sub.h"
 
 class BattleActor;
 
-struct Battle243E90Object3;
 struct Battle377190Object;
 struct Battle377190Object2;
 struct Battle377550Object3;
@@ -89,16 +88,6 @@ struct Battle376050Object2
     u8 unk00[0x270];
     FieldVec4A unk270;
     FieldVec4A unk280;
-};
-
-struct Battle376050Object9
-{
-    u8 unk00[0x10];
-};
-
-struct Battle376050Object6
-{
-    Battle376050Object9 unk00[1];
 };
 
 /**
@@ -213,9 +202,9 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
         start_shape->set(start_size, start_speed, -400.0f, 0.0f);
         bool was_added = 0;
 
-        if (ring->owner_slot08() != 0)
+        if (ring->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {
@@ -313,9 +302,9 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
         start_shape->set(start_size, start_speed, -400.0f, 0.0f);
         bool was_added = 0;
 
-        if (ring->owner_slot08() != 0)
+        if (ring->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {
@@ -361,7 +350,7 @@ static inline float random_between(float low, float high)
         return low;
     }
 
-    return low + range * func_0010D3B0();
+    return low + range * resident_random_fraction();
 }
 
 /**
@@ -381,7 +370,7 @@ void apply_item_blast_hit(void* blast, void* hit_actor)
     direction.y -= 0.5f * height;
     FieldVec4A offset;
     offset = subtract_vector(direction, center);
-    func_004EA000(&direction);
+    lib_normalize_vector3((float*)&direction);
     FieldVec4A push = scale_vector(direction, self->unk4ac);
     float spread = 0.3f * self->unk4ac;
     direction.x += random_between(-spread, spread);
@@ -525,9 +514,9 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
         start_shape->set(start_size, start_speed, -400.0f, 0.0f);
         was_added = 0;
 
-        if (ring->owner_slot08() != 0)
+        if (ring->owner_slot08())
         {
-            slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {

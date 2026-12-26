@@ -4,6 +4,7 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_models.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -133,7 +134,7 @@ void BattleKikousyouEffect::update()
                 params.unk90 = 10.0f;
                 params.unk94 = 3;
                 params.unk9c = 15.0f;
-                params.texture = get_effect_texture(battle->app->clut_changer);
+                params.texture = battle->app->effect_textures->get_texture();
                 params.unka0 = 20;
                 params.unka8 = 1.4f;
                 params.unk30 = 600.0f;

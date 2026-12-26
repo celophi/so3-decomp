@@ -23,16 +23,13 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/fugasumi.h"
 #include "overlays/3253-00/skills/fujin.h"
 #include "overlays/3253-00/skills/kokuyousen.h"
-#include "overlays/3253-00/skills/kyoumensatsu.h"
 #include "overlays/3253-00/skills/raikouha.h"
-#include "overlays/3253-00/skills/shadow_wave.h"
+#include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/skills/shisentou.h"
-#include "overlays/3253-00/skills/splitting_sky.h"
-#include "overlays/3253-00/skills/touga.h"
 #include "overlays/3253-00/skills/uraouka_sakkou.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -43,7 +40,6 @@ class Battle274A90Object3;
 struct Battle275090Object4;
 struct Battle290590Object3;
 struct Battle2916B0Object4;
-class Battle2D1E70Object6;
 struct ObjAE500;
 
 float func_004E7600(void* object0, void* object1);
@@ -72,7 +68,7 @@ void BattleNelActor::record_nel_damage_dealt(void* target_actor, s32 unused, s32
 /** @brief Update the ability Nel is using, unless the player cancels it into another one. */
 void BattleNelActor::update_ability()
 {
-    if (can_cancel == 0 || !check_ability_cancel((Battle278710Object4*)this, 0))
+    if (can_cancel == 0 || !check_ability_cancel((BattlePlayerActor*)this, 0))
     {
         switch (ability)
         {
@@ -117,13 +113,9 @@ void BattleNelActor::stop_nel_skill_effects()
 {
     ability_active = 0;
     has_placed_object = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     BattleRaikouhaEffect* raikouha = raikouha_effect.object;
 
@@ -161,7 +153,7 @@ void BattleNelActor::stop_nel_skill_effects()
 
     if (kokuyousen != 0)
     {
-        bool is_kokuyousen_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, kokuyousen_effect.pool,
+        bool is_kokuyousen_loaded = g_battle->app->effects->is_loaded(kokuyousen_effect.pool,
                                                             kokuyousen_effect.slot, kokuyousen_effect.serial);
 
         if (is_kokuyousen_loaded != 0)
@@ -196,7 +188,7 @@ void BattleNelActor::update_nel_dagger_throw()
     FieldVec4A dagger_angles;
     FieldVec4A dagger_position;
 
-    if (can_cancel == 0 || !check_ability_cancel((Battle278710Object4*)this, 0))
+    if (can_cancel == 0 || !check_ability_cancel((BattlePlayerActor*)this, 0))
     {
         switch (action_step)
         {
@@ -208,9 +200,7 @@ void BattleNelActor::update_nel_dagger_throw()
 
                 if (attack != 0)
                 {
-                    attack->target = target;
-                    attack->attacker = this;
-                    static_cast<BattleEffectOwner&>(*attack).link_owner();
+                    attack->set_actors(target, this);
                     set_effect_origin(attack, 1, action);
                     const BattleState* battle = g_battle;
                     ground_position = position;
@@ -228,7 +218,7 @@ void BattleNelActor::update_nel_dagger_throw()
                         if (attack->load((void*)battle_get_indexed_entry(&ground_record, 0x1F), battle_get_indexed_entry(&ground_record, 0x21), shape, 1) &
                             0xFF)
                         {
-                            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+                            s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
                             if (slot >= 0)
                             {
@@ -236,7 +226,7 @@ void BattleNelActor::update_nel_dagger_throw()
                                 has_failed = 0;
                                 attack->slot = slot;
                                 attack->hit_interval = 20.0f;
-                                add_attack_window((Battle3C8390Object2*)attack, 4, 0.0f, 23.0f);
+                                attack->add_window(4, 0.0f, 23.0f);
                             }
                         }
                     }
@@ -301,25 +291,23 @@ void BattleNelActor::update_nel_dagger_throw()
 
                     if (dagger != 0)
                     {
-                        dagger->target = target_actor;
-                        dagger->attacker = this;
-                        static_cast<BattleEffectOwner&>(*dagger).link_owner();
+                        dagger->set_actors(target_actor, this);
                         set_effect_origin(dagger, 1, action);
-                        set_skill_flight_homing(dagger, 0, 0, 0.0f);
-                        get_skill_flight(dagger)->unk95 = 1;
+                        dagger->set_homing(0, 0, 0.0f);
+                        dagger->deletes_itself = 1;
                         dagger->end_mode = 1;
                         dagger->end_limit = 800.0f;
-                        *(FieldVec4A*)dagger->unk460 = speed;
-                        func_004E6CF0(angle, &sine_cosine);
+                        dagger->speed = speed;
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                         clear_vector((LibVector4*)&dagger_direction);
                         dagger_direction.x = sine_cosine.unk08;
                         dagger_direction.z = sine_cosine.unk0c;
-                        func_004EA000(&dagger_direction);
+                        lib_normalize_vector3((float*)&dagger_direction);
                         dagger_direction.y += 0.4f + 0.1f * i;
-                        func_004EA000(&dagger_direction);
+                        lib_normalize_vector3((float*)&dagger_direction);
                         clear_vector((LibVector4*)&dagger_angles);
                         func_004E9850(&dagger_angles, &dagger_direction, 0.0f);
-                        func_004E8EE0(&dagger->rotation, &dagger_angles);
+                        lib_quaternion_from_euler((FieldVec4B*)&dagger->rotation, (const float*)&dagger_angles);
                         dagger->direction = dagger_direction;
                         dagger->takes_rotation_direction = 0;
                         vu0_move_along_xyz(&dagger_position, &hand_position, &dagger_direction, 30.0f);
@@ -329,12 +317,12 @@ void BattleNelActor::update_nel_dagger_throw()
 
                         if (shape_data != 0 && dagger->load((void*)battle_get_indexed_entry(&dagger_record, 0x22), shape_data, 1) & 0xFF)
                         {
-                            s32 dagger_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, dagger, 1, 2);
+                            s32 dagger_slot = g_battle->app->effects->add(dagger, 1, 2);
 
                             if (dagger_slot >= 0)
                             {
-                                get_skill_flight(dagger)->unk88 = 20.0f;
-                                get_skill_flight(dagger)->unk99 = 1;
+                                dagger->hit_line_radius = 20.0f;
+                                dagger->hits_along_path = 1;
                                 dagger->hit_mode = 2;
                                 has_dagger_failed = 0;
                                 dagger->pool = 2;
@@ -534,18 +522,18 @@ void BattleNelActor::update_nel_rush_attack()
 
         if (moving_dash_effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->dash_effect.pool, this->dash_effect.slot,
+            bool is_loaded = g_battle->app->effects->is_loaded(this->dash_effect.pool, this->dash_effect.slot,
                                                      this->dash_effect.serial);
 
             if (is_loaded)
             {
                 vu0_subtract_xyz(&movement, &own_position, &previous_position);
-                func_004EA000(&movement);
+                lib_normalize_vector3((float*)&movement);
                 clear_vector((LibVector4*)&movement_angles);
                 func_004E9850(&movement_angles, &movement, 0.0f);
                 moving_dash_effect->direction = movement;
                 moving_dash_effect->takes_rotation_direction = 0;
-                func_004E8EE0(&moving_dash_effect->rotation, &movement_angles);
+                lib_quaternion_from_euler((FieldVec4B*)&moving_dash_effect->rotation, (const float*)&movement_angles);
                 movement.x *= 50.0f;
                 movement.y *= 50.0f;
                 movement.z *= 50.0f;
@@ -566,7 +554,7 @@ void BattleNelActor::update_nel_rush_attack()
         {
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &direction, 0.0f);
-            func_004E8EE0(&new_rotation, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
             this->position = own_position;
             rotation = new_rotation;
             place_transform((LibTransform*)sound_emitter, &own_position);
@@ -576,7 +564,7 @@ void BattleNelActor::update_nel_rush_attack()
                 direction.x *= -5.0f;
                 direction.y = -2.5f;
                 direction.z *= -5.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&direction, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction, 0, 1);
                 stop_motion_section_loop((ObjAE500*)this);
                 battle_set_part_frame(&part_set, 65.0f);
                 release_dash_effect();
@@ -600,7 +588,7 @@ void BattleNelActor::update_nel_rush_attack()
             direction.x *= -5.0f;
             direction.y = -2.5f;
             direction.z *= -5.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&direction, 0, 1);
+            knock_back_actor((BattleActor*)this, (FieldVec4A*)&direction, 0, 1);
             stop_motion_section_loop((ObjAE500*)this);
             battle_set_part_frame(&part_set, 65.0f);
             release_dash_effect();
@@ -663,7 +651,7 @@ void BattleNelActor::update_nel_rush_attack()
                 {
                     func_00278300(0, 0);
                     clear_vector((LibVector4*)&no_movement);
-                    knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&no_movement, 0, 1);
+                    knock_back_actor((BattleActor*)this, (FieldVec4A*)&no_movement, 0, 1);
                     action_step = 0;
                     float time = 0.033333335f * nearest_distance;
                     unk2f40 = ee_min(time, 30.0f);
@@ -715,9 +703,7 @@ void BattleNelActor::update_nel_crowd_attack()
 
         if (attack != 0)
         {
-            attack->target = target;
-            attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*attack).link_owner();
+            attack->set_actors(target, this);
             set_effect_origin(attack, 1, action);
             LibTransform* hand_node = (LibTransform*)control_joint2;
 
@@ -747,7 +733,7 @@ void BattleNelActor::update_nel_crowd_attack()
             {
                 if (attack->load((void*)battle_get_indexed_entry(&attack_record, 0x24), battle_get_indexed_entry(&attack_record, 0x26), shape_data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+                    s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -755,7 +741,7 @@ void BattleNelActor::update_nel_crowd_attack()
                         has_failed = 0;
                         attack->slot = slot;
                         attack->hit_interval = 20.0f;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 2.0f, 14.0f);
+                        attack->add_window(4, 2.0f, 14.0f);
                         resident_sound_play_at(g_sound, 382, sound_emitter, 0, 0, 0x7F, 0);
                     }
                 }
@@ -803,9 +789,7 @@ void BattleNelActor::update_nel_dive_attack()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             set_effect_origin(effect, 1, action);
             effect->position = position;
             effect->rotation = rotation;
@@ -817,8 +801,8 @@ void BattleNelActor::update_nel_dive_attack()
 
             if (effect->load((void*)battle_get_indexed_entry(&effect_record, 0x1D), battle_get_indexed_entry(&effect_record, 0x1E), 0, 0) & 0xFF)
             {
-                Battle243E90Object3* effects = get_effect_manager();
-                s32 slot = battle_add_effect(effects, effect, 1, 4);
+                BattleEffectManager* effects = get_effect_manager();
+                s32 slot = effects->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -832,7 +816,7 @@ void BattleNelActor::update_nel_dive_attack()
                     effect->slot = slot;
                     attack_effect.pool = 4;
                     attack_effect.slot = slot;
-                    attack_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                    attack_effect.serial = effects->get_serial(4, slot);
                 }
             }
 
@@ -937,7 +921,7 @@ void BattleNelActor::update_nel_dive_attack()
         {
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &dive_direction, 0.0f);
-            func_004E8EE0(&new_rotation, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
             position = dive_position;
             rotation = new_rotation;
             place_transform(sound_emitter, &dive_position);
@@ -1010,7 +994,7 @@ void BattleNelActor::update_nel_long_light_attack()
         movement.y = 0.0f;
         movement.x *= 40.0f;
         movement.z *= 40.0f;
-        knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&movement, 0, 1);
+        knock_back_actor((BattleActor*)this, (FieldVec4A*)&movement, 0, 1);
         battle_set_part_frame(&part_set, 26.0f);
         return;
     case 1:
@@ -1207,7 +1191,7 @@ void BattleNelActor::update_attack()
     BattleNelActor* self = this;
     u8 action = self->action;
 
-    if (0 <= action && action <= 5 && check_ability_cancel((Battle278710Object4*)self, 4) != 0)
+    if (0 <= action && action <= 5 && check_ability_cancel((BattlePlayerActor*)self, 4) != 0)
     {
         self->can_cancel = 1;
         return;
@@ -1330,13 +1314,9 @@ void BattleNelActor::change_nel_state(u8 state, s32 previous_state)
 
             default:
                 ability_active = 0;
-                void* sequencer = this->sequencer;
+                BattleSequencer* sequencer = this->sequencer;
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 break;
             }
@@ -1407,7 +1387,7 @@ void BattleNelActor::update()
 
             if (kokuyousen != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, kokuyousen_effect.pool, kokuyousen_effect.slot,
+                bool is_loaded = g_battle->app->effects->is_loaded(kokuyousen_effect.pool, kokuyousen_effect.slot,
                                                          kokuyousen_effect.serial);
 
                 if (is_loaded && kokuyousen->is_finished == 0)

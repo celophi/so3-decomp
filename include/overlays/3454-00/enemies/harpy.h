@@ -10,8 +10,7 @@ class BattleEffect;
 class BattleGeneralAttack;
 class BattleHarpyActor;
 class BattleModelEffect;
-struct Battle366230Object4;
-
+class LibParticleEmitter;
 /** Battle object with vtable D_16B340 in main data. */
 class BattleHarpyActor : public BattleEnemyActor
 {
@@ -46,7 +45,7 @@ public:
     BattleObjectRef<BattleModelEffect> particle_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleBreathObject* breath;
-    Battle366230Object4* particle_emitter;
+    LibParticleEmitter* particle_emitter;
     void* dive_height_track;
     FieldVec4A dive_velocity;
     float hit_delays[11];

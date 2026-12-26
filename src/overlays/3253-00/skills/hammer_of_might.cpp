@@ -1,4 +1,4 @@
-#include "overlays/3253-00/skills/hammer_of_might.h"
+#include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -23,13 +23,7 @@
 void BattleCliffActor::stop_cliff_hammer_of_might()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -70,11 +64,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
@@ -91,8 +81,8 @@ void BattleCliffActor::update_cliff_hammer_of_might()
             FieldVec4A position = this->position;
             effect->position = position;
             effect->model->linked = model;
-            set_effect_actors(*effect, this, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(this, this);
+            effect->set_attack(2, ability);
             bool has_failed = 1;
             effect->unk458[0] = 0;
             effect->ends_itself = 1;
@@ -102,8 +92,8 @@ void BattleCliffActor::update_cliff_hammer_of_might()
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -113,7 +103,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
                     effect->set_range(3, 0);
                     skill_effect.pool = 4;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -185,8 +175,8 @@ void BattleCliffActor::update_cliff_hammer_of_might()
 
             if (attack != 0)
             {
-                set_effect_actors(*attack, target, this);
-                set_effect_attack(*attack, 2, ability);
+                attack->set_actors(target, this);
+                attack->set_attack(2, ability);
                 attack->position = hit_position;
                 FieldVec4A rotation = this->rotation;
                 attack->rotation = rotation;
@@ -197,7 +187,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
 
                 if (shape_data != 0 && attack->load((void*)battle_get_indexed_entry(data, 2), battle_get_indexed_entry(data, 3), shape_data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+                    s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -205,7 +195,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
                         attack->slot = slot;
                         has_failed = 0;
                         attack->hit_interval = 15.0f;
-                        add_attack_window(attack, 4, 0.0f, 30.0f);
+                        attack->add_window(4, 0.0f, 30.0f);
                     }
                 }
 
@@ -230,11 +220,7 @@ void BattleCliffActor::update_cliff_hammer_of_might()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

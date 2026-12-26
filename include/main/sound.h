@@ -96,7 +96,7 @@ struct ResidentSound
     s32 scaled_volume;
     u8 unk348;
     u8 unk349[3];
-    float unk34c;
+    float positional_gain;
     u8 unk350;
     u8 unk351;
     u8 unk352;

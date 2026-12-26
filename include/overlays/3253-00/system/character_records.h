@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle1E2330Object3;
+struct LibCharacterRecord;
 class BattleSetup;
 struct Battle1E5B90Object;
 struct LibCharacterRecord;
@@ -14,7 +14,6 @@ struct LibCharacterRecord;
  * @param agility Agility to limit.
  * @return Limited agility.
  */
-s32 func_001EAF30(const LibCharacterRecord* record, s32 agility);
 
 /**
  * @brief Store the base fury, limited to 0 to 100 and kept in sixteenths.
@@ -23,7 +22,7 @@ s32 func_001EAF30(const LibCharacterRecord* record, s32 agility);
  * @return The limited value.
  * TODO: My guess is that this is the base value, because it sits in front of the maximum and the current fury.
  */
-float func_001EB9F0(Battle1E2330Object3* record, float base_fury);
+float func_001EB9F0(LibCharacterRecord* record, float base_fury);
 
 /**
  * @brief Limit MP by type to 99999 or 99999999.
@@ -31,7 +30,6 @@ float func_001EB9F0(Battle1E2330Object3* record, float base_fury);
  * @param mp MP to limit.
  * @return Limited MP.
  */
-s32 func_001EC010(const LibCharacterRecord* record, s32 mp);
 
 /**
  * @brief Limit HP to 99999, or to 99999999 for the characters with higher limits.

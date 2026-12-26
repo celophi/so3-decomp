@@ -18,12 +18,9 @@ class LibTransform;
 class BattleEnemyActor;
 
 struct Battle34BA30Object3;
-struct Battle34C0A0Object;
 
 extern u8 D_3E1C60[];
 extern u8 D_3E1CE0[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle34BA30Object6
 {
@@ -132,7 +129,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
             self->unk2fa0 = ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
                                                        (Battle27BF90Object8*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
 
-            if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
+            if (!(g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -189,11 +186,11 @@ void BattlePolyhedronActor::func_0034BCD0()
 
         break;
     case 1:
-        func_004CCBE0(&rotation, &direction);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
         turn_direction_by_yaw_pitch(&position, (void*)((s32)target + 0x60), (FieldVec4A*)&direction, 0.12217305f, 0.0f);
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
-        func_004CEE30(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
 
         if (!(battle_get_part_frame(&part_set) < 82.0f))

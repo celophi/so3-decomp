@@ -14,7 +14,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -36,7 +36,7 @@ void BattleMaxExtensionEffect::on_model_created()
 {
     N57Owner510text_002DF7D0* effect = (N57Owner510text_002DF7D0*)this;
     ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk510 = func_4A0B70(effect->unk50, D_3E42F8);
+    effect->unk510 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E42F8);
 }
 
 /**
@@ -67,7 +67,7 @@ void BattleMaxExtensionEffect::update()
             lib_quaternion_from_euler((FieldVec4B*)node_rotation, (float*)&angles);
         }
 
-        func_003C40E0((Battle3C8B30Object4*)this);
+        BattleGeneralFlight::update();
 
         switch (third_step)
         {
@@ -115,13 +115,7 @@ void BattleMaxExtensionEffect::update()
 void BattleCliffActor::stop_cliff_max_extension()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -162,11 +156,7 @@ void BattleCliffActor::update_cliff_max_extension()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
@@ -183,13 +173,13 @@ void BattleCliffActor::update_cliff_max_extension()
             FieldVec4A position = this->position;
             effect->position = position;
             effect->rotation = rotation;
-            set_effect_actors(*effect, this, this);
+            effect->set_actors(this, this);
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -201,7 +191,7 @@ void BattleCliffActor::update_cliff_max_extension()
                     effect->slot = slot;
                     skill_effect.pool = 2;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    skill_effect.serial = manager->get_serial(2, slot);
                 }
             }
 
@@ -237,13 +227,13 @@ void BattleCliffActor::update_cliff_max_extension()
 
             if (shot != 0)
             {
-                set_effect_actors(*shot, target, this);
+                shot->set_actors(target, this);
                 shot->emitter_count = 6;
                 shot->unk458[0] = 0;
-                set_effect_attack(*shot, 2, ability);
-                get_flight_settings(shot)->homing_mode = 0;
-                get_flight_settings(shot)->homing_time = 0;
-                get_flight_settings(shot)->unk95 = 1;
+                shot->set_attack(2, ability);
+                shot->homing_mode = 0;
+                shot->homing_duration = 0;
+                shot->deletes_itself = 1;
                 shot->set_range(1, 10000.0f);
                 Battle2B2050Object* hand_node = (Battle2B2050Object*)control_joint2;
 
@@ -260,7 +250,7 @@ void BattleCliffActor::update_cliff_max_extension()
                 shot->position = position;
                 shot->rotation = rotation;
                 FieldVec4A speed(80.0f, -2.5f, 55.0f, 0.0f);
-                get_flight_settings(shot)->speed = speed;
+                shot->speed = speed;
                 BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
                 s32 shape_source = battle_get_indexed_entry(data, 3);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 4) - shape_source);
@@ -268,19 +258,19 @@ void BattleCliffActor::update_cliff_max_extension()
 
                 if (shape_data != 0 && shot->load((void*)battle_get_indexed_entry(data, 2), battle_get_indexed_entry(data, 4), shape_data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shot, 1, 2);
+                    s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
                     if (slot >= 0)
                     {
-                        get_flight_settings(shot)->unk88 = 30.0f;
-                        get_flight_settings(shot)->unk99 = 1;
+                        shot->hit_line_radius = 30.0f;
+                        shot->hits_along_path = 1;
                         shot->hit_interval = 6.0f;
                         has_failed = 0;
                         shot->hit_mode = 2;
                         shot->pool = 2;
                         shot->slot = slot;
-                        *(s32*)&shot->unk378[8] = 0x20;
-                        shot->hit_override_flags |= 8;
+                        shot->hit_override.knockback_resistance = 0x20;
+                        shot->hit_override_flags |= HIT_OVERRIDES_KNOCKBACK_RESISTANCE;
                     }
                 }
 
@@ -309,11 +299,7 @@ void BattleCliffActor::update_cliff_max_extension()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

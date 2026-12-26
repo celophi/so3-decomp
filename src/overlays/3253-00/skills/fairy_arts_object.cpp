@@ -7,22 +7,17 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/peppita.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
-class Battle2B2050Object;
 class BattleEffect;
 class LibTransform;
 
-struct BattlePartSet;
-
-struct Battle39EEB0Object;
 struct Battle3B5870Object;
 
 extern float D_3E1ED4[];
 extern u8 D_3E2790[];
-extern u8 D_3E2798[];
 extern u8 D_3E27A8[];
 
 /**
@@ -109,9 +104,9 @@ void BattleFairyArtsEffect::create_fairy_arts_ring()
             ring->is_pulsing = 0;
             ring->blend_mode = 0;
 
-            if (ring->owner_slot08() != 0)
+            if (ring->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -175,7 +170,7 @@ void BattleFairyArtsEffect::update()
     position = this->position;
     position.y = ground;
     this->position = position;
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     u8 step = state;
     float time = timer;
@@ -419,14 +414,14 @@ void BattleFairyArtsEffect::update()
                 skip_motion_movement(&part_set);
                 time = D_3E1ED4[(u8)kind];
                 battle_set_part_frame(&part_set, time);
-                time -= D_1B66B4;
+                time -= g_frame_ticks;
             }
 
             break;
         }
     }
 
-    time += D_1B66B4;
+    time += g_frame_ticks;
     timer = time;
 }
 
@@ -445,13 +440,9 @@ BattleFairyArtsEffect::~BattleFairyArtsEffect()
 void BattlePeppitaActor::stop_fairy_arts()
 {
     ability_active = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {

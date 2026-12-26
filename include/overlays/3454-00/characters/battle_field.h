@@ -3,22 +3,18 @@
 
 #include "types.h"
 
-class Battle265080Object;
 struct Battle265100Object3;
 struct Battle2651E0Object3;
 struct Battle265590Object2;
-struct Battle265660Object3;
 class BattleStage;
 struct Battle265780Object5;
 struct Battle2658E0Object;
 struct Battle2658E0Object5;
-struct Battle265A50Object5;
+class BattleStage;
 struct Battle265BD0Object5;
 class Battle265BD0Object6;
-struct Battle265F20Object4;
-struct Battle266080Object2;
 class BattleStage;
-struct BattleStageHolder;
+class BattleStageHolder;
 class FieldVec4A;
 
 /**
@@ -61,7 +57,7 @@ void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_dat
  *
  * @param self Stage.
  */
-void measure_stage_heights(Battle265A50Object5* self);
+void measure_stage_heights(BattleStage* self);
 
 /**
  * @brief Build the stage from its file: model, ground collision, height grid, motion, sounds and limits.
@@ -74,25 +70,5 @@ void measure_stage_heights(Battle265A50Object5* self);
  * @param renderer Renderer the parts are added to.
  */
 void func_00265BD0(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, Battle265BD0Object6* renderer);
-
-/**
- * @brief Destroy the current stage.
- * @param self Stage holder.
- */
-void destroy_current_stage(BattleStageHolder* self);
-
-/**
- * @brief Add the stage to the update list of the holder and remember it as the current one.
- * @param self Stage holder.
- * @param stage New stage.
- */
-void set_current_stage(Battle265080Object* self, s32 stage);
-
-/**
- * @brief Construct a stage holder without a stage.
- * @param memory Object to construct.
- * @return The object.
- */
-void* construct_stage_holder(void* memory);
 
 #endif

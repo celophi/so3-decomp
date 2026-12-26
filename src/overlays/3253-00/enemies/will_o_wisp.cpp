@@ -29,75 +29,6 @@ struct Battle326250Object5
     u8 unk60c_old[0x14];
 };
 
-struct Battle326250Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x21C];
-    Battle326250Object4* unk28c;
-    u8 unk290[0x290];
-    float unk520;
-};
-
-class Battle326250Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -120,7 +51,7 @@ void hit_actors_near_will_o_wisp(Battle326250Object5* self, float reach, s32 att
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        Battle326250Object3* member = (Battle326250Object3*)characters->actors[i];
+        BattleActor* member = (BattleActor*)characters->actors[i];
 
         if (member != 0 && ((BattleActor*)member)->is_enemy == 0)
         {
@@ -134,31 +65,31 @@ void hit_actors_near_will_o_wisp(Battle326250Object5* self, float reach, s32 att
             {
                 if (fresh && !((BattleActor*)member)->is_down() && !is_out_of_battle((const BattleObjectB84*)member))
                 {
-                    offset = member->unk60;
+                    offset = member->position;
                     subtract_xyz(&offset, &offset, &position);
 
                     float gap = vector_length(&offset);
-                    gap -= radius + member->unk520;
+                    gap -= radius + member->radius;
 
                     if (gap < 0.0f)
                     {
-                        func_004EA000(&offset);
-                        float radius2 = member->unk520;
+                        lib_normalize_vector3((float*)&offset);
+                        float radius2 = member->radius;
                         offset.x *= radius2;
                         offset.y *= radius2;
                         offset.z *= radius2;
                         offset.w *= radius2;
                         offset2 = offset;
-                        Battle326250Object4* body_joint = member->unk28c;
+                        LibTransform* body_joint = member->body_joint;
 
-                        if (body_joint->unk61 == 0)
+                        if (body_joint->matrix_ready == 0)
                         {
-                            body_joint->func_slot60();
+                            body_joint->update_transform_matrix();
                         }
 
-                        joint_position.x = body_joint->unk9c;
-                        joint_position.y = body_joint->unkac;
-                        joint_position.z = body_joint->unkbc;
+                        joint_position.x = body_joint->transform.m[0][3];
+                        joint_position.y = body_joint->transform.m[1][3];
+                        joint_position.z = body_joint->transform.m[2][3];
                         joint_position.w = 1.0f;
                         add_xyz(&offset, &offset, &joint_position);
                         battle_apply_attack_hit(self, member, &offset, attack_kind, action, 0, 0x100, 0, 0);
@@ -578,21 +509,11 @@ void BattleWillOWispActor::on_state_change(u8 new_state, u8)
 }
 
 class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
-struct BattleIndexedData;
 class LibTransform;
 
-class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle2A8300Object2;
-class Battle327690Object;
-class Battle327750Object;
-struct Battle327750Object4;
-class Battle327750Object5;
-struct Battle327A20Object6;
 extern u8 D_15EB80[];
 extern u8 D_3E62F0[];
 extern u8 D_3E6300[];

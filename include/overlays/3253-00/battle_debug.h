@@ -2,30 +2,13 @@
 #define SO3_OVERLAYS_3253_00_BATTLE_DEBUG_H
 
 #include "types.h"
+#include "overlays/3253-00/debug_allocation.h"
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/transitions.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
-
-/**
- * @brief Allocate an object, recording where the allocation was made.
- * @param size Size in bytes.
- * @param line Source line of the allocation.
- * @param file Source file name.
- * @return The block, or null when the heap is full.
- */
-void* operator new(u32 size, s32 line, const char* file);
-
-/**
- * @brief Allocate an array, recording where the allocation was made.
- * @param size Size in bytes.
- * @param line Source line of the allocation.
- * @param file Source file name.
- * @return The block, or null when the heap is full.
- */
-void* operator new[](u32 size, s32 line, const char* file);
 
 /**
  * @brief Report an error with the source position it was found at.
@@ -87,7 +70,6 @@ extern const char D_3E07E0[];
 extern const char D_3E0870[];
 extern const char D_3E0890[];
 extern const char D_3E08A8[];
-extern const char D_3E08B8[];
 extern const char D_3E0AC8[];
 extern const char D_3E0B80[];
 extern const char D_3E0BB8[];
@@ -98,11 +80,9 @@ extern const char D_3E0E58[];
 extern const char D_3E0F00[];
 extern const char D_3E1120[];
 extern const char D_3E1138[];
-extern const char D_3E11A0[];
 extern const char D_3E11C0[];
 extern const char D_3E11D0[];
 extern const char D_3E11F0[];
-extern const char D_3E1200[];
 extern const char D_3E1220[];
 extern const char D_3E1248[];
 extern const char D_3E1258[];
@@ -775,7 +755,7 @@ static inline void battle_show_debug_text(BattleDebugText* message, const char* 
 {
     message->color = 0x802A5AFF;
     memcpy(message->text, text, strlen(text));
-    battle_add_debug_text(g_battle->app->clut_changer->debug_texts, message);
+    battle_add_debug_text(g_battle->app->effect_textures->debug_texts, message);
 }
 
 /**

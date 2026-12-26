@@ -1,4 +1,3 @@
-#include "overlays/3253-00/magic/lightning_bind.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -6,9 +5,8 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/lightning_blast_object.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
@@ -63,7 +61,7 @@ void BattleMagicScript::create_lightning_blast()
 
         if (((BattleLightningBlast*)blast)->create() != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), blast, 1, 2);
+            s32 slot = g_battle->app->effects->add(blast, 1, 2);
 
             if (slot >= 0)
             {
@@ -110,7 +108,7 @@ void BattleMagicScript::update_lightning_blast_spell()
 
             if (state.is_file_borrowed == 0)
             {
-                ::create_magic_start_rings(this, 0.75f);
+                create_magic_start_rings(0.75f);
             }
             else
             {
@@ -127,13 +125,9 @@ void BattleMagicScript::update_lightning_blast_spell()
 
                 if (!(sequence_time < 35.0f))
                 {
-                    void* sequencer = this->sequencer;
+                    BattleSequencer* sequencer = this->sequencer;
 
-                    if (sequencer != 0)
-                    {
-                        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 20);
-                        this->sequencer = 0;
-                    }
+                    release_sequencer(20);
                 }
             }
 
@@ -141,7 +135,7 @@ void BattleMagicScript::update_lightning_blast_spell()
 
             if (blast != 0 && blast->is_finished != 0)
             {
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[0].pool, effects[0].slot);
+                g_battle->app->effects->remove(effects[0].pool, effects[0].slot);
                 effects[0].effect = 0;
                 step = 2;
             }
@@ -151,7 +145,7 @@ void BattleMagicScript::update_lightning_blast_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

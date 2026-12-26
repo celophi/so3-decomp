@@ -13,7 +13,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 struct Battle393750Object;
@@ -62,6 +62,7 @@ struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
 struct Battle393AA0Object5;
+
 /**
  * @brief Start one more wave of light around the target, as wide as the target.
  * TODO: My guess is that the two vectors of a ring are its speed and its acceleration.
@@ -128,7 +129,7 @@ void BattleAngelFeatherEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
     u8 step = state;
 
     switch (step)
@@ -255,7 +256,7 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
 
         if (((BattleMultiWaveModel*)waves)->allocate_waves(3) != 0)
         {
-            s32 texture = get_effect_texture(g_battle->app->clut_changer);
+            s32 texture = g_battle->app->effect_textures->get_texture();
             set_indexed_data((CachedDescriptorF2520*)&common_files, (BattleIndexedDataBlock*)g_battle->status->common_file);
             (&image_table)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&common_files, 3));
             waves->set_effect_texture(texture, ((Battle393AA0Object6*)image_table.data)->unk1e0,
@@ -267,9 +268,9 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
             waves->end_mode = 0;
             waves->end_limit = 0.0f;
 
-            if (waves->owner_slot08() != 0)
+            if (waves->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
+                s32 slot = g_battle->app->effects->add(waves, 0, 2);
 
                 if (slot >= 0)
                 {

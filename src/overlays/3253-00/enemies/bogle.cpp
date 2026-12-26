@@ -194,7 +194,7 @@ void BattleBogleActor::set_bogle_motion(s32 motion, bool blend_frames, s32 is_lo
     switch (motion)
     {
     case 0:
-        if (can_fight == 0 && kind == 1 && func_0010D3B0() <= 0.2f)
+        if (can_fight == 0 && kind == 1 && resident_random_fraction() <= 0.2f)
         {
             motion = 0x12;
             blend_frames = 0;
@@ -293,7 +293,7 @@ void BattleBogleActor::update()
                         if ((s32)record->hp_checksum !=
                             ((s32)record->checksum_salt ^ ((s32)record->encoded_hp ^ (s32)record->encoded_base_hp + (s32)record->encoded_max_hp)))
                         {
-                            func_001EC090(record, 1);
+                            lib_character_add_flags(record, 1);
                         }
                         else
                         {
@@ -307,12 +307,12 @@ void BattleBogleActor::update()
 
                             if (damage == 0)
                             {
-                                func_001EC090(record, 1);
+                                lib_character_add_flags(record, 1);
                             }
 
                             if (damage != 0 && ((s32)record->encoded_mp ^ 0x7DE3F7E3) != 0)
                             {
-                                func_001EBF90(record, -2);
+                                lib_character_mask_flags(record, -2);
                             }
 
                             record->encoded_hp = damage ^ 0x7DE3F7E3;

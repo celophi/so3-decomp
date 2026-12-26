@@ -31,32 +31,10 @@ void BattleEffect::fade_out_dream_combo()
     fade_timer += g_frame_ticks;
 }
 
-struct BattlePartSet;
-
 struct Battle3B5870Object;
 
 extern float D_3E1E90[][2];
 extern u8 D_3E28C8[];
-
-/**
- * @brief Work out how strong a light is at the distance where it is cut off.
- * @param light Light to update.
- */
-static inline void update_cutoff_attenuation(LibLight* light)
-{
-    switch (light->falloff)
-    {
-    case 0:
-    case 1:
-        light->cutoff_attenuation = light->range / light->cutoff_distance;
-        break;
-    case 2:
-        float distance = light->cutoff_distance;
-        float range = light->range;
-        light->cutoff_attenuation = range * range / (distance * distance);
-        break;
-    }
-}
 
 /**
  * @brief Find a place for another light.
@@ -113,7 +91,7 @@ void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* h
 /** @brief Find the point of the weapon that hits. */
 void BattleDreamComboEffect::on_model_created()
 {
-    hit_node = (LibTransform*)func_4A0B70((u32)model, D_3E28A8);
+    hit_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E28A8);
 }
 
 /**
@@ -159,7 +137,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
             end.z = end_node->transform.m[2][3];
             end.w = 1.0f;
             vu0_subtract_xyz(&direction, &end, &start);
-            func_004EA000(&direction);
+            lib_normalize_vector3((float*)&direction);
             float x = direction.x;
             float z = direction.z;
             direction.x = z;
@@ -250,21 +228,18 @@ void BattleDreamComboEffect::create_dream_combo_light()
                 position.y -= 30.0f;
                 light->set_translation_vector((LibVector4*)&position);
                 light->kind = 5;
-                light->falloff = 2;
-                update_cutoff_attenuation(light);
+                light->set_falloff(2);
                 light->color.x = 1.0f;
                 light->color.y = 1.0f;
                 light->color.z = 0.5f;
                 light->color.w = 1.0f;
-                light->range = 220.0f;
-                update_cutoff_attenuation(light);
+                light->set_range(220.0f);
                 light->mask = 3;
                 light->unk289 = 1;
                 light->unk288 = 1;
                 light->unk28e = 1;
                 light->has_cutoff = 1;
-                light->cutoff_distance = 550.0f;
-                update_cutoff_attenuation(light);
+                light->set_cutoff_distance(550.0f);
                 g_light_list->append_node(light, -1);
             }
 
@@ -303,7 +278,7 @@ void BattleDreamComboEffect::create_dream_combo_impact(const FieldVec4A* positio
             if (effect->load((void*)impact_model_data, impact_animation_data, 0, 0))
             {
                 effect->position = *position;
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -355,7 +330,7 @@ void BattleDreamComboEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     bool are_lights_gone = 1;
     s32 i = 0;
@@ -528,13 +503,7 @@ BattleDreamComboEffect::BattleDreamComboEffect()
 void BattlePeppitaActor::stop_dream_combo()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {

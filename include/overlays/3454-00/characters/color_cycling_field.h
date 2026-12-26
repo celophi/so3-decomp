@@ -6,9 +6,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_stage.h"
 
-struct Battle266080Object2;
-struct Battle2689C0Object2;
-
 /** Plain stage used for stage number 0, with vtable D_15F180 in main data. */
 class BattlePlainStage : public BattleStage
 {
@@ -22,7 +19,6 @@ public:
 
     /** Unused here. */
     virtual void on_model_created();
-
 
 };
 

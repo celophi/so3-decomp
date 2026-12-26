@@ -3,8 +3,7 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/skills/star_fall.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/outside_functions.h"
@@ -18,11 +17,9 @@ struct BattleIndexedData;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-class Battle2C04B0Object2;
-class Battle2C04B0Object4;
-class Battle2C04B0Object6;
-
-float func_004CCBE0(void* object0, void* object1);
+class BattleTriFunnelFish;
+class BattleTriFunnelBall;
+class BattleTriFunnelBee;
 
 struct Battle2C03B0Object
 {
@@ -30,24 +27,12 @@ struct Battle2C03B0Object
     s8 unk240;
 };
 
-struct Battle2C03B0Object2
-{
-    u8 unk00[0x480];
-    s8 unk480;
-};
-
-struct Battle2C03B0Object3
-{
-    u8 unk00[0x480];
-    s8 unk480;
-};
-
 /**
  * @brief Tell the fish, the ball and the bee to leave, and forget them.
  */
 void BattleRogerActor::end_tri_funnel()
 {
-    Battle2C03B0Object* fish = tri_funnel_fish.object;
+    Battle2C03B0Object* fish = (Battle2C03B0Object*)tri_funnel_fish.object;
 
     if (fish != 0)
     {
@@ -59,7 +44,7 @@ void BattleRogerActor::end_tri_funnel()
         }
     }
 
-    Battle2C03B0Object2* ball = tri_funnel_ball.object;
+    BattleTriFunnelBee* ball = (BattleTriFunnelBee*)tri_funnel_ball.object;
 
     if (ball != 0)
     {
@@ -67,11 +52,11 @@ void BattleRogerActor::end_tri_funnel()
 
         if (is_loaded2)
         {
-            ball->unk480 = 1;
+            ball->is_ending = 1;
         }
     }
 
-    Battle2C03B0Object3* bee = tri_funnel_bee.object;
+    BattleTriFunnelBee* bee = tri_funnel_bee.object;
 
     if (bee != 0)
     {
@@ -79,7 +64,7 @@ void BattleRogerActor::end_tri_funnel()
 
         if (is_loaded3)
         {
-            bee->unk480 = 1;
+            bee->is_ending = 1;
         }
     }
 
@@ -202,7 +187,7 @@ public:
     u8 unk21c[0x354];
     u8 unk570;
     u8 unk571[0x647];
-    s32 unkbb8;
+    BattleSequencer* unkbb8;
     u8 unkbbc[0x104];
     s32 unkcc0;
     u8 unkcc4[0xD];
@@ -215,255 +200,20 @@ public:
     Battle2C04B0Object11 unkda4[1066];
     u8 unk2ef4[0x4];
     Battle2BF720Object9 unk2ef8[10];
-    Battle2C04B0Object2* unk2f70;
+    BattleTriFunnelFish* unk2f70;
     s16 unk2f74;
     s16 unk2f76;
     s32 unk2f78;
-    Battle2C04B0Object4* unk2f7c;
+    BattleTriFunnelBall* unk2f7c;
     s16 unk2f80;
     s16 unk2f82;
     s32 unk2f84;
-    Battle2C04B0Object6* unk2f88;
+    BattleTriFunnelBee* unk2f88;
     s16 unk2f8c;
     s16 unk2f8e;
     s32 unk2f90;
     u8 unk2f94[0x50];
     float unk2fe4;
-};
-
-class Battle2C04B0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x10];
-    FieldVec4A unk90;
-    u8 unka0[0x30];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s32 unke8;
-    u8 unkec[0x4];
-    FieldVec4A unkf0;
-    u8 unk100[0x74];
-    Battle2C04B0Object8* unk174;
-    Battle2C04B0Object8* unk178;
-    u8 unk17c[0x1C];
-    s32 unk198;
-    s32 unk19c;
-    u8 unk1a0[0xC];
-    s8 unk1ac;
-    u8 unk1ad[0x27];
-    float unk1d4;
-    u8 unk1d8[0xA];
-    s8 unk1e2;
-    u8 unk1e3[0x4D];
-    s32 unk230;
-    u8 unk234[0x4];
-    s32 unk238;
-    float unk23c;
-    s8 unk240;
-    u8 unk241[0x3];
-    s32 unk244;
-    u8 unk248[0x8];
-    s32 unk250;
-    s8 unk254;
-};
-
-class Battle2C04B0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x10];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    Battle2C04B0Object8* unk334;
-    Battle2C04B0Object8* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0xA];
-    s8 unk3a2;
-    u8 unk3a3[0xCD];
-    s32 unk470;
-    u8 unk474[0x4];
-    s32 unk478;
-    float unk47c;
-    s8 unk480;
-    u8 unk481[0x3];
-    s32 unk484;
-    u8 unk488[0x8];
-    FieldVec4A unk490;
-    s32 unk4a0;
-};
-
-class Battle2C04B0Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x10];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    Battle2C04B0Object8* unk334;
-    Battle2C04B0Object8* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0xA];
-    s8 unk3a2;
-    u8 unk3a3[0xCD];
-    s32 unk470;
-    u8 unk474[0x4];
-    float unk478;
-    float unk47c;
-    s8 unk480;
-    u8 unk481[0x3];
-    s32 unk484;
 };
 
 /**
@@ -473,14 +223,14 @@ public:
 void update_tri_funnel(void* actor)
 {
     float duration;
-    Battle2C04B0Object2* fish;
-    Battle2C04B0Object4* ball;
+    BattleTriFunnelFish* fish;
+    BattleTriFunnelBall* ball;
     bool has_failed;
     bool has_failed2;
-    Battle2C04B0Object6* bee;
+    BattleTriFunnelBee* bee;
     s32 i;
     bool has_failed3;
-    void* manager;
+    BattleEffectManager* manager;
     BattleEffect* old_effect;
     LibTransform* hand_node;
     Battle2C04B0Object8* self = (Battle2C04B0Object8*)actor;
@@ -496,11 +246,11 @@ void update_tri_funnel(void* actor)
     case 0:
         self->unkcd1 = 0;
         self->unkcda = 0;
-        void* sequencer = (void*)self->unkbb8;
+        BattleSequencer* sequencer = self->unkbb8;
 
         if (sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+            g_battle->app->sequencers->schedule_release(sequencer, 3);
             self->unkbb8 = 0;
         }
 
@@ -510,7 +260,7 @@ void update_tri_funnel(void* actor)
 
             if (old_effect != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->unk2ef8[i].unk06,
+                bool is_loaded = g_battle->app->effects->is_loaded((s32)self->unk2ef8[i].unk06,
                                                          (s32)self->unk2ef8[i].unk04, self->unk2ef8[i].unk08);
 
                 if (is_loaded)
@@ -533,15 +283,15 @@ void update_tri_funnel(void* actor)
         self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         self->unkcc0 = 0;
-        void* sequencer2 = (void*)self->unkbb8;
+        BattleSequencer* sequencer2 = self->unkbb8;
 
         if (sequencer2 != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
+            g_battle->app->sequencers->schedule_release(sequencer2, 3);
             self->unkbb8 = 0;
         }
 
-        self->unkbb8 = (s32)battle_start_sequencer(
+        self->unkbb8 = battle_start_sequencer(
             self,
             (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)0xC));
         break;
@@ -596,151 +346,142 @@ void update_tri_funnel(void* actor)
             position.z = hand_node->transform.m[2][3];
             position.w = 1.0f;
             rotation = self->unk90;
-            func_004CCBE0(&rotation, &forward);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
             size.x = 1.5f;
             size.y = 1.5f;
             size.z = 1.5f;
             size.w = 1.0f;
             manager = g_battle->app->effects;
-            Battle2C04B0Object2* new_fish = (Battle2C04B0Object2*)new (0) BattleTriFunnelFish;
+            BattleTriFunnelFish* new_fish = new (0) BattleTriFunnelFish;
             fish = new_fish;
 
             if (fish != 0)
             {
-                fish->unk174 = self;
-                fish->unk178 = self;
-                ((Battle2B2F50Object2*)&fish->unkd0)->func_slot2C();
+                fish->set_actors(self, self);
                 has_failed = 1;
                 s32 index = self->unkcdf;
-                fish->unk198 = 2;
-                fish->unk19c = index;
-                fish->unk60 = position;
-                fish->unkf0 = forward;
-                fish->unk1e2 = 0;
-                fish->unk90 = rotation;
-                fish->unk230 = (s32)record;
-                fish->unk70 = size;
-                fish->unk23c = duration;
+                fish->set_attack(2, index);
+                fish->position = position;
+                fish->direction = forward;
+                fish->takes_rotation_direction = 0;
+                fish->rotation = rotation;
+                fish->record = (BattleIndexedData*)record;
+                fish->model_scale = size;
+                fish->duration = duration;
 
-                if (fish->func_slot50(battle_get_indexed_entry((BattleIndexedData*)record, (s32)4), 0, 0) & 0xFF)
+                if (fish->load((void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)4), 0, 0) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)manager, fish, (s32)1, (s32)2);
+                    s32 slot = manager->add(fish, (s32)1, (s32)2);
 
                     if (slot >= 0)
                     {
                         float chain_rate = from_sixteenths(self->func_slotC8());
                         has_failed = 0;
-                        fish->unk1d4 = chain_rate;
-                        fish->unkd0 = 2;
-                        fish->unkd4 = slot;
+                        fish->power_rate = chain_rate;
+                        fish->pool = 2;
+                        fish->slot = slot;
                         self->unk2f76 = 2;
                         self->unk2f74 = slot;
-                        self->unk2f78 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, slot);
+                        self->unk2f78 = manager->get_serial((s32)2, slot);
                     }
                 }
 
                 if (has_failed)
                 {
-                    fish->func_slot10();
+                    fish->destroy();
                     fish = 0;
-                    func_00121FE0(0);
+                    FlushCache(0);
                 }
             }
 
             self->unk2f70 = fish;
-            Battle2C04B0Object4* new_ball = (Battle2C04B0Object4*)new (0) BattleTriFunnelBall;
+            BattleTriFunnelBall* new_ball = new (0) BattleTriFunnelBall;
             ball = new_ball;
 
             if (ball != 0)
             {
-                ball->unk334 = self;
-                ball->unk338 = self;
-                ((Battle2B2F50Object2*)&ball->unk290)->func_slot2C();
+                ball->set_actors(self, self);
                 has_failed2 = 1;
                 s32 index = self->unkcdf;
-                ball->unk358 = 2;
-                ball->unk35c = index;
-                ball->unk60 = position;
-                ball->unk490 = position;
-                ball->unk2b0 = forward;
-                ball->unk3a2 = 0;
-                ball->unk90 = rotation;
-                ball->unk470 = (s32)record;
-                ball->unk70 = size;
-                ball->unk47c = duration;
+                ball->set_attack(2, index);
+                ball->position = position;
+                ball->base_position = position;
+                ball->direction = forward;
+                ball->takes_rotation_direction = 0;
+                ball->rotation = rotation;
+                ball->record = (BattleIndexedData*)record;
+                ball->model_scale = size;
+                ball->duration = duration;
 
-                if (ball->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0),
+                if (ball->load((void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)0),
                                       battle_get_indexed_entry((BattleIndexedData*)record, (s32)1), 0, 0) &
                     0xFF)
                 {
-                    s32 slot2 = battle_add_effect((Battle243E90Object3*)manager, ball, (s32)1, (s32)2);
+                    s32 slot2 = manager->add(ball, (s32)1, (s32)2);
 
                     if (slot2 >= 0)
                     {
                         float chain_rate2 = from_sixteenths(self->func_slotC8());
                         has_failed2 = 0;
-                        ball->unk394 = chain_rate2;
-                        ball->unk290 = 2;
-                        ball->unk294 = slot2;
+                        ball->power_rate = chain_rate2;
+                        ball->pool = 2;
+                        ball->slot = slot2;
                         self->unk2f82 = 2;
                         self->unk2f80 = slot2;
-                        self->unk2f84 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, slot2);
+                        self->unk2f84 = manager->get_serial((s32)2, slot2);
                     }
                 }
 
                 if (has_failed2)
                 {
-                    ball->func_slot10();
+                    ball->destroy();
                     ball = 0;
-                    func_00121FE0(0);
+                    FlushCache(0);
                 }
             }
 
             self->unk2f7c = ball;
-            Battle2C04B0Object6* new_bee = (Battle2C04B0Object6*)new (0) BattleTriFunnelBee;
+            BattleTriFunnelBee* new_bee = new (0) BattleTriFunnelBee;
             bee = new_bee;
 
             if (bee != 0)
             {
-                bee->unk334 = self;
-                bee->unk338 = self;
-                ((Battle2B2F50Object2*)&bee->unk290)->func_slot2C();
+                bee->set_actors(self, self);
                 has_failed3 = 1;
                 s32 index = self->unkcdf;
-                bee->unk358 = 2;
-                bee->unk35c = index;
-                bee->unk60 = position;
-                bee->unk2b0 = forward;
-                bee->unk3a2 = 0;
-                bee->unk90 = rotation;
-                bee->unk470 = (s32)record;
-                bee->unk70 = size;
-                bee->unk47c = duration;
+                bee->set_attack(2, index);
+                bee->position = position;
+                bee->direction = forward;
+                bee->takes_rotation_direction = 0;
+                bee->rotation = rotation;
+                bee->record = (BattleIndexedData*)record;
+                bee->model_scale = size;
+                bee->duration = duration;
 
-                if (bee->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)2), battle_get_indexed_entry((BattleIndexedData*)record, (s32)3),
+                if (bee->load((void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)2), battle_get_indexed_entry((BattleIndexedData*)record, (s32)3),
                                      0, 0) &
                     0xFF)
                 {
-                    s32 slot3 = battle_add_effect((Battle243E90Object3*)manager, bee, (s32)1, (s32)2);
+                    s32 slot3 = manager->add(bee, (s32)1, (s32)2);
 
                     if (slot3 >= 0)
                     {
                         float chain_rate3 = from_sixteenths(self->func_slotC8());
                         has_failed3 = 0;
-                        bee->unk394 = chain_rate3;
-                        bee->unk290 = 2;
-                        bee->unk294 = slot3;
+                        bee->power_rate = chain_rate3;
+                        bee->pool = 2;
+                        bee->slot = slot3;
                         self->unk2f8e = 2;
                         self->unk2f8c = slot3;
-                        self->unk2f90 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, slot3);
+                        self->unk2f90 = manager->get_serial((s32)2, slot3);
                     }
                 }
 
                 if (has_failed3)
                 {
-                    bee->func_slot10();
+                    bee->destroy();
                     bee = 0;
-                    func_00121FE0(0);
+                    FlushCache(0);
                 }
             }
 
@@ -753,11 +494,11 @@ void update_tri_funnel(void* actor)
         if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
         {
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* sequencer3 = (void*)self->unkbb8;
+            BattleSequencer* sequencer3 = self->unkbb8;
 
             if (sequencer3 != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 3);
+                g_battle->app->sequencers->schedule_release(sequencer3, 3);
                 self->unkbb8 = 0;
             }
         }

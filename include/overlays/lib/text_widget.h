@@ -21,7 +21,7 @@ struct LibTextWidget;
  * @param height Rectangle height.
  * @return Configuration status.
  */
-s32 lib_text_init_resource_rectangle(LibTextWidget* object, s32 slot, s32 key, u8 flag, float x, float y, float width, float height);
+s32 lib_text_init_resource_rectangle(LibTextWidget* object, float x, float y, float width, float height, s32 slot, s32 key, u8 flag);
 
 /**
  * @brief Set the text widget's source and resource key.
@@ -93,7 +93,7 @@ struct LibTextWidget : public LibDrawWidget
     LibTextWidget(s32 slot, s32 key, u8 flag, float x, float y, float width, float height)
     {
         kind = 11;
-        lib_text_init_resource_rectangle(this, slot, key, flag, x, y, width, height);
+        lib_text_init_resource_rectangle(this, x, y, width, height, slot, key, flag);
     }
 
     /**

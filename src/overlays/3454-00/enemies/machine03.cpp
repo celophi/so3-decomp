@@ -13,14 +13,12 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle358D20Object;
 class BattleEffect;
 class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 class Battle3580E0Object;
 extern u8 D_3E1730[];
@@ -191,9 +189,9 @@ void BattleMachine03Actor::shoot_machine03_bullet()
         clear_vector((LibVector4*)&local_vector);
         local_vector.y = -1.0f;
         vu0_dot_matrix_rows((void*)node->get_transform_matrix(), &local_vector, &direction);
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         clear_vector((LibVector4*)&local_vector);
-        func_004CEE30(&local_vector, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&local_vector, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&local_vector);
 
         if (shoot_enemy_projectile(0x1B, (Battle27B1F0Object3*)D_3E1770, &start, (FieldVec4A*)&rotation, 0x11, 0) != 0)
@@ -280,7 +278,7 @@ void BattleMachine03Actor::update_skill_2()
                 float start_time = (float)(u32)start_frame;
                 s32 end_frame = timing->end_frame;
                 float end_time = (float)(u32)end_frame;
-                add_attack_window((Battle3C8390Object2*)target, 8, start_time, end_time);
+                target->add_window(8, start_time, end_time);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
@@ -327,7 +325,7 @@ void BattleMachine03Actor::update_skill_1()
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1750, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 12.0f);
 
-            void* attack = this->attack.get();
+            BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
@@ -336,10 +334,10 @@ void BattleMachine03Actor::update_skill_1()
                 float start_time = (float)(u32)start_frame;
                 s32 end_frame = timing->end_frame;
                 float end_time = (float)(u32)end_frame;
-                s32 window = add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
-                set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window, 0x20);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window, 0xFF);
-                set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window, 15.0f, 25.0f);
+                s32 window = attack->add_window(8, start_time, end_time);
+                this->attack.object->set_window_knockback_resistance(window, 0x20);
+                this->attack.object->set_window_down_chance(window, 0xFF);
+                this->attack.object->set_window_knockback(window, 15.0f, 25.0f);
                 void* attack2 = this->attack.object;
                 ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
             }

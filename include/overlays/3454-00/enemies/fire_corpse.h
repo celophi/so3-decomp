@@ -17,7 +17,7 @@ public:
 
     virtual void on_hit_ground();
 
-    FieldVec4A unk2d0;
+    u8 unk2d0[0x10];
     FieldVec4A swerve_angles;
     float swerve_step;
     float unk2f4;

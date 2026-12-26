@@ -27,13 +27,13 @@ public:
     Battle39F2E0Object6* unk40;
     Battle39F2E0Object5* unk44;
     float unk48;
-    float unk4c;
+    float radius;
     float unk50;
-    s32 unk54;
+    s32 color;
     float unk58;
     float unk5c;
-    s8 unk60;
-    s8 unk61;
+    u8 side_count;
+    u8 ring_count;
     s8 unk62;
     s8 unk63;
     s8 unk64;

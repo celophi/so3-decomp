@@ -14,7 +14,6 @@
 #include "overlays/3454-00/battle_model_settings.h"
 #include "overlays/3454-00/battle_object_ref.h"
 
-struct Battle272160Object;
 class LibTransform;
 
 /**
@@ -49,9 +48,9 @@ public:
 
     virtual ~BattleScene();
 
-    s8 unkb0;
-    s8 unkb1;
-    s8 unkb2;
+    u8 unkb0;
+    u8 unkb1;
+    u8 unkb2;
 };
 
 /** Listed battle object, with vtable D_15EEF0 in main data. */
@@ -60,14 +59,14 @@ class BattleObject : public LibListObject
 public:
     BattleObject()
     {
-        unk14 = 0;
+        holder = 0;
     }
 
     virtual ~BattleObject();
 
-    Battle272160Object* unk14;
+    BattleObject* holder;
     s32 scene_data;
-    s32 unk1c;
+    u8 unk1c[0x4];
     FieldVec4A unk20;
     FieldVec4A color_factor;
     FieldVec4A scale;
@@ -103,7 +102,7 @@ public:
 #endif
     LibTransform* sound_emitter;
 #ifndef SO3_BATTLE_3253
-    void* unk5c;
+    u8 unk5c[0x4];
 #endif
     FieldVec4A position;
     FieldVec4A model_scale;
@@ -138,9 +137,6 @@ public:
      * @param mode Draw mode.
      */
     void set_model_render_mode(u8 mode);
-
-    /** @brief Keep the actors on the stage while the battle runs. */
-    void update_actor_limits();
 };
 
 /** Shape of a battle body: attributes, one descriptor and its records. */

@@ -24,13 +24,7 @@
 void BattleMirageActor::stop_mirage_hammer_of_might()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -55,44 +49,6 @@ void BattleMirageActor::stop_mirage_hammer_of_might()
     }
 }
 
-struct Battle2EEC10Object7
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleMirageActor* unk20;
-    BattleMirageActor* unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xB];
-};
-
-struct Battle2EEC10Object8
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleMirageActor* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    u8 unk38[0x8];
-};
-
 /**
  * @brief Run Mirage's Hammer of Might: an effect that follows her, then an attack on the ground in front of her.
  * @param self Actor to work on.
@@ -101,58 +57,47 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
 {
     bool has_position;
     Battle2E0040Object2* running_effect;
-    void* skill_data;
+    BattleIndexedData* skill_data;
     float ground_height;
-    Battle2EEC10Object7 effect_settings;
-    FieldVec4A position;
-    FieldVec4A direction;
-    Battle2EEC10Object8 attack_settings;
 
     u8 step = self->action_step;
 
     switch (step)
     {
     case 0:
+    {
         self->ability_active = 1;
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
-        void* old_sequencer = (void*)(s32)self->sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
+        self->release_sequencer(3);
 
         skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
-        self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)7)));
-        effect_settings.unk1c = 0;
-        effect_settings.unk18 = 0;
-        effect_settings.unk00 = (s32)skill_data;
-        effect_settings.unk08 = 1;
-        effect_settings.unk0c = (s32)&self->position.x;
-        effect_settings.unk10 = 0;
-        effect_settings.unk14 = 0;
-        effect_settings.unk30 = 0;
-        effect_settings.unk04 = 0;
-        effect_settings.unk18 = (s32)self->model;
-        effect_settings.unk20 = self;
-        effect_settings.unk24 = self;
-        Battle2E0040Object2* effect = (Battle2E0040Object2*)create_effect_from_settings((Battle3AC3F0Object5*)&effect_settings);
+        self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry(skill_data, (s32)7)));
+        BattleEffectSettings effect_settings;
+        effect_settings.data = skill_data;
+        effect_settings.animation_entry = 1;
+        effect_settings.position = (FieldVec4A*)&self->position.x;
+        effect_settings.model_entry = 0;
+        effect_settings.parent = self->model;
+        effect_settings.attacker = self;
+        effect_settings.target = self;
+        Battle2E0040Object2* effect = (Battle2E0040Object2*)create_effect_from_settings(&effect_settings);
 
         if (effect != 0)
         {
             effect->unk3a5 = 1;
             effect->unk3a6 = 1;
             effect->unk3a7 = 0;
-            self->skill_effect.pool = effect_settings.unk2a;
-            self->skill_effect.slot = effect_settings.unk28;
-            self->skill_effect.serial = effect_settings.unk2c;
+            self->skill_effect.pool = effect_settings.pool;
+            self->skill_effect.slot = effect_settings.slot;
+            self->skill_effect.serial = effect_settings.serial;
         }
 
         self->skill_effect.object = (BattleGeneralAttack*)effect;
         break;
+    }
     case 1:
+    {
         if (g_battle->status->phase >= 6)
         {
             self->action_step = step + 1;
@@ -168,9 +113,11 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
         running_effect = (Battle2E0040Object2*)self->skill_effect.object;
         has_position = 0;
 
+        FieldVec4A position;
+
         if (running_effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
+            bool is_loaded = g_battle->app->effects->is_loaded((s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
 
             if (is_loaded && get_effect_emitter(running_effect->unk290, 2) != 0)
             {
@@ -191,7 +138,8 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
 
         if (!has_position)
         {
-            func_004CCBE0(&self->rotation, &direction);
+            FieldVec4A direction;
+            ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
             position = *(FieldVec4A*)&self->position.x;
             position.x += 530.0f * direction.x;
             position.z += 530.0f * direction.z;
@@ -199,45 +147,37 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
 
         self->skill_effect.object = 0;
         (g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&ground_height);
-        attack_settings.unk20 = 0;
-        attack_settings.unk1c = 0;
-        attack_settings.unk14 = 0;
         position.y = ground_height;
-        attack_settings.unk18 = 0;
-        s32 attack_data = (s32)&self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
-        attack_settings.unk04 = 2;
-        attack_settings.unk00 = attack_data;
-        attack_settings.unk08 = 4;
-        attack_settings.unk0c = 3;
-        attack_settings.unk10 = (s32)&position;
-        attack_settings.unk18 = (s32)&self->rotation;
-        attack_settings.unk24 = self;
-        attack_settings.unk28 = (s32)self->target;
-        attack_settings.unk2c = 2;
-        attack_settings.unk30 = self->ability;
-        attack_settings.unk34 = 15.0f;
-        BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&attack_settings);
+        BattleAttackSettings attack_settings;
+        BattleIndexedData* attack_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        attack_settings.model_entry = 2;
+        attack_settings.data = attack_data;
+        attack_settings.animation_entry = 4;
+        attack_settings.shape_entry = 3;
+        attack_settings.position = &position;
+        attack_settings.rotation = &self->rotation;
+        attack_settings.attacker = self;
+        attack_settings.target = self->target;
+        attack_settings.attack_kind = 2;
+        attack_settings.attack_index = self->ability;
+        attack_settings.hit_interval = 15.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&attack_settings);
 
         if (attack != 0)
         {
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
-            add_attack_window((Battle3C8390Object2*)attack, 4, 0.0f, 30.0f);
+            attack->add_window(4, 0.0f, 30.0f);
             return;
         }
 
         break;
+    }
     default:
         if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
             self->ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = (void*)(s32)self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            self->release_sequencer(3);
         }
 
         break;

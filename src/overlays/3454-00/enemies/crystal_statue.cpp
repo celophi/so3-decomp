@@ -1,4 +1,3 @@
-
 class LibTransform;
 
 #include "overlays/3454-00/enemies/crystal_statue.h"
@@ -17,26 +16,6 @@ class LibTransform;
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-
-struct Battle33AC30Settings
-{
-    u8 unk00[0x1];
-    u8 unk01;
-};
-
-struct Battle33AC30World
-{
-    u8 unk00[0xB4];
-    void* unkb4;
-};
-
-struct Battle33AC30Manager
-{
-    u8 unk00[0x18];
-    Battle33AC30World* unk18;
-    u8 unk1c[0x4C];
-    Battle33AC30Settings* unk68;
-};
 
 struct Battle33AC30Timing
 {
@@ -83,8 +62,6 @@ struct Battle33AC30Object
     s32 unk2fe0[2];
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /** @brief Run skill 2: three attacks side by side, 45 degrees apart. */
 void BattleCrystalStatueActor::update_skill_2()
 {
@@ -108,11 +85,11 @@ void BattleCrystalStatueActor::update_skill_2()
         {
             FieldVec4A rotation;
             FieldVec4A rotation2;
-            func_004CE4C0((void*)&rotation2, &(const FieldVec4A&)(FieldVec4A(0.0f, -0.7853982f, 0.0f, 1.0f)));
+            lib_quaternion_from_euler((FieldVec4B*)&rotation2, (const float*)&(const FieldVec4A&)(FieldVec4A(0.0f, -0.7853982f, 0.0f, 1.0f)));
             rotation = self->unk90;
-            func_004CEAE0(&rotation, &rotation2);
-            func_004CD8A0(&rotation);
-            func_004CE4C0((void*)&rotation2, &(const FieldVec4A&)(FieldVec4A(0.0f, 0.7853982f, 0.0f, 1.0f)));
+            lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)rotation2);
+            lib_normalize_quaternion((FieldVec4B*)&rotation);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation2, (const float*)&(const FieldVec4A&)(FieldVec4A(0.0f, 0.7853982f, 0.0f, 1.0f)));
 
             for (s32 i = 0; i < 3; i++)
             {
@@ -120,7 +97,7 @@ void BattleCrystalStatueActor::update_skill_2()
                                                                                           (Battle27BF90Object7*)&self->unk60, (Battle27BF90Object8*)&rotation,
                                                                                           self->unk50, (Battle27BF90Object9*)&self->unk2f98[i], 30.0f);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f98[i].unk08, self->unk2f98[i].unk00,
+                if (g_battle->app->effects->is_loaded(self->unk2f98[i].unk08, self->unk2f98[i].unk00,
                                             self->unk2f98[i].unk04) == 0)
                 {
                     self->unk2f98[i].unk00 = -1;
@@ -137,8 +114,8 @@ void BattleCrystalStatueActor::update_skill_2()
                     self->unk2f98[i].unk0c->hit_mode = 2;
                 }
 
-                func_004CEAE0(&rotation, &rotation2);
-                func_004CD8A0(&rotation);
+                lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)rotation2);
+                lib_normalize_quaternion((FieldVec4B*)&rotation);
             }
 
             self->unk570++;
@@ -148,7 +125,7 @@ void BattleCrystalStatueActor::update_skill_2()
     }
     case 1:
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f98[0].unk08, self->unk2f98[0].unk00, self->unk2f98[0].unk04) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2f98[0].unk08, self->unk2f98[0].unk00, self->unk2f98[0].unk04) == 0)
         {
             self->unk2f98[0].unk00 = -1;
             self->unk2f98[0].unk04 = -1;
@@ -178,7 +155,7 @@ void BattleCrystalStatueActor::update_skill_2()
     }
     case 2:
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f98[0].unk08, self->unk2f98[0].unk00, self->unk2f98[0].unk04) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2f98[0].unk08, self->unk2f98[0].unk00, self->unk2f98[0].unk04) == 0)
         {
             self->unk2f98[0].unk00 = -1;
             self->unk2f98[0].unk04 = -1;
@@ -200,7 +177,7 @@ void BattleCrystalStatueActor::update_skill_2()
 
                     if (sound >= 0)
                     {
-                        func_00110920(D_1B65F8, sound, 20);
+                        resident_sound_stop(g_sound, sound, 20);
                         self->unk2fe0[i] = -1;
                     }
                 }
@@ -305,8 +282,6 @@ struct Battle33B250Object13
     u8 unk00[0x10];
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /** @brief Run the attacks and the answer to a hit. */
 void BattleCrystalStatueActor::update_attack()
 {
@@ -345,21 +320,13 @@ void BattleCrystalStatueActor::update_attack()
                 homing.unk0c = 1.0f;
                 homing.unk04 = 0;
                 homing.unk08 = 0;
-                func_004CE4C0(&rotation, &homing);
+                lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&homing);
                 self->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
                                                                                       (Battle27BF90Object7*)&angles, (Battle27BF90Object8*)&rotation,
                                                                                       (s32)self->model, (Battle27BF90Object9*)&self->attack.slot, 0.0f);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-                {
-                    self->attack.slot = -1;
-                    self->attack.serial = -1;
-                    self->attack.pool = -1;
-                    self->attack.object = 0;
-                }
-
                 s32 kind3;
-                BattleGeneralAttack* target3 = self->attack.object;
+                BattleGeneralAttack* target3 = self->attack.get();
 
                 if (is_other_object(target3, 0) != 0)
                 {
@@ -387,15 +354,7 @@ void BattleCrystalStatueActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)target6->end_frame))
             {
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-                {
-                    self->attack.slot = -1;
-                    self->attack.serial = -1;
-                    self->attack.pool = -1;
-                    self->attack.object = 0;
-                }
-
-                BattleGeneralAttack* target = self->attack.object;
+                BattleGeneralAttack* target = self->attack.get();
 
                 if (is_other_object(target, 0) != 0)
                 {
@@ -412,7 +371,7 @@ void BattleCrystalStatueActor::update_attack()
 
                     if (sound >= 0)
                     {
-                        func_00110920(D_1B65F8, sound, 20);
+                        resident_sound_stop(g_sound, sound, 20);
                         self->sound_handles[i] = -1;
                     }
 
@@ -423,7 +382,7 @@ void BattleCrystalStatueActor::update_attack()
             }
             else
             {
-                func_004CCBE0(&self->rotation, &forward);
+                ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&forward);
                 forward.x *= 14.0f;
                 forward.y *= 14.0f;
                 forward.z *= 14.0f;
@@ -451,7 +410,7 @@ void BattleCrystalStatueActor::update_attack()
             self->action_step++;
             break;
         case 1:
-            BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[action] + 0x20);
+            BattleActionTiming* timing = &self->action_data[action]->timings[0];
 
             if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->end_frame))
             {
@@ -489,21 +448,13 @@ void BattleCrystalStatueActor::update_attack()
                 homing2.unk00 = 0x4032B8C2;
                 homing2.unk04 = 0xBF490FDB;
                 homing2.unk0c = 1.0f;
-                func_004CE4C0(&rotation2, &homing2);
+                lib_quaternion_from_euler((FieldVec4B*)&rotation2, (const float*)&homing2);
                 self->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
                                                                                       (Battle27BF90Object7*)&angles2, (Battle27BF90Object8*)&rotation2,
                                                                                       (s32)self->model, (Battle27BF90Object9*)&self->attack.slot, 0.0f);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-                {
-                    self->attack.slot = -1;
-                    self->attack.serial = -1;
-                    self->attack.pool = -1;
-                    self->attack.object = 0;
-                }
-
                 s32 kind4;
-                BattleGeneralAttack* target4 = self->attack.object;
+                BattleGeneralAttack* target4 = self->attack.get();
 
                 if (is_other_object(target4, 0) != 0)
                 {
@@ -522,15 +473,7 @@ void BattleCrystalStatueActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing3->end_frame))
             {
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-                {
-                    self->attack.slot = -1;
-                    self->attack.serial = -1;
-                    self->attack.pool = -1;
-                    self->attack.object = 0;
-                }
-
-                BattleGeneralAttack* attack = self->attack.object;
+                BattleGeneralAttack* attack = self->attack.get();
 
                 if (is_other_object(attack, 0) != 0)
                 {
@@ -543,7 +486,7 @@ void BattleCrystalStatueActor::update_attack()
 
                 if (sound_handle >= 0)
                 {
-                    func_00110920(D_1B65F8, sound_handle, 20);
+                    resident_sound_stop(g_sound, sound_handle, 20);
                     self->sound_handles[0] = -1;
                 }
 
@@ -576,7 +519,7 @@ void BattleCrystalStatueActor::update()
         counter_step = 2;
     }
 
-    if (is_idle_variation != 0 && battle_part_is_finished((BattlePartSet*)part_set.parts))
+    if (is_idle_variation != 0 && battle_part_is_finished(&part_set))
     {
         set_motion(0, 0.0f, 1, 0);
     }
@@ -639,7 +582,7 @@ void BattleCrystalStatueActor::record_damage_taken(void* attacker, s32 unused, s
         }
     }
 
-    record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, unused2, hp_damage, mp_damage, can_counter);
+    record_enemy_damage((BattleEnemyActor*)this, (BattleActor*)attacker, unused, unused2, hp_damage, mp_damage, can_counter);
 }
 
 /**
@@ -690,7 +633,7 @@ void BattleCrystalStatueActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
     is_idle_variation = 0;
 }
 

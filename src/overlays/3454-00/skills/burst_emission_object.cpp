@@ -5,9 +5,10 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
-#include "overlays/3454-00/effects/root_particle_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/souffle_dance_object.h"
+#include "overlays/3454-00/skills/burst_emission.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 /**
  * @brief Fade out the burst and leave its loop.
@@ -46,60 +47,8 @@ struct Battle2D5310Object2
     s32 unk390;
     float unk394;
     u8 unk398[0xD8];
-    Battle2D5310Object* unk470;
+    BattleRootParticle* unk470;
     s32 unk474;
-};
-
-class Battle2D5310Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(void* value0, s32 value1);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
 };
 
 /**
@@ -122,43 +71,38 @@ void hit_actor_with_burst_emission(Battle2D5310Object2* self, FieldVec4A* origin
     hit_position.x += x * actor_radius;
     hit_position.z += z * actor_radius;
     battle_apply_attack_hit(self->unk338, actor, &hit_position, self->unk358, self->unk35c, origin, self->unk394 * self->unk390, 0, 0);
-    Battle2D5310Object* particles = self->unk470;
+    BattleRootParticle* particles = self->unk470;
 
     if (particles != 0)
     {
-        particles->func_slot5C(&hit_position, 1);
+        particles->queue_particle_request((const FieldVec4A*)&hit_position, 1);
         return;
     }
 
-    Battle2D5310Object* made = (Battle2D5310Object*)operator new(0x240, 0);
+    BattleRootParticle* made = new (0) BattleRootParticle;
 
-    if (made != 0)
-    {
-        made = (Battle2D5310Object*)func_0039DE90((Battle39DE90Object*)made);
-    }
-
-    Battle2D5310Object* new_particles = made;
+    BattleRootParticle* new_particles = made;
 
     if (new_particles != 0)
     {
         bool has_failed = 1;
 
-        if (made->func_slot50(self->unk474, 0, 0) & 0xFF)
+        if (made->load((void*)self->unk474, 0, 0) & 0xFF)
         {
-            s32 effect_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, new_particles, 1, 0);
+            s32 effect_slot = g_battle->app->effects->add(new_particles, 1, 0);
 
             if (effect_slot >= 0)
             {
-                new_particles->func_slot5C(&hit_position, 1);
-                new_particles->unkd0 = 0;
+                new_particles->queue_particle_request((const FieldVec4A*)&hit_position, 1);
+                new_particles->pool = 0;
                 has_failed = 0;
-                new_particles->unkd4 = effect_slot;
+                new_particles->slot = effect_slot;
             }
         }
 
         if (has_failed)
         {
-            new_particles->func_slot10();
+            new_particles->destroy();
             new_particles = 0;
             FlushCache(0);
         }

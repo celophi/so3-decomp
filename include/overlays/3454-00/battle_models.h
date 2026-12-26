@@ -2,6 +2,10 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_MODELS_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_vectors.h"
+#include "overlays/3454-00/battle_model_vector.h"
+#include "overlays/3454-00/battle_spark_settings.h"
+#include "overlays/3454-00/battle_tail_line.h"
 #include "overlays/3454-00/battle_model_settings.h"
 #include "overlays/3454-00/battle_vu0.h"
 #include "overlays/lib/emission.h"
@@ -311,7 +315,7 @@ public:
 
     virtual void update();
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     /**
      * @brief Set the texture of a ring or sphere effect.
@@ -333,11 +337,11 @@ public:
     s32 blend_mode;
     s32 uv_start;
     s32 uv_end;
-    s8 unk944;
-    s8 unk945;
-    s8 unk946;
+    u8 unk944;
+    u8 unk945;
+    u8 unk946;
     s8 unk947;
-    s8 unk948;
+    u8 unk948;
     u8 unk949;
     u8 fades_after_battle;
     u8 unk94b[0x5];
@@ -353,14 +357,13 @@ public:
 
     virtual void update();
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
-    float unk950;
-    float unk954;
+    u8 unk950[0x8];
     float radius;
     s32 color;
-    s8 side_count;
-    s8 unk961;
+    u8 side_count;
+    u8 unk961;
     u8 ring_count;
     s8 is_bursting;
     u8 unk964[0xC];
@@ -376,7 +379,7 @@ public:
 
     virtual void update();
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     FieldVec4A* points;
     void* sines;
@@ -386,11 +389,11 @@ public:
     float pulse_speed;
     s32 color;
     float pulse_position;
-    s8 side_count;
-    s8 ring_count;
+    u8 side_count;
+    u8 ring_count;
     s8 needs_placing;
     u8 has_pulse_ended;
-    s8 is_pulsing;
+    u8 is_pulsing;
     u8 unk975[0xB];
 };
 
@@ -489,7 +492,7 @@ public:
 
     virtual void update();
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     /**
      * @brief Advance the two circles of a wave and stop the wave at its end: after a time, at a size, or once it is transparent.
@@ -535,8 +538,7 @@ public:
 #ifdef SO3_BATTLE_3253
     u8 unk970[0x94];
 #else
-    u8 unk970[0x94];
-    float unka04;
+    u8 unk970[0x98];
 #endif
     s32 unka08;
     float unka0c[1];
@@ -575,7 +577,7 @@ public:
 
     virtual void update();
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     FieldVec4A* points;
     Battle3A3620Object* light;
@@ -583,8 +585,7 @@ public:
     float half_size;
     s32 color;
     s32 segment_count;
-    s32 unk968;
-    float unk96c;
+    u8 unk968[0x8];
     float size_rate;
     s32 spot_blend_mode;
     float height;
@@ -607,7 +608,7 @@ public:
     {
     }
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     virtual void build_disc();
 
@@ -627,7 +628,7 @@ public:
 
     virtual void update();
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 };
 
 /** BattleBufferedModel with vtable D_16F0B0 in main data. */
@@ -640,7 +641,7 @@ public:
     {
     }
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     virtual void build_strip();
 
@@ -671,7 +672,7 @@ public:
 
     virtual void update();
 
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     virtual void create_entry();
 
@@ -752,18 +753,7 @@ public:
 class BattleParticleModel : public LibImageModel, public BattleModelSettings
 {
 public:
-    BattleParticleModel()
-    {
-        emission_flags = 0;
-        offscreen_emission_rate = 0;
-        emission_rate = 1.0f;
-        emission_count = 0;
-        primitive = 0;
-        blend_mode = 2;
-        start_radius = 0;
-        image_file = 0;
-        image_index = 0;
-    }
+    BattleParticleModel();
 
     virtual ~BattleParticleModel()
     {
@@ -775,10 +765,41 @@ public:
 
     virtual void update_emission() = 0;
 
+    /**
+     * @brief Set how many particles the model emits.
+     * @param rate Rate while the model is on the screen.
+     * @param offscreen_rate Rate while it is not.
+     */
+    void set_emission_rate(float rate, float offscreen_rate)
+    {
+        emission_rate = rate;
+        offscreen_emission_rate = offscreen_rate;
+    }
+
+    /**
+     * @brief Set the image of the particles.
+     * @param file Image file.
+     * @param index Index of the image in the file.
+     */
+    void set_image_source(s32 file, s32 index)
+    {
+        image_file = file;
+        image_index = index;
+    }
+
+    /**
+     * @brief Get the image file of the particles.
+     * @return The image file.
+     */
+    s32 get_image_file() const
+    {
+        return image_file;
+    }
+
     s32 image_file;
     s32 image_index;
     s32 emission_flags;
-    s32 offscreen_emission_rate;
+    float offscreen_emission_rate;
     float emission_rate;
     float emission_count;
     s32 primitive;
@@ -786,81 +807,422 @@ public:
     float start_radius;
 };
 
-/** BattleParticleModel with vtable D_16E240 in main data. */
+/** Model that draws thunder strands and emits them, with vtable D_16E240 in main data. */
 class BattleThunderModel : public BattleParticleModel
 {
 public:
-    virtual ~BattleThunderModel();
+    BattleThunderModel()
+    {
+        aims_at_end = 0;
+        direction.clear();
+        length = 0.0f;
+        growth_speed = 0.0f;
+        growth_speed_spread = 0.0f;
+        tip_alpha = 0.0f;
+        start_alpha = 128.0f;
+        strand_count = 1;
+        smallest_offset = 0.0f;
+        largest_offset = 0.0f;
+        jitter_interval = 1.0f;
+    }
+
+    virtual ~BattleThunderModel()
+    {
+    }
 
     virtual void set_up_drawing();
 
     virtual void update_emission();
+
+    void set_direction_between(const void* start, const void* end);
+
+    void emit_strands();
+
+    void emit_strands_on_scratchpad();
+
+    /**
+     * @brief Set the color of new strands.
+     * @param new_color Color.
+     * @param tip Opacity at the tip, 128 for as much as at the start.
+     * @param start Opacity at the start.
+     */
+    void set_color(const FieldVec4A& new_color, float tip, float start)
+    {
+        color = new_color;
+        tip_alpha = tip;
+        start_alpha = start;
+    }
+
+    /**
+     * @brief Set how far the segments of new strands may jump to the side.
+     * @param smallest Smallest offset.
+     * @param largest Largest offset, zero for straight strands.
+     */
+    void set_offset_range(float smallest, float largest)
+    {
+        smallest_offset = smallest;
+        largest_offset = largest;
+    }
+
+    /**
+     * @brief Set how long the segments of new strands take to reach their next offset.
+     * @param interval Number of frames.
+     * @param spread Size of the random part.
+     */
+    void set_jitter_interval(float interval, float spread)
+    {
+        jitter_interval = interval;
+        jitter_interval_spread = spread;
+    }
+
+    BattleModelVector direction;
+    BattleModelVector color;
+    BattleModelVector end_offset;
+    float length;
+    float growth_speed;
+    float growth_speed_spread;
+    float tip_alpha;
+    float start_alpha;
+    float color_spread;
+    float width;
+    float width_spread;
+    float smallest_offset;
+    float largest_offset;
+    float jitter_interval;
+    float jitter_interval_spread;
+    s16 strand_count;
+    s16 segment_count;
+    u8 aims_at_end;
 };
 
-/** BattleParticleModel with vtable D_16E5C0 in main data. */
+/** Look of the tail lines that a spark model gives its sparks. The constructor is defined in battle_model_inlines.h. */
+class BattleSparkTailLine : public BattleSparkTailSettings
+{
+public:
+    BattleSparkTailLine() throw();
+};
+
+/** Model that draws sparks and emits them, with vtable D_16E5C0 in main data. */
 class BattleSparkModel : public BattleParticleModel
 {
 public:
-    virtual ~BattleSparkModel();
+    BattleSparkModel()
+    {
+        spread_axes = 7;
+        position_range.clear();
+        target = 0;
+        start_age = 0.0f;
+        velocity_spread = 0.0f;
+        given_hp = -1;
+        given_mp = -1;
+        has_tail_lines = 0;
+    }
 
-    virtual void set_scale(float x, float y, float z);
+    virtual ~BattleSparkModel()
+    {
+    }
+
+    /**
+     * @brief Set the size of new sparks.
+     * @param x Width.
+     * @param y Height.
+     * @param z Largest amount by which a spark is smaller or larger.
+     */
+    virtual void set_scale(float x, float y, float z)
+    {
+        width = x;
+        height = y;
+        size_spread = z;
+    }
 
     virtual void set_up_drawing();
 
     virtual void update_emission();
 
-    u8 unkb30[0x70];
-    float unkba0;
-    float unkba4;
-    float unkba8;
-    u8 unkbac[0x4];
+    void set_motion(const FieldVec4A* new_velocity, const FieldVec4A* new_acceleration, s32 applies_to_all);
+
+    void emit_sparks();
+
+    void emit_sparks_on_scratchpad();
+
+    BattleModelVector exact_position;
+    BattleModelVector position_range;
+    BattleModelVector velocity;
+    BattleModelVector half_acceleration;
+    BattleModelVector color;
+    BattleModelVector target_position;
+    BattleActor* target;
+    s32 spread_axes;
+    float velocity_spread;
+    float start_age;
+    float width;
+    float height;
+    float size_spread;
+    float sprite_spin_speed;
+    BattleActor* receiver;
+    s32 given_hp;
+    s32 given_mp;
+    u8 unkbbc[0x4];
+    BattleSparkTailLine tail_line;
+    u8 has_tail_lines;
+    u8 flies_to_target;
 };
 
-/** BattleParticleModel with vtable D_16EC10 in main data. */
+/** Model that draws laser trails and emits them, with vtable D_16EC10 in main data. */
 class BattleLaserModel : public BattleParticleModel
 {
 public:
-    virtual ~BattleLaserModel();
+    BattleLaserModel()
+    {
+        direction.clear();
+        spread = 0.0f;
+        has_spread = 0;
+    }
+
+    virtual ~BattleLaserModel()
+    {
+    }
 
     virtual void set_up_drawing();
 
     virtual void update_emission();
+
+    void emit_trail(const FieldVec4A* position, const FieldVec4A* goal);
+
+    /**
+     * @brief Set where new trails fly.
+     * @param new_direction Direction.
+     * @param new_spread Largest angle a trail is turned away from it.
+     */
+    void set_direction(const FieldVec4A& new_direction, float new_spread)
+    {
+        direction = new_direction;
+        spread = new_spread;
+
+        if (new_spread != 0.0f)
+        {
+            has_spread = 1;
+        }
+    }
+
+    /**
+     * @brief Set how fast new trails move.
+     * @param new_speed Speed.
+     * @param new_acceleration Change of the speed per frame.
+     */
+    void set_speed(float new_speed, float new_acceleration)
+    {
+        speed = new_speed;
+        acceleration = new_acceleration;
+    }
+
+    BattleModelVector color;
+    BattleModelVector direction;
+    float spread;
+    float speed;
+    float acceleration;
+    u8 has_spread;
 };
 
-/** BattleParticleModel with vtable D_16EFB0 in main data. */
+/** Model that draws elastic lines and emits them, with vtable D_16EFB0 in main data. */
 class BattleElasticLineModel : public BattleParticleModel
 {
 public:
-    virtual ~BattleElasticLineModel();
+    BattleElasticLineModel()
+    {
+        start_speed = end_speed = 100.0f;
+        speed_spread = 0.0f;
+        start_width = end_width = 1.0f;
+        width_spread = 0.0f;
+    }
+
+    virtual ~BattleElasticLineModel()
+    {
+    }
 
     virtual void set_up_drawing();
 
     virtual void update_emission();
+
+    void emit_lines();
+
+    void emit_lines_on_scratchpad();
+
+    /**
+     * @brief Set how fast the two ends of new lines move.
+     * @param start Speed of the start per frame.
+     * @param end Speed of the end per frame.
+     */
+    void set_speed(float start, float end)
+    {
+        start_speed = start;
+        end_speed = end;
+    }
+
+    /**
+     * @brief Set how wide new lines are.
+     * @param start Width at the start.
+     * @param end Width at the end.
+     */
+    void set_width(float start, float end)
+    {
+        start_width = start;
+        end_width = end;
+    }
+
+    float start_speed;
+    float end_speed;
+    float speed_spread;
+    float start_width;
+    float end_width;
+    float width_spread;
 };
 
-/** BattleParticleModel with vtable D_16F7B0 in main data. */
+/** Model that draws the particles of a breath and emits them, with vtable D_16F7B0 in main data. */
 class BattleBreathModel : public BattleParticleModel
 {
 public:
-    virtual ~BattleBreathModel();
+    BattleBreathModel();
+
+    virtual ~BattleBreathModel()
+    {
+    }
 
     virtual void set_up_drawing();
 
     virtual void update_emission();
 
-    /** @brief Emit the particles of a breath if its grid is ready. The scratchpad holds the stack when it is free. */
-    void update_breath_emission();
+    void emit_particles();
+
+    void emit_particles_on_scratchpad();
+
+    /**
+     * @brief Set where new particles fly.
+     * @param new_direction Direction.
+     * @param new_spread Largest angle a particle is turned away from it.
+     */
+    void set_direction(const FieldVec4A& new_direction, float new_spread)
+    {
+        direction = new_direction;
+        spread = new_spread;
+
+        if (new_spread != 0.0f)
+        {
+            has_spread = 1;
+        }
+    }
+
+    /**
+     * @brief Set how fast new particles move.
+     * @param new_motion Speed and its change.
+     * @param new_spread Size of the random part of the speed.
+     */
+    void set_motion(const FieldVec4A& new_motion, float new_spread)
+    {
+        motion = new_motion;
+        speed_spread = new_spread;
+
+        if (new_spread != 0.0f)
+        {
+            has_speed_spread = 1;
+        }
+    }
+
+    /**
+     * @brief Set how fast new particles spin.
+     * @param speed Speed.
+     * @param new_spread Size of the random part of the speed.
+     */
+    void set_spin(float speed, float new_spread)
+    {
+        spin_speed = speed;
+        spin_spread = new_spread;
+
+        if (new_spread != 0.0f)
+        {
+            has_spin_spread = 1;
+        }
+    }
+
+    /**
+     * @brief Set how much new particles differ.
+     * @param new_size_spread Size of the random part of the size.
+     * @param new_angle_range Largest angle a particle starts with.
+     */
+    void set_variation(float new_size_spread, float new_angle_range)
+    {
+        size_spread = new_size_spread;
+        angle_range = new_angle_range;
+
+        if (new_size_spread != 0.0f)
+        {
+            has_size_spread = 1;
+        }
+
+        if (new_angle_range != 0.0f)
+        {
+            has_random_angle = 1;
+        }
+    }
+
+    /**
+     * @brief Set which particles can hit.
+     * @param interval One of how many particles can hit, zero for none.
+     * @param radius Radius of the hit.
+     */
+    void set_hits(s32 interval, float radius)
+    {
+        particles_per_hit = interval;
+        hit_radius = radius;
+
+        if (interval > 0)
+        {
+            can_hit = 1;
+        }
+    }
+
+    BattleModelVector motion;
+    BattleModelVector node_offset;
+    BattleModelVector direction;
+    float spread;
+    float speed_spread;
+    u8 unkb68[0x4];
+    float spin_speed;
+    float spin_spread;
+    float size_spread;
+    float angle_range;
+    s32 hit_counter;
+    s32 particles_per_hit;
+    float hit_radius;
+    u8 color_phase;
+    u8 has_spread;
+    u8 has_speed_spread;
+    u8 has_spin_spread;
+    u8 has_size_spread;
+    u8 has_random_angle;
+    u8 can_hit;
 };
 
-/** BattleParticleModel with vtable D_16FC60 in main data. */
+/** Model that draws the tail lines, with vtable D_16FC60 in main data. */
 class BattleTailLineModel : public BattleParticleModel
 {
 public:
-    virtual ~BattleTailLineModel();
+    BattleTailLineModel()
+    {
+    }
+
+    virtual ~BattleTailLineModel()
+    {
+    }
 
     virtual void set_up_drawing();
 
-    virtual void update_emission();
+    /** @brief Do nothing. The lines are added one by one. */
+    virtual void update_emission()
+    {
+    }
+
+    s32 add_line(BattleTailLineSource* source);
 };
 
 #endif

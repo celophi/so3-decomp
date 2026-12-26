@@ -46,8 +46,6 @@ struct Battle23E7B0Drawer
     u32 unk570;
 };
 
-s32 func_0013CA60(const void* object0);
-
 /**
  * @brief Scale the three color channels and keep the alpha.
  * @param color Packed color.
@@ -95,12 +93,12 @@ void draw_word_popups(Battle23E7B0Drawer* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_0011F140(buffer, *(s64*)0x4ED330);
+    resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     BattleStatus* status = g_battle->status;
     u16 texture_address = status->image_address;
     u16 palette_address = status->palette_address;
-    func_0011F020(buffer, (((u64)palette_address << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
-    func_0011F020(buffer, (u64)texture_address | 0x626C20000ULL | (u64)palette_address << 37);
+    resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)palette_address << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
+    resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)texture_address | 0x626C20000ULL | (u64)palette_address << 37);
     vu0_load_matrix((void*)((s32)g_battle->app + 0x120));
 
     for (s32 i = 17; i >= 0; i--)
@@ -134,11 +132,11 @@ void draw_word_popups(Battle23E7B0Drawer* self)
 
         if (entry->unk08 == 4)
         {
-            packet = (s64*)func_0011F860(buffer, 15);
+            packet = (s64*)resident_packet_reserve((ResidentPacket*)buffer, 15);
         }
         else
         {
-            packet = (s64*)func_0011F860(buffer, 3);
+            packet = (s64*)resident_packet_reserve((ResidentPacket*)buffer, 3);
         }
 
         *packet++ = self->unke0;
@@ -154,7 +152,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
             color = entry->unk10;
         }
 
-        float factor = 0.95f + 0.14f * func_004CC690(entry->unk24);
+        float factor = 0.95f + 0.14f * lib_sine_degree9(entry->unk24);
         color = scale_color_23E7B0(scale_alpha_23E7B0(color, alpha), factor);
         *packet++ = 0x256;
         set_color((u32*)packet++, color);
@@ -173,8 +171,8 @@ void draw_word_popups(Battle23E7B0Drawer* self)
         if (entry->unk08 == 4)
         {
             s8 text[8];
-            func_0010D710(text, entry->unk0c * 100 / 16, 0, 32);
-            s32 count = func_0013CA60(text);
+            resident_format_decimal((char*)text, entry->unk0c * 100 / 16, 0, 32);
+            s32 count = strlen((const char*)text);
             BattleImageRegion* glyph;
             float glyph_width;
             float glyph_height;
@@ -221,7 +219,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
             *packet++ = pack_position((s32)(left + glyph_width), (s32)(bottom + glyph_height), 0xFFF285);
         }
 
-        func_0011F830(buffer, packet);
+        resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)packet);
     }
 
     self->unkbc[self->unkbf] = 1;
@@ -274,7 +272,7 @@ void BattleWordPopups::update()
     if (status->phase >= 8)
     {
         self->unkbe = 0;
-        func_004D65C0(self);
+        lib_object_detach_owner(self);
         self->func_slot10();
         return;
     }

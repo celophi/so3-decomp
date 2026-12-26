@@ -189,7 +189,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_179 != 0 && effect_179->start_added_rolling_shot(&request) == 0)
                         {
                             effect_179->destroy();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -207,7 +207,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_17a != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_17a, &request, 1) == 0)
                         {
                             effect_17a->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -220,7 +220,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_17b != 0 && effect_17b->start_added_diving_shot(&request) == 0)
                         {
                             effect_17b->destroy();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -238,7 +238,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_1a8 != 0 && start_added_ring_shots((Battle3C3010Object10*)effect_1a8, &request, 6, 0) == 0)
                         {
                             effect_1a8->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -256,7 +256,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_1a9 != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_1a9, &request, 3) == 0)
                         {
                             effect_1a9->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -274,7 +274,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_1aa != 0 && start_added_scatter_shots((Battle3C1B60Object11*)effect_1aa, &request) == 0)
                         {
                             effect_1aa->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -292,7 +292,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_1ab != 0 && start_added_blast_shots((Battle3C0670Object11*)effect_1ab, &request) == 0)
                         {
                             effect_1ab->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -310,7 +310,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_28e != 0 && start_added_ring_shots((Battle3C3010Object10*)effect_28e, &request, 6, 0) == 0)
                         {
                             effect_28e->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -328,7 +328,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_28f != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_28f, &request, 3) == 0)
                         {
                             effect_28f->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -346,7 +346,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_290 != 0 && start_added_scatter_shots((Battle3C1B60Object11*)effect_290, &request) == 0)
                         {
                             effect_290->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 
@@ -364,7 +364,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         if (effect_291 != 0 && start_added_blast_shots((Battle3C0670Object11*)effect_291, &request) == 0)
                         {
                             effect_291->func_slot10();
-                            func_0013DAA0(0);
+                            FlushCache(0);
                             return;
                         }
 

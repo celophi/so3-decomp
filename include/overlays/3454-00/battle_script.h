@@ -127,12 +127,65 @@ class BattleSequencer;
 class BattleMagicScript : public LibListObject
 {
 public:
+    enum
+    {
+        CLIP_COUNT = 8,
+        TARGET_COUNT = 11,
+        EFFECT_COUNT = 32,
+        POINT_COUNT = 8
+    };
+
+    /** States of the caster's voice. */
+    enum
+    {
+        VOICE_IDLE,
+        VOICE_CHOOSING,
+        VOICE_WAITING,
+        VOICE_PLAYING,
+        VOICE_DONE
+    };
+
     BattleMagicScript();
 
     virtual ~BattleMagicScript();
 
     /** Update a spell: play the voice, run the handler of the spell and release the file and the sequence once it has ended. */
     virtual void update();
+
+    /**
+     * @brief Play the voice of the caster during a spell: choose one of the clips in the file, wait for its time, play it and wait for its end.
+     */
+    void update_voice();
+
+    /** @brief Mark the spell as ended and forget its data. */
+    void end();
+
+    /**
+     * @brief Give the script the file of its spell and list the voice clips in it with their delays.
+     * @param file File of the spell.
+     * @param is_borrowed Nonzero if somebody else frees the file.
+     * @return One if the file could be used, zero otherwise.
+     */
+    s32 set_file(void* file, s32 is_borrowed);
+
+    /**
+     * @brief Set the targets of a spell.
+     * @param count Number of targets. Only the first eleven are used.
+     * @param targets Actors to aim at.
+     */
+    void set_targets(s32 count, BattleActor** targets);
+
+    /** @brief Release the effects of the script and set every value back for the next spell. */
+    void reset();
+
+    /**
+     * @brief Empty the effect list of the script.
+     * @param deletes_effects Nonzero to delete the effects first, zero to only clear the list.
+     */
+    void release_effects(s32 deletes_effects);
+
+    /** @brief Start the rain on the first target, with its sequence. */
+    void create_acid_rain();
 
     /** @brief Start the effect of Angel Feather on every target and apply the spell to it. */
     void create_angel_feather_effects();
@@ -159,7 +212,13 @@ public:
     /** @brief Start one light for every target, about 800 units away in a random direction above it. */
     void create_fairy_lights();
 
+    /** @brief Shoot one to four bolts by the level of the spell. They leave the hand of the caster in different directions. */
+    void create_fire_bolts();
+
     void create_gravitation_effect();
+
+    /** @brief Open the gate of Gremlin Lair in front of the caster. The level of the spell gives the number of creatures. */
+    void create_gremlin_lair_gate();
 
     /** @brief Start the effect of Growth on every target and apply the spell to it. */
     void create_growth_effects();
@@ -167,14 +226,40 @@ public:
     /** @brief Apply Healing to the first target and show the particles around it, scaled to its size. */
     void create_healing_effect();
 
+    /**
+     * @brief Shoot the next needle. The first one flies straight at the target and brings the particles for all; the others stray a little.
+     */
+    void create_ice_needle();
+
     /** @brief Start the attack of Ifrit Sword at the caster, with four windows in which it hits. */
     void create_ifrit_sword_attack();
 
     /** @brief Shoot the lightning of Lightning Blast from the hand of the caster toward the first target. */
     void create_lightning_blast();
 
+#ifdef SO3_BATTLE_3253
+    /**
+     * @brief Show the spinning rings of a spell that starts. They face the way the caster does and their color depends on its side.
+     * @param delay Time before the rings appear.
+     */
+    void create_magic_start_rings(float delay);
+#else
+    /**
+     * @brief Show the spinning rings of a spell that starts. Their color depends on the side of the caster.
+     * @param direction Direction the rings face, or null for the direction of the caster.
+     * @param delay Time before the rings appear.
+     */
+    void create_magic_start_rings(FieldVec4A* direction, float delay);
+#endif
+
+    /** @brief Drop the weight of Press on the first target. */
+    void create_press_effect();
+
     /** @brief Start the effect of Protection on every target and apply the spell to it. */
     void create_protection_effects();
+
+    /** @brief Shoot the bullet from the hand of the caster to a place high above the first target. */
+    void create_ray_bullet();
 
     void create_raze_dead_effect();
 
@@ -194,6 +279,9 @@ public:
 
     /** @brief Start the attack of Thunder Strike on the ground below the first target, with four windows in which it hits. */
     void create_thunder_strike_attack();
+
+    /** @brief Run the spell Acid Rain. It ends when the effect is over; the caster is free after 60 ticks. */
+    void update_acid_rain_spell();
 
     /** @brief Run the spell Angel Feather. It ends when the effects of all targets are over; the caster is free after 60 ticks. */
     void update_angel_feather_spell();
@@ -222,6 +310,9 @@ public:
     /** @brief Run the spell Fairy Light. It ends when the lights of all targets are over; the caster is free after 60 ticks. */
     void update_fairy_light_spell();
 
+    /** @brief Run the spell Fire Bolt: shoot the bolts with a wave at the hand of the caster and end when all bolts are gone. */
+    void update_fire_bolt_spell();
+
     /** @brief Run the spell Gravitation. The caster is free after 120 ticks and the spell ends after 720. */
     void update_gravitation_spell();
 
@@ -234,14 +325,30 @@ public:
     /** @brief Run the spell Healing. The caster is free after 60 ticks and the spell ends after 240. */
     void update_healing_spell();
 
+    /** @brief Run the spell Ice Needles: shoot 5 to 10 needles by the level of the spell, show where they break and end when all are gone. */
+    void update_ice_needle_spell();
+
     /** @brief Run the spell Ifrit Sword. The caster is free after 180 ticks and the spell ends after 420. */
     void update_ifrit_sword_spell();
 
     /** @brief Run the spell Lightning Blast. It ends when the lightning is over; the caster is free after 45 ticks. */
     void update_lightning_blast_spell();
 
+    /**
+     * @brief Run the spell Meteor Swarm: dim the field, let 12 to 20 meteors fall by the level of the spell, light the field up again and end.
+     */
+    void update_meteor_swarm_spell();
+
+    /** @brief Run the spell Press: drop the weight, send three bunnies away from where it landed and end when they are gone. */
+    void update_press_spell();
+
     /** @brief Run the spell Protection. It ends when the effects of all targets are over; the caster is free after 60 ticks. */
     void update_protection_spell();
+
+    /**
+     * @brief Run the spell Ray: shoot the bullet, open the circle in the sky and the one on the ground when it has arrived, and end after them.
+     */
+    void update_ray_spell();
 
     /** @brief Run the spell Raze Dead. It ends when its effect is over; the caster is free after 60 ticks. */
     void update_raze_dead_spell();
@@ -264,29 +371,39 @@ public:
     /** @brief Run the spell Thunder Strike. The caster is free after 240 ticks and the spell ends after 360. */
     void update_thunder_strike_spell();
 
+    /**
+     * @brief Forget the sequencer and let it end after a delay.
+     * @param delay Time in ticks.
+     */
+    void release_sequencer(s32 delay)
+    {
+        if (sequencer != 0)
+        {
+            g_battle->app->sequencers->schedule_release(sequencer, delay);
+            sequencer = 0;
+        }
+    }
+
     u8 step;
     u8 step_count;
     u8 shot_total;
-    s8 chain_bonus;
+    u8 chain_bonus;
     float timer;
     float second_timer;
     float step_delay;
-    s32 shot_interval;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3c;
-    s32 unk40;
-    s32 unk44;
+    float shot_interval;
+    float clip_delays[CLIP_COUNT];
     BattleSequencer* sequencer;
     s32 file;
-    s32 file_index;
+    BattleIndexedDataBlock* file_data;
     BattleActor* caster;
-    BattleModelObject* targets[29];
+    BattleActor* targets[TARGET_COUNT];
+    s32 clip_sizes[CLIP_COUNT];
+    s32 clips[CLIP_COUNT];
+    s32 clip_count;
+    s32 clip;
     s32 target_count;
-    s32 unkd0;
+    s32 voice_sound;
     u8 voice_state;
     u8 spell;
     union
@@ -306,7 +423,9 @@ public:
     };
     u8 unkd7[0x1];
     BattleIndexedData data;
-    BattleMagicScriptEffect effects[64];
+    BattleMagicScriptEffect effects[EFFECT_COUNT];
+    FieldVec4A directions[POINT_COUNT];
+    FieldVec4A positions[POINT_COUNT];
 };
 
 #endif

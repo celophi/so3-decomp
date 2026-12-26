@@ -10,6 +10,7 @@
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/magic/item_effect_list.h"
+#include "overlays/3454-00/battle_items.h"
 
 /**
  * @brief Checks whether an item ID is in the item table.
@@ -21,23 +22,6 @@ static inline bool is_item(s32 item_id)
 {
     u8 valid = item_id > 0 && item_id <= 0xBB8;
     return valid;
-}
-
-/**
- * @brief Finds the record of an item.
- *
- * @param items Item table.
- * @param item_id Item ID.
- * @return The record, or 0 for an invalid ID.
- */
-static inline ItemCreationAllocationRecord* item_record(ItemCreationAllocationRecord* items, s32 item_id)
-{
-    if (is_item(item_id))
-    {
-        return &items[item_id - 1];
-    }
-
-    return 0;
 }
 
 /**
@@ -79,15 +63,15 @@ void wear_equipment(BattleActor* self, s32 accessories)
 
         if (item_id)
         {
-            ItemCreationAllocationRecord* item = item_record((ItemCreationAllocationRecord*)D_1B6578, item_id);
+            ItemCreationAllocationRecord* item = find_item_record(g_game_state, item_id);
 
             if (item != 0)
             {
                 s32 chance = func_0040D680((ItemCreationAllocationRecord*)item);
 
-                if (chance > func_0010D570(100))
+                if (chance > resident_random_below(100))
                 {
-                    func_0042EFB0(D_1B6578, item_id);
+                    lib_remove_allocation(g_game_state, item_id);
                     set_equipment_item_id(equipment, first_slot + slot, 0);
                     g_battle->app->item_effects->show_item_found(self);
                     add_word_popup((s32)g_battle->app->word_popups, self, 3);
@@ -159,17 +143,17 @@ bool try_break_factor_item(BattleActor* self, s32 factor, u8 always)
 
         if (item_id)
         {
-            ItemCreationAllocationRecord* item = item_record(D_1B6578, item_id);
+            ItemCreationAllocationRecord* item = find_item_record(g_game_state, item_id);
 
             if (item != 0)
             {
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (factor == func_00430340(item, i))
+                    if (factor == lib_allocation_factor(item, i))
                     {
-                        if (!(chance <= func_0010D570(100)) || always)
+                        if (!(chance <= resident_random_below(100)) || always)
                         {
-                            func_0042EFB0(D_1B6578, item_id);
+                            lib_remove_allocation(g_game_state, item_id);
                             set_equipment_item_id(equipment, slot + 2, 0);
                             g_battle->app->item_effects->show_item_found(self);
                             add_word_popup((s32)g_battle->app->word_popups, self, 3);

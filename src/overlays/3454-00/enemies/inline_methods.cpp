@@ -149,7 +149,6 @@ class BattleLesserDemonActor;
 struct BattlePartSet;
 class BattleStagBeetleActor;
 class BattleTutorialEnemyActor;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle27DCE0Object2;
 struct Battle27DDF0Object3;
@@ -166,8 +165,6 @@ extern u8 D_3E2150[];
 extern u8 D_3E3050[];
 extern u8 D_3E3300[];
 extern u8 D_3E3540[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 /** @brief Destroy the object. */
 BattleSuccubusEffect::~BattleSuccubusEffect()
@@ -346,7 +343,7 @@ void BattleLarvaCrabShot::update()
         }
     }
 
-    func_003C8B30((Battle3C8B30Object4*)this);
+    BattleGeneralFlight::update();
 }
 
 /**
@@ -836,11 +833,11 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, B
 
             if (attack != 0)
             {
-                ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x40), 0);
+                ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x40), 0);
                 attack->target = (void*)opponent;
-                s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, 10.0f, 50.0f);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0xFF);
-                set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window, 20.0f, 25.0f);
+                s32 window = attack->add_window(4, 10.0f, 50.0f);
+                attack->set_window_down_chance(window, 0xFF);
+                attack->set_window_knockback(window, 20.0f, 25.0f);
                 attack->hit_interval = 20.0f;
             }
         }
@@ -1861,10 +1858,10 @@ void BattleFireCorpseMissile::update()
     Battle372AB0Object* self = (Battle372AB0Object*)this;
     Battle372AB0Object2 rotation;
     lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&self->unk2e0);
-    func_004CEAE0(&rotation, self->unk2d0);
+    lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)self->unk2d0);
     advance_vector(self->unk2e0, self->unk2f0);
-    func_004CCBE0(&rotation, self->unkf0);
-    func_003C9480((Battle3C9480Object4*)self);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)self->unkf0);
+    BattleGeneralFlightModel::update();
 }
 
 /** @brief Destroy the object. */
@@ -1888,7 +1885,7 @@ void BattleFireCorpseActor::record_damage_taken(void* attacker, s32 unused, s32 
         dissolve_time = 1.0f;
     }
 
-    record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, flags, hp_damage, mp_damage, unused2);
+    record_enemy_damage((BattleEnemyActor*)this, (BattleActor*)attacker, unused, flags, hp_damage, mp_damage, unused2);
 }
 
 /** @brief Destroy the object. */
@@ -2491,8 +2488,7 @@ s32 BattleFollowUpFlightModel::prepare_next_attack(void* object)
     effect->attacker = attacker;
     ((BattleEffectOwner&)*effect).link_owner();
     s32 value35c = attack_index;
-    effect->attack_kind = attack_kind;
-    effect->attack_index = value35c;
+    effect->set_attack(attack_kind, value35c);
     return (s32)attacker + 0xCC0;
 }
 
@@ -2716,8 +2712,7 @@ s32 BattleFollowUpFlight::prepare_next_attack(void* object)
     effect->attacker = attacker;
     ((BattleEffectOwner&)*effect).link_owner();
     s32 value35c = attack_index;
-    effect->attack_kind = attack_kind;
-    effect->attack_index = value35c;
+    effect->set_attack(attack_kind, value35c);
     return (s32)attacker + 0xCC0;
 }
 

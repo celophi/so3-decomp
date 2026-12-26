@@ -5,6 +5,7 @@
 
 struct Battle1F2D40Object11;
 class BattleDiscError;
+
 /**
  * @brief Create the panel and the text of a disc error message. For the first slot also darken the screen.
  * @param self Disc error object.

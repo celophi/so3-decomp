@@ -268,7 +268,7 @@ void BattleLarvaCrabShot::update()
         }
     }
 
-    func_003C40E0((Battle3C8B30Object4*)this);
+    BattleGeneralFlight::update();
 }
 
 struct Battle36FBC0Object
@@ -312,7 +312,7 @@ static inline void release_effect_entry(BattleModelSettingsData* effect)
 {
     if (effect->slot >= 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effect->pool, effect->slot);
+        g_battle->app->effects->remove(effect->pool, effect->slot);
     }
     else
     {
@@ -553,7 +553,7 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, B
 
             if (attack != 0)
             {
-                ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x3F), 0);
+                ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x3F), 0);
                 attack->unk334 = opponent;
             }
         }
@@ -988,13 +988,13 @@ void BattleUnholyTerrorActor::update_special_attack_1()
 /** @brief Run skill 1, the first form of a skill that both numbers share. */
 void BattleUnholyTerrorActor::update_skill_1()
 {
-    drain_unholy_terror_target((Battle335240Object2*)this, 0);
+    drain_unholy_terror_target((BattleUnholyTerrorActor*)this, 0);
 }
 
 /** @brief Run skill 2, the second form of the skill that skill 1 uses. */
 void BattleUnholyTerrorActor::update_skill_2()
 {
-    drain_unholy_terror_target((Battle335240Object2*)this, 1);
+    drain_unholy_terror_target((BattleUnholyTerrorActor*)this, 1);
 }
 
 /** @brief Destroy the object. */
@@ -1031,7 +1031,7 @@ void BattleLesserDemonActor::start_skill(s32 action, s32 opponent)
 {
     if (((FloatField6A8_00370690*)this)->value == 0.0f)
     {
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
     }
 }
 
@@ -1204,7 +1204,7 @@ void BattleChimeraActor::start_skill(s32 action, s32 opponent)
 {
     if (action == 0x12 != ((flight_height == 0.0f) & 0xFF))
     {
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
     }
 }
 
@@ -1421,7 +1421,7 @@ void BattleStagBeetleActor::start_skill(s32 action, s32 opponent)
 {
     if (((FloatField6A8_00370690*)this)->value == 0.0f)
     {
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
     }
 }
 
@@ -1566,7 +1566,7 @@ void BattleFireCorpseMissile::update()
     func_004E9500(&rotation, self->unk2d0);
     advance_vector(self->unk2e0, self->unk2f0);
     func_004E7600(&rotation, self->unkf0);
-    func_003C4A60((Battle3C9480Object4*)self);
+    BattleGeneralFlightModel::update();
 }
 
 /** @brief Destroy the object. */
@@ -1776,7 +1776,7 @@ void BattleEarthDragonActor::start_skill(s32 action, s32 opponent)
         return;
     }
 
-    start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+    start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
 }
 
 /**
@@ -2062,8 +2062,7 @@ s32 BattleFollowUpFlightModel::prepare_next_attack(void* object)
     effect->attacker = attacker;
     ((BattleEffectOwner&)*effect).link_owner();
     s32 value35c = attack_index;
-    effect->attack_kind = attack_kind;
-    effect->attack_index = value35c;
+    effect->set_attack(attack_kind, value35c);
     return (s32)attacker + 0xCD0;
 }
 
@@ -2152,8 +2151,7 @@ s32 BattleFollowUpFlight::prepare_next_attack(void* object)
     effect->attacker = attacker;
     ((BattleEffectOwner&)*effect).link_owner();
     s32 value35c = attack_index;
-    effect->attack_kind = attack_kind;
-    effect->attack_index = value35c;
+    effect->set_attack(attack_kind, value35c);
     return (s32)attacker + 0xCD0;
 }
 

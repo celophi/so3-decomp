@@ -52,10 +52,4 @@ public:
     u8 unk472[0xE];
 };
 
-/**
- * @brief Update Heat Axe: create its effect, then turn to the target and dash at it with a speed that depends on the distance.
- * @param actor Roger.
- */
-void update_heat_axe_skill(void* actor);
-
 #endif

@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -111,13 +111,6 @@ void BattleLaserEmissionEffect::on_model_created()
     }
 }
 
-struct Battle2D85C0Object
-{
-    u8 unk00[0x368];
-    s32 unk368;
-    u8 unk36c;
-};
-
 struct Battle2D85E0Object4
 {
     u8 unk00[0x22C];
@@ -138,7 +131,7 @@ void BattleLaserEmissionEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
     switch (this->state)
@@ -257,15 +250,6 @@ BattleLaserEmissionEffect::~BattleLaserEmissionEffect()
 {
 }
 
-struct Battle2D89B0Object
-{
-    s32 unk00;
-    u8 unk04[0x2A4];
-    s32 unk2a8;
-    u8 unk2ac[0xC0];
-    s8 unk36c;
-};
-
 /**
  * @brief Construct the beam effect in its first step.
  * @param self Memory of the effect.
@@ -278,13 +262,7 @@ struct Battle2D89B0Object
 void BattleMariaActor::stop_laser_emission()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -324,11 +302,7 @@ void BattleMariaActor::update_laser_emission_skill()
         set_motion_repeat(&part_set, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
@@ -342,8 +316,8 @@ void BattleMariaActor::update_laser_emission_skill()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->unk458[0] = 0;
             effect->model->linked = model;
             FieldVec4A position = this->position;
@@ -356,8 +330,8 @@ void BattleMariaActor::update_laser_emission_skill()
 
             if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -367,7 +341,7 @@ void BattleMariaActor::update_laser_emission_skill()
                     effect->slot = slot;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    ability_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -395,11 +369,7 @@ void BattleMariaActor::update_laser_emission_skill()
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 300);
-                sequencer = 0;
-            }
+            release_sequencer(300);
         }
 
         break;

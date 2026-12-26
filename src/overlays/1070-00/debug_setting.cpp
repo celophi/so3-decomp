@@ -591,7 +591,7 @@ LibTextWidget* FieldDebugSetting::create_row(u8 row, float x, float y, s32 text,
         return 0;
     }
 
-    if (!lib_text_init_resource_rectangle(*widget, font_slot, text, 0, x, y, 544.0f, 48.0f))
+    if (!lib_text_init_resource_rectangle(*widget, x, y, 544.0f, 48.0f, font_slot, text, 0))
     {
         return 0;
     }
@@ -2376,7 +2376,7 @@ FieldDebugSetting::FieldDebugSetting()
     resident_queue_resource_request(g_resource_queue, FIELD_DEBUG_FONT, reinterpret_cast<void*>((reinterpret_cast<u32>(font_data) + 0x7F) & ~0x7F),
                                     FIELD_RESOURCE_READ_TAG, FIELD_RESOURCE_PRIORITY, &reader, resident_get_resource_size(g_resource_archive, FIELD_DEBUG_FONT),
                                     0, 1);
-    lib_container_init(this, 5, 32.0f, 16.0f, 0, 0.0f, 0);
+    lib_container_init(this, 32.0f, 16.0f, 5, 0, 0.0f, 0);
     frame = new (75, D_334910) LibAggregateFrame;
 
     if (!frame)

@@ -15,7 +15,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleGeneralAttack;
@@ -23,8 +23,6 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle323C80Object6;
 class Battle323C80Object8;
@@ -219,10 +217,6 @@ struct Battle323900Object8
     u8 unk30[0x10];
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Subtract one position from another.
  * @param position Position to change.
@@ -276,13 +270,13 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
         u8 named15 = self->action;
         flight->unk198 = 1;
         flight->unk19c = named15;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk220, 0, 0, 0.0f);
+        ((BattleFlightState*)&flight->unk220)->set_homing(0, 0, 0.0f);
         flight->unkd8 = 1;
         flight->unkdc = duration;
         flight->unk2b5 = 1;
         flight->unk220 = D_3E2CC0[0];
         set_hit_flash((BattleEffectOwner*)&flight->unkd0, 2, 0);
-        muzzle_node = (Battle323900Object3*)func_00473390(self->model, D_3E1DD0);
+        muzzle_node = (Battle323900Object3*)lib_find_named_entry(self->model, (const char*)D_3E1DD0);
 
         if (muzzle_node->unk61 == 0)
         {
@@ -297,10 +291,10 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
         aim_position = self->aim_position;
         subtract_position(&aim_position, &joint_position);
         aim_position2 = aim_position;
-        func_004CF5E0(&aim_position);
+        lib_normalize_vector3((float*)&aim_position);
         flight->unkf0 = aim_position;
         flight->unk1e2 = 0;
-        func_004CE4C0(&rotation, &aim_position);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&aim_position);
         effect_records = (u8*)&self->effect_records;
         flight->unk90 = rotation;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)effect_records, files->unk04);
@@ -309,7 +303,7 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
 
         if (record_entry2 != 0 && flight->func_slot50(battle_get_indexed_entry((BattleIndexedData*)effect_records, files->unk00), record_entry2, 1) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), flight, 1, 2);
+            s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
             if (slot >= 0)
             {
@@ -334,7 +328,7 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
         if (has_failed)
         {
             flight->func_slot10();
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 }
@@ -414,7 +408,7 @@ void BattleRobinwindActor::update_skill_2()
         clear_vector((LibVector4*)&forward);
         forward.z = 1.0f;
         vu0_dot_matrix_rows(&emitter_rotation, &forward, &forward);
-        func_004CF5E0(&forward);
+        lib_normalize_vector3((float*)&forward);
         vu0_move_along_xyz(&position, (u8*)&this->position, &forward, 400.0f);
         position.y = ((Battle323C80Object8*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
         ground_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CE0, 4, (Battle27BF90Object7*)get_position(),
@@ -510,7 +504,7 @@ void BattleRobinwindActor::update_skill_1()
 
         if (sound_handle >= 0)
         {
-            func_00110920(D_1B65F8, sound_handle, 60);
+            resident_sound_stop(g_sound, sound_handle, 60);
             this->sound_handle = -1;
         }
 
@@ -518,7 +512,7 @@ void BattleRobinwindActor::update_skill_1()
         clear_vector((LibVector4*)&forward);
         forward.z = 1.0f;
         vu0_dot_matrix_rows(&emitter_rotation, &forward, &forward);
-        func_004CF5E0(&forward);
+        lib_normalize_vector3((float*)&forward);
         vu0_move_along_xyz(&position, (u8*)&this->position, &forward, 400.0f);
         position.y = ((Battle323F00Object8*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
         forward_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2CD0, 4, (Battle27BF90Object7*)&position,
@@ -535,7 +529,7 @@ void BattleRobinwindActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             is_forward_attack_running = 0;
         }
@@ -669,7 +663,7 @@ void BattleRobinwindActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the enemy and stop the sound of skill 1 when its attack is gone. */

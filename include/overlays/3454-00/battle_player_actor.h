@@ -9,6 +9,7 @@
 
 class BattleActor;
 struct LibCharacterEquipment;
+struct BattleDataFile;
 
 /** Battle object with vtable D_15F660 in main data. */
 class BattlePlayerActor : public BattleActor
@@ -420,7 +421,7 @@ public:
 #endif
     s16 used_item_id;
     u16 item_effects[9];
-    s32 item_targets[11];
+    BattleActor* item_targets[11];
     s32 used_item_flags;
     s32 used_item_flags2;
     s32 chain_flags;
@@ -428,10 +429,10 @@ public:
     u8 unkd3c[0x4];
 #endif
     FieldVec4A fixed_position;
-    void* selected_target;
+    BattleActor* selected_target;
     s32 motion_file;
     LibCharacterEquipment* equipment;
-    s32 ability_files[6];
+    BattleDataFile* ability_files[6];
 #ifndef SO3_BATTLE_3253
     s32 ability_file_allocations[6];
 #endif
@@ -447,19 +448,11 @@ public:
     s32 input_index;
     s32 input_count;
     s32 secret_command_flags;
-    u8 unke18[0xE0];
-    s32 unkef8[2];
-    u8 unkf00[0x4];
-    s32 unkf04;
-    u8 unkf08[0x8];
-    u8 unkf10;
-    u8 unkf11[0x3];
-    u8 unkf14;
-    u8 unkf15[0x1DF3];
-    s8 unk2d08[0xB];
+    BattleThreatMemory threats[36][11];
+    s8 seen_states[11];
     u8 unk2d13[0x1];
-    float unk2d14[0xB];
-    float unk2d40[36];
+    float state_times[11];
+    float action_times[36];
     float planned_speed;
     float action_time;
     float hold_time;
@@ -505,14 +498,14 @@ public:
     u8 plan;
     u8 plan_action;
     u8 unk2e46[0x2];
-    void* plan_target;
+    BattleActor* plan_target;
 #ifndef SO3_BATTLE_3253
-    s32 spell_target;
+    BattleActor* spell_target;
 #endif
     u8 active_plan;
     u8 active_plan_action;
     u8 unk2e52[0x2];
-    s32 active_plan_target;
+    BattleActor* active_plan_target;
     BattlePlayerActor* nearest_opponent;
     u8 unk2e5c[0x4];
     FieldVec4A last_position;
@@ -538,9 +531,9 @@ public:
     u8 wants_all_boost;
     u8 wants_magic_guard;
     u8 unk2e9b[0x1];
-    void* slow_target;
-    void* silence_target;
-    void* defense_down_target;
+    BattleActor* slow_target;
+    BattleActor* silence_target;
+    BattleActor* defense_down_target;
     u8 strategy;
     u8 attack_skill_level;
     u8 defense_skill_level;

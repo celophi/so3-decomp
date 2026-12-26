@@ -12,16 +12,12 @@
 #include "overlays/3454-00/characters/player_actions.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/skills/acrobat_locus.h"
 #include "overlays/3454-00/skills/aerial_raid.h"
 #include "overlays/3454-00/skills/been_bugger.h"
 #include "overlays/3454-00/skills/burst_tackle.h"
-#include "overlays/3454-00/skills/current_knuckle.h"
-#include "overlays/3454-00/skills/flash_chariot.h"
-#include "overlays/3454-00/skills/hammer_of_might.h"
-#include "overlays/3454-00/skills/infinity_arts.h"
+#include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/skills/max_extension.h"
-#include "overlays/3454-00/skills/might_discharge.h"
 
 /**
  * @brief Let the player continue attack 6 with another attack, once its motion is over.
@@ -201,20 +197,12 @@ void BattleCliffActor::update_attack()
     this->BattlePlayerActor::update_attack();
 }
 
-struct Battle2DEF80Object;
-class BattleActor;
 class BattleEffect;
-struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
-class Battle2DF130Object2;
 struct Battle2DF130Object4;
-struct Battle2E0040Object2;
-class Battle2E0520Object5;
-class Battle2E0CF0Object5;
-struct Battle3AB000Object2;
 
 extern u8 D_161070[];
 extern float D_3DD668[];
@@ -224,8 +212,6 @@ extern float D_3DD680[];
 extern u8 D_3E0D98[];
 extern u8 D_3E0DA0[];
 
-float func_004CCBE0(void* object0, void* object1);
-
 /** @brief Run the battle skill in use, unless it was canceled into another one. */
 void BattleCliffActor::update_ability()
 {
@@ -234,34 +220,34 @@ void BattleCliffActor::update_ability()
         switch (ability)
         {
         case 0x34:
-            update_cliff_might_discharge((Battle2DE3D0Object3*)this);
+            update_cliff_might_discharge();
             return;
         case 0x35:
-            update_cliff_hammer_of_might((BattleCliffActor*)this);
+            update_cliff_hammer_of_might();
             return;
         case 0x36:
-            update_cliff_burst_tackle((BattleCliffActor*)this);
+            update_cliff_burst_tackle();
             return;
         case 0x37:
-            update_cliff_current_knuckle((BattleCliffActor*)this);
+            update_cliff_current_knuckle();
             return;
         case 0x38:
-            update_cliff_aerial_raid((BattleCliffActor*)this);
+            update_cliff_aerial_raid();
             return;
         case 0x39:
-            update_cliff_flash_chariot((Battle2E0520Object5*)this);
+            update_cliff_flash_chariot();
             return;
         case 0x3A:
-            update_cliff_been_bugger((Battle2E0CF0Object5*)this);
+            update_cliff_been_bugger();
             return;
         case 0x3B:
-            update_cliff_acrobat_locus((Battle2DC080Object3*)this);
+            update_cliff_acrobat_locus();
             return;
         case 60:
-            update_cliff_infinity_arts((BattleCliffActor*)this);
+            update_cliff_infinity_arts();
             return;
         case 0x3D:
-            update_cliff_max_extension((BattleCliffActor*)this);
+            update_cliff_max_extension();
             break;
         }
     }
@@ -292,13 +278,7 @@ void BattleCliffActor::change_cliff_state(u8 new_state, s32 old_state)
                 break;
             case 0x36:
                 ability_active = 0;
-                void* old_sequencer = (void*)(s32)sequencer;
-
-                if (old_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-                    sequencer = 0;
-                }
+                release_sequencer(3);
 
                 BattleEffect* effect = skill_effect.object;
 
@@ -339,13 +319,7 @@ void BattleCliffActor::change_cliff_state(u8 new_state, s32 old_state)
                 break;
             default:
                 ability_active = 0;
-                void* running_sequencer = (void*)(s32)sequencer;
-
-                if (running_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, running_sequencer, 3);
-                    sequencer = 0;
-                }
+                release_sequencer(3);
 
                 break;
             }

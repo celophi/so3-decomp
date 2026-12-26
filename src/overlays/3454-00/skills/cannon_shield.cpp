@@ -1,7 +1,3 @@
-
-class LibScene;
-
-#include "overlays/3454-00/skills/cannon_shield.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -12,238 +8,25 @@ class LibScene;
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/cannon_shield_object.h"
 #include "overlays/3454-00/skills/roger.h"
-#include "overlays/3454-00/skills/star_fall.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct BattleIndexedData;
 
-struct BattlePartSet;
-class BattlePlayerActor;
+class BattleCannonShieldEffect;
 
-class Battle2C80E0Object3;
-class Battle2C80E0Object5
+static inline void set_origin(BattleCannonShieldEffect* object, s32 kind, s32 index)
 {
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual s32 func_slot6C(s32 value0);
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    LibEntryManager* unk50;
-    u8 unk54[0x19C];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x617];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0x8];
-    s8 unkcda;
-    u8 unkcdb[0x4];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    BattleIndexedData unkda4[1059];
-    u8 unk2ebc[0x4];
-    Battle2C80E0Object3* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-    u8 unk2ecc[0x2C];
-    Battle2BF720Object9 unk2ef8[1];
-};
-
-class Battle2C80E0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0x23C];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2C80E0Object5* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x2];
-    s8 unk36f;
-    u8 unk370[0x24];
-    float unk394;
-    u8 unk398[0xC0];
-    s8 unk458;
-    u8 unk459[0x7];
-    Battle2C80E0Object5* unk460;
-    s32 unk464;
-    s32 unk468;
-    s32 unk46c;
-    s32 unk470;
-    s32 unk474;
-    s32 unk478;
-    s32 unk47c;
-    s32 unk480;
-    s32 unk484;
-    s32 unk488;
-    s32 unk48c;
-    s32 unk490;
-    s32 unk494[1];
-};
-
-static inline void set_origin(Battle2C80E0Object3* object, s32 kind, s32 index)
-{
-    object->unk358 = kind;
-    object->unk35c = index;
+    object->set_attack(kind, index);
 }
 
 /**
  * @brief Update Cannon Shield: create the cannon with the files for its missiles and explosions, and wait for the end of the motion.
- * @param self Roger.
  */
-void update_cannon_shield_skill(Battle2C80E0Object5* self)
+void BattleRogerActor::update_cannon_shield_skill()
 {
     s32 kept_burst_data;
     s32 kept_trail_data;
@@ -251,27 +34,20 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
     s32 kept_explosion_animation;
     u8 missile_level;
 
-    switch (self->unk570)
+    switch (action_step)
     {
     case 0:
-        self->unkcd1 = 0;
-        self->unkcda = 0;
-        void* old_sequencer = (void*)self->unkbb8;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
-        }
+        ability_active = 0;
+        has_placed_object = 0;
+        release_sequencer(3);
 
         for (s32 j = 0; j < 10; j++)
         {
-            BattleEffect* old_effect = self->unk2ef8[j].unk00;
+            BattleEffect* old_effect = mines[j].object;
 
             if (old_effect != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->unk2ef8[j].unk06,
-                                                         (s32)self->unk2ef8[j].unk04, self->unk2ef8[j].unk08);
+                bool is_loaded = mines[j].is_registered();
 
                 if (is_loaded)
                 {
@@ -279,55 +55,44 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
                     old_effect->fade_rate = 0.035714287f;
                 }
 
-                self->unk2ef8[j].unk00 = 0;
-                self->unk2ef8[j].unk06 = -1;
-                self->unk2ef8[j].unk04 = -1;
-                self->unk2ef8[j].unk08 = -1;
+                mines[j].clear();
             }
         }
 
-        ((BattleRogerActor*)self)->end_tri_funnel();
-        ((BattleRogerActor*)self)->stop_roger_skill_effects();
-        self->unkcd1 = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        void* current_sequencer = (void*)self->unkbb8;
+        end_tri_funnel();
+        stop_roger_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        release_sequencer(3);
 
-        if (current_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, current_sequencer, 3);
-            self->unkbb8 = 0;
-        }
-
-        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
-        self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0xC));
-        Battle2C80E0Object3* made = (Battle2C80E0Object3*)new (0) BattleCannonShieldEffect;
-        Battle2C80E0Object3* effect = made;
+        void* ability_data = &this->ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0xC));
+        BattleCannonShieldEffect* made = new (0) BattleCannonShieldEffect;
+        BattleCannonShieldEffect* effect = made;
 
         if (effect != 0)
         {
-            effect->unk334 = self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
+            effect->set_actors(target, this);
             bool has_failed = 1;
-            set_origin(effect, 2, self->unkcdf);
-            effect->unk458 = 0;
-            effect->unk50->linked = self->unk50;
-            effect->unk460 = self;
+            set_origin(effect, 2, ability);
+            effect->unk458[0] = 0;
+            effect->model->linked = model;
+            effect->caster = this;
 
-            if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
+            if (effect->load((void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
                                     battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)1), 0, 0) &
                 0xFF)
             {
                 s32 effect_slot;
-                void* manager = g_battle->app->effects;
-                effect_slot = battle_add_effect((Battle243E90Object3*)manager, effect, (s32)1, (s32)4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                effect_slot = manager->add(effect, (s32)1, (s32)4);
 
                 if (effect_slot >= 0)
                 {
-                    effect->unk394 = from_sixteenths(self->func_slotC8());
+                    effect->power_rate = from_sixteenths(get_chain_bonus());
 
-                    switch (self->func_slot6C(0x5D))
+                    switch (get_ability_level(0x5D))
                     {
                     case 0:
                         missile_level = 0;
@@ -348,7 +113,7 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
                         break;
                     }
 
-                    effect->unk36f = missile_level;
+                    effect->third_step = missile_level;
                     s32 shape_start = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)4);
                     s32 missile_shape_size = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5) - shape_start;
                     s32 missile_model = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)2);
@@ -364,50 +129,44 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
                     kept_explosion_animation = explosion_animation;
                     s32 explosion_shape = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)8);
                     s32 explosion_shape_end = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)9);
-                    effect->unk464 = missile_model;
-                    effect->unk468 = missile_animation;
-                    effect->unk46c = missile_shape;
-                    effect->unk470 = missile_shape_size;
-                    effect->unk474 = burst_data;
-                    effect->unk478 = trail_data;
-                    effect->unk47c = explosion_model;
-                    effect->unk480 = explosion_animation;
-                    effect->unk484 = explosion_shape;
-                    effect->unk488 = explosion_shape_end - explosion_shape;
-                    effect->unk290 = 4;
-                    effect->unk294 = effect_slot;
-                    ((BattleEffectOwner*)(&effect->unk290))->allocate_sound_slots(9);
-                    self->unk2ec6 = 4;
+                    effect->missile_model_data = missile_model;
+                    effect->missile_animation_data = missile_animation;
+                    effect->missile_shape_data = missile_shape;
+                    effect->missile_shape_size = missile_shape_size;
+                    effect->burst_data = burst_data;
+                    effect->trail_data = trail_data;
+                    effect->explosion_model_data = explosion_model;
+                    effect->explosion_animation_data = explosion_animation;
+                    effect->explosion_shape_data = explosion_shape;
+                    effect->explosion_shape_size = explosion_shape_end - explosion_shape;
+                    effect->pool = 4;
+                    effect->slot = effect_slot;
+                    ((BattleEffectOwner*)(&effect->pool))->allocate_sound_slots(9);
+                    ability_effect.pool = 4;
                     has_failed = 0;
-                    self->unk2ec4 = effect_slot;
-                    self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)4, effect_slot);
+                    ability_effect.slot = effect_slot;
+                    ability_effect.serial = manager->get_serial((s32)4, effect_slot);
                 }
             }
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->unk2ec0 = effect;
+        ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     default:
 
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished(&part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
-            void* last_sequencer = (void*)self->unkbb8;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->unkbb8 = 0;
-            }
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
+            release_sequencer(3);
         }
 
         break;

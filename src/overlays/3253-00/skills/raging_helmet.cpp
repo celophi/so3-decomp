@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/raging_helmet.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -9,7 +8,6 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/skills/roger.h"
-#include "overlays/3253-00/skills/star_fall.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -20,13 +18,9 @@
 void BattleRogerActor::stop_raging_helmet()
 {
     ability_active = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -67,13 +61,7 @@ void BattleRogerActor::update_raging_helmet_skill()
     case 0:
         ability_active = 0;
         has_placed_object = 0;
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
@@ -85,13 +73,7 @@ void BattleRogerActor::update_raging_helmet_skill()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* current_sequencer = sequencer;
-
-        if (current_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, current_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
@@ -105,12 +87,9 @@ void BattleRogerActor::update_raging_helmet_skill()
 
         if (attack != 0)
         {
-            attack->target = target;
-            attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*attack).link_owner();
+            attack->set_actors(target, this);
             s32 ability = this->ability;
-            attack->attack_kind = 2;
-            attack->attack_index = ability;
+            attack->set_attack(2, ability);
             attack->model->linked = model;
             start_position = position;
             attack->position = start_position;
@@ -124,8 +103,8 @@ void BattleRogerActor::update_raging_helmet_skill()
             {
                 if (attack->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 2), shape, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 slot = battle_add_effect(effects, attack, 1, 4);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 slot = effects->add(attack, 1, 4);
 
                     if (slot >= 0)
                     {
@@ -133,10 +112,10 @@ void BattleRogerActor::update_raging_helmet_skill()
                         attack->slot = slot;
                         attack->hit_interval = 10.0f;
                         has_failed = 0;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 120.0f, 180.0f);
+                        attack->add_window(4, 120.0f, 180.0f);
                         ability_effect.pool = 4;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                        ability_effect.serial = effects->get_serial(4, slot);
                     }
                 }
             }
@@ -162,13 +141,7 @@ void BattleRogerActor::update_raging_helmet_skill()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

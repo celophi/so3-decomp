@@ -126,7 +126,7 @@ BattleCannonShieldMissile::~BattleCannonShieldMissile()
 void BattleGeneralFlight::finish_flight_at(void* position)
 {
     ((BattleEffectOwner*)(&pool))->show_hit_flash((const FieldVec4A*)position);
-    finish_flight((Battle3C8A10Object6*)this);
+    finish_flight();
     count_flight_miss();
 }
 
@@ -318,7 +318,7 @@ BattleStreamAttackShell::~BattleStreamAttackShell()
 void BattleGeneralFlightModel::finish_model_flight_at(void* position)
 {
     ((BattleEffectOwner*)(&pool))->show_hit_flash((const FieldVec4A*)position);
-    finish_model_flight((Battle3C9360Object6*)this);
+    finish_model_flight();
     count_model_flight_miss();
 }
 

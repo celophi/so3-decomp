@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle1E0EF0Object2;
-struct Battle1E1020Object3;
+class BattleSetup;
 struct Battle1E1180Object4;
 struct Battle1E1320Object2;
 struct Battle1E1630Object4;
@@ -12,7 +12,7 @@ struct Battle1E17F0Object3;
 struct Battle1E1870Object9;
 struct Battle1E2240Object;
 struct Battle1E2240Object3;
-struct Battle1E2330Object4;
+class BattleSetup;
 struct BattleDataFile;
 
 /**
@@ -25,7 +25,7 @@ void load_announcer_voice(Battle1E0EF0Object2* self);
  * @brief Choose one of five announcer voice files at random and queue its read.
  * @param self Battle setup.
  */
-void queue_announcer_voice(Battle1E1020Object3* self);
+void queue_announcer_voice(BattleSetup* self);
 
 /**
  * @brief Show each fighter of a versus battle for a while before it starts, and tell the camera when all have been
@@ -85,6 +85,6 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter);
  *        zero.
  * @param self Battle setup.
  */
-void create_enemy_records(Battle1E2330Object4* self);
+void create_enemy_records(BattleSetup* self);
 
 #endif

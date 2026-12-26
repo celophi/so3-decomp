@@ -22,7 +22,6 @@ struct Battle272690Object5;
 struct Battle272690Object9;
 struct Battle272AD0Object;
 struct Battle272EA0Object2;
-class Battle273450Object5;
 
 extern u8 D_15BDC0[];
 
@@ -59,13 +58,6 @@ struct Battle272360Object
 struct Battle272360Object2
 {
     Battle272360Object7* unk00;
-};
-
-struct Battle272360Object4
-{
-    float unk00;
-    float unk04;
-    float unk08;
 };
 
 struct Battle272360Object5
@@ -137,9 +129,9 @@ void test_attack_on_actor(s32 manager)
 
     if (center != 0)
     {
-        Battle272360Object4* actor_position = (Battle272360Object4*)&actor->position;
-        float dz = actor_position->unk08 - center->unk08;
-        float dx = actor_position->unk00 - center->unk00;
+        FieldVec4A* actor_position = (FieldVec4A*)&actor->position;
+        float dz = actor_position->z - center->unk08;
+        float dx = actor_position->x - center->unk00;
         float range = radius + 1.3f * actor->radius;
 
         if (!(dx * dx + dz * dz <= range * range))
@@ -147,7 +139,7 @@ void test_attack_on_actor(s32 manager)
             return;
         }
 
-        if (!(actor_position->unk04 - actor->height <= top) || actor_position->unk04 < bottom)
+        if (!(actor_position->y - actor->height <= top) || actor_position->y < bottom)
         {
             return;
         }
@@ -177,7 +169,7 @@ void test_attack_on_actor(s32 manager)
 
         if (finds_points != 0)
         {
-            contact_count = func_0045DCC0(contact_points);
+            contact_count = shape_hit_contact_points((LibVector4*)contact_points);
         }
         else
         {
@@ -408,9 +400,9 @@ void collect_attack_targets(Battle272690Object8* self)
 
         if (center != 0)
         {
-            Battle272360Object4* actor_position = (Battle272360Object4*)&actor->position;
-            float dz = actor_position->unk08 - center->unk08;
-            float dx = actor_position->unk00 - center->unk00;
+            FieldVec4A* actor_position = (FieldVec4A*)&actor->position;
+            float dz = actor_position->z - center->unk08;
+            float dx = actor_position->x - center->unk00;
             float range = radius + 1.3f * actor->radius;
 
             if (!(dx * dx + dz * dz <= range * range))
@@ -418,7 +410,7 @@ void collect_attack_targets(Battle272690Object8* self)
                 continue;
             }
 
-            if (!(actor_position->unk04 - actor->height <= top) || actor_position->unk04 < bottom)
+            if (!(actor_position->y - actor->height <= top) || actor_position->y < bottom)
             {
                 continue;
             }
@@ -439,11 +431,11 @@ void collect_attack_targets(Battle272690Object8* self)
             actor_shape = (u8*)&actor->ground_shape;
         }
 
-        if (actor_shape != 0 && func_0045F5A0(shape, actor_shape))
+        if (actor_shape != 0 && collisions_touch(shape, actor_shape))
         {
             if (finds_points)
             {
-                contact_counts->unk00 = func_0045DCC0(contact_points);
+                contact_counts->unk00 = shape_hit_contact_points((LibVector4*)contact_points);
                 contact_points += 0x20;
                 contact_counts++;
                 self->unk130 = (s32)actor_shape;
@@ -1013,126 +1005,69 @@ s32 register_battle_actor(Battle273350Object2* self, BattleEnemyActor* actor, s3
     return slot;
 }
 
-struct Battle273450Object
+/**
+ * @brief Destroy the actor in a slot and release the file it was read from.
+ * @param self Character manager.
+ * @param slot Slot number.
+ */
+static inline void destroy_actor(BattleCharacterManager* self, s32 slot)
 {
-    u8 unk00[0x78];
-    u8 unk78[1];
-};
+    BattleActor** actor = &self->actors[slot];
+    void** allocation = &self->file_allocations[slot];
 
-struct Battle273450Object2
-{
-    s32 unk00;
-};
+    if (*actor != 0)
+    {
+        if (*actor != 0)
+        {
+            lib_object_detach_owner(*actor);
+            (*actor)->destroy();
+            *actor = 0;
+        }
 
-class Battle273450Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
+        if (*allocation != 0)
+        {
+            resident_queue_allocation_release(g_resident_release_queues, *allocation);
+            *allocation = 0;
+        }
+    }
+}
 
 /**
  * @brief Destroy the first actor that is left and release its file.
  * @param self Character manager.
  * @return 1 if there was an actor, 0 if all are gone.
  */
-s32 destroy_next_actor(Battle273450Object* self)
+s32 destroy_next_actor(BattleCharacterManager* self)
 {
-    Battle273450Object2* place = (Battle273450Object2*)self->unk78;
-    s32 slot = 0;
+    BattleActor** actor = self->actors;
 
-    do
+    for (s32 slot = 0; slot < 11; slot++, actor++)
     {
-        if (place->unk00 != 0)
+        if (*actor != 0)
         {
-            u8* entry = (u8*)self + slot * 4;
-            Battle273450Object5** actor = (Battle273450Object5**)(entry + 0x78);
-            void** handle = (void**)(entry + 0xD0);
-
-            if (*actor != 0)
-            {
-                if (*actor != 0)
-                {
-                    lib_object_detach_owner(*actor);
-                    (*actor)->func_slot10();
-                    *actor = 0;
-                }
-
-                if (*handle != 0)
-                {
-                    resident_queue_allocation_release(g_resident_release_queues, *handle);
-                    *handle = 0;
-                }
-            }
-
+            destroy_actor(self, slot);
             return 1;
         }
-
-        slot++;
-        place++;
-    } while (slot < 0xB);
+    }
 
     return 0;
 }
 
-struct Battle273500Object4
+/** @brief Start without actors. */
+BattleCharacterManager::BattleCharacterManager()
 {
-    u8 unk00[0x10];
-    s32 unk10;
-    u8 unk14[0x64];
-    u8 unk78[44];
-    u8 unka4[44];
-    u8 unkd0[96];
-    s32 unk130;
-    s32 unk134;
-    s32 unk138;
-};
+    s32* file = files;
+    void** allocation = file_allocations;
+    BattleActor** actor = actors;
 
-struct Battle273500Object
-{
-    s32 unk00;
-};
-
-struct Battle273500Object2
-{
-    s32 unk00;
-};
-
-struct Battle273500Object3
-{
-    s32 unk00;
-};
-
-/**
- * @brief Construct a character manager without actors.
- * @param memory Object to construct.
- * @return The manager.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_character_manager(void* memory)
-{
-    Battle273500Object4* self = (Battle273500Object4*)memory;
-    func_004D7620(self);
-    Battle273500Object* file = (Battle273500Object*)self->unka4;
-    self->unk10 = (s32)D_15BDC0;
-    Battle273500Object2* allocation = (Battle273500Object2*)self->unkd0;
-    Battle273500Object3* actor = (Battle273500Object3*)self->unk78;
-
-    for (s32 i = 0; i < 0xB; i++)
+    for (s32 i = 0; i < ACTOR_COUNT; i++)
     {
-        allocation->unk00 = 0;
-        file->unk00 = 0;
-        actor->unk00 = 0;
-        allocation++;
-        file++;
-        actor++;
+        *allocation++ = 0;
+        *file++ = 0;
+        *actor++ = 0;
     }
 
-    self->unk134 = 0;
-    self->unk138 = 0;
-    self->unk130 = 0;
-    return self;
+    party_count = 0;
+    enemy_count = 0;
+    found_count = 0;
 }

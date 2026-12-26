@@ -16,7 +16,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/adray.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
@@ -89,7 +89,7 @@ void BattleEmotionTorrentElement::update()
         return;
     }
 
-    func_003C83D0((Battle3C83D0Object6*)this);
+    BattleGeneralAttack::update();
 
     switch (third_step)
     {
@@ -103,7 +103,7 @@ void BattleEmotionTorrentElement::update()
 
         if (effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, followed_pool, followed_slot, followed_serial);
+            bool is_loaded = g_battle->app->effects->is_loaded(followed_pool, followed_slot, followed_serial);
 
             if (is_loaded)
             {
@@ -153,7 +153,7 @@ void BattleEmotionTorrentEffect::update()
         return;
     }
 
-    func_003C83D0((Battle3C83D0Object6*)this);
+    BattleGeneralAttack::update();
 
     switch (third_step)
     {
@@ -170,12 +170,7 @@ void BattleEmotionTorrentEffect::update()
     case 1:
         if (!(battle_get_part_frame(&part_set) < 292.0f))
         {
-            Battle2B8150Object6* transform = (Battle2B8150Object6*)operator new(0x210, 0);
-
-            if (transform != 0)
-            {
-                transform = (Battle2B8150Object6*)func_004DAD90(transform);
-            }
+            LibTransform* transform = new (0) LibTransform;
 
             if (transform != 0)
             {
@@ -184,8 +179,8 @@ void BattleEmotionTorrentEffect::update()
                     position = this->position;
                 }
 
-                transform->func_slot20(&position);
-                sequencer = start_transform_sequencer((Battle3ACD10Object2*)transform, (void*)end_sequence, 1);
+                transform->set_translation_vector((const LibVector4*)&position);
+                sequencer = start_transform_sequencer(transform, (void*)end_sequence, 1);
             }
 
             third_step++;
@@ -292,7 +287,7 @@ void set_emotion_torrent_element(Battle2EFD20Object4* self, s32 element)
 
     for (s32 i = 0; i < 5; i++)
     {
-        Battle2EFD20Object3* glow = (Battle2EFD20Object3*)func_00473940((void*)model, D_3E00C0[i]);
+        Battle2EFD20Object3* glow = (Battle2EFD20Object3*)lib_find_renderable_entry((LibEntryManager*)model, D_3E00C0[i]);
 
         if (glow != 0)
         {
@@ -312,7 +307,7 @@ void BattleEmotionTorrentEffect::on_model_created()
 {
     N57Owner600text_002EF9F0* effect = (N57Owner600text_002EF9F0*)this;
     ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = func_473390(effect->unk50, D_3E1008);
+    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E1008);
 }
 
 /**
@@ -346,13 +341,9 @@ void BattleAdrayActor::stop_adray_emotion_torrent_effects()
 void BattleAdrayActor::stop_adray_emotion_torrent()
 {
     ability_active = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase < 6 && action_step < 3)
     {
@@ -432,7 +423,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
     s32 weights[5];
     s32 element_mask;
     s32 sequence_entry;
-    void* effects;
+    BattleEffectManager* effects;
     BattleEmotionTorrentElement* effect;
     void* skill_data;
 
@@ -466,7 +457,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
         }
     }
 
-    s32 roll = func_0010CF80() % total_weight;
+    s32 roll = resident_next_random_word() % total_weight;
 
     for (s32 j = 0; j < 5; j++)
     {
@@ -513,17 +504,14 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
         break;
     }
 
-    BattleEmotionTorrentElement* new_effect = (BattleEmotionTorrentElement*)new (0) BattleEmotionTorrentElement;
+    BattleEmotionTorrentElement* new_effect = new (0) BattleEmotionTorrentElement;
     effect = new_effect;
 
     if (effect != 0)
     {
-        effect->target = (void*)((s32)self->target);
-        effect->attacker = (void*)self;
-        ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
+        effect->set_actors(self->target, self);
         s32 ability = self->ability;
-        effect->attack_kind = 2;
-        effect->attack_index = ability;
+        effect->set_attack(2, ability);
         effect->position = self->position;
         effect->rotation = self->rotation;
         skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot(self->ability)];
@@ -538,7 +526,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
                 0xFF)
             {
                 effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, 2);
+                s32 slot = effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -550,11 +538,11 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
                     effect->pool = 2;
                     effect->slot = slot;
                     effect->hit_interval = 60.0f;
-                    add_attack_window((Battle3C8390Object2*)effect, 4, 264.0f, 294.0f);
+                    effect->add_window(4, 264.0f, 294.0f);
                     ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, sequence_entry), 0);
                     self->element_effect.pool = 2;
                     self->element_effect.slot = slot;
-                    self->element_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                    self->element_effect.serial = effects->get_serial(2, slot);
                 }
             }
         }
@@ -563,7 +551,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
         {
             effect->destroy();
             effect = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
@@ -587,27 +575,18 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot(self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)&self->part_set, 0);
         self->action_step++;
-        void* old_sequencer = (void*)(s32)self->sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
+        self->release_sequencer(3);
 
         void* skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot(self->ability)];
         self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 20)));
-        BattleEmotionTorrentEffect* new_effect = (BattleEmotionTorrentEffect*)new (0) BattleEmotionTorrentEffect;
+        BattleEmotionTorrentEffect* new_effect = new (0) BattleEmotionTorrentEffect;
         BattleEmotionTorrentEffect* effect = new_effect;
 
         if (effect != 0)
         {
-            effect->target = (void*)((s32)self->target);
-            effect->attacker = (void*)self;
-            ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
+            effect->set_actors(self->target, self);
             s32 ability = self->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             effect->position = self->position;
             effect->rotation = self->rotation;
             effect->follows_owner_position = 0;
@@ -623,8 +602,9 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
                                         battle_get_indexed_entry((BattleIndexedData*)skill_data, 2), (s32)shape_or_effects, 1) &
                     0xFF)
                 {
-                    shape_or_effects = g_battle->app->effects;
-                    s32 slot = battle_add_effect((Battle243E90Object3*)shape_or_effects, effect, 1, 2);
+                    s32 slot;
+                    BattleEffectManager* effects = g_battle->app->effects;
+                    slot = effects->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -635,17 +615,17 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
                         has_failed = 0;
                         effect->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E05D0));
                         effect->hit_interval = 25.0f;
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 115.0f, 130.0f);
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 295.0f, 310.0f);
-                        s32 last_window = add_attack_window((Battle3C8390Object2*)effect, 4, 320.0f, 360.0f);
-                        set_all_attack_windows_resistance((BattleGeneralAttack*)effect, 0x20);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, last_window, 0xFF);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, last_window, 40.0f, 35.0f);
+                        effect->add_window(4, 115.0f, 130.0f);
+                        effect->add_window(4, 295.0f, 310.0f);
+                        s32 last_window = effect->add_window(4, 320.0f, 360.0f);
+                        effect->set_all_windows_resistance(0x20);
+                        effect->set_window_down_chance(last_window, 0xFF);
+                        effect->set_window_knockback(last_window, 40.0f, 35.0f);
                         effect->end_sequence = battle_get_indexed_entry((BattleIndexedData*)skill_data, 0x1A);
                         self->emotion_torrent_effect.object = (BattleEffect*)effect;
                         self->emotion_torrent_effect.pool = 2;
                         self->emotion_torrent_effect.slot = slot;
-                        self->emotion_torrent_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                        self->emotion_torrent_effect.serial = effects->get_serial(2, slot);
                         create_emotion_torrent_element((BattleAdrayActor*)self);
                     }
                 }
@@ -683,13 +663,7 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
             self->ability_active = 0;
             self->emotion_torrent_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = (void*)(s32)self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            self->release_sequencer(3);
         }
 
         break;

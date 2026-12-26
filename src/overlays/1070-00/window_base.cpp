@@ -729,7 +729,7 @@ s32 FieldMenuWindow::create_placed_container(u32 associated, s32 first, s32 seco
         return 0;
     }
 
-    lib_container_init(window_container, first, x, y, second, z, third);
+    lib_container_init(window_container, x, y, first, second, z, third);
     set_resource_slot(associated);
     container_x = x;
     container_y = y;
@@ -751,7 +751,7 @@ s32 FieldMenuWindow::create_container(u32 associated, float x, float y, s32 code
         return 0;
     }
 
-    lib_container_init(window_container, code, x, y, 0, 0.0f, 0);
+    lib_container_init(window_container, x, y, code, 0, 0.0f, 0);
     set_resource_slot(associated);
     container_x = x;
     container_y = y;

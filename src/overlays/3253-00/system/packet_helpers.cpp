@@ -24,7 +24,7 @@ void free_debug_block(s32 block, const char* file, s32 line)
         printf(D_3DFAB8);
     }
 
-    func_00137038(block);
+    free((void*)block);
 }
 
 /** @brief Search for the largest block the heap can give, and free every block it tries. */
@@ -248,14 +248,14 @@ public:
  * @param image_address Address for the image, or zero.
  * @param palette_address Address for the palette, or zero.
  */
-void upload_battle_texture(s32 texture, s32 allocation, s16 image_format, s32 image_address, s32 palette_address)
+void upload_battle_texture(s32 texture, s32 allocation, s32 image_format, s32 image_address, s32 palette_address)
 {
     Battle1F2A80Object* header = (Battle1F2A80Object*)(texture + 0x10);
 
     if (palette_address != 0)
     {
-        Battle1F2A80Object2* packet = (Battle1F2A80Object2*)func_00100E70(0x70, 56, D_3DFB00);
-        func_0013DAA0(0);
+        Battle1F2A80Object2* packet = (Battle1F2A80Object2*)operator new(0x70, 56, D_3DFB00);
+        FlushCache(0);
 
         if (packet == 0)
         {
@@ -265,7 +265,7 @@ void upload_battle_texture(s32 texture, s32 allocation, s16 image_format, s32 im
 
         Battle1F2A80Object3* palette = (Battle1F2A80Object3*)((s32)header + header->unk14);
         u64 size = palette->unk40;
-        func_00125CA8(packet, (s16)palette_address, (s16)((palette->unk20 >> 0x30) & 0x3F), header->unk18, 0, 0, (s16)(size & 0xFFF), (s16)((size >> 0x20) & 0xFFF));
+        sceGsSetDefLoadImage((GsLoadImage*)packet, (s16)palette_address, (s16)((palette->unk20 >> 0x30) & 0x3F), header->unk18, 0, 0, (s16)(size & 0xFFF), (s16)((size >> 0x20) & 0xFFF));
         packet->unk60 = (s32)palette->unk80;
         BattleTextureUpload* callback = 0;
 
@@ -274,16 +274,16 @@ void upload_battle_texture(s32 texture, s32 allocation, s16 image_format, s32 im
             callback = new (81, D_3DFB00) BattleTextureUpload((void*)allocation);
         }
 
-        func_0013DAA0(0);
-        func_004F3CB0(D_1B6608, 1, 1, packet, 0, callback);
+        FlushCache(0);
+        func_004F3CB0(g_packet_queue, 1, 1, packet, 0, callback);
     }
 
     Battle1F2A80Object5* image_header = (Battle1F2A80Object5*)((s32)header + header->unk0c);
 
     if (image_address != 0)
     {
-        Battle1F2A80Object6* packet = (Battle1F2A80Object6*)func_00100E70(0x70, 89, D_3DFB00);
-        func_0013DAA0(0);
+        Battle1F2A80Object6* packet = (Battle1F2A80Object6*)operator new(0x70, 89, D_3DFB00);
+        FlushCache(0);
 
         if (packet == 0)
         {
@@ -292,11 +292,11 @@ void upload_battle_texture(s32 texture, s32 allocation, s16 image_format, s32 im
         }
 
         Battle1F2A80Object7* image = (Battle1F2A80Object7*)((s32)header + image_header->unk08);
-        func_00125CA8(packet, (s16)image_address, (s16)((image->unk20 >> 0x30) & 0x3F), image_format, 0, 0, image_header->unk00, image_header->unk02);
+        sceGsSetDefLoadImage((GsLoadImage*)packet, (s16)image_address, (s16)((image->unk20 >> 0x30) & 0x3F), image_format, 0, 0, image_header->unk00, image_header->unk02);
         packet->unk60 = (s32)image->unk80;
         BattleTextureUpload* callback = new (113, D_3DFB00) BattleTextureUpload((void*)allocation);
-        func_0013DAA0(0);
-        func_004F3CB0(D_1B6608, 1, 1, packet, 0, callback);
+        FlushCache(0);
+        func_004F3CB0(g_packet_queue, 1, 1, packet, 0, callback);
     }
 }
 

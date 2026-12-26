@@ -18,15 +18,9 @@ class Battle2B0020Object;
 extern u8 D_15ED00[];
 extern u8 D_15F9E8[];
 
-s32 func_004B43C0(void* value0, s32 value1, float value2);
-
-s32 func_004B4550(void* value0, s32 value1, float value2);
-
 void func_004C0370(void* object0, s16 value1);
 
 void func_004C04A0(void* object0);
-
-void func_004C2CD0(void* object0);
 
 void func_004C2E60(void* object0);
 
@@ -614,17 +608,17 @@ void update_battle_motion(Battle2AFB00Object10* self, FieldVec4A* movement_out, 
 
     if (self->unk20a != 0)
     {
-        func_004B4550(self->unkb0, 0, frame);
+        lib_animation_apply_frame((LibAnimation*)self->unkb0, frame, 0);
     }
     else
     {
         if (self->unk205 != 0)
         {
-            is_applied = func_004B4550(self->unkb0, self->unk200, frame);
+            is_applied = lib_animation_apply_frame((LibAnimation*)self->unkb0, frame, self->unk200);
         }
         else
         {
-            is_applied = func_004B43C0(self->unkb0, self->unk200, frame);
+            is_applied = lib_animation_apply((LibAnimation*)self->unkb0, frame, self->unk200);
         }
 
         if (is_applied > 0 && frame < self->unk9c)
@@ -641,8 +635,8 @@ void update_battle_motion(Battle2AFB00Object10* self, FieldVec4A* movement_out, 
             if (self->unk202 != 0)
             {
                 frame = wrapped;
-                func_004B43C0(self->unkb0, 2, wrapped);
-                func_004C2CD0(self->unk120);
+                lib_animation_apply((LibAnimation*)self->unkb0, wrapped, 2);
+                lib_target_add_channel_pose((LibAnimationTarget*)self->unk120);
                 self->unk98 = 0.0f;
             }
         }
@@ -790,7 +784,7 @@ void* destroy_motion(Battle2B0020Object2* self, s16 flags)
             }
 
             self->unk08 = 0;
-            func_004BDD10(self->unkb0);
+            lib_animation_release_channels((LibAnimation*)self->unkb0);
         }
 
         void* state = &self->unk120;

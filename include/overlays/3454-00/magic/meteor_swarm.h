@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_flight.h"
 
+struct BattleIndexedData;
+
 /** Battle object with vtable D_16C320 in main data. */
 class BattleMeteorSwarmMeteor : public BattleGeneralFlightModel
 {
@@ -15,7 +17,7 @@ public:
 
     virtual void on_hit_actor();
 
-    s32 file_index;
+    BattleIndexedData* file_index;
     u8 unk2d4[0xC];
 };
 

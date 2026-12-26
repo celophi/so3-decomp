@@ -1,12 +1,10 @@
 #include "overlays/3253-00/interface/damage_draw.h"
 #include "overlays/3253-00/battle_debug.h"
 #include "overlays/3253-00/outside_functions.h"
+#include "overlays/3454-00/battle_sprites.h"
 #include "overlays/3253-00/enemies/lesser_eye.h"
 #include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/3253-00/system/screen_pass.h"
-
-struct Battle250900Object;
-struct Battle250DE0Object8;
 
 extern float D_3DCCF0[];
 extern float D_3DCCFC[];
@@ -129,152 +127,77 @@ void* clear_body_spheres(Battle250170Object* self)
     return self;
 }
 
-struct Battle250190Object
-{
-    u8 unk00[0xA8];
-    float unka8;
-    float unkac;
-    u8 unkb0[0xC];
-    s8 unkbc[3];
-    u8 unkbf;
-    u8 unkc0[0x1820];
-    s64 unk18e0;
-    u8 unk18e8[0x808];
-};
-
-struct Battle250190Line
-{
-    u8 unk00[0x4];
-    s32 unk04[8];
-    s32 unk24;
-    s32 unk28;
-    s32 unk2c;
-    u8 unk30[0x8];
-    float unk38;
-};
-
 /**
  * @brief Draw one damage number: its digits and, for MP, the sign under them.
- * @param self Damage numbers.
  * @param buffer Packet to add to.
- * @param line Number to draw.
+ * @param number Number to draw.
  * @param position Place on the screen.
  */
-void draw_damage_number(Battle250190Object* self, void* buffer, Battle250190Line* line, FieldVec4A* position)
+void BattleDamageNumbers::draw_number(ResidentPacket* buffer, const BattleDamageNumber* number, const FieldVec4A* position)
 {
-    self->unkbc[self->unkbf] = 0;
-    BattleBonusSprite* packet = (BattleBonusSprite*)func_001231C0(buffer, (s32)27);
+    is_buffer_ready[fill_index] = 0;
+    BattleSpritePacket* packet = (BattleSpritePacket*)resident_packet_reserve(buffer, 27);
     float alpha;
     float scale_x;
     float scale_y;
     s32 x;
     s32 y;
-    scale_x = self->unka8;
-    scale_y = self->unkac;
-    alpha = line->unk38;
-    s32* id = line->unk04;
-    s64* tags = &self->unk18e0;
-    x = position->x - (float)line->unk24 * scale_x;
+    scale_x = area_scale_x;
+    scale_y = area_scale_y;
+    alpha = number->opacity;
+    const s32* digit = number->digits;
+    s64* tags = (s64*)&sprite_tag;
+    x = position->x - (float)number->half_width * scale_x;
     y = position->y - 18.0f * scale_y;
 
-    u32 color = D_3DCD20[line->unk2c];
+    u32 color = D_3DCD20[number->kind];
 
-    for (s32 i = 0; i < line->unk28; i++)
+    for (s32 i = 0; i < number->digit_count; i++)
     {
-        BattleImageRegion* image = get_image(*id + 2);
-        packet->unk00 = tags[0];
-        packet->unk08 = tags[1];
-        packet->unk10 = 0x256;
-        set_color((u32*)((s64*)packet + 3), scale_alpha(color, alpha));
-        float* uv = (float*)((s64*)packet + 4);
+        BattleImageRegion* image = get_image(*digit + 2);
+        packet->tag[0] = tags[0];
+        packet->tag[1] = tags[1];
+        packet->primitive = 0x256;
+        set_color(&packet->color, scale_alpha(color, alpha));
+        float* uv = packet->uv_start;
         set_uv(uv, image->uv_start);
-        packet->unk28 = pack_position(x, y, 0xFFF221);
-        float* uv2 = (float*)((s64*)packet + 6);
+        packet->start = pack_position(x, y, 0xFFF221);
+        float* uv2 = packet->uv_end;
         set_uv(uv2, image->uv_end);
-        packet->unk38 = pack_position((float)x + (float)(u32)image->width * scale_x, (float)y + 0.5f * (float)(u32)image->height * scale_y, 0xFFF221);
+        packet->end = pack_position((float)x + (float)(u32)image->width * scale_x, (float)y + 0.5f * (float)(u32)image->height * scale_y, 0xFFF221);
         x += (image->width - 1) * scale_x;
         packet++;
-        id++;
+        digit++;
     }
 
-    if (line->unk2c == 1 || line->unk2c == 3)
+    if (number->kind == 1 || number->kind == 3)
     {
         BattleImageRegion* image = get_image(18);
         float width = 0.9f * (float)(u32)image->width;
         float height = 0.9f * (float)(u32)image->height;
         x = position->x - 0.5f * width * scale_x;
         y += 0.95f * (height * scale_y);
-        packet->unk00 = tags[0];
-        packet->unk08 = tags[1];
-        packet->unk10 = 0x256;
-        set_color((u32*)((s64*)packet + 3), (u32)(128.0f * alpha) << 24 | 0x706080);
-        float* uv = (float*)((s64*)packet + 4);
+        packet->tag[0] = tags[0];
+        packet->tag[1] = tags[1];
+        packet->primitive = 0x256;
+        u32* tint = &packet->color;
+        set_color(tint, (u32)(128.0f * alpha) << 24 | 0x706080);
+        float* uv = packet->uv_start;
         set_uv(uv, image->uv_start);
-        packet->unk28 = pack_position(x, y, 0xFFF221);
-        float* uv2 = (float*)((s64*)packet + 6);
+        packet->start = pack_position(x, y, 0xFFF221);
+        float* uv2 = packet->uv_end;
         set_uv(uv2, image->uv_end);
-        packet->unk38 = pack_position((float)x + width * scale_x, (float)y + 0.5f * height * scale_y, 0xFFF221);
+        packet->end = pack_position((float)x + width * scale_x, (float)y + 0.5f * height * scale_y, 0xFFF221);
         packet++;
     }
 
-    func_00123130(buffer, packet);
-    self->unkbc[self->unkbf] = 1;
+    resident_packet_align_cursor(buffer, (u8*)packet);
+    is_buffer_ready[fill_index] = 1;
 }
-
-struct Battle250900Object4
-{
-    u8 unk0;
-    u8 unk1[0x2B];
-    s32 unk2c;
-    u8 unk30[0x8];
-    float unk38;
-    float unk3c;
-    float unk40;
-    float unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    float unk60;
-    float unk64;
-    u8 unk68[0x8];
-    float unk70;
-    float unk74;
-    u8 unk78[0x8];
-};
-
-class Battle250900Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x8C];
-    Battle250900Object* unk90[11];
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf;
-    u8 unkc0[0x20];
-    Battle250900Object4 unke0[48];
-    u8 unk18e0[0x10];
-    s32 unk18f0;
-};
-
-struct Battle250900Object
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
 
 /** @brief Let the numbers fall, bounce, rest and fade out, and draw those on the screen. */
 void BattleDamageNumbers::update()
 {
-    Battle250900Object3* self = (Battle250900Object3*)this;
     FieldVec4A position;
     FieldVec4A screen;
     float ticks = g_battle->frame_ticks;
@@ -288,30 +211,28 @@ void BattleDamageNumbers::update()
 
     if (g_battle->status->phase >= 9)
     {
-        self->unkbe = 0;
-        lib_object_detach_owner(self);
-        self->func_slot10();
+        is_packet_ready = 0;
+        lib_object_detach_owner(this);
+        destroy();
         return;
     }
 
-    Battle250900Object* packet = self->unk90[self->unkbf];
-    packet->unk08 = packet->unk00 + 0x40;
-    packet->unk0c = packet->unk08;
+    LibPacketBuffer* packet = packets[fill_index];
+    resident_packet_rewind(packet);
     packet->unk15 = 1;
-    resident_packet_set_alpha_2((ResidentPacket*)packet, g_normal_blend_alpha[0]);
+    resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     BattleStatus* status = g_battle->status;
     u16 image_address = (u16)status->image_address;
     u16 palette_address = (u16)status->palette_address;
-    load_battle_palette(reinterpret_cast<ResidentPacket*>(packet), palette_address);
-    resident_packet_set_tex0_2((ResidentPacket*)packet, (s64)image_address | 0x626C20000LL | (s64)palette_address << 37);
+    load_battle_palette(packet, palette_address);
+    resident_packet_set_tex0_2(packet, (s64)image_address | 0x626C20000LL | (s64)palette_address << 37);
     vu0_load_matrix((void*)((s32)g_battle->app + 0x120));
     s32 index = 0;
 
-    while (index < 0x30)
+    while (index < (s32)(sizeof(numbers) / sizeof(numbers[0])))
     {
-        Battle250900Object4* entry = &self->unke0[index];
-        s32 entry_step = entry->unk0;
-        Battle250900Object4* number = entry;
+        BattleDamageNumber* number = &numbers[index];
+        s32 entry_step = number->step;
 
         if (entry_step != 0)
         {
@@ -327,104 +248,82 @@ void BattleDamageNumbers::update()
                     while (step < step_count)
                     {
                         step++;
-                        number->unk74 += 0.55f;
-                        number->unk64 += number->unk74;
+                        number->velocity.y += 0.55f;
+                        number->offset.y += number->velocity.y;
                     }
 
-                    if (!(number->unk64 < 0.0f))
+                    if (!(number->offset.y < 0.0f))
                     {
-                        number->unk64 = 0.0f;
-                        number->unk74 = D_3DCCFC[entry->unk0];
-                        entry->unk0++;
+                        number->offset.y = 0.0f;
+                        number->velocity.y = D_3DCCFC[number->step];
+                        number->step++;
                     }
 
                     break;
                 case 4:
-                    float time_left = number->unk3c - ticks;
-                    number->unk3c = time_left;
+                    float time_left = number->rest_time - ticks;
+                    number->rest_time = time_left;
 
                     if (time_left <= 0.0f)
                     {
-                        entry->unk0++;
+                        number->step++;
                     }
 
                     break;
                 case 5:
-                    float opacity = number->unk38 - 0.06666f * ticks;
-                    number->unk38 = opacity;
+                    float opacity = number->opacity - 0.06666f * ticks;
+                    number->opacity = opacity;
 
                     if (opacity <= 0.0f)
                     {
-                        number->unk38 = 0.0f;
-                        entry->unk0 = 0;
-                        self->unk18f0--;
+                        number->opacity = 0.0f;
+                        number->step = 0;
+                        active_count--;
                     }
 
                     break;
                 }
 
-                if (entry->unk0 > 0)
+                if (number->step > 0)
                 {
-                    s32 kind = number->unk2c;
+                    s32 kind = number->kind;
                     float drift = D_3DCD10[kind];
 
                     if (drift != 0.0f)
                     {
-                        if ((!(drift <= 0.0f) && !(number->unk70 < 0.0f)) || (D_3DCD10[kind] < 0.0f && number->unk70 <= 0.0f))
+                        if ((!(drift <= 0.0f) && !(number->velocity.x < 0.0f)) || (D_3DCD10[kind] < 0.0f && number->velocity.x <= 0.0f))
                         {
-                            number->unk70 = 0.0f;
+                            number->velocity.x = 0.0f;
                         }
                         else
                         {
-                            number->unk70 += D_3DCD10[kind];
+                            number->velocity.x += D_3DCD10[kind];
                         }
 
-                        number->unk60 += number->unk70;
+                        number->offset.x += number->velocity.x;
                     }
                 }
             }
 
-            position = number->unk50;
+            position = number->position;
             position.y -= 40.0f;
             vu0_start_microprogram_vf5(&position);
             vu0_wait_microprogram();
             vu0_read_vf6(&screen);
-            screen.x += number->unk60 + number->unk44;
-            screen.y += number->unk64 + number->unk40;
+            screen.x += number->offset.x + number->side_offset_x;
+            screen.y += number->offset.y + number->stack_offset_y;
             float x = screen.x - 2048.0f;
             float y = screen.y - 2048.0f;
 
-            if (x <= 288.0f && !(x < -288.0f) && y <= 232.0f && !(y < -232.0f) && !(screen.z < 0.0f) && !(number->unk38 <= 0.0f))
+            if (x <= 288.0f && !(x < -288.0f) && y <= 232.0f && !(y < -232.0f) && !(screen.z < 0.0f) && !(number->opacity <= 0.0f))
             {
-                draw_damage_number((Battle250190Object*)self, packet, (Battle250190Line*)number, (FieldVec4A*)&screen);
+                draw_number(packet, number, &screen);
             }
         }
 
         index++;
     }
 }
-
-struct Battle250DE0Object3
-{
-    u8 unk00[0x4];
-    s32 unk04[8];
-    s32 unk24;
-    s32 unk28;
-};
-
-struct Battle250DE0Object9
-{
-    u8 unk00[0x8];
-    u16 unk08;
-    u8 unk0a[0x6];
-};
-
-struct Battle250DE0Object8
-{
-    Battle250DE0Object9 unk00[1];
-};
-
-s32 func_0013A180(const void* object0);
 
 /**
  * @brief Return the width of a digit in the number font.
@@ -433,17 +332,15 @@ s32 func_0013A180(const void* object0);
  */
 static inline u16 get_width(s32 digit)
 {
-    s32 code = digit + 2;
-    return ((Battle250DE0Object8*)g_battle->status->image_table->unk04)->unk00[code].unk08 - 1;
+    return get_image(digit + 2)->width - 1;
 }
 
 /**
  * @brief Split an amount into the digits to draw and work out how wide they are.
- * @param self Damage numbers.
  * @param number Number that receives the digits.
  * @param amount Amount to show, limited to 0 to 99999999.
  */
-void set_number_digits(void* self, Battle250DE0Object3* number, s32 amount)
+void BattleDamageNumbers::set_number_digits(BattleDamageNumber* number, s32 amount)
 {
     char digits[16];
 
@@ -457,11 +354,11 @@ void set_number_digits(void* self, Battle250DE0Object3* number, s32 amount)
         amount = 0;
     }
 
-    func_0010E1E0(digits, amount, 0, 0x20);
-    s32 total = func_0013A180(digits);
-    number->unk28 = total;
+    resident_format_decimal(digits, amount, 0, 0x20);
+    s32 total = strlen(digits);
+    number->digit_count = total;
     u16 width = 0;
-    s32* glyph = number->unk04;
+    s32* glyph = number->digits;
 
     for (s32 i = 0; i < total; i++)
     {
@@ -470,47 +367,21 @@ void set_number_digits(void* self, Battle250DE0Object3* number, s32 amount)
         *glyph++ = digit;
     }
 
-    number->unk24 = width >> 1;
+    number->half_width = width >> 1;
 }
-
-struct Battle2510E0Object9
-{
-    u8 unk00;
-    u8 unk01[0x27];
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    BattleLesserEyeActor* unk34;
-    float unk38;
-    float unk3c;
-    float unk40;
-    float unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-};
-
-struct Battle2510E0Object6
-{
-    u8 unk00[0xE0];
-    Battle2510E0Object9 unke0[48];
-    u8 unk18e0[0x10];
-    s32 unk18f0;
-};
 
 /**
  * @brief Find the first unused entry.
- * @param self Owner of the entries.
+ * @param self Damage numbers.
  * @return Entry number, or -1 if all are used.
  */
-static inline s32 find_free_entry(Battle2510E0Object6* self)
+static inline s32 find_free_entry(BattleDamageNumbers* self)
 {
-    Battle2510E0Object9* entry = self->unke0;
+    BattleDamageNumber* entry = self->numbers;
 
-    for (s32 i = 0; i < 0x30; i++, entry++)
+    for (s32 i = 0; i < (s32)(sizeof(self->numbers) / sizeof(self->numbers[0])); i++, entry++)
     {
-        if (entry->unk00 == 0)
+        if (entry->step == 0)
         {
             return i;
         }
@@ -521,101 +392,100 @@ static inline s32 find_free_entry(Battle2510E0Object6* self)
 
 /**
  * @brief Show a number jumping out of an actor. It is stacked on numbers of the same kind that are still falling.
- * @param self Damage numbers.
  * @param kind 0 for HP lost, 1 for MP lost, 2 for HP gained or 3 for MP gained.
  * @return 1, or 0 if all entries are used or the battle is already ending.
  */
-s32 add_damage_number(Battle2510E0Object6* self, BattleLesserEyeActor* object, s32 value, s32 kind)
+s32 BattleDamageNumbers::add_number(BattleActor* actor, s32 value, s32 kind)
 {
-    FieldVec4A position;
+    FieldVec4A projected;
 
     if (g_battle->status->phase >= 8)
     {
         return 0;
     }
 
-    s32 slot = find_free_entry(self);
+    s32 slot = find_free_entry(this);
 
     if (slot == -1)
     {
         return 0;
     }
 
-    Battle2510E0Object9* entry = &self->unke0[slot];
-    self->unke0[slot].unk38 = 1.0f;
-    self->unke0[slot].unk3c = 28.0f;
-    self->unke0[slot].unk2c = kind;
-    self->unke0[slot].unk28 = value;
-    clear_vector((LibVector4*)&self->unke0[slot].unk70);
-    self->unke0[slot].unk70.x = D_3DCCF0[kind];
-    self->unke0[slot].unk60.x = 0.0f;
-    self->unke0[slot].unk60.y = -22.0f;
-    self->unke0[slot].unk60.z = 0.0f;
-    self->unke0[slot].unk60.w = 1.0f;
+    BattleDamageNumber* entry = &numbers[slot];
+    numbers[slot].opacity = 1.0f;
+    numbers[slot].rest_time = 28.0f;
+    numbers[slot].kind = kind;
+    numbers[slot].digit_count = value;
+    clear_vector((LibVector4*)&numbers[slot].velocity);
+    numbers[slot].velocity.x = D_3DCCF0[kind];
+    numbers[slot].offset.x = 0.0f;
+    numbers[slot].offset.y = -22.0f;
+    numbers[slot].offset.z = 0.0f;
+    numbers[slot].offset.w = 1.0f;
     s32 order = -1;
     FieldVec4A* source = 0;
     float shift;
 
-    Battle2510E0Object9* other = self->unke0;
+    BattleDamageNumber* other = numbers;
 
-    for (s32 i = 0; i < 0x30; i++, other++)
+    for (s32 i = 0; i < (s32)(sizeof(numbers) / sizeof(numbers[0])); i++, other++)
     {
-        if (i != slot && other->unk00 > 0 && other->unk00 <= 2 && other->unk34 == object && kind == other->unk2c && order < other->unk30)
+        if (i != slot && other->step > 0 && other->step <= 2 && other->actor == actor && kind == other->kind && order < other->stack_order)
         {
-            shift = other->unk44;
-            order = other->unk30;
-            source = &other->unk50;
+            shift = other->side_offset_x;
+            order = other->stack_order;
+            source = &other->position;
         }
     }
 
     if (source != 0)
     {
-        entry->unk50 = *source;
+        entry->position = *source;
         order++;
-        entry->unk44 = shift;
+        entry->side_offset_x = shift;
     }
     else
     {
-        entry->unk50 = object->position;
+        entry->position = actor->position;
 
         if (g_battle->status->phase >= 7)
         {
-            float height = object->height;
-            entry->unk50.y -= 0.4f * height;
+            float height = actor->height;
+            entry->position.y -= 0.4f * height;
         }
 
         order = 0;
         vu0_load_matrix((void*)((s32)g_battle->app + 0x120));
-        vu0_start_microprogram_vf5(&entry->unk50);
+        vu0_start_microprogram_vf5(&entry->position);
         vu0_wait_microprogram();
-        vu0_read_vf6(&position);
-        float x = position.x - 2048.0f;
+        vu0_read_vf6(&projected);
+        float x = projected.x - 2048.0f;
         float distance = ee_abs(x);
 
-        if (position.z < 0.0f)
+        if (projected.z < 0.0f)
         {
-            entry->unk44 = 0.0f;
+            entry->side_offset_x = 0.0f;
         }
         else if (distance <= 16.0f)
         {
-            entry->unk44 = 0.0f;
+            entry->side_offset_x = 0.0f;
         }
         else if (!(x < 0.0f))
         {
-            entry->unk44 = 32.0f;
+            entry->side_offset_x = 32.0f;
         }
         else
         {
-            entry->unk44 = -32.0f;
+            entry->side_offset_x = -32.0f;
         }
     }
 
-    entry->unk40 = -25.5f * (order % 5);
-    entry->unk30 = order;
-    entry->unk34 = object;
-    entry->unk00 = 1;
-    set_number_digits(self, (Battle250DE0Object3*)entry, value);
-    self->unk18f0++;
+    entry->stack_offset_y = -25.5f * (order % 5);
+    entry->stack_order = order;
+    entry->actor = actor;
+    entry->step = 1;
+    set_number_digits(entry, value);
+    active_count++;
     return 1;
 }
 
@@ -630,7 +500,7 @@ BattleDamageNumbers::BattleDamageNumbers()
 
     BattleDamageNumber* entry = numbers;
 
-    for (s32 i = 0; i < 0x30; i++)
+    for (s32 i = 0; i < (s32)(sizeof(numbers) / sizeof(numbers[0])); i++)
     {
         entry->step = 0;
         entry++;

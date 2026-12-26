@@ -5,9 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_flight.h"
 
-class Battle2B8150Object6;
-class Battle2B8480Object3;
-
+class LibTransform;
+class BattleRootParticleObject;
 /** Battle object with vtable D_160A10 in main data. */
 class BattleTougaKunai : public BattleGeneralFlightModel
 {
@@ -23,8 +22,8 @@ public:
 
     virtual void update();
 
-    Battle2B8480Object3* particles;
-    Battle2B8150Object6* sound_emitter;
+    BattleRootParticleObject* particles;
+    LibTransform* sound_emitter;
     s32 sound;
     u8 has_burst;
     u8 unk2dd[0x3];

@@ -12,7 +12,7 @@ class BattleEnchantWeaponEffect;
 class BattleFaytActor;
 class BattleFaytActor;
 struct Battle2B54D0Object;
-class Battle2B5570Object;
+class LibColorModel;
 class BattleEffect;
 class BattleGeneralAttack;
 
@@ -135,14 +135,61 @@ public:
     /** @brief Update the ability in which Fayt fades his sword away, hits many times and gets the sword back. */
     void update_swordless_attack();
 
+    /**
+     * @brief Update the ability in which Fayt steps to one side of his target and then strikes.
+     *
+     * The side with more free room is chosen, or a random one when both are free.
+     *
+     */
+    void update_sidestep_attack();
+
+    /**
+     * @brief Create the hit effect of one of the three strikes.
+     * @param strike Strike number from 0 to 2. The later two are placed behind the Bip01 node.
+     */
+    void create_blade_reactor_attack(s32 strike);
+
+    /**
+     * @brief Update the ability that shoots a beam. It creates a flash and the beam, then waits for the motion to end.
+     */
+    void update_ethereal_blast_skill();
+
+    /**
+     * @brief Give off enchantment particles at a position, and create the particle effect on the first call.
+     * @param position Where the particles appear.
+     */
+    void emit_enchant_particles(void* position);
+
+    /**
+     * @brief Update the abilities that enchant the weapon.
+     *
+     * Three of them give the attacks an element. The fourth is the divine weapon, which also calls the angel.
+     *
+     */
+    void update_enchant_weapon();
+
+    /**
+     * @brief Update the attack in which Fayt jumps toward his target and dives down on it. An ability button can cancel it.
+     */
+    void update_fayt_jump_attack();
+
+    /**
+     * @brief Update the ability that strikes a wide area and ends next to the target.
+     *
+     * The first part can be kept up with the button and fury. Then Fayt fades away, appears again beside his target and strikes once more.
+     *
+     */
+    void update_strayer_void_skill();
+
     BattleEffectHandle<BattleGeneralAttack> ability_effect;
     u8 unk2ecc[0x1C];
     s16 unk2ee8;
-    u8 unk2eea[0x6];
+    s16 unk2eea;
+    s32 unk2eec;
     BattleEffectHandle<BattleGeneralAttack> attack_effect;
     float strayer_void_timer;
     u8 unk2f00[0xC];
-    Battle2B5570Object* sword_shape;
+    LibColorModel* sword_shape;
     BattleEnchantWeaponEffect* enchant_effect;
     s32 enchant_effect_slot;
     s32 enchant_effect_serial;
@@ -154,12 +201,6 @@ public:
     u8 has_hit_target;
     u8 unk2f4a[0x6];
 };
-
-/**
- * @brief Update the attack in which Fayt jumps toward his target and dives down on it. An ability button can cancel it.
- * @param self Fayt.
- */
-void update_fayt_jump_attack(BattleFaytActor* self);
 
 /**
  * @brief Update the light attack from a distance: slide forward in a cloud of dust and strike. Its second part needs the button and fury.

@@ -11,7 +11,6 @@ class BattleShadowSavantActor;
 struct Battle321C90Object3;
 class FieldVec4A;
 struct Battle321C90Object6;
-struct Battle321F10Object4;
 struct Battle323560Object2;
 
 /** Battle object with vtable D_1641E0 in main data. */
@@ -46,28 +45,27 @@ public:
      */
     void* create_shadow_savant_effect(Battle321C90Object3* files, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle321C90Object6* handle, float duration);
 
+    /**
+     * @brief Hit every opponent near the enemy.
+     *
+     * Each one can be hit again only after a delay.
+     *
+     */
+    void hit_actors_near_shadow_savant();
+
     s32 variant;
     float orbit_angle;
     float orbit_scale;
     BattleObjectRef<BattleGeneralAttack> orbit_attacks[3];
-    u8 hit_delays[0x2C];
+    float hit_delays[11];
     BattleObjectRef<Battle323560Object2> flight;
     BattleObjectRef<void> model_effect;
     BattleObjectRef<void> skill_effect;
     s32 sound_handle;
     u8 is_orbiting;
     u8 unk302d[0x3];
-    s32 sequencer;
+    BattleSequencer* skill_sequencer;
     u8 unk3034[0xC];
 };
-
-/**
- * @brief Hit every opponent near the enemy.
- *
- * Each one can be hit again only after a delay.
- *
- * @param self Enemy.
- */
-void hit_actors_near_shadow_savant(Battle321F10Object4* self);
 
 #endif

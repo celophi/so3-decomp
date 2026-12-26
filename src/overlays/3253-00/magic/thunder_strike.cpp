@@ -1,13 +1,11 @@
-#include "overlays/3253-00/magic/thunder_strike.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 /**
@@ -23,8 +21,7 @@ void BattleMagicScript::create_thunder_strike_attack()
         attack->target = target_actor;
         attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
-        attack->attack_kind = 0;
-        attack->attack_index = 13;
+        attack->set_attack(0, 13);
         attack->emitter_count = 8;
         FieldVec4A position = target_actor->position;
         position.y = get_ground_height(&position);
@@ -37,7 +34,7 @@ void BattleMagicScript::create_thunder_strike_attack()
 
         if (attack->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), shape_data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+            s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
@@ -45,10 +42,10 @@ void BattleMagicScript::create_thunder_strike_attack()
                 attack->slot = slot;
                 has_failed = false;
                 attack->hit_interval = 25.0f;
-                add_attack_window((Battle3C8390Object2*)attack, 4, 3.0f, 5.0f);
-                add_attack_window((Battle3C8390Object2*)attack, 4, 17.0f, 20.0f);
-                add_attack_window((Battle3C8390Object2*)attack, 4, 40.0f, 45.0f);
-                add_attack_window((Battle3C8390Object2*)attack, 4, 75.0f, 200.0f);
+                attack->add_window(4, 3.0f, 5.0f);
+                attack->add_window(4, 17.0f, 20.0f);
+                attack->add_window(4, 40.0f, 45.0f);
+                attack->add_window(4, 75.0f, 200.0f);
             }
         }
 
@@ -90,7 +87,7 @@ void BattleMagicScript::update_thunder_strike_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                ::create_magic_start_rings(this, 4.0f);
+                create_magic_start_rings(4.0f);
             }
 
             create_thunder_strike_attack();
@@ -108,7 +105,7 @@ void BattleMagicScript::update_thunder_strike_spell()
             if (!(timer < 360.0f))
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

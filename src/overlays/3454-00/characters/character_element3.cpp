@@ -1,18 +1,13 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/effects/item_effect.h"
-#include "overlays/3454-00/magic/item_effect_list.h"
 #include "overlays/3454-00/characters/character_damage.h"
 #include "overlays/3454-00/battle_actor.h"
 
 class BattleActor;
 
-struct Battle3C0670Object11;
 struct Battle3C0FB0Object;
-struct Battle3C1B60Object11;
 struct Battle3C2260Object;
-struct Battle3C3010Object10;
 struct Battle3C3900Object;
-struct Battle3C3FC0Object7;
 struct Battle3C46C0Object;
 
 class Battle28F1D0Object
@@ -62,7 +57,7 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
                 weak_effect = (Battle28F1D0Object*)func_003C3900((Battle3C3900Object*)weak_effect);
             }
 
-            if (weak_effect != 0 && start_added_ring_shots((Battle3C3010Object10*)weak_effect, &weak_request, 8, 1) == 0)
+            if (weak_effect != 0 && start_added_ring_shots((BattleAddedRingShots*)weak_effect, &weak_request, 8, 1) == 0)
             {
                 weak_effect->func_slot10();
                 FlushCache(0);
@@ -85,7 +80,7 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
                 full_effect = (Battle28F1D0Object*)func_003C3900((Battle3C3900Object*)full_effect);
             }
 
-            if (full_effect != 0 && start_added_ring_shots((Battle3C3010Object10*)full_effect, &full_request, 8, 1) == 0)
+            if (full_effect != 0 && start_added_ring_shots((BattleAddedRingShots*)full_effect, &full_request, 8, 1) == 0)
             {
                 full_effect->func_slot10();
                 FlushCache(0);
@@ -214,7 +209,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_17a->unk23c = action;
                         }
 
-                        if (effect_17a != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_17a, &request, 1) == 0)
+                        if (effect_17a != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_17a, &request, 1) == 0)
                         {
                             effect_17a->func_slot10();
                             FlushCache(0);
@@ -255,7 +250,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_1a8->unk23c = action;
                         }
 
-                        if (effect_1a8 != 0 && start_added_ring_shots((Battle3C3010Object10*)effect_1a8, &request, 6, 0) == 0)
+                        if (effect_1a8 != 0 && start_added_ring_shots((BattleAddedRingShots*)effect_1a8, &request, 6, 0) == 0)
                         {
                             effect_1a8->func_slot10();
                             FlushCache(0);
@@ -278,7 +273,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_1a9->unk23c = action;
                         }
 
-                        if (effect_1a9 != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_1a9, &request, 3) == 0)
+                        if (effect_1a9 != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_1a9, &request, 3) == 0)
                         {
                             effect_1a9->func_slot10();
                             FlushCache(0);
@@ -301,7 +296,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_1aa->unk23c = action;
                         }
 
-                        if (effect_1aa != 0 && start_added_scatter_shots((Battle3C1B60Object11*)effect_1aa, &request) == 0)
+                        if (effect_1aa != 0 && start_added_scatter_shots((BattleAddedScatterShots*)effect_1aa, &request) == 0)
                         {
                             effect_1aa->func_slot10();
                             FlushCache(0);
@@ -324,7 +319,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_1ab->unk23c = action;
                         }
 
-                        if (effect_1ab != 0 && start_added_blast_shots((Battle3C0670Object11*)effect_1ab, &request) == 0)
+                        if (effect_1ab != 0 && start_added_blast_shots((BattleAddedRollingShot*)effect_1ab, &request) == 0)
                         {
                             effect_1ab->func_slot10();
                             FlushCache(0);
@@ -347,7 +342,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_28e->unk23c = action;
                         }
 
-                        if (effect_28e != 0 && start_added_ring_shots((Battle3C3010Object10*)effect_28e, &request, 6, 0) == 0)
+                        if (effect_28e != 0 && start_added_ring_shots((BattleAddedRingShots*)effect_28e, &request, 6, 0) == 0)
                         {
                             effect_28e->func_slot10();
                             FlushCache(0);
@@ -370,7 +365,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_28f->unk23c = action;
                         }
 
-                        if (effect_28f != 0 && start_added_homing_shots((Battle3C3FC0Object7*)effect_28f, &request, 3) == 0)
+                        if (effect_28f != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_28f, &request, 3) == 0)
                         {
                             effect_28f->func_slot10();
                             FlushCache(0);
@@ -393,7 +388,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_290->unk23c = action;
                         }
 
-                        if (effect_290 != 0 && start_added_scatter_shots((Battle3C1B60Object11*)effect_290, &request) == 0)
+                        if (effect_290 != 0 && start_added_scatter_shots((BattleAddedScatterShots*)effect_290, &request) == 0)
                         {
                             effect_290->func_slot10();
                             FlushCache(0);
@@ -416,7 +411,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             effect_291->unk23c = action;
                         }
 
-                        if (effect_291 != 0 && start_added_blast_shots((Battle3C0670Object11*)effect_291, &request) == 0)
+                        if (effect_291 != 0 && start_added_blast_shots((BattleAddedRollingShot*)effect_291, &request) == 0)
                         {
                             effect_291->func_slot10();
                             FlushCache(0);

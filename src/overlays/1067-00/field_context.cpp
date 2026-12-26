@@ -1111,7 +1111,7 @@ void field_initialize_context(ResidentContext* context)
             for (s32 i = 0; i < command_count; i++)
             {
                 FieldLoaderCommand* command = &state->commands[i];
-                loader->append_loaded_resource(command->buffer_address, command->kind, command->option & 1);
+                loader->append_loaded_resource(command->buffer_address, command->kind, command->option);
 
                 switch (command->kind)
                 {

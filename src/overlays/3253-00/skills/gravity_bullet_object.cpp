@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/gravity_bullet.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/skill_rings.h"
@@ -74,9 +74,9 @@ void create_gravity_bullet_rings(BattleEffect* bullet)
         inner_growth->set(speed, acceleration, -350.0f, -180.0f);
         bool is_added = 0;
 
-        if (rings->owner_slot08() != 0)
+        if (rings->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, rings, 0, 2);
+            s32 slot = g_battle->app->effects->add(rings, 0, 2);
 
             if (slot >= 0)
             {
@@ -110,7 +110,7 @@ void BattleGravityBulletEffect::update_gravity_bullet()
         return;
     }
 
-    func_003AD2A0(this);
+    BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
 
     u8 is_finished = battle_part_is_finished(&part_set);
@@ -171,7 +171,7 @@ void BattleGravityBulletEffect::update_gravity_bullet()
 
             if (!((BattleEffectOwner*)(&ground_effect->pool))->has_live_particles())
             {
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, ground_effect_pool, ground_effect_slot);
+                g_battle->app->effects->remove(ground_effect_pool, ground_effect_slot);
             }
             else
             {
@@ -213,12 +213,12 @@ s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animati
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
         func_004E9850(&angles, &direction, 0.0f);
-        func_004E8EE0(&smoke->rotation, &angles);
+        lib_quaternion_from_euler((FieldVec4B*)&smoke->rotation, (const float*)&angles);
         bool has_failed = 1;
 
         if (smoke->load((void*)smoke_model_data, smoke_particle_data, 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, smoke, 1, 2);
+            s32 slot = g_battle->app->effects->add(smoke, 1, 2);
 
             if (slot >= 0)
             {

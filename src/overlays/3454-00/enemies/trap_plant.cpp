@@ -11,7 +11,6 @@
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct Obj27E060;
 
 struct Battle34CCA0Object5
 {
@@ -120,7 +119,7 @@ void BattleTrapPlantActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

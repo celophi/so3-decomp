@@ -1,8 +1,9 @@
-#include "overlays/3253-00/characters/skill_start_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3253-00/effects/held_sparks_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
+
+class Battle27AFB0Object2;
 
 class Battle27AFB0Object
 {
@@ -114,8 +115,8 @@ void BattlePlayerActor::create_skill_start_effect()
             settings->unk3c = 24.0f;
             settings->unk40 = 12.0f;
             settings->unk48 = 500.0f + radius;
-            get_effect_texture(g_battle->app->clut_changer);
-            settings->unk30 = get_effect_texture(g_battle->app->clut_changer);
+            g_battle->app->effect_textures->get_texture();
+            settings->unk30 = g_battle->app->effect_textures->get_texture();
             settings->unk34 = 30;
             settings->unk4c = 4000.0f;
             settings->unk50 = 8000.0f;
@@ -133,7 +134,7 @@ void BattlePlayerActor::create_skill_start_effect()
 
             if (effect->func_slot1C(30) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {

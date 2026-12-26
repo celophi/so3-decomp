@@ -272,7 +272,7 @@ void BattleCooldownIcons::update()
         if (is_closing != 0 && slide_x <= -450.0f)
         {
             is_packet_ready = 0;
-            func_004D7EB0(this);
+            resident_thread_wakeup(this);
             destroy();
             return;
         }

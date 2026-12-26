@@ -20,6 +20,14 @@ s32 lib_queue_display_object(FieldRuntime* runtime, LibTransformOwner* object);
  */
 s32 lib_load_resource_slot(FieldRuntime* runtime, void* data);
 
+/**
+ * @brief Put resource data that's already in memory into a free resource slot.
+ * @param runtime Owner of the sixteen resource slots.
+ * @param data Resource data.
+ * @return The slot's identifier, or zero when no slot is free.
+ */
+s32 lib_bind_resource_slot(FieldRuntime* runtime, void* data);
+
 #ifdef SO3_FIELD_1070
 /**
  * @brief Load resource data into a slot as lib_load_resource_slot does; the older Field build uses this one for data

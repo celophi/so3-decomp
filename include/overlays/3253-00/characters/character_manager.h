@@ -10,9 +10,9 @@ struct Battle272D30Object;
 struct Battle272D30Object2;
 struct Battle272EA0Object4;
 class Battle273350Object2;
-struct Battle273450Object;
+class BattleCharacterManager;
 class BattleActor;
-struct BattleCharacterManager;
+class BattleCharacterManager;
 class BattleEnemyActor;
 
 /**
@@ -123,8 +123,6 @@ s32 register_battle_actor(Battle273350Object2* self, BattleEnemyActor* actor, s3
  * @param self Character manager.
  * @return 1 if there was an actor, 0 if all are gone.
  */
-s32 destroy_next_actor(Battle273450Object* self);
-
-void* construct_character_manager(void* memory);
+s32 destroy_next_actor(BattleCharacterManager* self);
 
 #endif

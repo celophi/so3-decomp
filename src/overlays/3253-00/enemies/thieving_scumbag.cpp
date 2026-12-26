@@ -11,13 +11,9 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/enemy_behavior.h"
-#include "overlays/3253-00/characters/magic_manager.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3253-00/interface/technique_name.h"
 #include "overlays/3253-00/system/character_records.h"
-
-struct Battle35DB90Object;
-struct Battle35DB90Object2;
-struct Battle264D50Object2;
 
 /** @brief Run skill 3: keep a pose while a character casts, for a limited time. */
 void BattleThievingScumbagActor::update_skill_3()
@@ -42,7 +38,7 @@ void BattleThievingScumbagActor::update_skill_3()
     case 2:
         pose_time -= g_battle->frame_step;
 
-        if (is_character_casting((Battle35DB90Object2*)this) == 0 || pose_time < 0.0f)
+        if (is_character_casting(this) == 0 || pose_time < 0.0f)
         {
             action_timer = battle_random_below(50.0f);
             action_step++;
@@ -71,53 +67,26 @@ void BattleThievingScumbagActor::update_skill_3()
     }
 }
 
-struct Battle35DB90Object2
-{
-    u8 unk00[0x10];
-    Battle35DB90Object2* unk10;
-    u8 unk14[0x64];
-    Battle35DB90Object* unk78;
-};
-
-struct Battle35DB90Object
-{
-    u8 unk00[0x567];
-    u8 unk55e;
-    u8 unk55f[0x4];
-    u8 unk563;
-};
-
-struct Battle35DB90Object3
-{
-    u8 unk00[0xA];
-    s16 unk0a;
-    u8 unk0c[0x4];
-};
-
 /**
  * @brief Return whether a character is casting an attack spell.
  * @param self Enemy that asks.
  * @return One if there is one, otherwise zero.
  */
-s32 is_character_casting(Battle35DB90Object2* self)
+s32 is_character_casting(BattleActor* self)
 {
-    Battle35DB90Object3 magic_settings;
-    s32 i = 0;
-    self = self->unk10;
+    BattleMagicSettings magic_settings;
+    BattleCharacterManager* characters = (BattleCharacterManager*)self->owner;
 
-    do
+    for (s32 i = 0; i < BattleCharacterManager::ACTOR_COUNT; i++)
     {
-        Battle35DB90Object* actor = self->unk78;
+        BattleActor* actor = characters->actors[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->is_enemy != 1 && !((BattleActor*)actor)->is_down() && actor->unk55e == 0xB &&
-            read_magic_settings((s32)g_battle->app->magic, actor->unk563, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
+        if (actor != 0 && actor->is_enemy != 1 && !actor->is_down() && actor->state == 0xB &&
+            g_battle->app->magic->read_settings(actor->cast_ability, &magic_settings) != 0 && magic_settings.is_support == 0)
         {
             return 1;
         }
-
-        i++;
-        self = (Battle35DB90Object2*)((u8*)self + 4);
-    } while (i < 0xB);
+    }
 
     return 0;
 }
@@ -191,7 +160,7 @@ void BattleThievingScumbagActor::update()
                         escape_limit = 0.2f;
                     }
 
-                    if (func_0010D8D0() < escape_chance && !is_status_immune((const BattleObjectB84*)this))
+                    if (resident_rand() < escape_chance && !is_status_immune((const BattleObjectB84*)this))
                     {
                         float hp = character_hp(record);
                         float max_hp = character_max_hp(record);
@@ -242,7 +211,7 @@ void BattleThievingScumbagActor::update()
                     }
                     else
                     {
-                        if (func_0010D8D0() < 0x320 && is_character_casting((Battle35DB90Object2*)this) != 0 && this->record->character_id != 0x241 &&
+                        if (resident_rand() < 0x320 && is_character_casting(this) != 0 && this->record->character_id != 0x241 &&
                             this->record->character_id != 0x119 && this->record->character_id != 280)
                         {
                             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0xC);
@@ -261,7 +230,7 @@ void BattleThievingScumbagActor::update()
                             ((s32)leaving_record->checksum_salt ^
                              ((s32)leaving_record->encoded_hp ^ (s32)leaving_record->encoded_base_hp + (s32)leaving_record->encoded_max_hp)))
                         {
-                            func_001EC090(leaving_record, 1);
+                            lib_character_add_flags(leaving_record, 1);
                         }
                         else
                         {
@@ -275,12 +244,12 @@ void BattleThievingScumbagActor::update()
 
                             if (new_hp == 0)
                             {
-                                func_001EC090(leaving_record, 1);
+                                lib_character_add_flags(leaving_record, 1);
                             }
 
                             if (new_hp != 0 && ((s32)leaving_record->encoded_mp ^ 0x7DE3F7E3) != 0)
                             {
-                                func_001EBF90(leaving_record, -2);
+                                lib_character_mask_flags(leaving_record, -2);
                             }
 
                             leaving_record->encoded_hp = new_hp ^ 0x7DE3F7E3;

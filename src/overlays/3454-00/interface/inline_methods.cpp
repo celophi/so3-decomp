@@ -1,12 +1,10 @@
 #include "overlays/3454-00/interface/inline_methods.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class LibImageModel;
 class LibTransform;
-
-struct Battle261CA0Object;
-class Battle261CA0Object2;
 
 // TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
 /** @brief Destroy the array and release both buffers. */
@@ -249,15 +247,15 @@ float func_00261100(void* object)
 }
 
 /** @brief Destroy the glow burst. */
-FieldGlowBurst::~FieldGlowBurst()
+BattleKernel::~BattleKernel()
 {
 }
 
 /**
- * @brief Report the list kind of the glow bursts.
+ * @brief Report the list kind of the kernel.
  * @return Two.
  */
-s32 FieldGlowBurst::get_default_list_kind()
+s32 BattleKernel::get_default_list_kind()
 {
     return 2;
 }
@@ -296,11 +294,6 @@ BattleResultLine::~BattleResultLine()
 BattleResultNumber::~BattleResultNumber()
 {
 }
-
-struct Battle261730Object
-{
-    s32 unk00;
-};
 
 /** @brief Destroy the result window. */
 BattleResultWindow::~BattleResultWindow()
@@ -352,13 +345,6 @@ BattleTexturedModel::~BattleTexturedModel()
 {
 }
 
-struct Battle261B20Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
-
 /** @brief Destroy the word popups. */
 BattleWordPopups::~BattleWordPopups()
 {
@@ -375,13 +361,6 @@ void BattleBonusAnnouncement::set_default_draw_bucket()
 {
     draw_bucket = 10;
 }
-
-struct Battle261BD0Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
 
 /** @brief Destroy the banner. */
 BattleEncounterBanner::~BattleEncounterBanner()
@@ -434,13 +413,6 @@ s32 BattleScreenFade::get_default_list_kind()
     return 4;
 }
 
-struct Battle261DA0Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
-
 /** @brief Destroy the damage numbers. */
 BattleDamageNumbers::~BattleDamageNumbers()
 {
@@ -459,24 +431,23 @@ BattleEndFileLoader::~BattleEndFileLoader()
 
 /**
  * @brief Report the list kind of the background decompressor.
- * @param self Unused.
  * @return Twelve.
  */
-s32 get_decompressor_list_kind(void* self)
+s32 BattleDecompressor::get_default_list_kind()
 {
     return 12;
 }
 
-/** @brief Destroy the request. */
-FieldLinkFastForwardRequest::~FieldLinkFastForwardRequest()
+/** @brief Destroy the occlusion fader. */
+BattleOcclusionFader::~BattleOcclusionFader()
 {
 }
 
 /**
- * @brief Report the list kind of the fast forward request.
+ * @brief Report the default list kind.
  * @return Five.
  */
-s32 FieldLinkFastForwardRequest::get_default_list_kind()
+s32 BattleOcclusionFader::get_default_list_kind()
 {
     return 5;
 }
@@ -519,13 +490,6 @@ s32 get_ghost_trail_list_kind(void* self)
     return 5;
 }
 
-struct Battle261FC0Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
-
 /** @brief Destroy the direction arrows. */
 BattleDirectionArrows::~BattleDirectionArrows()
 {
@@ -537,13 +501,6 @@ void BattleDirectionArrows::set_default_draw_bucket()
     draw_bucket = 9;
 }
 
-struct Battle262060Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
-
 /** @brief Destroy the target cursor. */
 BattleTargetCursor::~BattleTargetCursor()
 {
@@ -554,13 +511,6 @@ void BattleTargetCursor::set_default_draw_bucket()
 {
     draw_bucket = 6;
 }
-
-struct Battle262100Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-};
 
 /** @brief Destroy the actor marker. */
 BattleActorMarker::~BattleActorMarker()

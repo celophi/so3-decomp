@@ -64,6 +64,16 @@ public:
      */
     void set_aqua_regia_attack_state(s32 state);
 
+    /**
+     * @brief Load the attack and look up its spinning node.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the attack.
+     * @return Whether loading worked.
+     */
+    s32 load_aqua_regia_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     u8 holds_actor;
     u8 phase;
     u8 unk602[0x2];

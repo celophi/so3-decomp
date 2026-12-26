@@ -1,11 +1,9 @@
-#include "overlays/3253-00/magic/dark_circle.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/cure_condition.h"
 #include "overlays/3253-00/magic/dark_circle_object.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 /**
@@ -21,8 +19,7 @@ void BattleMagicScript::create_dark_circle()
         effect->target = target_actor;
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
-        effect->attack_kind = 0;
-        effect->attack_index = 14;
+        effect->set_attack(0, 14);
         effect->emitter_count = 8;
         effect->spell_data = &data;
         FieldVec4A position = target_actor->position;
@@ -32,7 +29,7 @@ void BattleMagicScript::create_dark_circle()
 
         if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 2), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -75,7 +72,7 @@ void BattleMagicScript::update_dark_circle_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 2.0f);
+            create_magic_start_rings(2.0f);
             create_dark_circle();
             step = 1;
             break;
@@ -91,7 +88,7 @@ void BattleMagicScript::update_dark_circle_spell()
             if (!(timer < 420.0f))
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

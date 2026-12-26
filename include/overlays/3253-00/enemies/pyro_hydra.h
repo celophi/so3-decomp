@@ -7,7 +7,7 @@
 #include "overlays/3454-00/battle_flight.h"
 
 class BattleObject;
-struct Battle32A420Object5;
+class BattlePyroHydraActor;
 struct Battle32A420Object6;
 class FieldVec4A;
 /** BattleFollowUpFlightModel with a different last value, with vtable D_15F080 in main data. */
@@ -53,6 +53,6 @@ public:
     u8 unk2fa4[0xC];
 };
 
-void shoot_pyro_hydra_fireball(Battle32A420Object5* self, Battle32A420Object6* files, FieldVec4A* position, FieldVec4A* rotation, float duration);
+void shoot_pyro_hydra_fireball(BattlePyroHydraActor* self, Battle32A420Object6* files, FieldVec4A* position, FieldVec4A* rotation, float duration);
 
 #endif

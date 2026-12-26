@@ -2294,8 +2294,7 @@ s32 EquipSlotWindow::create_widgets(u32 associated)
     {
         float y = 16.0f + static_cast<float>(index) * row_spacing;
         slot_labels[index] = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(static_cast<LibTextWidget*>(slot_labels[index]), static_cast<s32>(associated), index + EQUIP_MSG_SLOT_NAME_BASE, 1,
-                                         14.0f, y, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(static_cast<LibTextWidget*>(slot_labels[index]), 14.0f, y, 0.0f, 0.0f, static_cast<s32>(associated), index + EQUIP_MSG_SLOT_NAME_BASE, 1);
         lib_container_attach_widget(window_container, slot_labels[index]);
         slot_labels[index]->set_scale(0.8f, 0.8f);
         slot_labels[index]->set_tint(0x806080);
@@ -2305,8 +2304,7 @@ s32 EquipSlotWindow::create_widgets(u32 associated)
         item_icons[index]->set_scale(0.9f, 0.9f);
         lib_container_attach_widget(window_container, item_icons[index]);
         empty_labels[index] = new (0) LibTextWidget;
-        lib_text_init_resource_rectangle(static_cast<LibTextWidget*>(empty_labels[index]), static_cast<s32>(associated), EQUIP_MSG_NONE, 0, 12.0f,
-                                         38.0f + row_spacing * static_cast<float>(index), 284.0f, 24.0f);
+        lib_text_init_resource_rectangle(static_cast<LibTextWidget*>(empty_labels[index]), 12.0f, 38.0f + row_spacing * static_cast<float>(index), 284.0f, 24.0f, static_cast<s32>(associated), EQUIP_MSG_NONE, 0);
         empty_labels[index]->set_scale(0.9f, 0.9f);
         empty_labels[index]->visible = 0;
         lib_container_attach_widget(window_container, empty_labels[index]);

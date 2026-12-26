@@ -10,7 +10,6 @@ class BattleEffect;
 class BattleGeneralAttack;
 class BattleNortonActor;
 
-
 /** Battle object with vtable D_163B60 in main data. */
 class BattleNortonActor : public BattleEnemyActor
 {

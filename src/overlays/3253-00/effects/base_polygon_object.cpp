@@ -15,28 +15,21 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/shape_lines.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/blood_scylla_object.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 
-class Battle270B40Object4;
 class Battle270B40Object6;
 class Battle3B2750Object15;
 class BattleEffect;
 class BattleGeneralAttack;
 class LibTransform;
-struct Battle243E00Object2;
-struct Battle270410Object;
 struct Battle270F90Object2;
-struct Battle2AE610Object3;
-struct Battle2AEAA0Object;
 struct Battle3B24E0Object2;
 struct Battle3B24E0Object5;
 struct Battle3B24E0Object;
 struct Battle3B2750Object6;
 struct Battle3B2750Object7;
-struct Battle3B2750Object8;
-struct Battle3B2750Object9;
 struct Battle3B31B0Object;
 struct Battle3B34B0Object2;
 struct Battle3B34B0Object;
@@ -64,7 +57,7 @@ void BattlePolygonFilter::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003AD2A0((BattleEffect*)this);
+        BattleEffect::update();
         LibTransform* node = this->node;
 
         if (!node->matrix_ready)
@@ -207,7 +200,7 @@ struct Battle3B24E0Object5
  */
 void fade_out_effect(Battle3B24E0Object6* self)
 {
-    reset_each_part(self->unk2e4, self->unk399);
+    stop_each_emitter((LibParticleEmitter**)self->unk2e4, self->unk399);
     self->unk39e = 0;
     float time = self->unk364;
 
@@ -349,17 +342,6 @@ struct Battle3B2750Object7
     FieldVec4A unk40;
 };
 
-struct Battle3B2750Object8
-{
-    Battle3B2750Object9* unk00[1];
-};
-
-struct Battle3B2750Object9
-{
-    u8 unk00[0x3EC];
-    s32 unk3ec;
-};
-
 void test_effect_hit(Battle3B5870Object* self, void* object, u8 value, u8 value2);
 
 /** @brief Update an effect: advance its animation, create and end its child effects, follow its owner, test hits, and release it when its end is reached. */
@@ -370,7 +352,7 @@ void BattleEffect::update()
     Battle3B2750Object2* child;
     s32 child_index;
     BattlePolygonFilter* new_child;
-    void* effects;
+    BattleEffectManager* effects;
     float child_marker;
     float marker;
     FieldVec4A node_position;
@@ -380,7 +362,7 @@ void BattleEffect::update()
     u8 phase;
 
     if (!has_missing_bits(((BattleState*)g_battle)->status->pause_flags, self->effect_pause_mask) &&
-        (((BattleEffectBody*)((Battle2AE610Object3*)self))->BattleEffectBody::update(), phase = ((BattleState*)g_battle)->status->phase, phase <= 8))
+        (((BattleEffectBody*)self)->BattleEffectBody::update(), phase = ((BattleState*)g_battle)->status->phase, phase <= 8))
     {
         if (self->is_fading != 0 || phase >= 6)
         {
@@ -399,7 +381,7 @@ void BattleEffect::update()
                     if (self->is_fading != 0 && child->unk00 != 0)
                     {
                         child->unk04 = 0;
-                        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(((BattleState*)g_battle)->app->effects), (s32)child->unk16,
+                        bool is_loaded = ((BattleState*)g_battle)->app->effects->is_loaded((s32)child->unk16,
                                                                  (s32)child->unk14, child->unk18);
 
                         if (is_loaded)
@@ -447,7 +429,7 @@ void BattleEffect::update()
                             if (new_child->load((void*)child->unk0c, child->unk10, 0, 0) & 0xFF)
                             {
                                 effects = ((BattleState*)g_battle)->app->effects;
-                                s32 slot = battle_add_effect((Battle243E90Object3*)effects, new_child, (s32)1, (s32)2);
+                                s32 slot = effects->add(new_child, (s32)1, (s32)2);
 
                                 if (slot >= 0)
                                 {
@@ -459,7 +441,7 @@ void BattleEffect::update()
                                     child->unk00 = new_child;
                                     child->unk16 = 2;
                                     child->unk14 = slot;
-                                    child->unk18 = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                                    child->unk18 = effects->get_serial(2, slot);
                                 }
                             }
 
@@ -468,7 +450,7 @@ void BattleEffect::update()
                                 delete new_child;
 
                                 new_child = 0;
-                                func_0013DAA0(0);
+                                FlushCache(0);
                             }
                         }
 
@@ -555,7 +537,7 @@ void BattleEffect::update()
 
                             if (self->waits_for_particles != 0)
                             {
-                                reset_parts((Battle3B2750Object8*)self->emitters, self->emitter_count);
+                                stop_emitters(self->emitters, self->emitter_count);
 
                                 self->advances_motion = 0;
                             }
@@ -571,7 +553,7 @@ void BattleEffect::update()
 
                             if (self->waits_for_particles != 0)
                             {
-                                reset_parts((Battle3B2750Object8*)self->emitters, self->emitter_count);
+                                stop_emitters(self->emitters, self->emitter_count);
 
                                 self->advances_motion = 0;
                             }
@@ -583,7 +565,7 @@ void BattleEffect::update()
                         {
                             if (self->waits_for_particles != 0)
                             {
-                                reset_parts((Battle3B2750Object8*)self->emitters, self->emitter_count);
+                                stop_emitters(self->emitters, self->emitter_count);
 
                                 self->advances_motion = 0;
                             }
@@ -621,7 +603,7 @@ void BattleEffect::update()
                 {
                     if (self->stops_emitters_at_end != 0)
                     {
-                        reset_parts((Battle3B2750Object8*)self->emitters, self->emitter_count);
+                        stop_emitters(self->emitters, self->emitter_count);
                     }
 
                     if (self->waits_for_particles == 0 || ((BattleEffectOwner*)(&self->pool))->has_live_particles() == 0)
@@ -707,16 +689,11 @@ void BattleGeneralAttack::start_effect_sequencer(void* data, s32 stays_in_place)
         }
         else
         {
-            sequencer = (BattleSequencer*)func_00100E70(0x200, 941, D_3E9FA0);
+            sequencer = new (941, D_3E9FA0) BattleSequencer;
 
             if (sequencer != 0)
             {
-                sequencer = (BattleSequencer*)construct_battle_sequencer(sequencer);
-            }
-
-            if (sequencer != 0)
-            {
-                set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
+                sequencer->set_sequence((BattleSequence*)data);
 
                 if (this != 0)
                 {
@@ -729,12 +706,12 @@ void BattleGeneralAttack::start_effect_sequencer(void* data, s32 stays_in_place)
                     sequencer->owns_transform = 0;
                 }
 
-                if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, (BattleSequencer*)sequencer) == 0)
+                if (g_battle->app->sequencers->add(sequencer) == 0)
                 {
                     delete sequencer;
 
                     sequencer = 0;
-                    func_0013DAA0(0);
+                    FlushCache(0);
                 }
             }
         }
@@ -743,12 +720,7 @@ void BattleGeneralAttack::start_effect_sequencer(void* data, s32 stays_in_place)
     }
     else
     {
-        LibTransform* transform = (LibTransform*)func_00100E70(0x210, 1657, D_3EA490);
-
-        if (transform != 0)
-        {
-            transform = (LibTransform*)func_004DD1F0(transform);
-        }
+        LibTransform* transform = new (1657, D_3EA490) LibTransform;
 
         if (transform != 0)
         {
@@ -827,7 +799,7 @@ struct Battle3B31B0Object5
     u8 unk00[0x10];
 };
 
-u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, LibLightList* object3, void* object4, Battle270B40Object6* object5, u8 value,
+u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, Battle270B40Object6* object5, u8 value,
                        s32 value2, u8 value3);
 
 /**
@@ -848,7 +820,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
     self->unk3a4 = owns_shape_data;
     load_model_data((Battle270F90Object2*)self, model_data, 1);
 
-    if (create_battle_model((Battle270B40Object4*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
+    if (create_battle_model((BattleStage*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (Battle270B40Object6*)g_renderer, 1, 2, 0) == 0)
     {
         return 0;
@@ -870,7 +842,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
 
     if (animation_data != 0)
     {
-        if (((BattleEffectBody*)((Battle2AEAA0Object*)self))->allocate_motions(1) == 0)
+        if (((BattleEffectBody*)self)->allocate_motions(1) == 0)
         {
             return 0;
         }
@@ -884,7 +856,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
         self->func_slot20(0, 0.0f, self->unk458, 0);
     }
 
-    ((BattleEffectBody*)((Battle270410Object*)self))->set_model_fog(self->unk3a3);
+    ((BattleEffectBody*)self)->set_model_fog(self->unk3a3);
     u8 emitter_count = self->unk399;
     self->unk2e4 = (Battle3B31B0Object*)operator new[](emitter_count * 4, 1602, D_3EA490);
 
@@ -1084,7 +1056,7 @@ public:
  */
 void fade_out_model_effect(Battle3B34B0Object3* self)
 {
-    reset_each_part(self->unk124, self->unk1d9);
+    stop_each_emitter((LibParticleEmitter**)self->unk124, self->unk1d9);
     self->unk1de = 0;
     float fade_time = self->unk1a4;
 
@@ -1364,7 +1336,7 @@ void BattleModelEffect::update()
 
                             if (self->unk1e1 != 0)
                             {
-                                reset_parts(self->unk124, self->unk1d9);
+                                stop_emitters((LibParticleEmitter**)self->unk124, self->unk1d9);
                             }
                         }
 
@@ -1378,7 +1350,7 @@ void BattleModelEffect::update()
 
                             if (self->unk1e1 != 0)
                             {
-                                reset_parts(self->unk124, self->unk1d9);
+                                stop_emitters((LibParticleEmitter**)self->unk124, self->unk1d9);
                             }
                         }
 
@@ -1393,7 +1365,7 @@ void BattleModelEffect::update()
                 {
                     if (self->unk1e8 != 0)
                     {
-                        reset_parts(self->unk124, self->unk1d9);
+                        stop_emitters((LibParticleEmitter**)self->unk124, self->unk1d9);
                     }
 
                     if (self->unk1e1 == 0 || ((BattleEffectOwner*)(&self->unkd0))->has_live_particles() == 0)
@@ -1425,16 +1397,11 @@ void BattleFireBoltEffect::start_model_effect_sequencer(void* data, s32 stays_in
         }
         else
         {
-            sequencer = (BattleSequencer*)func_00100E70(0x200, 941, D_3E9FA0);
+            sequencer = new (941, D_3E9FA0) BattleSequencer;
 
             if (sequencer != 0)
             {
-                sequencer = (BattleSequencer*)construct_battle_sequencer(sequencer);
-            }
-
-            if (sequencer != 0)
-            {
-                set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
+                sequencer->set_sequence((BattleSequence*)data);
 
                 if (this != 0)
                 {
@@ -1447,12 +1414,12 @@ void BattleFireBoltEffect::start_model_effect_sequencer(void* data, s32 stays_in
                     sequencer->owns_transform = 0;
                 }
 
-                if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, sequencer) == 0)
+                if (g_battle->app->sequencers->add(sequencer) == 0)
                 {
                     delete sequencer;
 
                     sequencer = 0;
-                    func_0013DAA0(0);
+                    FlushCache(0);
                 }
             }
         }
@@ -1461,12 +1428,7 @@ void BattleFireBoltEffect::start_model_effect_sequencer(void* data, s32 stays_in
     }
     else
     {
-        LibTransform* transform = (LibTransform*)func_00100E70(0x210, 1340, D_3EA490);
-
-        if (transform != 0)
-        {
-            transform = (LibTransform*)func_004DD1F0(transform);
-        }
+        LibTransform* transform = new (1340, D_3EA490) LibTransform;
 
         if (transform != 0)
         {
@@ -1542,7 +1504,7 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
     self->unk1e4 = owns_shape_data;
     load_model_data((Battle270F90Object2*)self, model_data, 1);
 
-    if (create_battle_model((Battle270B40Object4*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
+    if (create_battle_model((BattleStage*)self, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (Battle270B40Object6*)g_renderer, 1, 2, 0) == 0)
     {
         return 0;
@@ -1556,7 +1518,7 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
         battle_show_shape_lines(self->unk204);
     }
 
-    ((BattleEffectBody*)((Battle270410Object*)self))->set_model_fog(self->unk1e3);
+    ((BattleEffectBody*)self)->set_model_fog(self->unk1e3);
     u8 emitter_count = self->unk1d9;
     self->unk124 = (Battle3B3C00Object*)operator new[](emitter_count * 4, 1285, D_3EA490);
 

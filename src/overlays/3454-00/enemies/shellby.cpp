@@ -7,7 +7,6 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
@@ -58,7 +57,6 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 extern u8 D_3E17D0[];
 
@@ -113,7 +111,7 @@ void BattleShellbyActor::update_skill_1()
             self->action_step++;
             set_motion_hold((BattlePartSet*)self->part_set.parts, 1);
             node = (s32)self->control_joint3;
-            records = (void*)((s32)self + 0xCC0);
+            records = &self->effect_records;
             memcpy(&settings, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x17), 0x160);
             settings.unkb8 = battle_get_indexed_entry((BattleIndexedData*)records, 0x16);
             settings.unk12c = 0x12;
@@ -230,5 +228,5 @@ void BattleShellbyActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

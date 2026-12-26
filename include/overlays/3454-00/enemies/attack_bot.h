@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle333280Object4;
+class BattleAttackBotActor;
 class FieldVec4A;
 class Battle3343C0Object;
 class BattleEffect;
@@ -36,6 +36,16 @@ public:
      */
     void update_attack_bot_flames(s32 can_hit);
 
+    /**
+     * @brief Hit every opponent near a point.
+     *
+     * Each one can be hit again only after a delay.
+     *
+     * @param center Center of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_attack_bot_point(FieldVec4A* center, float radius);
+
     s32 variant;
     BattleObjectRef<BattleEffect> right_flame;
     BattleObjectRef<BattleEffect> left_flame;
@@ -45,16 +55,5 @@ public:
     float hit_delays[1];
     u8 unk2fc4[0x2C];
 };
-
-/**
- * @brief Hit every opponent near a point.
- *
- * Each one can be hit again only after a delay.
- *
- * @param self Enemy.
- * @param center Center of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* center, float radius);
 
 #endif

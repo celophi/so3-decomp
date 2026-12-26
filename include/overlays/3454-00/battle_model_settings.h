@@ -43,7 +43,7 @@ public:
      * @brief Report whether the effect is supported.
      * @return Always one here.
      */
-    virtual s32 owner_slot08();
+    virtual bool owner_slot08();
 
     /** @brief Release the loaded resource. */
     virtual void release();

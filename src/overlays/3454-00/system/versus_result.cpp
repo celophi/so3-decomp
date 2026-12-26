@@ -1,8 +1,7 @@
 #include "overlays/3454-00/system/versus_result.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
 #include "overlays/3454-00/system/packet_helpers.h"
-#include "overlays/3454-00/interface/background_decompress.h"
-#include "overlays/3454-00/system/battle_app.h"
+#include "overlays/3454-00/battle_decompressor.h"
 #include "overlays/3454-00/system/screen_pass.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -59,7 +58,7 @@ void load_versus_result_texture(void* object)
     Battle1F6660Object3* packed_image;
     Battle1F6660Object5* banner = (Battle1F6660Object5*)object;
     u8 step = banner->unke1;
-    void* decompressor = (void*)(s32)g_battle->app->decompressor;
+    BattleDecompressor* decompressor = g_battle->app->decompressor;
 
     switch (step)
     {
@@ -94,21 +93,21 @@ void load_versus_result_texture(void* object)
 
             s32 image_size = packed_image->unk08 + 0x80;
 
-            if (D_1B6684 != 0)
+            if (g_field_allocation_heap != 0)
             {
-                allocation = func_001135B0(D_1B6684, image_size);
+                allocation = (s32)resident_heap_allocate_top((ResidentHeap*)g_field_allocation_heap, image_size);
             }
 
             if (allocation == 0)
             {
-                allocation = allocate_low_block((Battle1DF530Object*)g_battle->app, image_size, 0x80);
+                allocation = g_battle->app->allocate_low_block(image_size, 0x80);
             }
 
             if (allocation != 0)
             {
                 banner->unke8 = (void*)allocation;
                 banner->unke4 = (void*)((allocation + 0x7F) & ~0x7F);
-                banner->unkec = queue_decompression((Battle257BE0Object3*)decompressor, (s32)packed_image, (s32)banner->unke4, 0, 1);
+                banner->unkec = decompressor->queue_request((s32)packed_image, (s32)banner->unke4, 0, 1);
                 banner->unke1++;
                 return;
             }
@@ -120,9 +119,9 @@ void load_versus_result_texture(void* object)
         banner->unke1 = 0xFF;
         break;
     case 1:
-        if (get_decompression_state((s32)decompressor, banner->unkec) == 0)
+        if (decompressor->get_request_state(banner->unkec) == 0)
         {
-            take_decompressed_data((s32)decompressor, banner->unkec);
+            decompressor->take_data(banner->unkec);
             BattleStatus* status = g_battle->status;
             upload_battle_texture((s32)banner->unke4, (s32)banner->unke8, 0x2C, (u16)status->image_address, (u16)status->palette_address, 0x100, 0, 0, 0, 0x200,
                                   0);

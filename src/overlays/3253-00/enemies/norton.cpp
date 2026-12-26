@@ -8,7 +8,6 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
@@ -322,7 +321,7 @@ void BattleNortonActor::shoot_norton_heavy_shot()
             model_record.unk08 = record->unk0c;
             model_record.unk0c = record->unk10;
             Battle356760Object5* flight_model = (Battle356760Object5*)battle_enemy_create_flight_model(
-                (Battle27B870Object5*)this, (Battle27B870Object6*)&model_record, D_3DDCF0[this->weapon], (FieldVec4A*)&start2,
+                (BattleEnemyActor*)this, (Battle27B870Object6*)&model_record, D_3DDCF0[this->weapon], (FieldVec4A*)&start2,
                 (FieldVec4A*)&rotation2, (Battle27B870Object9*)D_3E5280, 0);
 
             if (flight_model != 0)
@@ -463,7 +462,7 @@ void BattleNortonActor::shoot_norton_bullet()
         rotation = this->rotation;
         resident_sound_play_at(g_sound, weapon == 0 ? 0x16F : 0x16E, node, 0, 0, 0x7F, 0);
         Battle356A40Object5* flight = (Battle356A40Object5*)battle_enemy_create_flight_model(
-            (Battle27B870Object5*)this, (Battle27B870Object6*)&D_3DDD00[shot_index], D_3DDCF0[weapon], &start,
+            (BattleEnemyActor*)this, (Battle27B870Object6*)&D_3DDD00[shot_index], D_3DDCF0[weapon], &start,
             &rotation, (Battle27B870Object9*)D_3E5270, 0);
 
         if (flight != 0)
@@ -831,7 +830,7 @@ void BattleNortonActor::update_norton_random_shot()
             }
 
             memcpy(&settings, (void*)battle_get_indexed_entry(records, 0x17), 0x160);
-            settings.unkb8 = get_effect_texture(g_battle->app->clut_changer);
+            settings.unkb8 = g_battle->app->effect_textures->get_texture();
             settings.unk124 = this;
             settings.unk128 = 1;
             settings.unk12c = 0x12;
@@ -881,7 +880,7 @@ void BattleNortonActor::update_norton_random_shot()
 
             if (sound >= 0)
             {
-                func_001114E0(D_1B6624, sound, 0);
+                resident_sound_stop(g_sound, sound, 0);
                 beam_sound = -1;
             }
         }
@@ -1088,7 +1087,7 @@ void BattleNortonActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (sound >= 0)
     {
-        func_001114E0(D_1B6624, sound, 0);
+        resident_sound_stop(g_sound, sound, 0);
         beam_sound = -1;
     }
 

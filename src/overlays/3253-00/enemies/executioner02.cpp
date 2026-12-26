@@ -9,7 +9,6 @@
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
@@ -23,9 +22,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
-
-struct Battle345080Object7;
 
 extern u8 D_3E5950[];
 extern const char D_3E7820[];
@@ -223,11 +219,6 @@ struct Battle345080Object5
 
 extern Battle345080Object5 D_3E5964[];
 
-struct Battle345080Object7
-{
-    s32 unk00;
-};
-
 struct Battle345080Object11
 {
     u8 unk00[0x4];
@@ -355,7 +346,7 @@ void BattleExecutioner02Actor::update_attack()
 
                     if (sound_handle >= 0)
                     {
-                        func_001114E0(D_1B6624, sound_handle, 20);
+                        resident_sound_stop(g_sound, sound_handle, 20);
                         sound_handles[i2] = -1;
                     }
 
@@ -371,7 +362,7 @@ void BattleExecutioner02Actor::update_attack()
 
                 if (ticks <= 0.0f)
                 {
-                    func_004E6CF0(2.0f * (3.1415927f * battle_random_fraction()), &sine_cosine);
+                    lib_compute_sine_cosine_pair_degree9(2.0f * (3.1415927f * battle_random_fraction()), (LibVector4*)&sine_cosine);
                     sine_cosine.y = 0.0f;
                     sine_cosine.x = 80.0f * sine_cosine.w - 40.0f;
                     sine_cosine.z = 80.0f * sine_cosine.z - 40.0f;
@@ -437,7 +428,7 @@ void BattleExecutioner02Actor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

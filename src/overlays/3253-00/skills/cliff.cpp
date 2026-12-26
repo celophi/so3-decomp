@@ -12,16 +12,12 @@
 #include "overlays/3253-00/characters/player_actions.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/skills/acrobat_locus.h"
 #include "overlays/3253-00/skills/aerial_raid.h"
 #include "overlays/3253-00/skills/been_bugger.h"
 #include "overlays/3253-00/skills/burst_tackle.h"
-#include "overlays/3253-00/skills/current_knuckle.h"
-#include "overlays/3253-00/skills/flash_chariot.h"
-#include "overlays/3253-00/skills/hammer_of_might.h"
-#include "overlays/3253-00/skills/infinity_arts.h"
+#include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/skills/max_extension.h"
-#include "overlays/3253-00/skills/might_discharge.h"
 
 /**
  * @brief Let the player continue attack 6 with another attack, once its motion is over.
@@ -108,7 +104,7 @@ void BattleCliffActor::update_attack()
     FieldVec4A target_position;
     u8 action = this->action;
 
-    if (0 <= action && action <= 5 && check_ability_cancel((Battle278710Object4*)this, 4) != 0)
+    if (0 <= action && action <= 5 && check_ability_cancel((BattlePlayerActor*)this, 4) != 0)
     {
         can_cancel = 1;
         return;
@@ -120,7 +116,7 @@ void BattleCliffActor::update_attack()
         update_dash_attack_loop(17.0f, 19.0f);
         break;
     case 0xD:
-        if (can_cancel != 0 && check_ability_cancel((Battle278710Object4*)this, 0))
+        if (can_cancel != 0 && check_ability_cancel((BattlePlayerActor*)this, 0))
         {
             return;
         }
@@ -201,25 +197,13 @@ void BattleCliffActor::update_attack()
     this->BattlePlayerActor::update_attack();
 }
 
-class Battle2B2050Object;
-struct Battle2DEF80Object;
 class BattleActor;
 class BattleEffect;
-struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
-class Battle2DF130Object2;
 struct Battle2DF130Object4;
-struct Battle2DF310Object;
-struct Battle2DF310Object7;
-struct Battle2DF5C0Object2;
-struct Battle2DF5C0Object3;
-class Battle2DF7D0Object2;
-struct Battle2DF7D0Object5;
-struct Battle2E0040Object2;
-struct Battle3AB000Object2;
 
 extern u8 D_15C670[];
 extern float D_3DDCA8[];
@@ -234,7 +218,7 @@ float func_004E7600(void* object0, void* object1);
 /** @brief Run the battle skill in use, unless it was canceled into another one. */
 void BattleCliffActor::update_ability()
 {
-    if (can_cancel == 0 || !check_ability_cancel((Battle278710Object4*)this, 0))
+    if (can_cancel == 0 || !check_ability_cancel((BattlePlayerActor*)this, 0))
     {
         switch (ability)
         {
@@ -297,13 +281,7 @@ void BattleCliffActor::change_cliff_state(u8 new_state, s32 old_state)
                 break;
             case 0x36:
                 ability_active = 0;
-                void* old_sequencer = (void*)(s32)sequencer;
-
-                if (old_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-                    sequencer = 0;
-                }
+                release_sequencer(3);
 
                 BattleEffect* effect = skill_effect.object;
 
@@ -344,13 +322,7 @@ void BattleCliffActor::change_cliff_state(u8 new_state, s32 old_state)
                 break;
             default:
                 ability_active = 0;
-                void* running_sequencer = (void*)(s32)sequencer;
-
-                if (running_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, running_sequencer, 3);
-                    sequencer = 0;
-                }
+                release_sequencer(3);
 
                 break;
             }

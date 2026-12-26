@@ -1,18 +1,16 @@
 #include "overlays/3253-00/system/game_over.h"
-#include "overlays/3253-00/interface/background_decompress.h"
+#include "overlays/3454-00/battle_decompressor.h"
 #include "overlays/3253-00/interface/screen_mask.h"
-#include "overlays/3253-00/system/battle_app.h"
 #include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_packets.h"
 
 struct Battle2087D0Object2;
 class Battle208EB0Object;
 extern float D_3D7C80[];
 extern const char D_3DFA38[];
 extern const char D_3DFA40[];
-
-s32 func_0010D570(s32 value0);
 
 struct Battle2087D0Object5
 {
@@ -109,7 +107,7 @@ void load_game_over_texture(void* object)
     s32 allocation;
     const Battle2087D0Object2* common_file;
     const Battle2087D0Object3* file;
-    void* decompressor = g_battle->app->decompressor;
+    BattleDecompressor* decompressor = g_battle->app->decompressor;
 
     switch (self->unk11c)
     {
@@ -128,14 +126,14 @@ void load_game_over_texture(void* object)
 
             if (allocation == 0)
             {
-                allocation = allocate_low_block((Battle1DF530Object*)g_battle->app, size, 0x80);
+                allocation = g_battle->app->allocate_low_block(size, 0x80);
             }
 
             if (allocation != 0)
             {
                 self->unk118 = (void*)allocation;
                 self->unk114 = (void*)((allocation + 0x7F) & ~0x7F);
-                self->unk124 = queue_decompression((Battle257BE0Object3*)decompressor, (s32)file, (s32)self->unk114, 0, 1);
+                self->unk124 = decompressor->queue_request((s32)file, (s32)self->unk114, 0, 1);
                 self->unk11c++;
             }
             else
@@ -150,9 +148,9 @@ void load_game_over_texture(void* object)
 
         break;
     case 1:
-        if (get_decompression_state((s32)decompressor, self->unk124) == 0)
+        if (decompressor->get_request_state(self->unk124) == 0)
         {
-            take_decompressed_data((s32)decompressor, self->unk124);
+            decompressor->take_data(self->unk124);
             BattleStatus* status = g_battle->status;
             upload_battle_texture((s32)self->unk114, (s32)self->unk118, 0x2C, (u16)status->banner_image_address, (u16)status->banner_palette_address);
             self->unk118 = 0;
@@ -457,90 +455,43 @@ void BattleGameOver::update()
     self->unkbe = 0;
 }
 
-struct Battle209260Object6
-{
-    u8 unk00[0x90];
-    LibPacketBuffer* unk90[2];
-    u8 unk98[0x26];
-    s8 unkbe;
-    u8 unkbf[0x29];
-    u8 unke8[16];
-    s32 unkf8;
-    float unkfc;
-    s32 unk100;
-    s32 unk104;
-    s32 unk108;
-    s32 unk10c;
-    BattleScreenFade* unk110;
-    s32 unk114;
-    s32 unk118;
-    s32 unk11c;
-    s32 unk120;
-    u8 unk124[0x4];
-    s32 unk128;
-    s8 unk12c;
-    s8 unk12d;
-    s8 unk12e;
-};
-
-struct Battle209260Object7
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    u8 unk0d[0x3];
-    float unk10;
-    float unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    u8 unk24[0xC];
-};
-
-struct Battle209260Object8Bits24
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
 /**
  * @brief Create the packets and the dark fade behind the screen, and choose the voice line to play.
  * @param self Game over screen.
  * @return One, or zero when a packet could not be allocated.
  */
-s32 set_up_game_over_screen(Battle209260Object6* self)
+s32 set_up_game_over_screen(BattleGameOver* self)
 {
-    Battle209260Object7 fade_settings;
+    BattleScreenFadeSettings fade_settings;
 
-    if (!create_packets(self->unk90, 0x2C))
+    if (!create_packets(self->packets, 0x2C))
     {
         return 0;
     }
 
-    self->unkbe = 1;
+    self->is_packet_ready = 1;
     self->unk12e = 0;
-    init_sprite_tag((GsGifTag*)self->unke8);
-    self->unkf8 = 0;
-    self->unkfc = -105.0f;
-    self->unk100 = 0;
-    self->unk104 = 0;
-    self->unk108 = 0;
+    init_sprite_tag((GsGifTag*)&self->sprite_tag);
+    self->x = 0.0f;
+    self->y = -105.0f;
+    self->image_opacity = 0.0f;
+    self->text_opacity = 0.0f;
+    self->pad108 = 0.0f;
     BattleScreenFade* fade = new (90, D_3E07E0) BattleScreenFade;
 
     if (fade != 0)
     {
-        fade_settings.unk00 = 2;
-        fade_settings.unk04 = 0;
-        fade_settings.unk08 = 0x801E1E16;
-        fade_settings.unk18 = 0;
-        fade_settings.unk10 = 65.0f;
-        fade_settings.unk1c = 0;
-        fade_settings.unk14 = 720.0f;
-        fade_settings.unk20 = 0;
-        fade_settings.unk0c = 0;
+        fade_settings.blend_mode = 2;
+        fade_settings.start_color = 0;
+        fade_settings.end_color = 0x801E1E16;
+        fade_settings.fade_out_time = 0;
+        fade_settings.start_delay = 65.0f;
+        fade_settings.hold_time = 0;
+        fade_settings.fade_in_time = 720.0f;
+        fade_settings.end_delay = 0;
+        fade_settings.skips_fade_in = 0;
 
-        if (set_up_screen_fade((Battle24FE90Object*)fade, &fade_settings, 0xFFFC30, 2) != 0)
+        if (fade->start(&fade_settings, 0xFFFC30, 2) != 0)
         {
             ((LibRenderer*)g_renderer)->insert_node_after(g_renderer, fade, -1);
         }
@@ -552,15 +503,15 @@ s32 set_up_game_over_screen(Battle209260Object6* self)
         }
     }
 
-    self->unk110 = fade;
+    self->unk110 = (void*)fade;
     self->unk114 = 0;
     self->unk118 = 0;
-    self->unk12c = 0;
-    self->unk12d = 0;
+    self->is_ready = 0;
+    self->is_texture_loaded = 0;
     self->unk11c = 0;
     self->unk120 = 0;
     g_battle->app->camera->display_scale = 0.16f;
-    self->unk10c = 0x3E23D70A;
+    self->unk10c = 0.16f;
     s32 victory_motion = g_battle->unk2f;
 
     if (((LibSystemSettings*)g_battle->settings)->battle_voices != 0 && victory_motion != 0)
@@ -569,11 +520,11 @@ s32 set_up_game_over_screen(Battle209260Object6* self)
 
         if (victory_motion == 0x5E)
         {
-            voice = func_0010D570(6) + 0x121F;
+            voice = (s32)resident_random_below(6) + 0x121F;
         }
         else if (victory_motion == 0x5F)
         {
-            voice = func_0010D570(5) + 0x122D;
+            voice = (s32)resident_random_below(5) + 0x122D;
         }
         else if (victory_motion == 0x59)
         {
@@ -584,7 +535,7 @@ s32 set_up_game_over_screen(Battle209260Object6* self)
             voice = 0x113C;
         }
 
-        self->unk128 = voice;
+        self->voice = voice;
     }
 
     return 1;

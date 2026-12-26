@@ -9,7 +9,7 @@ struct Battle28AC40Object2;
 struct Battle28AE20Object2;
 struct Battle28B4F0Object3;
 class BattleActor;
-struct Battle28BEC0Object18;
+class BattleEnemyActor;
 class BattleActor;
 class BattleEnemyActor;
 class BattleActor;
@@ -64,7 +64,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self);
  * @param mp_damage MP damage.
  * @param unused3 Unused.
  */
-void record_enemy_damage(Battle28BEC0Object18* self, BattleActor* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3);
+void record_enemy_damage(BattleEnemyActor* self, BattleActor* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3);
 
 /**
  * @brief Start an attack that connects before the target can act, or walk up to the target first.

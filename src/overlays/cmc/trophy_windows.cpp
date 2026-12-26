@@ -50,7 +50,7 @@ s32 TrophyNoDataWindow::create_widgets(u32 associated)
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 528.0f, 128.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x234A, 0, 16.0f, 16.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(unkac, 16.0f, 16.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x234A, 0);
     lib_container_attach_widget(window_container, unkac);
     return 1;
 }
@@ -207,9 +207,9 @@ s32 TrophySkipConfirmWindow::create_widgets(u32 associated)
     marker = new (0) FieldTextUnderline;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 600.0f, 164.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2349, 0, 16.0f, 16.0f, 568.0f, 120.0f);
-    lib_text_init_resource_rectangle(unkb0, static_cast<s32>(associated), 0x7E8, 0, 188.0f, 128.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(unkb4, static_cast<s32>(associated), 0x7E9, 0, 328.0f, 128.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(unkac, 16.0f, 16.0f, 568.0f, 120.0f, static_cast<s32>(associated), 0x2349, 0);
+    lib_text_init_resource_rectangle(unkb0, 188.0f, 128.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x7E8, 0);
+    lib_text_init_resource_rectangle(unkb4, 328.0f, 128.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x7E9, 0);
     unkac->set_horizontal_align(1);
     lib_container_attach_widget(window_container, unkac);
     lib_container_attach_widget(window_container, unkb0);
@@ -398,8 +398,8 @@ s32 TrophySlotSelectWindow::create_widgets(u32 associated)
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 360.0f, 112.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
     panels.append(panel);
-    lib_text_init_resource_rectangle(first_text, static_cast<s32>(associated), 0x513, 0, 70.0f, 24.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(second_text, static_cast<s32>(associated), 0x514, 0, 70.0f, 64.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(first_text, 70.0f, 24.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x513, 0);
+    lib_text_init_resource_rectangle(second_text, 70.0f, 64.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x514, 0);
     lib_container_attach_widget(window_container, first_text);
     lib_container_attach_widget(window_container, second_text);
     selector->setup_selection_grid(1, 2, 1, 0, 1, 70.0f, 36.0f, 0.0f, 40.0f);
@@ -458,7 +458,7 @@ s32 TrophyCorruptWindow::create_widgets(u32 associated)
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 486.0f, 164.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2348, 0, 16.0f, 16.0f, 454.0f, 120.0f);
+    lib_text_init_resource_rectangle(unkac, 16.0f, 16.0f, 454.0f, 120.0f, static_cast<s32>(associated), 0x2348, 0);
     lib_container_attach_widget(window_container, unkac);
     return 1;
 }
@@ -595,9 +595,9 @@ s32 TrophyNoDataConfirmWindow::create_widgets(u32 associated)
     marker = new (0) FieldTextUnderline;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 520.0f, 232.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2345, 0, 16.0f, 40.0f, 488.0f, 120.0f);
-    lib_text_init_resource_rectangle(unkb0, static_cast<s32>(associated), 0x7E8, 0, 168.0f, 196.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(unkb4, static_cast<s32>(associated), 0x7E9, 0, 288.0f, 196.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(unkac, 16.0f, 40.0f, 488.0f, 120.0f, static_cast<s32>(associated), 0x2345, 0);
+    lib_text_init_resource_rectangle(unkb0, 168.0f, 196.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x7E8, 0);
+    lib_text_init_resource_rectangle(unkb4, 288.0f, 196.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x7E9, 0);
     unkac->set_horizontal_align(1);
     unkac->set_vertical_align(1);
     lib_container_attach_widget(window_container, unkac);
@@ -654,7 +654,7 @@ s32 TrophyLoadFailedWindow::create_widgets(u32 associated)
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 444.0f, 112.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2344, 0, 16.0f, 16.0f, 412.0f, 120.0f);
+    lib_text_init_resource_rectangle(unkac, 16.0f, 16.0f, 412.0f, 120.0f, static_cast<s32>(associated), 0x2344, 0);
     lib_container_attach_widget(window_container, unkac);
     return 1;
 }
@@ -697,7 +697,7 @@ s32 TrophyLoadedWindow::create_widgets(u32 associated)
     unkac = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 444.0f, 112.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x2343, 0, 16.0f, 16.0f, 412.0f, 120.0f);
+    lib_text_init_resource_rectangle(unkac, 16.0f, 16.0f, 412.0f, 120.0f, static_cast<s32>(associated), 0x2343, 0);
     lib_container_attach_widget(window_container, unkac);
     return 1;
 }
@@ -776,7 +776,7 @@ s32 TrophyCheckingWindow::create_widgets(u32 associated)
     unkb0 = new (0) LibTextWidget;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 440.0f, 164.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkb0, static_cast<s32>(associated), 0x2342, 0, 16.0f, 16.0f, 408.0f, 120.0f);
+    lib_text_init_resource_rectangle(unkb0, 16.0f, 16.0f, 408.0f, 120.0f, static_cast<s32>(associated), 0x2342, 0);
     lib_container_attach_widget(window_container, unkb0);
     return 1;
 }
@@ -848,7 +848,7 @@ s32 TrophyNoCardWindow::create_widgets(u32 associated)
 
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 540.0f, 120.0f, 88.0f);
     lib_container_attach_widget(window_container, panel);
-    lib_text_init_resource_rectangle(unkac, static_cast<s32>(associated), 0x519, 0, 24.0f, 24.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(unkac, 24.0f, 24.0f, 0.0f, 0.0f, static_cast<s32>(associated), 0x519, 0);
     lib_container_attach_widget(window_container, unkac);
     return 1;
 }

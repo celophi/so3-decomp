@@ -13,27 +13,13 @@
 #include "overlays/3454-00/enemies/killer_wasp.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class BattleActor;
-class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-class BattleKillerWaspActor;
-struct BattlePartSet;
-struct Obj27E060;
-
-struct Battle344350Object2;
-struct Battle344350Object3;
-struct Battle344350Object7;
-struct Battle344740Object3;
-struct Battle344740Object4;
-struct Battle344740Object6;
 
 extern u8 D_3E1F00[];
 extern u8 D_3E1F10[];
 extern u8 D_3E1F20[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle343310Object5
 {
@@ -160,7 +146,7 @@ void BattleToadBeastActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

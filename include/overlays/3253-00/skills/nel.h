@@ -7,9 +7,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2CD730Object8;
-class Battle2CDCA0Object6;
-struct Battle2CE840Object5;
 struct Battle2CF9D0Object;
 class BattleEffect;
 class BattleFujinEffect;

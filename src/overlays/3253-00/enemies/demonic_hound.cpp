@@ -79,7 +79,7 @@ void hit_actors_around_demonic_hound(void* hound, s32 hit_kind, s32 action, floa
 
                 if (distance < 0.0f)
                 {
-                    func_004EA000(&contact);
+                    lib_normalize_vector3((float*)&contact);
                     float actor_radius = actor->radius;
                     contact.x *= actor_radius;
                     contact.y *= actor_radius;
@@ -175,7 +175,6 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct Obj27E060;
 
 extern u8 D_3E5330[];
 extern const char D_3E7BE0[];
@@ -383,7 +382,7 @@ void BattleDemonicHoundActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

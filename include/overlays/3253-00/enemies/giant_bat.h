@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle340FF0Object5;
+class BattleGiantBatActor;
 struct Battle340FF0Object6;
 class FieldVec4A;
 struct Battle340FF0Object8;
@@ -91,7 +91,7 @@ public:
  * @param direction Direction of the wave.
  * @param duration Life time in ticks.
  */
-void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
+void shoot_giant_bat_sound_wave(BattleGiantBatActor* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
                                 float duration);
 
 #endif

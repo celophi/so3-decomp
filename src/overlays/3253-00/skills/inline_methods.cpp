@@ -128,7 +128,7 @@ void finish_flight_outside_field(void* self)
 void BattleCannonShieldMissile::finish_cannon_shield_missile_on_ground(const FieldVec4A* origin, const FieldVec4A* point)
 {
     ((BattleEffectOwner*)(&pool))->show_hit_flash(point);
-    finish_flight((Battle3C8A10Object6*)this);
+    finish_flight();
     count_flight_miss();
     has_hit_ground = 1;
 }

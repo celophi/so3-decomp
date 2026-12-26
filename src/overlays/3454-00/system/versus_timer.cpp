@@ -46,8 +46,6 @@ struct Battle1FAC70Owner
     u8 unk114;
 };
 
-s32 func_0013CA60(void* object0);
-
 /**
  * @brief Put an alpha value into a colour.
  * @param alpha Alpha.
@@ -156,7 +154,7 @@ void draw_versus_timer(Battle1FAC70Owner* self)
 
             if (self->unk114 == 0)
             {
-                func_00112400(D_1B65F8, 0xE, 0, 0, 0x7F, 0x40, 0x2AF8);
+                resident_sound_play(g_sound, 0xE, 0, 0, 0x7F, 0x40, 0x2AF8);
                 self->unk114 = 1;
             }
         }
@@ -199,7 +197,7 @@ void draw_versus_timer(Battle1FAC70Owner* self)
                 sprintf(text, (const char*)D_3DF648, (s32)(time / 60.0f));
             }
 
-            s32 count = func_0013CA60(text);
+            s32 count = strlen(text);
 
             for (s32 j = 0; j < count; j++)
             {

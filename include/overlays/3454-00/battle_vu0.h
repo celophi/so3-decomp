@@ -95,7 +95,7 @@ static inline void vu0_scale_and_add_xyz(void* out, const void* direction, const
  * @param out Aligned destination.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_cannon_missile_homing in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleCannonShieldMissile::update_homing in 3454-00.
  */
 static inline void vu0_scale_and_add_vf2_xyz(void* out, const void* direction, float scale)
 {
@@ -227,7 +227,7 @@ static inline void vu0_difference_xyz(void* out, const void* from, const void* t
  * @param distance Aligned destination of the distance (x).
  * @param from Aligned start point.
  * @param to Aligned end point.
- * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); set_thunder_direction in 3454-00.
+ * @see VSQRT in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::set_direction_between in 3454-00.
  */
 static inline void vu0_difference_and_distance_xyz(void* out, void* distance, const void* from, const void* to)
 {
@@ -397,7 +397,7 @@ static inline void vu0_move_to_vf6(float value)
 /**
  * @brief Move a scalar into vf12 (one qmtc2).
  * @param value Value for the x component.
- * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_move_to_vf12(float value)
 {
@@ -2020,7 +2020,7 @@ static inline void vu0_store_advanced_vf10(void* out)
  * @param point Aligned point to move.
  * @param offset Aligned offset.
  * @param scale Factor for the offset.
- * @see VMULAw/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see VMULAw/VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_add_spread_xyz(void* point, const void* offset, float scale)
 {

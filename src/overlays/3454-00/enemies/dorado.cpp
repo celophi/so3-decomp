@@ -13,6 +13,8 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 
+struct Battle338840Object3;
+
 class Battle338840Object4
 {
 public:
@@ -135,7 +137,7 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
                 (Battle338840Object3*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E2478, &position,
                                                                 &position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -163,7 +165,7 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
 
         if (!(battle_get_part_frame((BattlePartSet*)&self->unk1f0) <= (float)(u32)timing2->unk04))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -233,7 +235,7 @@ void BattleDoradoActor::on_state_change(u8 new_state, u8 previous_state)
         effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

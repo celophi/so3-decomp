@@ -5,8 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle3AF3F0Object2;
-
 struct Battle3AF290Object;
 
 /** Battle object with vtable D_168F80 in main data. */
@@ -26,18 +24,9 @@ public:
      */
     s32 load_effect_textures(Battle3AF290Object* model_data, s32 shape_data, s32 binds_shape);
 
-    s32 unk220;
+    s32 texture;
     s32 unk224;
     u8 pad228[0x8];
 };
-
-/**
- * @brief Get the texture shared by the ring and sphere effects.
- * @param object Table that owns the texture.
- * @return The texture.
- */
-u32 get_effect_texture(void* object);
-
-void* func_003A9B10(Battle3AF3F0Object2* self);
 
 #endif

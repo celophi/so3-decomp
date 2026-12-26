@@ -1,4 +1,3 @@
-#include "overlays/3454-00/magic/deep_freeze.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -7,57 +6,31 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
-
-struct Battle390F90Object5
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleActor* unk24;
-    BattleModelObject* unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    u8 unk3c[0x4];
-};
 
 /**
  * @brief Start the attack of Deep Freeze on the ground below the first target, with its sequence.
  */
 void BattleMagicScript::create_deep_freeze_attack()
 {
-    Battle390F90Object5 settings;
-    FieldVec4A position;
-    settings.unk20 = 0;
-    settings.unk00 = (s32)&data;
-    settings.unk1c = 0;
-    settings.unk08 = 2;
-    settings.unk14 = 0;
-    settings.unk0c = 1;
-    settings.unk18 = 0;
-    settings.unk04 = 0;
+    BattleAttackSettings settings;
+    settings.data = &data;
+    settings.animation_entry = 2;
+    settings.shape_entry = 1;
+    settings.model_entry = 0;
     BattleModelObject* target_actor = targets[0];
+    FieldVec4A position;
     position = target_actor->position;
     float ground_y = get_ground_height(&position);
-    settings.unk10 = (s32)&position;
+    settings.position = &position;
     position.y = ground_y;
-    settings.unk24 = caster;
-    settings.unk30 = 9;
-    settings.unk34 = 45.0f;
-    settings.unk28 = target_actor;
-    settings.unk2c = 0;
-    BattleGeneralAttack* attack = (BattleGeneralAttack*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+    settings.attacker = caster;
+    settings.attack_index = 9;
+    settings.hit_interval = 45.0f;
+    settings.target = (BattleActor*)target_actor;
+    settings.attack_kind = 0;
+    BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
     if (attack != 0)
     {
@@ -67,9 +40,9 @@ void BattleMagicScript::create_deep_freeze_attack()
         }
 
         attack->releases_at_end = 0;
-        add_attack_window((Battle3C8390Object2*)attack, 4, 95.0f, 314.0f);
-        effects[0].slot = settings.unk38;
-        effects[0].pool = settings.unk3a;
+        attack->add_window(4, 95.0f, 314.0f);
+        effects[0].slot = settings.slot;
+        effects[0].pool = settings.pool;
     }
 
     effects[0].effect = attack;
@@ -95,7 +68,7 @@ void BattleMagicScript::update_deep_freeze_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 0, 2.0f);
+            create_magic_start_rings(0, 2.0f);
             create_deep_freeze_attack();
             step = 1;
             break;
@@ -110,7 +83,7 @@ void BattleMagicScript::update_deep_freeze_spell()
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, entry->pool, entry->slot);
+                        g_battle->app->effects->remove(entry->pool, entry->slot);
                         first_entry->effect = 0;
                         step = 2;
                     }
@@ -126,7 +99,7 @@ void BattleMagicScript::update_deep_freeze_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

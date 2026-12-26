@@ -20,10 +20,9 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-struct Battle319840Object13;
 class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
@@ -32,10 +31,7 @@ class LibTransform;
 class BattleEnemyActor;
 class BattleExecutioner03Actor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
-struct Battle265660Object2;
 struct Battle265660Object3;
 struct Battle27C2A0Object7;
 struct Battle317E20Object5;
@@ -75,8 +71,6 @@ struct Battle317E20Object7
     BattleExecutioner03Laser* unk0c;
 };
 
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
 /**
  * @brief Shoot a laser.
  * @param model_entry File entry of the laser.
@@ -104,8 +98,7 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
         laser2->attacker = this;
         ((BattleEffectOwner*)&laser2->pool)->link_owner();
         s32 action = this->action;
-        laser2->attack_kind = 1;
-        laser2->attack_index = action;
+        laser2->set_attack(1, action);
         set_hit_flash((Battle3B4160Object*)&laser2->pool, hit_flash, 0);
         laser2->speed = laser_settings->unk00;
         laser2->step_count = (s32)laser_settings->unk04;
@@ -126,15 +119,15 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
 
         if (laser2->load((void*)battle_get_indexed_entry(&effect_records, model_entry), 0, 0) & 0xFF)
         {
-            void* effects = (void*)(s32)g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, laser2, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(laser2, 1, 2);
 
             if (slot >= 0)
             {
                 laser2->pool = 2;
                 laser2->slot = slot;
                 laser2->shooter = this;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 has_failed = 0;
             }
         }
@@ -143,7 +136,7 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
         {
             laser2->destroy();
             laser2 = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -158,25 +151,9 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
     return (s32)laser2;
 }
 
-struct Battle3180E0Object13
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-};
-
 struct Battle3180E0Object11
 {
     s32 unk00[12];
-};
-
-struct Battle3180E0Object14
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
 };
 
 struct Battle3180E0Object12
@@ -195,8 +172,8 @@ void BattleExecutioner03Actor::update_skill_2()
     FieldVec4A quaternion;
     FieldVec4A direction;
     Battle3180E0Object12 facing;
-    Battle3180E0Object13 homing;
-    Battle3180E0Object14 homing2;
+    FieldVec4A homing;
+    FieldVec4A homing2;
 
     if (g_battle->status->phase >= 5)
     {
@@ -214,8 +191,8 @@ void BattleExecutioner03Actor::update_skill_2()
 
         if (is_other_object(effect2, 0) != 0)
         {
-            this->dummy_nodes[0] = (LibTransform*)func_004A0B70(effect2->model, D_3E7238);
-            this->dummy_nodes[1] = (LibTransform*)func_004A0B70(this->effect.object->model, D_3E7248);
+            this->dummy_nodes[0] = (LibTransform*)lib_find_named_entry(effect2->model, (const char*)D_3E7238);
+            this->dummy_nodes[1] = (LibTransform*)lib_find_named_entry(this->effect.object->model, (const char*)D_3E7248);
             BattleEffect* effect = this->effect.object;
             ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
         }
@@ -276,26 +253,27 @@ void BattleExecutioner03Actor::update_skill_2()
 
                 for (i = 0; i < 6; i++)
                 {
-                    func_004E6CF0(angle, &quaternion);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&quaternion);
                     direction.x = -(-1.0f * quaternion.w);
                     direction.y = -(-1.0f * quaternion.z);
                     direction.z = 0.0f;
                     func_004E7670(&facing, &direction, 0.0f);
-                    flight = (Battle3146E0Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
+                    flight = (Battle3146E0Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
                                                                                     &node_position, (FieldVec4A*)&facing,
                                                                                     (Battle27B870Object9*)D_3E6BA0, 0);
-                    flight2 = (Battle3146E0Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
+                    flight2 = (Battle3146E0Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
                                                                                      &node_position2, (FieldVec4A*)&facing,
                                                                                      (Battle27B870Object9*)D_3E6BA0, 0);
                     angle += 1.0471976f;
 
                     if (flight != 0)
                     {
-                        homing.unk00 = 0x3DB2B8C2;
-                        homing.unk04 = 0xBA64C388;
-                        homing.unk08 = 0;
-                        homing.unk0c = 1.0f;
-                        set_flight_homing_speeds((Battle3C9A30Object*)flight->unk210, 2, (const FieldVec4A*)&homing, 60.0f);
+                        homing.x = 0.08726646f;
+                        homing.y = -0.0008726646f;
+                        homing.z = 0.0f;
+                        homing.w = 1.0f;
+                        const FieldVec4A* turn_settings = &homing;
+                        ((BattleFlightState*)flight->unk210)->set_homing(BattleFlightState::HOMING_DIRECT, turn_settings, 60.0f);
                         flight->unk174 = targets.unk00[target_index];
                         target_index++;
                         target_index %= target_count;
@@ -303,11 +281,12 @@ void BattleExecutioner03Actor::update_skill_2()
 
                     if (flight2 != 0)
                     {
-                        homing2.unk00 = 0x3DB2B8C2;
-                        homing2.unk04 = 0xBA64C388;
-                        homing2.unk08 = 0;
-                        homing2.unk0c = 1.0f;
-                        set_flight_homing_speeds((Battle3C9A30Object*)flight2->unk210, 2, (const FieldVec4A*)&homing2, 60.0f);
+                        homing2.x = 0.08726646f;
+                        homing2.y = -0.0008726646f;
+                        homing2.z = 0.0f;
+                        homing2.w = 1.0f;
+                        const FieldVec4A* turn_settings2 = &homing2;
+                        ((BattleFlightState*)flight2->unk210)->set_homing(BattleFlightState::HOMING_DIRECT, turn_settings2, 60.0f);
                         flight2->unk174 = targets.unk00[target_index];
                         target_index++;
                         target_index %= target_count;
@@ -355,7 +334,7 @@ void BattleExecutioner03Actor::update_skill_1()
 
         if (is_other_object(effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)((Battle3B3060Object3*)effect))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x29), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x29), 0);
         }
 
         dummy_nodes[0] = 0;
@@ -431,7 +410,7 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
                                                                                    (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
                                                                                    (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-            void* attack = this->attack.get();
+            BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
@@ -441,10 +420,10 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
                 float start_time2 = (float)(u32)start_frame2;
                 s32 end_frame = timing2->end_frame;
                 float end_time = (float)(u32)end_frame;
-                add_attack_window((Battle3C8390Object2*)attack, 8, start_time2, end_time);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+                attack->add_window(8, start_time2, end_time);
+                this->attack.object->set_window_sound(1, action_data->unk54);
                 void* attack2 = this->attack.object;
-                ((BattleGeneralAttack*)((Battle3B3060Object3*)attack2))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 0);
+                ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 0);
             }
 
             action_step++;
@@ -455,8 +434,6 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
 
     enemy_update_action();
 }
-
-float func_004E8EE0(void* object0, const void* object1);
 
 /**
  * @brief Run the current attack. The light one shoots ten projectiles in a fan, the heavy one shoots ten lasers from
@@ -495,7 +472,7 @@ void BattleExecutioner03Actor::update_attack()
 
             break;
         case 1:
-            float time = action_timer - D_1B66B4;
+            float time = action_timer - g_frame_ticks;
             action_timer = time;
 
             if (time < 0.0f)
@@ -514,9 +491,9 @@ void BattleExecutioner03Actor::update_attack()
                 u8 counter = action_counter2;
                 float x = -0.6981317f + -0.5235988f * (counter & 1);
                 float y = 0.017453292f * (-60.0f + 12.0f * (float)(u32)counter);
-                func_004E8EE0(&turn, &FieldVec4A(x, y, 0.0f, 1.0f));
+                lib_quaternion_from_euler((FieldVec4B*)&turn, (const float*)&FieldVec4A(x, y, 0.0f, 1.0f));
                 vu0_quaternion_multiply_assign((FieldVec4B*)&turn, (FieldVec4B*)&rotation);
-                func_004E82C0(&turn);
+                lib_normalize_quaternion((FieldVec4B*)&turn);
                 BattleGeneralLaser* projectile = (BattleGeneralLaser*)shoot_enemy_projectile(0x13, (Battle27B1F0Object3*)D_3E6BB0, &node_position,
                                                                                                (FieldVec4A*)&turn, 0x11, 0);
 
@@ -553,7 +530,7 @@ void BattleExecutioner03Actor::update_attack()
 
             if (is_other_object(effect, 0) != 0)
             {
-                dummy_nodes[0] = (LibTransform*)func_004A0B70(effect->model, D_3E7258);
+                dummy_nodes[0] = (LibTransform*)lib_find_named_entry(effect->model, (const char*)D_3E7258);
                 dummy_nodes[1] = 0;
                 action_step++;
             }
@@ -606,13 +583,13 @@ void BattleExecutioner03Actor::update_attack()
         case 3:
             if (is_other_object(this->effect.get(), 0) != 0)
             {
-                float time2 = action_timer - D_1B66B4;
+                float time2 = action_timer - g_frame_ticks;
                 action_timer = time2;
 
                 if (time2 < 0.0f)
                 {
                     D_3DE10D[0] = action_counter2 + 0x30;
-                    LibTransform* node = (LibTransform*)func_004A0B70(this->effect.object->model, D_3DE100);
+                    LibTransform* node = (LibTransform*)lib_find_named_entry(this->effect.object->model, (const char*)D_3DE100);
 
                     if (node->matrix_ready == 0)
                     {
@@ -624,9 +601,9 @@ void BattleExecutioner03Actor::update_attack()
                     node_position2.z = node->transform.m[2][3];
                     node_position2.w = 1.0f;
 
-                    func_004E8EE0(&turn2, &FieldVec4A(-0.6981317f, D_3E6BC0[action_counter2], 0.0f, 1.0f));
+                    lib_quaternion_from_euler((FieldVec4B*)&turn2, (const float*)&FieldVec4A(-0.6981317f, D_3E6BC0[action_counter2], 0.0f, 1.0f));
                     vu0_quaternion_multiply_assign((FieldVec4B*)&turn2, (FieldVec4B*)&rotation);
-                    func_004E82C0(&turn2);
+                    lib_normalize_quaternion((FieldVec4B*)&turn2);
                     BattleGeneralLaser* laser = (BattleGeneralLaser*)shoot_enforcer_laser(0x13, (Battle317E20Object5*)D_3E6BB0, &node_position2,
                                                                                             (FieldVec4A*)&turn2, 0x11, 0);
 
@@ -667,7 +644,7 @@ void BattleExecutioner03Actor::update_enforcer_ground_effect()
     float ground_height;
     FieldVec4A ground_position;
 
-    if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->ground_effect.pool, this->ground_effect.slot, this->ground_effect.serial) & 0xFF))
+    if (!(g_battle->app->effects->is_loaded(this->ground_effect.pool, this->ground_effect.slot, this->ground_effect.serial) & 0xFF))
     {
         this->ground_effect.slot = -1;
         this->ground_effect.serial = -1;
@@ -677,7 +654,7 @@ void BattleExecutioner03Actor::update_enforcer_ground_effect()
 
     if (is_other_object(this->ground_effect.object, 0) != 0)
     {
-        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, destruction_flight.pool, destruction_flight.slot, destruction_flight.serial) & 0xFF))
+        if (!(g_battle->app->effects->is_loaded(destruction_flight.pool, destruction_flight.slot, destruction_flight.serial) & 0xFF))
         {
             destruction_flight.slot = -1;
             destruction_flight.serial = -1;
@@ -693,7 +670,7 @@ void BattleExecutioner03Actor::update_enforcer_ground_effect()
             {
                 void* map = g_battle->app->stage_holder->stage;
                 ground_position = flight->position;
-                ((BattleStage*)((Battle265660Object2*)map))->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
+                ((BattleStage*)map)->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_height);
                 ground_position.y = ground_height;
                 this->ground_effect.object->position = ground_position;
                 this->ground_effect.object->rotation = destruction_flight.object->rotation;
@@ -747,7 +724,7 @@ void BattleExecutioner03Actor::update()
                     vu0_wait_microprogram();
                     vu0_store_vf1_vf4(&matrix);
                     FieldVec4A node_rotation;
-                    func_004E64E0(&node_rotation, &matrix);
+                    lib_matrix_to_quaternion((FieldVec4B*)&node_rotation, &matrix);
                     dummy_nodes[i]->copy_orientation((const LibVector4*)&node_rotation);
                     dummy_nodes[i]->update_transform_matrix();
                 }
@@ -786,7 +763,7 @@ void BattleExecutioner03Actor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Store which kind of this enemy it is and find the joints in the new model. */

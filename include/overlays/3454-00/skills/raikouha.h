@@ -31,10 +31,4 @@ public:
     void hit_actor_with_raikouha(s32 origin, void* contact_point, s32 actor);
 };
 
-/**
- * @brief Update Raikouha: show the charge, then send out the lightning at frame 48. It lasts 180, 270 or 360 frames by the level of the ability.
- * @param actor Nel.
- */
-void update_raikouha_skill(s32 actor);
-
 #endif

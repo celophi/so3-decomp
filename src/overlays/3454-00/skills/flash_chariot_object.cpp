@@ -14,14 +14,12 @@ void BattleFlashChariotEffect::on_model_created()
 {
     N57Owner600text_002CF600* effect = (N57Owner600text_002CF600*)this;
     ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = func_473390(effect->unk50, D_3E0B60);
+    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E0B60);
 }
 
 class BattleActor;
 
 struct BattlePartSet;
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle2DC520Object2
 {
@@ -133,7 +131,7 @@ void BattleFlashChariotEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        func_003C83D0((Battle3C83D0Object6*)self);
+        ((BattleGeneralAttack*)self)->BattleGeneralAttack::update();
 
         if (self->is_fading != 0 || self->is_finished != 0 || g_battle->status->phase >= 6)
         {
@@ -169,7 +167,7 @@ void BattleFlashChariotEffect::update()
             {
                 rotation = ((BattleActor*)self->attacker)->rotation;
                 self->rotation = rotation;
-                func_004CCBE0(&rotation, &direction);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 self->direction = direction;
                 vu0_move_against_xyz((u8*)&self->position, &((BattleActor*)self->attacker)->position, &direction, 279.579f);
                 self->third_step++;

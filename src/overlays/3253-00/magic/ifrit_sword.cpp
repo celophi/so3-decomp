@@ -1,4 +1,3 @@
-#include "overlays/3253-00/magic/ifrit_sword.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -6,8 +5,7 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 /**
@@ -23,8 +21,7 @@ void BattleMagicScript::create_ifrit_sword_attack()
         attack->target = target_actor;
         attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
-        attack->attack_kind = 0;
-        attack->attack_index = 8;
+        attack->set_attack(0, 8);
         FieldVec4A position = caster->position;
         attack->position = position;
         FieldVec4A rotation = caster->rotation;
@@ -35,7 +32,7 @@ void BattleMagicScript::create_ifrit_sword_attack()
 
         if (shape_data != 0 && (attack->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 2), shape_data, 1) & 0xFF))
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+            s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
@@ -44,10 +41,10 @@ void BattleMagicScript::create_ifrit_sword_attack()
                 attack->slot = slot;
                 has_failed = false;
                 attack->hit_interval = 30.0f;
-                add_attack_window((Battle3C8390Object2*)attack, 4, 30.0f, 210.0f);
-                add_attack_window((Battle3C8390Object2*)attack, 8, 32.0f, 212.0f);
-                add_attack_window((Battle3C8390Object2*)attack, 0x10, 39.0f, 51.0f);
-                add_attack_window((Battle3C8390Object2*)attack, 0x10, 130.0f, 165.0f);
+                attack->add_window(4, 30.0f, 210.0f);
+                attack->add_window(8, 32.0f, 212.0f);
+                attack->add_window(0x10, 39.0f, 51.0f);
+                attack->add_window(0x10, 130.0f, 165.0f);
             }
         }
 
@@ -89,7 +86,7 @@ void BattleMagicScript::update_ifrit_sword_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                ::create_magic_start_rings(this, 3.0f);
+                create_magic_start_rings(3.0f);
             }
 
             create_ifrit_sword_attack();
@@ -107,7 +104,7 @@ void BattleMagicScript::update_ifrit_sword_spell()
             if (!(timer < 420.0f))
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

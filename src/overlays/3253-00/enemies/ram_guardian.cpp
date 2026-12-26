@@ -21,7 +21,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
@@ -32,10 +32,7 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle326250Object3;
-class Battle326250Object4;
 struct Battle39AFD0Object;
 struct ObjAAAA0;
 
@@ -88,7 +85,7 @@ void BattleRamGuardianActor::hit_actors_in_ram_guardian_blast(const FieldVec4A* 
                     other_position.y -= 0.5f * member->height;
                     direction = other_position;
                     subtract_xyz(&direction, &center_position, &direction);
-                    func_004EA000(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     scale_vector(direction, member->radius);
                     direction.x += other_position.x;
                     direction.y += other_position.y;
@@ -100,7 +97,7 @@ void BattleRamGuardianActor::hit_actors_in_ram_guardian_blast(const FieldVec4A* 
             }
             else
             {
-                hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= g_frame_ticks;
             }
         }
     }
@@ -255,7 +252,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
         s32 action = self->action;
         flight->unk358 = 1;
         flight->unk35c = action;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk460, 0, 0, 0.0f);
+        ((BattleFlightState*)&flight->unk460)->set_homing(0, 0, 0.0f);
         flight->unk298 = 1;
         flight->unk29c = duration;
         flight->unk4f5 = 1;
@@ -276,7 +273,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
                                     battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), record_entry2, 1) &
                 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+                s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -474,7 +471,7 @@ void create_ram_guardian_sphere(void* self, s32 color, void* position, float gro
 
         if (target->func_slot108() != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, target, 0, 2);
+            s32 slot = g_battle->app->effects->add(target, 0, 2);
 
             if (slot >= 0)
             {
@@ -565,13 +562,8 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
     s32 shape_index;
     void* records;
     s32 shape_data;
-    void* effects;
-    effect = (BattleEffect*)operator new(0x450, 352, D_3E7440);
-
-    if (effect != 0)
-    {
-        effect = (BattleEffect*)func_003AE200(effect);
-    }
+    BattleEffectManager* effects;
+    effect = new (352, D_3E7440) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -634,13 +626,13 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00)), shape_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
+            slot = effects->add(effect, 1, pool);
 
             if (slot >= 0)
             {
                 effect->pool = pool;
                 effect->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
+                serial = effects->get_serial(pool, slot);
                 has_failed = 0;
             }
         }
@@ -922,7 +914,7 @@ void BattleRamGuardianActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the node of the blast. */

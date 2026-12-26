@@ -41,7 +41,7 @@ void BattleMasqueActor::start_skill(s32 action, s32 opponent)
         }
     }
 
-    start_enemy_skill((Battle27E740Object2*)(void*)((s32)this), action, (BattleActor*)opponent);
+    start_enemy_skill((BattleEnemyActor*)(void*)((s32)this), action, (BattleActor*)opponent);
 }
 
 /** @brief Run skill 6: wait for the start frame of the attack. */
@@ -153,7 +153,7 @@ void BattleMasqueActor::update_skill_4()
         }
 
         offset.y = 0.0f;
-        func_004EA000(&offset);
+        lib_normalize_vector3((float*)&offset);
         turn_to(&offset, 0.1f);
         break;
     case 2:
@@ -200,7 +200,7 @@ void BattleMasqueActor::update_skill_3()
             float distance = vector_length(&offset);
             float speed = (distance - 180.0f) / 10.0f;
             offset.y = 0.0f;
-            func_004EA000(&offset);
+            lib_normalize_vector3((float*)&offset);
             turn_to(&offset, 0.05f);
             offset.x *= speed;
             offset.y *= speed;
@@ -341,7 +341,7 @@ struct Battle31F6D0Object5
     s32 unk2f94;
     s32 unk2f98;
     s32 unk2f9c;
-    Battle31F6D0Object3* unk2fa0;
+    BattleMasqueActor* unk2fa0;
     BattleActor* unk2fa4;
     float unk2fa8;
     u8 unk2fac[0x8];
@@ -352,14 +352,6 @@ struct Battle31F6D0Object
 {
     u8 unk00[0x2];
     u16 unk02;
-};
-
-struct Battle31F6D0Object3
-{
-    u8 unk00[0x1D3];
-    s8 unk1df;
-    u8 unk1e0[0x3];
-    u8 unk1e3[1];
 };
 
 struct Battle31F6D0Object4
@@ -406,17 +398,17 @@ void BattleMasqueActor::update_skill_1()
             offset.z = self->unk68 - opponent->position.z;
             offset.w = self->unk6c;
 
-            if (((BattleActor*)((Battle290B90Object*)self->unkb88))->get_actor_disable_flags() == 0)
+            if (((BattleActor*)self->unkb88)->get_actor_disable_flags() == 0)
             {
                 vu0_length_squared_xyz(&offset, &distance_squared);
 
                 if (distance_squared.x <= 490000.0f)
                 {
                     self->unk2fa4 = self->unkb88;
-                    self->unk2fa0 = (Battle31F6D0Object3*)((BattleEnemyActor*)self)->create_enemy_effect(0x16, (FieldVec4A*)&self->unk2fa4->position.x,
+                    self->unk2fa0 = (BattleMasqueActor*)((BattleEnemyActor*)self)->create_enemy_effect(0x16, (FieldVec4A*)&self->unk2fa4->position.x,
                                                                               0, 0, 0, (Battle27C2A0Object7*)&self->unk2f94);
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+                    if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
                     {
                         self->unk2f94 = -1;
                         self->unk2f98 = -1;
@@ -424,12 +416,12 @@ void BattleMasqueActor::update_skill_1()
                         self->unk2fa0 = 0;
                     }
 
-                    Battle31F6D0Object3* effect = self->unk2fa0;
+                    BattleMasqueActor* effect = self->unk2fa0;
 
                     if (is_other_object(effect, 0) != 0)
                     {
                         effect->unk1df = 0;
-                        Battle31F6D0Object4* effect_flags = (Battle31F6D0Object4*)self->unk2fa0->unk1e3;
+                        Battle31F6D0Object4* effect_flags = (Battle31F6D0Object4*)&self->unk2fa0->unk1e3;
                         effect_flags->unk00 = 1;
                         ((BattleModelObject*)self->unk2fa0)->set_model_render_mode(2);
                         color.unk0c = 0;
@@ -514,7 +506,7 @@ void BattleMasqueActor::update()
 
                     if (state == 0)
                     {
-                        float scale3 = follow_up_delay - D_1B66B4;
+                        float scale3 = follow_up_delay - g_frame_ticks;
                         follow_up_delay = scale3;
 
                         if (scale3 < 0.0f)
@@ -559,7 +551,7 @@ void BattleMasqueActor::update()
 
                 if (replacement_time != 0.0f)
                 {
-                    float ticks = replacement_time - D_1B66B4;
+                    float ticks = replacement_time - g_frame_ticks;
                     this->replacement_time = ticks;
 
                     if (!(!(ticks <= 0.0f) && (((BattleActor*)this->victim)->is_down() & 0xFF) != 1) || g_battle->status->phase >= 5)

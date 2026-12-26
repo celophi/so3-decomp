@@ -7,7 +7,7 @@
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 
 class BattleActor;
 
@@ -17,14 +17,8 @@ struct Battle37CE00Object3;
 struct Battle37CFD0Object6;
 struct Battle37D290Object3;
 class Battle37D400Object4;
-struct Battle39FE30Object2;
-struct Battle39FE80Object2;
-struct Battle39FF00Object2;
-struct Battle39FF50Object3;
-struct Battle3A16D0Object3;
 
 extern u8 D_165D40[];
-extern Battle37D400Object4* D_1B6650;
 
 class Battle37CE00Object
 {
@@ -102,7 +96,7 @@ void update_item_protection_effect(Battle37CB90Object6* self)
         if (light != 0)
         {
             float brightness = light->unk22c;
-            brightness -= 0.04f * D_1B66B4;
+            brightness -= 0.04f * g_frame_ticks;
             float new_brightness = brightness;
             new_brightness = ee_max(new_brightness, 0.0f);
             self->unk10c->unk22c = new_brightness;
@@ -184,7 +178,7 @@ void update_item_protection_effect(Battle37CB90Object6* self)
             return;
         }
 
-        time += D_1B66B4;
+        time += g_frame_ticks;
         self->unk114 = time;
     }
 }
@@ -307,7 +301,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
     point = (Battle37CFD0Object*)&self->unk00[index];
     direction = &point->unk90;
     position = &point->unk30;
-    func_004E6CF0(3.1415927f * func_0010D3B0() / 4.0f, &tilt);
+    lib_compute_sine_cosine_pair_degree9(3.1415927f * resident_random_fraction() / 4.0f, (LibVector4*)&tilt);
     float* forward = &tilt.z;
     direction->x = *forward * func_004E70B0(self->unk13c);
     direction->z = *forward * func_004E6EF0(self->unk13c);
@@ -319,7 +313,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
     direction->x = -direction->x;
     direction->y = -direction->y;
     direction->z = -direction->z;
-    self->unk13c += 1.5707964f + 3.1415927f * func_0010D3B0();
+    self->unk13c += 1.5707964f + 3.1415927f * resident_random_fraction();
     ring = (BattleMultiWaveModel*)operator new(0xA60, 116, D_3E8210);
 
     if (ring != 0)
@@ -341,9 +335,9 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
             ring->end_limit = 0.2f;
             set_shared_texture(ring, 0x1B, -1);
 
-            if (ring->owner_slot08() != 0)
+            if (ring->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -359,7 +353,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
         {
             ring->destroy();
             ring = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -611,66 +605,27 @@ s32 func_00370D90(Battle37D400Object5* self, BattleActor* actor, u32 color)
     const FieldVec4A* position = &actor->position;
     self->unk140 = *position;
     self->unk140.y -= half_height;
-    self->unk13c = 3.1415927f * (2.0f * func_0010D3B0());
+    self->unk13c = 3.1415927f * (2.0f * resident_random_fraction());
     LibLight* light = new (62, D_3E8210) LibLight;
 
     if (light != 0)
     {
         self->unk10c = light;
         light->kind = 5;
-        light->falloff = 2;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float value268 = light->range;
-            float value27c = light->cutoff_distance;
-            light->cutoff_attenuation = value268 * value268 / (value27c * value27c);
-            break;
-        }
+        light->set_falloff(2);
 
         set_color(light, (float)(self->unk110 & 0xFF) / 255.0f, (float)((self->unk110 >> 8) & 0xFF) / 255.0f, (float)((self->unk110 >> 16) & 0xFF) / 255.0f,
                   1.0f);
-        light->range = 250.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float value2682 = light->range;
-            float value27c2 = light->cutoff_distance;
-            light->cutoff_attenuation = value2682 * value2682 / (value27c2 * value27c2);
-            break;
-        }
+        light->set_range(250.0f);
 
         light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
         light->has_cutoff = 1;
-        light->cutoff_distance = 600.0f;
+        light->set_cutoff_distance(600.0f);
 
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float value2683 = light->range;
-            float value27c3 = light->cutoff_distance;
-            light->cutoff_attenuation = value2683 * value2683 / (value27c3 * value27c3);
-            break;
-        }
-
-        D_1B6650->func_slot24((s32)light, -1);
+        ((Battle37D400Object4*)g_light_list)->func_slot24((s32)light, -1);
     }
 
     return (s32)self;

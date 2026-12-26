@@ -4,6 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_flight.h"
 
 struct Battle3C8990Object;
 struct Battle3C8990Object2;
@@ -74,51 +75,6 @@ struct Battle3C9A30Object
     u8 unk7c[0x17];
     s8 unk93;
 };
-
-/**
- * @brief Choose how the flight turns toward its goal.
- * @param self Flight to work on.
- * @param mode Zero for a straight line, one for separate turns around and up, two for a direct turn, three for random steps.
- * @param settings Turn speeds of the mode, or null to keep them.
- * @param duration Time after which the flight stops turning, or zero for no limit.
- */
-static inline void set_flight_homing(Battle3C9A30Object* self, s32 mode, FieldVec4A* settings, float duration)
-{
-    self->unk60 = mode;
-
-    if (settings != 0)
-    {
-        self->unk50 = (*settings);
-    }
-
-    self->unk78 = duration;
-
-    if (!(duration <= 0.0f))
-    {
-        self->unk93 = 1;
-    }
-}
-
-/**
- * @brief Choose how the flight turns toward its goal, with new turn speeds.
- * @param self Flight to work on.
- * @param mode Zero for a straight line, one for separate turns around and up, two for a direct turn, three for random steps.
- * @param settings Turn speeds of the mode.
- * @param duration Time after which the flight stops turning, or zero for no limit.
- */
-static inline void set_flight_homing_speeds(Battle3C9A30Object* self, s32 mode, const FieldVec4A* settings, float duration)
-{
-    // TODO: My guess is that the original read the speeds through a pointer of its own; without it the load differs.
-    const FieldVec4A* speeds = settings;
-    self->unk60 = mode;
-    self->unk50 = *speeds;
-    self->unk78 = duration;
-
-    if (!(duration <= 0.0f))
-    {
-        self->unk93 = 1;
-    }
-}
 
 /**
  * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.

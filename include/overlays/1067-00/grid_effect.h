@@ -253,7 +253,11 @@ public:
 
     // Virtuals in vtable order (byte offset in the name). Most slots are pure here
     // and filled by the grid classes; only the slots used so far are listed.
-    virtual void func_slot0c() = 0;
+    /**
+     * @brief Move the cells on by one frame.
+     * @param model Image model that draws the grid.
+     */
+    virtual void update(void* model) = 0;
 
     /**
      * @brief Do nothing (shared by every grid).
@@ -286,7 +290,7 @@ public:
      */
     virtual void* row_at(s32 index) = 0;
 
-    virtual void func_slot20() = 0;
+    virtual s32 func_slot20(s32 index) = 0;
 
     /**
      * @brief Find a cell by row and column.

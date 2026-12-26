@@ -1,7 +1,3 @@
-
-class LibScene;
-
-#include "overlays/3454-00/skills/flash_chariot.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -17,7 +13,7 @@ class LibScene;
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/cliff.h"
 #include "overlays/3454-00/skills/flash_chariot_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
@@ -28,13 +24,7 @@ class LibScene;
 void BattleCliffActor::stop_cliff_flash_chariot()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -59,329 +49,103 @@ void BattleCliffActor::stop_cliff_flash_chariot()
     }
 }
 
-class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
-class BattlePlayerActor;
+class BattleFlashChariotEffect;
 
-class Battle2E0520Object3;
-struct Battle2E0520Object6
-{
-    u8 unk00[0x8];
-};
-
-class Battle2E0520Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    LibEntryManager* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x617];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    BattleSequencer* unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0xD];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2E0520Object6 unkda4[1059];
-    u8 unk2ebc[0x4];
-    Battle2E0520Object3* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-};
-
-class Battle2E0520Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2E0520Object5* unk338;
-    s32 unk33c;
-    u8 unk340[0x10];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x34];
-    float unk394;
-    u8 unk398[0x1];
-    s8 unk399;
-    u8 unk39a[0x10];
-    s8 unk3aa;
-    u8 unk3ab[0x259];
-    s32 unk604;
-};
-
-/**
- * @brief Run Cliff's Flash Chariot: one attack with a long window of fast punches and two single ones.
- * @param self Actor to work on.
- */
-void update_cliff_flash_chariot(Battle2E0520Object5* self)
+/** @brief Run Cliff's Flash Chariot: one attack with a long window of fast punches and two single ones. */
+void BattleCliffActor::update_cliff_flash_chariot()
 {
     FieldVec4A position;
     FieldVec4A rotation;
 
-    switch (self->unk570)
+    switch (action_step)
     {
     case 0:
-        self->unkcd1 = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        BattleSequencer* old_sequencer = self->unkbb8;
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
-        }
-
-        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
-        self->unkbb8 = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 5));
-        Battle2E0520Object3* new_effect = (Battle2E0520Object3*)new (0) BattleFlashChariotEffect;
-        Battle2E0520Object3* effect = new_effect;
+        void* skill_data = &ability_data[find_ability_slot(this->ability)];
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 5));
+        BattleFlashChariotEffect* new_effect = new (0) BattleFlashChariotEffect;
+        BattleFlashChariotEffect* effect = new_effect;
 
         if (effect != 0)
         {
-            effect->unk334 = self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-            s32 ability = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = ability;
-            effect->unk50->linked = self->unk50;
-            effect->unk399 = 6;
-            effect->unk60 = position = self->unk60;
-            effect->unk90 = rotation = self->unk90;
-            effect->unk604 = battle_get_indexed_entry((BattleIndexedData*)skill_data, 6);
+            effect->set_actors((void*)target, this);
+            s32 ability = this->ability;
+            effect->set_attack(2, ability);
+            effect->model->linked = model;
+            effect->emitter_count = 6;
+            effect->position = position = this->position;
+            effect->rotation = rotation = this->rotation;
+            effect->end_sequence = battle_get_indexed_entry((BattleIndexedData*)skill_data, 6);
             s32 shape_start = battle_get_indexed_entry((BattleIndexedData*)skill_data, 2);
             s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)skill_data, 3) - shape_start);
             bool has_failed = 1;
 
             if (shape_data != 0)
             {
-                if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)skill_data, 0),
+                if (effect->load((void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 0),
                                         battle_get_indexed_entry((BattleIndexedData*)skill_data, 1), shape_data, 1) &
                     0xFF)
                 {
                     s32 slot;
-                    void* effects = (void*)(s32)g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, 4);
+                    BattleEffectManager* effects = g_battle->app->effects;
+                    slot = effects->add(effect, 1, 4);
 
                     if (slot >= 0)
                     {
-                        effect->unk394 = from_sixteenths(self->func_slotC8());
-                        effect->unk290 = 4;
-                        effect->unk294 = slot;
-                        effect->unk3aa = 1;
+                        effect->power_rate = from_sixteenths(get_chain_bonus());
+                        effect->pool = 4;
+                        effect->slot = slot;
+                        effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->unk33c = func_00473390(effect->unk50, D_3E0B60);
-                        effect->unk350 = 8.0f;
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 18.0f, 165.0f);
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 184.0f, 190.0f);
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 225.0f, 230.0f);
-                        self->unk2ec6 = 4;
-                        self->unk2ec4 = slot;
-                        self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                        effect->shape_node = (void*)lib_find_named_entry(effect->model, (const char*)D_3E0B60);
+                        effect->hit_interval = 8.0f;
+                        effect->add_window(4, 18.0f, 165.0f);
+                        effect->add_window(4, 184.0f, 190.0f);
+                        effect->add_window(4, 225.0f, 230.0f);
+                        skill_effect.pool = 4;
+                        skill_effect.slot = slot;
+                        skill_effect.serial = effects->get_serial(4, slot);
                     }
                 }
             }
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->unk2ec0 = effect;
+        skill_effect.object = effect;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 166.0f))
+        if (!(battle_get_part_frame(&part_set) < 166.0f))
         {
-            BattleSequencer* sequencer = self->unkbb8;
+            BattleSequencer* sequencer = this->sequencer;
 
             if (sequencer != 0)
             {
-                sequencer->signal7 = 1;
+                sequencer->signals[7] = 1;
             }
 
-            self->unk570++;
+            action_step++;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished(&part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            BattleSequencer* finished_sequencer = self->unkbb8;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->unkbb8 = 0;
-            }
+            ability_active = 0;
+            skill_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

@@ -10,7 +10,6 @@
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
@@ -18,19 +17,13 @@
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle31F440Object2;
-struct Battle31F6D0Object3;
-struct Battle3203E0Object;
 extern u8 D_3DE030[];
 extern s8 D_3DE038[];
 extern u8 D_3E6900[];
@@ -40,8 +33,6 @@ extern u8 D_3E6938[];
 extern u8 D_3E6950[];
 extern u8 D_3E6960[];
 extern u8 D_3E7370[];
-
-u32 func_0010DA50();
 
 /** One column of the table of breaths. */
 struct CrocellBreathColumn
@@ -476,7 +467,7 @@ void BattleCrocellActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the two step nodes of the model. */

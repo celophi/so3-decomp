@@ -309,7 +309,7 @@ void update_bonus_label(Battle22F720Object3* self)
         break;
     case 1:
         float drop = self->unk1d4 * static_cast<float>(g_field_runtime->rate);
-        func_0044B190(self->unk20, self->unk40, self->unk44 - drop);
+        ((LibCallbackTransform*)self->unk20)->set_position(self->unk40, self->unk44 - drop);
         float speed = self->unk1d4 - 2.25f;
         self->unk1d4 = speed;
 
@@ -343,7 +343,7 @@ void update_bonus_label(Battle22F720Object3* self)
         }
 
         self->unk1d8 = angle;
-        float wave = func_004CC690(3.1415927f * angle / 180.0f);
+        float wave = lib_sine_degree9(3.1415927f * angle / 180.0f);
         float flash_color = 128.0f + 127.0f * wave;
         self->unk148 = flash_color;
         self->unk14c = flash_color;
@@ -439,12 +439,12 @@ struct Battle22F9C0Object
  */
 static inline bool allocate_label(BattleLabel22F9C0* label, s32 count)
 {
-    if (func_00461860(label->unk40, count * 14 + 2) == 0)
+    if (lib_allocate_drawing_storage((LibStorageBlock0C*)label->unk40, count * 14 + 2) == 0)
     {
         return false;
     }
 
-    label->unk50 = func_00142F10(func_00100B00(count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
+    label->unk50 = func_00142F10((s32)operator new[](count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
 
     if (label->unk50 == 0)
     {
@@ -518,7 +518,7 @@ static inline bool create_number(BattleNumber22F9C0* counter, s32 number, s32 di
  */
 bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32 number)
 {
-    lib_container_init((LibContainer*)self, 0, x, y, 9, 0.0f, depth);
+    lib_container_init((LibContainer*)self, x, y, 0, 9, 0.0f, depth);
     self->unk8c = 0x7FFB;
 
     if (!create_label(&self->unkf0, number == 0 ? 12 : 13))
@@ -526,7 +526,7 @@ bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32
         return false;
     }
 
-    func_004C6190(self, &self->unkf0);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unkf0);
 
     if (number > 0)
     {
@@ -539,7 +539,7 @@ bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32
         self->unk160.label.unk3c = 1;
         self->unk160.label.unk68 = 3;
         self->unk160.label.unk3c = 1;
-        func_004C6190(self, &self->unk160.label);
+        lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk160.label);
     }
 
     self->unk1e0 = 0;

@@ -16,8 +16,6 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 
-float func_004E8EE0(void* object0, const void* object1);
-
 /** @brief Run skill 2: three attacks side by side, 45 degrees apart. */
 void BattleCrystalStatueActor::update_skill_2()
 {
@@ -38,11 +36,11 @@ void BattleCrystalStatueActor::update_skill_2()
         {
             FieldVec4A attack_rotation;
             FieldVec4A turn;
-            func_004E8EE0(&turn, &FieldVec4A(0.0f, -0.7853982f, 0.0f, 1.0f));
+            lib_quaternion_from_euler((FieldVec4B*)&turn, (const float*)&FieldVec4A(0.0f, -0.7853982f, 0.0f, 1.0f));
             attack_rotation = rotation;
             func_004E9500(&attack_rotation, &turn);
-            func_004E82C0(&attack_rotation);
-            func_004E8EE0(&turn, &FieldVec4A(0.0f, 0.7853982f, 0.0f, 1.0f));
+            lib_normalize_quaternion((FieldVec4B*)&attack_rotation);
+            lib_quaternion_from_euler((FieldVec4B*)&turn, (const float*)&FieldVec4A(0.0f, 0.7853982f, 0.0f, 1.0f));
 
             for (s32 i = 0; i < 3; i++)
             {
@@ -58,7 +56,7 @@ void BattleCrystalStatueActor::update_skill_2()
                 }
 
                 func_004E9500(&attack_rotation, &turn);
-                func_004E82C0(&attack_rotation);
+                lib_normalize_quaternion((FieldVec4B*)&attack_rotation);
             }
 
             action_step++;
@@ -190,7 +188,7 @@ void BattleCrystalStatueActor::update_attack()
                 FieldVec4A attack_position;
                 FieldVec4A attack_rotation;
                 clear_vector((LibVector4*)&attack_position);
-                func_004E8EE0(&attack_rotation, &FieldVec4A(1.5707964f, 0.0f, 0.0f, 1.0f));
+                lib_quaternion_from_euler((FieldVec4B*)&attack_rotation, (const float*)&FieldVec4A(1.5707964f, 0.0f, 0.0f, 1.0f));
                 attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
                                                                                  (Battle27BF90Object8*)&attack_rotation, (s32)model,
                                                                                  (Battle27BF90Object9*)&attack.slot, 0.0f);
@@ -289,7 +287,7 @@ void BattleCrystalStatueActor::update_attack()
                 FieldVec4A attack_rotation;
                 clear_vector((LibVector4*)&attack_position);
                 attack_position.z = -90.0f;
-                func_004E8EE0(&attack_rotation, &FieldVec4A(2.7925268f, -0.7853982f, 0.0f, 1.0f));
+                lib_quaternion_from_euler((FieldVec4B*)&attack_rotation, (const float*)&FieldVec4A(2.7925268f, -0.7853982f, 0.0f, 1.0f));
                 attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5D80, 4, (Battle27BF90Object7*)&attack_position,
                                                                                  (Battle27BF90Object8*)&attack_rotation, (s32)model,
                                                                                  (Battle27BF90Object9*)&attack.slot, 0.0f);
@@ -451,7 +449,7 @@ void BattleCrystalStatueActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the attacks. */

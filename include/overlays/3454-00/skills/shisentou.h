@@ -7,7 +7,6 @@
 #include "overlays/3454-00/battle_flight.h"
 
 class LibTransform;
-class Battle2CD130Object3;
 class BattleNelActor;
 
 /** Battle object with vtable D_160750 in main data. */
@@ -33,7 +32,5 @@ public:
     u8 is_ending;
     u8 unk465[0xB];
 };
-
-void update_shisentou_skill(Battle2CD130Object3* self);
 
 #endif

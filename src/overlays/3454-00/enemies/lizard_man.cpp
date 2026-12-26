@@ -15,22 +15,14 @@
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class BattleActor;
-class BattleEffect;
-class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle355400Object2;
 extern u8 D_3E17E0[];
 extern u8 D_3E17F0[];
 extern u8 D_3E1800[];
 extern float D_3E1810[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle354F00Object5
 {
@@ -152,6 +144,7 @@ void BattleLizardManActor::update_special_attack_1()
  */
 void BattleLizardManActor::set_lizard_man_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
 {
+    // TODO: My guess is the arguments were copied here; without it the registers come out differently.
     is_looping = is_looping;
     motion = motion;
     bool is_gesture = 0;
@@ -185,7 +178,7 @@ void BattleLizardManActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
     is_gesturing = 0;
 }
 

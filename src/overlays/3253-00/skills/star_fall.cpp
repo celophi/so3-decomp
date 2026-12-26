@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/star_fall.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -18,19 +17,19 @@
  */
 void BattleRogerActor::stop_roger_skill_effects()
 {
-    void* first_sequencer = (void*)first_sound_sequencer;
+    BattleSequencer* first_sequencer = first_sound_sequencer;
 
     if (first_sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, first_sequencer, 3);
+        g_battle->app->sequencers->schedule_release(first_sequencer, 3);
         first_sound_sequencer = 0;
     }
 
-    void* second_sequencer = (void*)second_sound_sequencer;
+    BattleSequencer* second_sequencer = second_sound_sequencer;
 
     if (second_sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, second_sequencer, 3);
+        g_battle->app->sequencers->schedule_release(second_sequencer, 3);
         second_sound_sequencer = 0;
     }
 
@@ -46,19 +45,19 @@ void BattleRogerActor::update_star_fall_skill()
 
     if (g_battle->status->phase >= 6)
     {
-        void* first_sequencer = (void*)first_sound_sequencer;
+        BattleSequencer* first_sequencer = first_sound_sequencer;
 
         if (first_sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, first_sequencer, 3);
+            g_battle->app->sequencers->schedule_release(first_sequencer, 3);
             first_sound_sequencer = 0;
         }
 
-        void* second_sequencer = (void*)second_sound_sequencer;
+        BattleSequencer* second_sequencer = second_sound_sequencer;
 
         if (second_sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, second_sequencer, 3);
+            g_battle->app->sequencers->schedule_release(second_sequencer, 3);
             second_sound_sequencer = 0;
         }
     }
@@ -68,13 +67,7 @@ void BattleRogerActor::update_star_fall_skill()
     case 0:
         ability_active = 0;
         has_placed_object = 0;
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
@@ -87,13 +80,7 @@ void BattleRogerActor::update_star_fall_skill()
         has_placed_object = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* current_sequencer = sequencer;
-
-        if (current_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, current_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
@@ -107,12 +94,9 @@ void BattleRogerActor::update_star_fall_skill()
 
         if (attack != 0)
         {
-            attack->target = target;
-            attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*attack).link_owner();
+            attack->set_actors(target, this);
             s32 ability = this->ability;
-            attack->attack_kind = 2;
-            attack->attack_index = ability;
+            attack->set_attack(2, ability);
             attack->emitter_count = 8;
             target_position = target->position;
             attack->position = target_position;
@@ -124,8 +108,8 @@ void BattleRogerActor::update_star_fall_skill()
             {
                 if (attack->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 2), shape, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 slot = battle_add_effect(effects, attack, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 slot = effects->add(attack, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -133,31 +117,31 @@ void BattleRogerActor::update_star_fall_skill()
                         has_failed = 0;
                         attack->slot = slot;
                         attack->hit_interval = 10.0f;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 86.0f, 200.0f);
-                        add_attack_window((Battle3C8390Object2*)attack, 0x10, 114.0f, 238.0f);
-                        s32 third_window = add_attack_window((Battle3C8390Object2*)attack, 0x20, 213.0f, 220.0f);
-                        s32 fourth_window = add_attack_window((Battle3C8390Object2*)attack, 0x20, 221.0f, 256.0f);
-                        add_attack_window((Battle3C8390Object2*)attack, 8, 225.0f, 250.0f);
-                        s32 sixth_window = add_attack_window((Battle3C8390Object2*)attack, 0x20, 265.0f, 270.0f);
-                        s32 seventh_window = add_attack_window((Battle3C8390Object2*)attack, 0x20, 271.0f, 307.0f);
-                        s32 eighth_window = add_attack_window((Battle3C8390Object2*)attack, 0x40, 326.0f, 330.0f);
-                        s32 ninth_window = add_attack_window((Battle3C8390Object2*)attack, 0x40, 336.0f, 420.0f);
-                        s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 0x40, 430.0f, 435.0f);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, 10.0f, 30.0f);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, sixth_window, 10.0f, 30.0f);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, eighth_window, 10.0f, 40.0f);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 10.0f, 60.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, 0xFF);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, fourth_window, 0xFF);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, sixth_window, 0xFF);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, 0xFF);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, eighth_window, 0xFF);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, ninth_window, 0xFF);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0xFF);
+                        attack->add_window(4, 86.0f, 200.0f);
+                        attack->add_window(0x10, 114.0f, 238.0f);
+                        s32 third_window = attack->add_window(0x20, 213.0f, 220.0f);
+                        s32 fourth_window = attack->add_window(0x20, 221.0f, 256.0f);
+                        attack->add_window(8, 225.0f, 250.0f);
+                        s32 sixth_window = attack->add_window(0x20, 265.0f, 270.0f);
+                        s32 seventh_window = attack->add_window(0x20, 271.0f, 307.0f);
+                        s32 eighth_window = attack->add_window(0x40, 326.0f, 330.0f);
+                        s32 ninth_window = attack->add_window(0x40, 336.0f, 420.0f);
+                        s32 last_window = attack->add_window(0x40, 430.0f, 435.0f);
+                        attack->set_window_knockback(third_window, 10.0f, 30.0f);
+                        attack->set_window_knockback(sixth_window, 10.0f, 30.0f);
+                        attack->set_window_knockback(eighth_window, 10.0f, 40.0f);
+                        attack->set_window_knockback(last_window, 10.0f, 60.0f);
+                        attack->set_window_down_chance(third_window, 0xFF);
+                        attack->set_window_down_chance(fourth_window, 0xFF);
+                        attack->set_window_down_chance(sixth_window, 0xFF);
+                        attack->set_window_down_chance(seventh_window, 0xFF);
+                        attack->set_window_down_chance(eighth_window, 0xFF);
+                        attack->set_window_down_chance(ninth_window, 0xFF);
+                        attack->set_window_down_chance(last_window, 0xFF);
                         star_fall_effect.pool = 2;
                         star_fall_effect.slot = slot;
-                        star_fall_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
-                        first_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3108),
+                        star_fall_effect.serial = effects->get_serial(2, slot);
+                        first_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3108),
                                                                                      (void*)battle_get_indexed_entry(ability_data, 6), 0);
 
                         if (first_sound_sequencer == 0)
@@ -165,7 +149,7 @@ void BattleRogerActor::update_star_fall_skill()
                             battle_show_debug_text(new (125, D_3E30D8) BattleDebugText, D_3E3110);
                         }
 
-                        second_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3128),
+                        second_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3128),
                                                                                       (void*)battle_get_indexed_entry(ability_data, 7), 0);
 
                         if (second_sound_sequencer == 0)
@@ -196,27 +180,21 @@ void BattleRogerActor::update_star_fall_skill()
         if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = sequencer;
+            release_sequencer(0);
 
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 0);
-                sequencer = 0;
-            }
-
-            void* finished_first_sequencer = (void*)first_sound_sequencer;
+            BattleSequencer* finished_first_sequencer = first_sound_sequencer;
 
             if (finished_first_sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_first_sequencer, 0);
+                g_battle->app->sequencers->schedule_release(finished_first_sequencer, 0);
                 first_sound_sequencer = 0;
             }
 
-            void* finished_second_sequencer = (void*)second_sound_sequencer;
+            BattleSequencer* finished_second_sequencer = second_sound_sequencer;
 
             if (finished_second_sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_second_sequencer, 0);
+                g_battle->app->sequencers->schedule_release(finished_second_sequencer, 0);
                 second_sound_sequencer = 0;
             }
         }

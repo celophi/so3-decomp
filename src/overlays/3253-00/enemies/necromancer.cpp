@@ -27,15 +27,6 @@ extern u8 D_3E79E8[];
 
 float func_004E7600(void* object0, void* object1);
 
-struct Battle34D010Object4
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x3C];
-    u8 unk90[2808];
-    BattleActor* unkb88;
-};
-
 struct Battle34D010Object3
 {
     u8 unk00[0x2B0];
@@ -57,12 +48,12 @@ struct Battle34D010Object3
  * @param tail_time Time it keeps its tail, or 0.
  * @return Shot, or 0.
  */
-s32 shoot_necromancer_magic(Battle34D010Object4* self, void* records, void* speed, float range, float tail_time)
+s32 shoot_necromancer_magic(BattleNecromancerActor* self, void* records, void* speed, float range, float tail_time)
 {
     FieldVec4A start;
     FieldVec4A direction;
     FieldVec4A goal;
-    LibTransform* node = (LibTransform*)func_004A0B70(self->unk50, D_3E79E8);
+    LibTransform* node = (LibTransform*)lib_find_named_entry(self->model, (const char*)D_3E79E8);
 
     if (node == 0)
     {
@@ -78,10 +69,10 @@ s32 shoot_necromancer_magic(Battle34D010Object4* self, void* records, void* spee
     start.y = node->transform.m[1][3];
     start.z = node->transform.m[2][3];
     start.w = 1.0f;
-    BattleActor* opponent = self->unkb88;
+    BattleActor* opponent = self->target;
     goal = opponent->position;
     goal.y -= 0.5f * opponent->height;
-    func_004E7600(self->unk90, &direction);
+    func_004E7600(&self->rotation, &direction);
     turn_direction_by_yaw_pitch(&start, &goal, &direction, 30.0f, 30.0f);
     Battle34D010Object3* flight = (Battle34D010Object3*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)records, range,
                                                                                    &start, 0, (const FieldVec4A*)speed, 0);
@@ -126,7 +117,7 @@ void BattleNecromancerActor::update_attack()
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                shoot_necromancer_magic((Battle34D010Object4*)this, D_3E5640, D_3E5670, 700.0f, 20.0f);
+                shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E5640, D_3E5670, 700.0f, 20.0f);
             }
 
             break;
@@ -157,7 +148,7 @@ void BattleNecromancerActor::update_attack()
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
             {
                 action_step++;
-                s32 flight = shoot_necromancer_magic((Battle34D010Object4*)this, D_3E5680, D_3E56B0, 700.0f, 20.0f);
+                s32 flight = shoot_necromancer_magic((BattleNecromancerActor*)this, D_3E5680, D_3E56B0, 700.0f, 20.0f);
 
                 if (flight != 0)
                 {

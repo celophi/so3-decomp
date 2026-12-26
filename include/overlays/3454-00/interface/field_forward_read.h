@@ -15,16 +15,7 @@ struct Battle251B40Object;
 /** File of the field that is read ahead. */
 struct BattleFieldFileEntry
 {
-    u8 unk00;
-    u8 unk01[0x1];
-    s8 unk02;
-    u8 unk03[0x1];
-    u16 unk04;
-    u8 unk06[0x2];
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
+    u8 unk00[0x18];
 };
 
 /** List object that loads eight files, with vtable D_15E9A0 in main data. */

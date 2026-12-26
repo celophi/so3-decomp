@@ -32,7 +32,6 @@ class LibTransform;
 class BattleDreamComboEffect;
 struct BattlePartSet;
 
-struct Battle2BE290Object2;
 class Battle2BE3D0Object;
 extern u8 D_15FFD0[];
 extern u8 D_15FFF4[];
@@ -69,7 +68,7 @@ void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* h
 /** @brief Find the point of the weapon that hits. */
 void BattleDreamComboEffect::on_model_created()
 {
-    hit_node = (void*)func_473390((u32)model, D_3E0878);
+    hit_node = (void*)lib_find_named_entry(model, (const char*)D_3E0878);
 }
 
 /**
@@ -114,7 +113,7 @@ void attach_dream_combo(BattleDreamComboEffect* self)
             end.z = end_node->transform.m[2][3];
             end.w = 1.0f;
             vu0_subtract_xyz(&direction, &end, &start);
-            func_004CF5E0(&direction);
+            lib_normalize_vector3((float*)&direction);
             float x = direction.x;
             float z = direction.z;
             direction.x = z;
@@ -123,7 +122,7 @@ void attach_dream_combo(BattleDreamComboEffect* self)
             self->throw_velocity.x *= -8.0f;
             self->throw_velocity.z *= 8.0f;
             clear_vector((LibVector4*)&angles);
-            func_004CEE30(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             angles.z += 1.5707964f;
             self->throw_angles = angles;
             lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
@@ -175,7 +174,7 @@ void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame)
     direction2.x -= position.x;
     direction2.y = 0.0f;
     direction2.z -= position.z;
-    func_004CF5E0(&direction2);
+    lib_normalize_vector3((float*)&direction2);
     self->direction = direction2;
     g_battle->app->stage_holder->stage->sample_ground_height(&position, (Battle265660Object3*)&ground);
     position.y = ground;
@@ -183,31 +182,9 @@ void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame)
     FieldVec4A* direction = &direction2;
     vu0_move_against_xyz(&self->position, start, direction, D_3E0520[step & 0xFF]);
     clear_vector((LibVector4*)&angles);
-    func_004CEE30(&angles, &direction2, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction2, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
 }
-
-struct Battle2BE290Object4
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    u8 unk28[0x8];
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
-struct Battle2BE290Object2
-{
-    s32 unk00;
-};
 
 /**
  * @brief Create the impact of a strike. It can hit others too, but not the actor that was hit already.
@@ -216,32 +193,26 @@ struct Battle2BE290Object2
  */
 void BattleDreamComboEffect::create_dream_combo_impact(void* position, void* hit_actor)
 {
-    Battle2BE290Object4 settings;
 
     if (g_battle->status->phase <= 5)
     {
-        settings.unk1c = 0;
-        settings.unk18 = 0;
-        settings.unk10 = 0;
-        settings.unk14 = 0;
-        settings.unk30 = 0;
-        settings.unk00 = 0;
-        settings.unk04 = impact_model_data;
-        settings.unk08 = impact_animation_data;
-        settings.unk0c = (s32)position;
-        settings.unk20 = (s32)attacker;
-        settings.unk24 = (s32)target;
-        BattleDreamComboEffect* effect = (BattleDreamComboEffect*)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+        BattleEffectSettings settings;
+        settings.data = 0;
+        settings.model_entry = impact_model_data;
+        settings.animation_entry = impact_animation_data;
+        settings.position = (FieldVec4A*)position;
+        settings.attacker = (BattleActor*)attacker;
+        settings.target = (BattleActor*)target;
+        BattleEffect* effect = create_effect_from_settings(&settings);
 
         if (effect != 0)
         {
             s32 attack_index = this->attack_index;
-            effect->attack_kind = attack_kind;
-            effect->attack_index = attack_index;
+            effect->set_attack(attack_kind, attack_index);
             effect->hit_emitter_index = 0;
             effect->unk374 = 10.0f;
             effect->hit_interval = 6000.0f;
-            effect->hit_override_flags |= 0x20;
+            effect->hit_override_flags |= HIT_IS_SILENT;
 
             if (hit_actor != 0)
             {
@@ -254,11 +225,11 @@ void BattleDreamComboEffect::create_dream_combo_impact(void* position, void* hit
             if (((BattleEffectOwner*)(&effect->pool))->allocate_sound_slots(1) != 0)
             {
                 s32 sound = resident_sound_play_at(g_sound, 0x1C6, effect->sound_emitter, 0, 0, 0x7F, 0);
-                Battle2BE290Object2* sounds = (Battle2BE290Object2*)effect->sounds;
+                s32* sounds = effect->sounds;
 
                 if (sounds != 0)
                 {
-                    sounds->unk00 = sound;
+                    sounds[0] = sound;
                 }
             }
         }
@@ -327,7 +298,7 @@ void update_dream_combo(s32 effect)
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)self);
+    func_003B2750((BattlePolygonFilter*)self);
     bool are_lights_gone = 1;
     s32 i = 0;
     float time = self->unk368;
@@ -518,13 +489,7 @@ void* func_002BE8D0(Battle2BE8D0Object* self)
 void BattlePeppitaActor::stop_dream_combo()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {

@@ -15,6 +15,17 @@
 #include "overlays/3454-00/magic/item_effect_base.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
+struct Battle26E1D0Object4;
+struct Battle26E1D0Object5;
+struct Battle26E1D0Object6;
+struct Battle26E1D0Object7;
+struct Battle26E1D0Object8;
+class Battle26E1D0Object9;
+struct Battle26E380Object;
+struct Battle26E380Object3;
+struct Battle26E450Object4;
+struct Battle26E5D0Object2;
+
 struct Battle26E1D0Object2
 {
     Battle26E1D0Object5* unk00;
@@ -240,8 +251,6 @@ public:
     virtual void func_slot44(void* value0);
 };
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Multiply x, y and z of a vector by another one.
  * @param v Vector to change; w is kept.
@@ -276,7 +285,7 @@ void scale_dying_model(Battle26E1D0Object2* self, FieldVec4A* model_scale)
     FieldVec4A squared_scale;
     self->unk00->unk70 = (*model_scale);
     model = self->unk00->get_unk50();
-    part = (Battle26E1D0Object*)func_00473940((void*)model, 0);
+    part = (Battle26E1D0Object*)lib_find_renderable_entry((LibEntryManager*)model, 0);
 
     while (part != 0)
     {
@@ -383,8 +392,6 @@ struct Battle26E450Object4
     s32 unk00[1];
 };
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Collect the parts of a boss that have to shrink with its model.
  * @param self Receives the boss and the lists.
@@ -444,7 +451,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
         case 0x1DF:
         case 480:
         case 0x1E1:
-            self->unk0c->unk00[self->unk10] = func_00473940(boss->model, (const char*)D_3DFEA0);
+            self->unk0c->unk00[self->unk10] = (s32)lib_find_renderable_entry(boss->model, (const char*)D_3DFEA0);
             s32 eye_count = self->unk10;
 
             if (self->unk0c->unk00[eye_count] != 0)
@@ -465,12 +472,6 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
 
     return 1;
 }
-
-struct Battle26E5D0List
-{
-    u8 unk00[0x14];
-    Battle26E5D0Object4* unk14[0x24];
-};
 
 struct Battle26E5D0Object6
 {
@@ -495,8 +496,8 @@ struct Battle26E5D0Object6
     u8 unk4a4;
     u8 unk4a5[0x3];
     float unk4a8;
-    Battle2631D0Object3* unk4ac;
-    Battle26E5D0Object4* unk4b0;
+    BattleSequence* sequence;
+    BattleSequencer* sequencer;
 };
 
 struct Battle26E5D0Object2
@@ -585,60 +586,6 @@ public:
     virtual s32 func_slot9C(s32 value0);
 };
 
-class Battle26E5D0Object4
-{
-public:
-    u8 unk00[0x8];
-    BattleActor* unk08;
-    u8 unk0c[0x4];
-    s32 unk10;
-    u8 unk14[0x1EC];
-
-    virtual void func_slot08();
-
-    virtual float func_slot0C(s32 value0);
-};
-
-void* func_00100AC0(s32 value0, s32 value1);
-
-/**
- * @brief Put an object into the first free entry of a list.
- * @param list List.
- * @param object Object.
- * @return True when there was a free entry.
- */
-static inline bool add_to_list(Battle26E5D0List* list, Battle26E5D0Object4* object)
-{
-    if (object == 0)
-    {
-        return false;
-    }
-
-    Battle26E5D0Object4** entry = list->unk14;
-
-    for (s32 i = 0; i < 0x24; i++, entry++)
-    {
-        if (*entry == 0)
-        {
-            object->unk10 = i;
-            *entry = object;
-            return true;
-        }
-    }
-
-    return false;
-}
-
-/**
- * @brief Set the owner of an object.
- * @param object Object to change.
- * @param owner New owner.
- */
-static inline void set_owner(Battle26E5D0Object4* object, BattleActor* owner)
-{
-    object->unk08 = owner;
-}
-
 /**
  * @brief Tint the scene for a while.
  * @param scene Scene effect.
@@ -708,7 +655,7 @@ void BattleBossDyingEffect::update()
                 }
             }
 
-            void* memory = func_00100AC0(0x120, 0);
+            void* memory = operator new(0x120, 0);
 
             if (memory != 0)
             {
@@ -728,30 +675,17 @@ void BattleBossDyingEffect::update()
                 }
             }
 
-            Battle26E5D0Object4* new_sequencer = (Battle26E5D0Object4*)func_00100AC0(0x204, 0);
+            self->sequencer = new (0) BattleSequencer(BattleSequencer::INLINE);
 
-            if (0 != new_sequencer)
+            if (self->sequencer != 0)
             {
-                *(s32*)((u8*)new_sequencer + 0x200) = (s32)D_15EF20;
-                clear_sequencer((Battle263400Object4*)new_sequencer);
-            }
+                self->sequencer->set_sequence(self->sequence);
+                self->sequencer->set_actor(self->unk480);
 
-            self->unk4b0 = new_sequencer;
-            Battle26E5D0Object4* sequencer = self->unk4b0;
-
-            if (sequencer != 0)
-            {
-                set_sequencer_data((Battle2631D0Object2*)sequencer, self->unk4ac);
-                set_owner(self->unk4b0, self->unk480);
-
-                if (!add_to_list((Battle26E5D0List*)g_battle->app->sequencers, self->unk4b0))
+                if (!g_battle->app->sequencers->add_to_free_slot(self->sequencer))
                 {
-                    if (self->unk4b0 != 0)
-                    {
-                        self->unk4b0->func_slot0C(1);
-                    }
-
-                    self->unk4b0 = 0;
+                    delete self->sequencer;
+                    self->sequencer = 0;
                 }
             }
         }
@@ -760,7 +694,7 @@ void BattleBossDyingEffect::update()
         {
             if (!(self->unk4a8 < 0.0f))
             {
-                self->unk4a8 -= D_1B6688;
+                self->unk4a8 -= g_frame_ticks;
                 float width = ee_max_tied(0.01f * self->unk4a8, 0.08f);
                 shrink_scale.x = shrink_scale.z = width;
                 shrink_scale.y = 1.0f + 0.5f * (1.0f - width);

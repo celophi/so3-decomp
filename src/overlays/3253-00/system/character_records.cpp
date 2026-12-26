@@ -768,7 +768,7 @@ s32 lib_character_set_attack(LibCharacterRecord* record, s32 attack)
  * @return The limited value.
  * TODO: My guess is that this is the base value, because it sits in front of the maximum and the current fury.
  */
-float func_001EB9F0(Battle1E2330Object3* record, float base_fury)
+float func_001EB9F0(LibCharacterRecord* record, float base_fury)
 {
     base_fury *= 16.0f;
     base_fury = ee_max(base_fury, 0.0f);
@@ -1145,12 +1145,6 @@ s16 lib_character_set_character_id(void* record, s16 character_id)
 struct Battle1E5920Object8;
 struct Battle1E5920Object9;
 struct Battle1E5920Object10;
-struct Battle1E5920Object
-{
-    u8 unk00[0x11722];
-    u16 unk11722;
-};
-
 struct Battle1E5920Object10
 {
     u8 unk00[0x1C];
@@ -1199,7 +1193,7 @@ void copy_party_records(BattleSetup* self)
 
     for (; shuffle < 30; shuffle++)
     {
-        s32 other = func_0010D570(3);
+        s32 other = resident_random_below(3);
         s32 swapped = order[0];
         order[0] = order[other];
         order[other] = swapped;
@@ -1224,13 +1218,13 @@ void copy_party_records(BattleSetup* self)
         {
             if (copy_kinds[copy_index] == 0)
             {
-                ((Battle1E5920Object10*)self->app)->unk1c[member] = func_00100E70(0xC4, 2928, D_3DFA28);
-                memcpy((void*)((Battle1E5920Object10*)self->app)->unk1c[member], &records->unk00[member], 0xC4);
+                ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 2928, D_3DFA28);
+                memcpy(self->app->party_records[member], &records->unk00[member], 0xC4);
             }
             else
             {
-                ((Battle1E5920Object10*)self->app)->unk28[member] = func_00100E70(0x114, 2931, D_3DFA28);
-                memcpy((void*)((Battle1E5920Object10*)self->app)->unk28[member], &equipment->unk00[member], 0x114);
+                ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 2931, D_3DFA28);
+                memcpy(self->app->party_equipment[member], &equipment->unk00[member], 0x114);
             }
         }
     }
@@ -1332,18 +1326,6 @@ struct Battle1E5B90Object
     s16 unk2f80;
 };
 
-struct Battle1E5B90Settings
-{
-    u8 unk00[0x25];
-    u8 unk25[0x2];
-    u8 unk27;
-    u8 unk28[0x78];
-    u16 unka0;
-    u16 unka2;
-};
-
-u16 func_0046BB80(u16 value0, const void* object1, s32 value2);
-
 /**
  * @brief Set a character's base critical rate if its checksum is right.
  * @param record Character record.
@@ -1412,14 +1394,14 @@ static inline void store_character_level(LibCharacterRecord* record, s32 level)
  */
 static inline u8 read_difficulty(const BattleState* world)
 {
-    const Battle1E5B90Settings* settings = (const Battle1E5B90Settings*)world->settings;
+    const LibSystemSettings* settings = (const LibSystemSettings*)world->settings;
 
-    if (settings->unka0 != (func_0046BB80(settings->unka2, settings->unk25, (s32)&settings->unka0 - (s32)settings->unk25) & 0xFFFF))
+    if (settings->checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
     {
         return 0;
     }
 
-    return settings->unk27;
+    return settings->difficulty;
 }
 
 /**

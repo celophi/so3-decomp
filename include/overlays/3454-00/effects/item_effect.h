@@ -7,24 +7,24 @@
 
 struct Battle3C5190Object3;
 
-class Battle3C21B0Object;
+class LibLight;
 class BattleAddedAttackShot;
 class BattleAddedBlastShots;
 class BattleAddedScatterShots;
 class BattleAddedRingShots;
 struct Battle3BFB60Object16;
 struct Battle3BFB60Object17;
-struct Battle3C0670Object11;
+class BattleAddedRollingShot;
 struct Battle3C0FB0Object;
 class BattleAddedScatterShots;
 struct Battle3C1200Object11;
-struct Battle3C1B60Object11;
+class BattleAddedScatterShots;
 struct Battle3C2260Object;
 struct Battle3C2310Object10;
 struct Battle3C2740Object12;
-struct Battle3C3010Object10;
+class BattleAddedRingShots;
 struct Battle3C3900Object;
-struct Battle3C3FC0Object7;
+class BattleAddedHomingShots;
 struct Battle3C46C0Object;
 class BattleAddedDivingShot;
 class BattleAddedRollingShot;
@@ -102,8 +102,24 @@ public:
     u8 unk274;
     u8 unk275;
     u8 unk276;
-    u8 unk277[0x109];
-    Battle3C21B0Object* light;
+    u8 unk277[0x29];
+    s32 unk2a0;
+    u8 unk2a4[0x12];
+    s8 unk2b6;
+    u8 unk2b7[0x29];
+    s32 unk2e0;
+    u8 unk2e4[0x12];
+    s8 unk2f6;
+    u8 unk2f7[0x29];
+    s32 unk320;
+    u8 unk324[0x12];
+    s8 unk336;
+    u8 unk337[0x29];
+    s32 unk360;
+    u8 unk364[0x12];
+    s8 unk376;
+    u8 unk377[0x9];
+    LibLight* light;
     u8 unk384[0xC];
 };
 
@@ -216,7 +232,7 @@ public:
  * @param params Target, owner, start position and damage.
  * @return One if the effect was started.
  */
-s32 start_added_blast_shots(Battle3C0670Object11* self, BattleAddedAttackSettings* params);
+s32 start_added_blast_shots(BattleAddedRollingShot* self, BattleAddedAttackSettings* params);
 
 void* func_003C0FB0(Battle3C0FB0Object* self);
 
@@ -226,7 +242,7 @@ void* func_003C0FB0(Battle3C0FB0Object* self);
  * @param params Target, owner, start position and damage.
  * @return One if the effect was started.
  */
-s32 start_added_scatter_shots(Battle3C1B60Object11* self, BattleAddedAttackSettings* params);
+s32 start_added_scatter_shots(BattleAddedScatterShots* self, BattleAddedAttackSettings* params);
 
 void* func_003C2260(Battle3C2260Object* self);
 
@@ -238,7 +254,7 @@ void* func_003C2260(Battle3C2260Object* self);
  * @param is_counter One for a counter attack, whose shots fly straight.
  * @return One if the effect was started.
  */
-s32 start_added_ring_shots(Battle3C3010Object10* self, BattleAddedAttackSettings* params, s32 shot_count, u8 is_counter);
+s32 start_added_ring_shots(BattleAddedRingShots* self, BattleAddedAttackSettings* params, s32 shot_count, u8 is_counter);
 
 void* func_003C3900(Battle3C3900Object* self);
 
@@ -249,7 +265,7 @@ void* func_003C3900(Battle3C3900Object* self);
  * @param shot_count Number of shots, at most three.
  * @return One if the effect was started.
  */
-s32 start_added_homing_shots(Battle3C3FC0Object7* self, BattleAddedAttackSettings* params, s32 shot_count);
+s32 start_added_homing_shots(BattleAddedHomingShots* self, BattleAddedAttackSettings* params, s32 shot_count);
 
 void* func_003C46C0(Battle3C46C0Object* self);
 

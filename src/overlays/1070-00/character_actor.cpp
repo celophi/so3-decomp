@@ -59,7 +59,6 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/field_light.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"
@@ -2414,21 +2413,21 @@ s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, Fie
             from = reinterpret_cast<const FieldVec4B&>(position) + side;
             from.y -= 15.0f;
             to = from + ahead;
-            s32 hit = collision_hits_segment(shape, &from, &to) & 0xFF;
-            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            u8 hit = collision_hits_segment(shape, &from, &to);
+            hit |= list->test_listed_shapes(this, &from, &to);
             from.y -= 0.75f * actor_unka4(this);
             to.y -= 0.75f * actor_unka4(this);
-            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
-            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            hit |= collision_hits_segment(shape, &from, &to);
+            hit |= list->test_listed_shapes(this, &from, &to);
             from = reinterpret_cast<const FieldVec4B&>(position) - side;
             from.y -= 15.0f;
             to = from + ahead;
-            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
-            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            hit |= collision_hits_segment(shape, &from, &to);
+            hit |= list->test_listed_shapes(this, &from, &to);
             from.y -= 0.75f * actor_unka4(this);
             to.y -= 0.75f * actor_unka4(this);
-            hit = (hit | collision_hits_segment(shape, &from, &to)) & 0xFF;
-            hit = (hit | list->test_listed_shapes(this, &from, &to)) & 0xFF;
+            hit |= collision_hits_segment(shape, &from, &to);
+            hit |= list->test_listed_shapes(this, &from, &to);
 
             if (hit)
             {

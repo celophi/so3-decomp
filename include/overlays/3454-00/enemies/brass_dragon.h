@@ -9,13 +9,12 @@
 class Battle35BF10Object2;
 class BattleBrassDragonActor;
 class BattleBreathObject;
-struct Battle35B4B0Object4;
+class BattleBrassDragonActor;
 class FieldVec4A;
 struct Battle35B6D0Object3;
 class FieldVec4A;
 struct Battle35B6D0Object5;
 struct Battle35B6D0Object6;
-struct Battle35C220Object3;
 
 /** Battle object with vtable D_16A230 in main data. */
 class BattleBrassDragonActor : public BattleEnemyActor
@@ -53,8 +52,15 @@ public:
      */
     void* create_brass_dragon_effect(Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
 
+    /**
+     * @brief Hit every character within a radius of a point, each one again only after the hit interval.
+     * @param position Middle of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_brass_dragon(FieldVec4A* position, float radius);
+
     s32 variant;
-    BattleObjectRef<Battle35C220Object3> aura;
+    BattleObjectRef<BattleEffect> aura;
     BattleBreathObject* breath;
     Battle35BF10Object2* second_breath;
     float unk2fac[1];
@@ -63,13 +69,5 @@ public:
     u8 unk2fd9[0x3];
     float idle_skill_delay;
 };
-
-/**
- * @brief Hit every character within a radius of a point, each one again only after the hit interval.
- * @param self Enemy that acts.
- * @param position Middle of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_brass_dragon(Battle35B4B0Object4* self, FieldVec4A* position, float radius);
 
 #endif

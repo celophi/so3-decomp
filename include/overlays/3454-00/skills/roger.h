@@ -8,9 +8,10 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 class BattleEffect;
-struct Battle2C03B0Object;
-struct Battle2C03B0Object2;
-struct Battle2C03B0Object3;
+class BattleTriFunnelBall;
+class BattleTriFunnelFish;
+class BattleTriFunnelBee;
+class BattleTriFunnelBee;
 class BattleRogerActor;
 struct Battle2C5B80Object;
 class BattleGeneralAttack;
@@ -81,15 +82,81 @@ public:
     /** @brief Update the heavy attack from a distance: turn to the target and rush at it. */
     void update_roger_long_heavy_attack();
 
+    /**
+     * @brief Update Cannon Shield: create the cannon with the files for its missiles and explosions, and wait for the end of the motion.
+     */
+    void update_cannon_shield_skill();
+
+    /**
+     * @brief Update Heat Axe: create its effect, then turn to the target and dash at it with a speed that depends on the distance.
+     */
+    void update_heat_axe_skill();
+
+    /** @brief Update the ability that swings a whip of heat. */
+    void update_heat_whip_skill();
+
+    /**
+     * @brief Check whether the actor that was hit is still in front of Roger and can be hit.
+     * @param uses_body Nonzero to test in front of the body, 0 to test in front of the head.
+     * @return Nonzero if it is still there.
+     */
+    u8 is_last_ditch_target_held(u8 uses_body);
+
+    /**
+     * @brief Update the ability in which Roger throws himself at the target.
+     *
+     * After a hit he holds the target, keeps it from acting and throws it away at the end. After a miss he lands and slides through the dust.
+     *
+     */
+    void update_last_ditch_skill();
+
+    /** @brief Update Piercing Claw: create an attack that follows Roger and can hit from frame 57 to 115. */
+    void update_piercing_claw_skill();
+
+    /**
+     * @brief Update Raging Helmet: create an attack that can hit from frame 120 to 180 and wait for the end of the motion.
+     */
+    void update_raging_helmet_skill();
+
+    /**
+     * @brief Update the close light attack and its heavy variant, which can follow each other as long as the buttons are pressed.
+     * @return Nonzero if another action was started.
+     */
+    s32 update_roger_light_chain();
+
+    /**
+     * @brief Update Star Fall: at frame 60 create the attack at the target with its ten hit windows, and let two sounds follow nodes of it.
+     */
+    void update_star_fall_skill();
+
+    /**
+     * @brief Update Stream Attack.
+     *
+     * Roger runs off in a random direction and steers at the target with a growing speed. When an opponent is near he starts the blow, else the skill ends. Two of
+     * his models fade out during the blow and come back after it.
+     *
+     */
+    void update_stream_attack_skill();
+
+    /**
+     * @brief Drop the mines one after the other while Roger moves, and end the ability three seconds after the last one.
+     */
+    // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+    void drop_turrell_mines();
+
+    /**
+     * @brief Update the ability that prepares the mines. The level decides how many there are and how fast they are dropped.
+     */
+    void update_turrell_mine_skill();
+
     BattleEffectHandle<BattleGeneralAttack> ability_effect;
     u8 unk2ecc[0x24];
-    s32 first_sound_sequencer;
-    s32 second_sound_sequencer;
-    BattleEffectHandle<void> mines;
-    u8 unk2f04[0x6C];
-    BattleEffectHandle<Battle2C03B0Object> tri_funnel_fish;
-    BattleEffectHandle<Battle2C03B0Object2> tri_funnel_ball;
-    BattleEffectHandle<Battle2C03B0Object3> tri_funnel_bee;
+    BattleSequencer* first_sound_sequencer;
+    BattleSequencer* second_sound_sequencer;
+    BattleEffectHandle<BattleEffect> mines[10];
+    BattleEffectHandle<BattleTriFunnelFish> tri_funnel_fish;
+    BattleEffectHandle<BattleTriFunnelBall> tri_funnel_ball;
+    BattleEffectHandle<BattleTriFunnelBee> tri_funnel_bee;
     BattleEffectHandle<BattleEffect> star_fall_effect;
     BattleEffectHandle<BattleEffect> attack_effect;
     u8 unk2fac[0x4];
@@ -98,7 +165,7 @@ public:
     float unk2fc4;
     float unk2fc8;
     float unk2fcc;
-    s32 mine_target;
+    BattleActor* mine_target;
     float mine_timer;
     float mine_interval;
     u8 mine_step;
@@ -111,13 +178,6 @@ public:
     float tri_funnel_duration;
     void* axe_shapes[2];
 };
-
-/**
- * @brief Update the close light attack and its heavy variant, which can follow each other as long as the buttons are pressed.
- * @param self Roger.
- * @return Nonzero if another action was started.
- */
-s32 update_roger_light_chain(BattleRogerActor* self);
 
 void* func_002C5B80(Battle2C5B80Object* self);
 

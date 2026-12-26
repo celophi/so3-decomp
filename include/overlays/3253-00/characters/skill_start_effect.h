@@ -1,8 +1,0 @@
-#ifndef SO3_OVERLAYS_3253_00_CHARACTERS_SKILL_START_EFFECT_H
-#define SO3_OVERLAYS_3253_00_CHARACTERS_SKILL_START_EFFECT_H
-
-#include "types.h"
-
-class BattlePlayerActor;
-
-#endif

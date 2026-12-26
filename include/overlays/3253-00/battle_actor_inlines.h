@@ -407,14 +407,14 @@ inline BattleLoveWitchActor::BattleLoveWitchActor()
     {
         func_001FCD30(slot);
         slot++;
-    } while (slot != (RecordF5C*)&sequencer);
+    } while (slot != (RecordF5C*)&skill_sequencer);
 
     func_001FCE10((RecordF5C*)&attack, 0);
     func_001FCD20((RecordF5C*)&stars[0], 0);
     func_001FCD20((RecordF5C*)&stars[1], 0);
     func_001FCD20((RecordF5C*)&stars[2], 0);
     func_001FCD20((RecordF5C*)&stars[3], 0);
-    sequencer = 0;
+    skill_sequencer = 0;
 }
 
 inline BattleDragonZombieActor::BattleDragonZombieActor()
@@ -697,7 +697,7 @@ inline BattleGiantViperActor::BattleGiantViperActor()
     breath_node = 0;
     attack.object = 0;
     sound_handle = -1;
-    sequencer = 0;
+    skill_sequencer = 0;
 }
 
 inline BattleRamGuardianActor::BattleRamGuardianActor()
@@ -826,7 +826,7 @@ inline BattleShadowSavantActor::BattleShadowSavantActor()
     func_001FCE20((RecordF5C*)&model_effect, 0);
     func_001FCCB0((RecordF5C*)&skill_effect, 0);
     sound_handle = -1;
-    sequencer = 0;
+    skill_sequencer = 0;
     is_orbiting = 0;
 }
 

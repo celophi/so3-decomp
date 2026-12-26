@@ -1,4 +1,3 @@
-#include "overlays/3253-00/characters/support_auto_complement.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/1067-00/animation_channels.h"
 #include "overlays/3253-00/characters/debug_reports.h"

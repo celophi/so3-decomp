@@ -18,7 +18,6 @@
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct Obj27E060;
 
 extern const char D_3E7C10[];
 extern const char D_3E7BF8[];
@@ -145,6 +144,7 @@ void BattleLizardManActor::update_special_attack_1()
  */
 void BattleLizardManActor::set_lizard_man_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
 {
+    // TODO: My guess is the arguments were copied here; without it the registers come out differently.
     is_looping = is_looping;
     motion = motion;
 
@@ -183,7 +183,7 @@ void BattleLizardManActor::on_state_change(u8 new_state, u8 previous_state)
         aligns_to_model = 1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

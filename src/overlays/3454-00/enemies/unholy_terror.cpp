@@ -8,6 +8,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -40,9 +41,9 @@ void BattleUnholyTerrorActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             particles.rings[0].color = 0xC0FFFFFF;
             clear_vector((LibVector4*)&size);
@@ -84,12 +85,6 @@ void BattleUnholyTerrorActor::update_skill_3()
 
     enemy_update_action();
 }
-
-struct Battle335240Object
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -133,15 +128,7 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
         self->effect.object = (BattleEffect*)((s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)effect_files, (FieldVec4A*)&self->position,
                                                        (FieldVec4A*)&self->rotation, (s32)self->model, (Battle27BD10Object6*)&self->effect.slot, 0.0f));
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->effect.pool, self->effect.slot, self->effect.serial) == 0)
-        {
-            self->effect.slot = -1;
-            self->effect.serial = -1;
-            self->effect.pool = -1;
-            self->effect.object = 0;
-        }
-
-        void* effect = (void*)(s32)self->effect.object;
+        void* effect = (void*)(s32)self->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
@@ -152,11 +139,11 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
         self->action_step++;
         break;
     case 1:
-        Battle335240Object* timing = (Battle335240Object*)((int)self->action_data[self->action] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->unk02))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
         {
-            s32 damage_numbers = g_battle->app->damage_numbers;
+            BattleDamageNumbers* damage_numbers = g_battle->app->damage_numbers;
 
             if (kind == 0)
             {
@@ -223,8 +210,8 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
                     record2->hp_checksum = record2->checksum_salt ^ (record2->encoded_hp ^ (record2->encoded_base_hp + record2->encoded_max_hp));
                 }
 
-                add_damage_number((Battle2510E0Object6*)damage_numbers, (BattleLesserEyeActor*)self->target, drained, 0);
-                add_damage_number((Battle2510E0Object6*)damage_numbers, (BattleLesserEyeActor*)self, drained, 2);
+                damage_numbers->add_number(self->target, drained, 0);
+                damage_numbers->add_number(self, drained, 2);
             }
             else
             {
@@ -291,8 +278,8 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
                     record4->mp_checksum = record4->checksum_salt ^ (record4->encoded_mp ^ (record4->encoded_base_mp + record4->encoded_max_mp));
                 }
 
-                add_damage_number((Battle2510E0Object6*)damage_numbers, (BattleLesserEyeActor*)self->target, drained, 1);
-                add_damage_number((Battle2510E0Object6*)damage_numbers, (BattleLesserEyeActor*)self, drained, 3);
+                damage_numbers->add_number(self->target, drained, 1);
+                damage_numbers->add_number(self, drained, 3);
             }
 
             self->effect.object = 0;
@@ -310,8 +297,6 @@ struct Battle335A80Object6
 {
     u8 unk00[0x10];
 };
-
-float func_004CE4C0(void* object0, const void* object1);
 
 /**
  * @brief Vanish and appear at another place before the hit.
@@ -332,8 +317,8 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
         return;
     }
 
-    BattleActionTiming* timing = (BattleActionTiming*)((int)action_data[action] + 0x20);
-    float frame = battle_get_part_frame((BattlePartSet*)&part_set);
+    BattleActionTiming* timing = &action_data[action]->timings[0];
+    float frame = battle_get_part_frame(&part_set);
 
     switch (action_step)
     {
@@ -398,7 +383,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
                         direction.z = joint_position.z - origin->z;
                         direction.y = 0.0f;
                         direction.w = joint_position.w;
-                        func_004CF5E0(&direction);
+                        lib_normalize_vector3((float*)&direction);
                         turn_to(&direction, 0.0f);
                         position = joint_position;
                     }
@@ -407,9 +392,9 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
             else
             {
                 turned_rotation = this->rotation;
-                func_004CE4C0(&rotation, &FieldVec4A(0.0f, 3.1415927f, 0.0f, 1.0f));
-                func_004CEAE0(&turned_rotation, &rotation);
-                func_004CD8A0(&turned_rotation);
+                lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(0.0f, 3.1415927f, 0.0f, 1.0f));
+                lib_quaternion_multiply_assign((FieldVec4B&)turned_rotation, (const FieldVec4B&)rotation);
+                lib_normalize_quaternion((FieldVec4B*)&turned_rotation);
                 this->rotation = turned_rotation;
             }
 
@@ -567,7 +552,7 @@ void BattleUnholyTerrorActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and set the times of the teleport. */

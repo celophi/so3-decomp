@@ -19,7 +19,7 @@ public:
     virtual void update();
 
     u8 unk600[0x4];
-    void* unk604;
+    void* strike_sequence;
     u8 unk608[0x8];
 };
 
@@ -28,14 +28,5 @@ public:
  * @param self Attack effect.
  */
 void start_uraouka_sakkou_strikes(Battle2D0C20Object* self);
-
-/**
- * @brief Update Uraouka Sakkou.
- *
- * Nel runs at the target and gets faster. When an opponent is near she starts a row of strikes and turns to it before each of them, else the skill ends.
- *
- * @param self Nel.
- */
-void update_uraouka_sakkou_skill(BattleNelActor* self);
 
 #endif

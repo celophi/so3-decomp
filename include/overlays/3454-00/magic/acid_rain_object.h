@@ -4,6 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 class BattleActor;
 
@@ -24,13 +25,13 @@ public:
 
     virtual void fade_out();
 
-    virtual u8 load(void* value0, s32 value1, s32 value2);
+    virtual u8 load(void* model_data, s32 shape_data, s32 owns_shape_data);
 
     BattleActor* hit_actors[0xB];
     s32 hit_count;
-    void* smoke;
+    BattleRootParticle* smoke;
     s32 smoke_data;
-    void* light;
+    LibLight* light;
     float light_strength;
 };
 

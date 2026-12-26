@@ -1,4 +1,5 @@
-#include "overlays/3253-00/skills/kikousyou.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -10,7 +11,7 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/kikousyou_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -20,7 +21,6 @@ class Battle2B2050Object;
 struct BattleIndexedData;
 
 extern u8 D_3E45A8[];
-extern u8 D_3E4688[];
 
 float func_004E7600(void* object0, void* object1);
 
@@ -45,15 +45,11 @@ void BattleAlbelActor::update_albel_kikousyou()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
@@ -71,14 +67,14 @@ void BattleAlbelActor::update_albel_kikousyou()
             effect->position = position;
             FieldVec4A rotation = *(const FieldVec4A*)&((LibTransformOwner*)sound_emitter)->orientation;
             effect->rotation = rotation;
-            set_effect_actors(*effect, this, this);
+            effect->set_actors(this, this);
             effect->model->linked = model;
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -90,7 +86,7 @@ void BattleAlbelActor::update_albel_kikousyou()
                     effect->slot = slot;
                     skill_effect.pool = 4;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -132,9 +128,9 @@ void BattleAlbelActor::update_albel_kikousyou()
 
                 if (shot != 0)
                 {
-                    set_effect_actors(*shot, target, this);
-                    set_effect_attack(*shot, 2, ability);
-                    Battle2B2050Object* node = (Battle2B2050Object*)func_004A0B70(model, D_3E45A8);
+                    shot->set_actors(target, this);
+                    shot->set_attack(2, ability);
+                    Battle2B2050Object* node = (Battle2B2050Object*)lib_find_named_entry(model, (const char*)D_3E45A8);
 
                     if (node->unk61 == 0)
                     {
@@ -157,7 +153,7 @@ void BattleAlbelActor::update_albel_kikousyou()
 
                     if (shape_data != 0 && shot->load((void*)battle_get_indexed_entry(data, 2), battle_get_indexed_entry(data, 3), shape_data, 1) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shot, 1, 2);
+                        s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -192,11 +188,7 @@ void BattleAlbelActor::update_albel_kikousyou()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

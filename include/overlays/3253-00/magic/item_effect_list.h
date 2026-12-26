@@ -5,8 +5,6 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_script.h"
-#include "overlays/3253-00/characters/character_voice.h"
-#include "overlays/3253-00/system/battle_app.h"
 
 class BattleItemEffectPlayer;
 class BattleActor;

@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/pluto_horn.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -10,7 +9,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_laser_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -35,11 +34,7 @@ void BattleMariaActor::update_pluto_horn_skill()
         set_motion_repeat(&part_set, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 4));
 
@@ -128,8 +123,8 @@ void BattleMariaActor::update_pluto_horn_skill()
 
                 if (laser != 0)
                 {
-                    set_effect_actors(*laser, target, this);
-                    set_effect_attack(*laser, 2, ability);
+                    laser->set_actors(target, this);
+                    laser->set_attack(2, ability);
                     laser->stretches = 1;
                     laser->max_length = 800.0f;
                     laser->inverse_max_length = 1.0f / 800.0f;
@@ -146,11 +141,11 @@ void BattleMariaActor::update_pluto_horn_skill()
                     {
                         direction = aim_direction;
                         Battle2B17D0Object5 sine_cosine;
-                        func_004E6CF0(yaw + 0.017453292f * (24.0f - 48.0f * battle_random_fraction()), &sine_cosine);
+                        lib_compute_sine_cosine_pair_degree9(yaw + 0.017453292f * (24.0f - 48.0f * battle_random_fraction()), (LibVector4*)&sine_cosine);
                         direction.x = sine_cosine.unk08;
                         direction.z = sine_cosine.unk0c;
                         direction.y = func_004E70B0(pitch + 0.017453292f * (12.0f - 24.0f * battle_random_fraction()));
-                        func_004EA000(&direction);
+                        lib_normalize_vector3((float*)&direction);
                     }
                     else
                     {
@@ -162,7 +157,7 @@ void BattleMariaActor::update_pluto_horn_skill()
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
                     func_004E9850(&angles, &direction, 0.0f);
-                    func_004E8EE0(&laser->rotation, &angles);
+                    lib_quaternion_from_euler((FieldVec4B*)&laser->rotation, (const float*)&angles);
                     FieldVec4A laser_position;
                     vu0_move_along_xyz(&laser_position, &gun_position, &direction, 60.0f);
                     laser->position = laser_position;
@@ -170,7 +165,7 @@ void BattleMariaActor::update_pluto_horn_skill()
 
                     if (laser->load((void*)battle_get_indexed_entry(data, 0), 0, 0) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, laser, 1, 2);
+                        s32 slot = g_battle->app->effects->add(laser, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -205,11 +200,7 @@ void BattleMariaActor::update_pluto_horn_skill()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

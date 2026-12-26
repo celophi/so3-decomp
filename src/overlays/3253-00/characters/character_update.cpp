@@ -11,7 +11,6 @@
 #include "overlays/3253-00/characters/character_collision.h"
 #include "overlays/3253-00/characters/character_condition.h"
 #include "overlays/3253-00/characters/character_element.h"
-#include "overlays/3253-00/characters/character_element_palette.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_placement.h"
 #include "overlays/3253-00/characters/debug_label.h"
@@ -21,7 +20,6 @@ class LibTransform;
 
 struct BattlePartSet;
 
-struct Battle2A7900Object4;
 class Battle2A7900Object5;
 class Battle2A8300Object;
 
@@ -95,7 +93,7 @@ public:
     FieldVec4A unka0;
     FieldVec4A unkb0;
     u8 unkc0[0x130];
-    Battle2A7900Object4* unk1f0[8];
+    BattleBodyPart* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -197,18 +195,6 @@ public:
     LibCharacterRecord* unkb84;
 };
 
-struct Battle2A7900Object4
-{
-    u8 unk00[0x50];
-    Battle2A7900Object5* unk50;
-    u8 unk54[0x3C];
-    float unk90;
-    u8 unk94[0x172];
-    u8 unk206;
-    u8 unk207[0x4];
-    s8 unk20b;
-};
-
 class Battle2A7900Object5
 {
 public:
@@ -251,12 +237,10 @@ public:
     virtual void func_slot50(float* value0, float value1);
 };
 
-float func_004E8EE0(void* object0, const void* object1);
-
 /** Read the frame the current motion has reached; zero without a motion. */
 static inline float motion_frame(Battle2A7900Object8* self)
 {
-    Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+    BattleBodyPart* motion = self->unk1f0[self->unk213];
 
     if (motion == 0)
     {
@@ -265,9 +249,9 @@ static inline float motion_frame(Battle2A7900Object8* self)
 
     float frame = 0.0f;
 
-    if (motion->unk50 != 0)
+    if ((Battle2A7900Object5*)motion->channels[0] != 0)
     {
-        motion->unk50->func_slot50(&frame, motion->unk90);
+        ((Battle2A7900Object5*)motion->channels[0])->func_slot50(&frame, motion->frame);
     }
 
     return frame;
@@ -348,7 +332,7 @@ void BattleActor::update()
 
     if (level < limit)
     {
-        level += D_1B66B4;
+        level += g_frame_ticks;
         level = ee_min(level, limit);
         self->unk6f8 = level;
         ((BattleActor*)self)->blend_tint();
@@ -380,7 +364,7 @@ void BattleActor::update()
         self->func_slot50();
     }
 
-    self->unk76c += D_1B66B4;
+    self->unk76c += g_frame_ticks;
 
     if (self->tracks_with_head != 0)
     {
@@ -467,11 +451,11 @@ void BattleActor::update()
     {
         if (!(motion_frame(self) <= 0.0f))
         {
-            Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+            BattleBodyPart* motion = self->unk1f0[self->unk213];
 
             if (motion != 0)
             {
-                motion->unk20b = 1;
+                motion->skips_movement = 1;
             }
         }
         else
@@ -538,7 +522,7 @@ void BattleActor::update()
         {
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &push, 0.0f);
-            func_004E8EE0(&self->unka00, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)&self->unka00, (const float*)&angles);
             self->unka10 = self->unk90;
             self->unk688 = 0.25f;
             self->unk68c = 0;
@@ -552,9 +536,9 @@ void BattleActor::update()
         self->skips_push_turn = 0;
     }
 
-    Battle2A7900Object4* motion = self->unk1f0[self->unk213];
+    BattleBodyPart* motion = self->unk1f0[self->unk213];
 
-    if ((motion == 0 ? false : motion->unk206) && self->unk55e != 0x10)
+    if ((motion == 0 ? false : motion->sets_height) && self->unk55e != 0x10)
     {
         self->slows_in_air = 0;
         self->unk530 = 0;

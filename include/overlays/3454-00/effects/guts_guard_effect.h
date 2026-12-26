@@ -11,7 +11,6 @@ class FieldVec4A;
 struct Battle3A8610Object8;
 struct Battle3A89C0Object;
 struct Battle3A8F80Object10;
-class Battle3A9850Object;
 class BattleCounterAuraMaker;
 
 void* func_003A7540(Battle3A7540Object3* self);

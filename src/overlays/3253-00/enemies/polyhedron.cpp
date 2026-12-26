@@ -129,7 +129,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
             self->unk2fa0 = ((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
                                                        (Battle27BF90Object8*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
 
-            if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
+            if (!(g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -142,7 +142,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
                 resident_sound_play_at(g_sound, 0x192, self->unk58, 0, 0, 0x7F, -0xBB8);
             }
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -266,4 +266,3 @@ void BattlePolyhedronActor::on_model_created()
 
     find_model_joints((Battle2A1390Object4*)this);
 }
-

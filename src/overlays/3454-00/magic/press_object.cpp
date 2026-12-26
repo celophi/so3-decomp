@@ -25,25 +25,6 @@ struct Battle3ACC50Object;
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
 
-s32 func_0010CF80();
-
-struct Battle384190Object11
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleActor* unk20;
-    s32 unk24;
-    u8 unk28[0x8];
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
 struct Battle384190Object7
 {
     s32 unk00;
@@ -126,9 +107,9 @@ void BattlePressEffect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
     float time = this->timer;
-    this->timer = time + D_1B6688;
+    this->timer = time + g_frame_ticks;
 
     switch (state)
     {
@@ -169,19 +150,14 @@ void BattlePressEffect::update()
             {
                 state = 2;
                 this->timer = 0.0f;
-                Battle384190Object11 smoke_settings;
-                smoke_settings.unk1c = 0;
-                smoke_settings.unk18 = 0;
-                smoke_settings.unk10 = 0;
-                smoke_settings.unk14 = 0;
-                smoke_settings.unk30 = 0;
-                smoke_settings.unk00 = 0;
-                smoke_settings.unk04 = smoke_model_data;
-                smoke_settings.unk08 = smoke_animation_data;
-                smoke_settings.unk0c = (s32)&position;
-                smoke_settings.unk20 = (BattleActor*)attacker;
-                smoke_settings.unk24 = (s32)this->target;
-                (s32) create_effect_from_settings((Battle3AC3F0Object5*)&smoke_settings);
+                BattleEffectSettings smoke_settings;
+                smoke_settings.data = 0;
+                smoke_settings.model_entry = smoke_model_data;
+                smoke_settings.animation_entry = smoke_animation_data;
+                smoke_settings.position = &position;
+                smoke_settings.attacker = (BattleActor*)attacker;
+                smoke_settings.target = (BattleActor*)this->target;
+                create_effect_from_settings(&smoke_settings);
                 FieldVec4A size;
                 FieldVec4A end_size;
                 clear_vector((LibVector4*)&size);
@@ -262,7 +238,7 @@ void BattlePressEffect::update()
                                 {
                                     if (!target->is_down() && target->is_actor_invincible() == 0 &&
                                         (hp_damage > 0 || mp_damage > 0) &&
-                                        (!is_status_immune((const BattleObjectB84*)target) || (u32)((u8)func_0010CF80() & 0xFF) < 0x30) &&
+                                        (!is_status_immune((const BattleObjectB84*)target) || (u32)((u8)(s32)resident_next_random_word() & 0xFF) < 0x30) &&
                                         target->radius < 100.0f)
                                     {
                                         u32 flatten_chance = flatten_bonus;
@@ -277,7 +253,7 @@ void BattlePressEffect::update()
                                             flatten_chance -= (target_level - level) * 10;
                                         }
 
-                                        if (((u8)func_0010CF80() & 0xFF) < flatten_chance)
+                                        if (((u8)(s32)resident_next_random_word() & 0xFF) < flatten_chance)
                                         {
                                             is_flattened = true;
                                         }
@@ -434,7 +410,7 @@ void BattlePressBunny::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
     advance_body_motion(this, 0, 0, 1.5f);
     void* parts = part_set.parts;
     float frame = battle_get_part_frame((BattlePartSet*)parts);

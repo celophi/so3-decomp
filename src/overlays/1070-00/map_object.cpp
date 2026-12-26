@@ -89,7 +89,6 @@
 #include "overlays/1067-00/track_actor.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/1067-00/field_light.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"

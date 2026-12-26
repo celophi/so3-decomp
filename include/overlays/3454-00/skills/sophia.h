@@ -70,16 +70,15 @@ public:
     /** @brief Run Sophia's cast of a spell that has no motion of its own. Her motion loops until the spell is finished. */
     void update_sophia_spell();
 
+    /**
+     * @brief Run one of Sophia's three shots: create the charge, which fires by itself, and wait for the end of the motion.
+     */
+    void update_sophia_shot_attack();
+
     BattleEffectHandle<BattleEffect> skill_effect[4];
     BattleEffectHandle<BattleGeneralAttack> attack_effect;
     BattleEffectHandle<BattleEffect> charge_effect;
     u8 unk2f08[0x8];
 };
-
-/**
- * @brief Run one of Sophia's three shots: create the charge, which fires by itself, and wait for the end of the motion.
- * @param self Actor to work on.
- */
-void update_sophia_shot_attack(BattleSophiaActor* self);
 
 #endif

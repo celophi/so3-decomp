@@ -56,7 +56,7 @@ void BattleDireWolfActor::update_skill_2()
         this->action_timer = action_timer;
         break;
     case 2:
-        float ticks = action_value + D_1B66B4;
+        float ticks = action_value + g_frame_ticks;
         action_value = ticks;
 
         if (!(ticks < 60.0f))
@@ -110,19 +110,15 @@ void BattleDireWolfActor::update_skill_2()
     }
 }
 
-class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle329610Object4;
 struct Battle329610Object7;
-struct Battle3C9480Object4;
 
 extern u8 D_3E62D0[];
 extern u8 D_3E62E0[];
@@ -501,7 +497,7 @@ void BattleDireWolfActor::on_state_change(u8 new_state, u8 previous_state)
         mouth_effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

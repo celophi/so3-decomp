@@ -34,10 +34,4 @@ public:
     u8 unk518[0x8];
 };
 
-/**
- * @brief Run Cliff's Max Extension: an effect while he charges, then a shot that flies through its targets.
- * @param self Actor to work on.
- */
-void update_cliff_max_extension(BattleCliffActor* self);
-
 #endif

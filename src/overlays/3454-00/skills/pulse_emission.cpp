@@ -1,4 +1,3 @@
-#include "overlays/3454-00/skills/pulse_emission.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -13,10 +12,10 @@
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/faint_light_object.h"
 #include "overlays/3454-00/effects/general_laser_object.h"
-#include "overlays/3454-00/effects/root_particle_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/maria.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 /**
  * @brief Stop Pulse Emission: release its sounds and end the effect.
@@ -24,13 +23,7 @@
 void BattleMariaActor::stop_pulse_emission()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -54,64 +47,9 @@ void BattleMariaActor::stop_pulse_emission()
     }
 }
 
-class BattleActor;
 struct BattleIndexedData;
 
-struct BattlePartSet;
-class BattlePlayerActor;
-
-class Battle2DA6B0Object2;
 struct Battle3AAC80Object2;
-
-class Battle2DA6B0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x105];
-    s8 unk1dd;
-    u8 unk1de[0x4E];
-    s32 unk22c;
-};
 
 class Battle2DA6B0Object4
 {
@@ -174,7 +112,7 @@ public:
     s8 unk1e2;
     u8 unk1e3[0x61];
     BattleDiscModel* unk244;
-    Battle2DA6B0Object2* unk248;
+    BattleRootParticle* unk248;
     u8 unk24c[0xC];
     float unk258;
     s32 unk25c;
@@ -186,11 +124,8 @@ public:
     s8 unk277;
 };
 
-/**
- * @brief Run Maria's Pulse Emission. Each of its volleys fires more lasers at higher skill levels.
- * @param self Actor to work on.
- */
-void update_maria_pulse_emission(BattleMariaActor* self)
+/** @brief Run Maria's Pulse Emission. Each of its volleys fires more lasers at higher skill levels. */
+void BattleMariaActor::update_maria_pulse_emission()
 {
     Battle2DA6B0Object4* shot;
     s32 particle_slot;
@@ -205,66 +140,55 @@ void update_maria_pulse_emission(BattleMariaActor* self)
     Battle2B17D0Object5 sine_cosine;
     FieldVec4A angles;
     Battle2D7B00Object4 flash_settings;
-    u8 step = self->action_step;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        ((BattleMariaActor*)self)->stop_maria_skill_effects();
-        self->ability_active = 1;
-        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat((BattlePartSet*)&self->part_set, (u8)0);
-        self->action_step++;
-        void* old_sequencer = (void*)(s32)self->sequencer;
+        stop_maria_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, (u8)0);
+        action_step++;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
+        void* start_data = &ability_data[find_ability_slot(this->ability)];
+        sequencer = (BattleSequencer*)((s32)battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)start_data, (s32)5)));
+        BattleRootParticle* new_particles = new (0) BattleRootParticle;
 
-        void* start_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
-        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)start_data, (s32)5)));
-        Battle2DA6B0Object2* new_particles = (Battle2DA6B0Object2*)func_00100AC0(0x240, 0);
-
-        if (new_particles != 0)
-        {
-            new_particles = (Battle2DA6B0Object2*)(s32)func_0039DE90((Battle39DE90Object*)new_particles);
-        }
-
-        Battle2DA6B0Object2* particles = new_particles;
+        BattleRootParticle* particles = new_particles;
 
         if (particles != 0)
         {
             bool has_failed = 1;
-            u8 is_particle_loaded = particles->func_slot50(battle_get_indexed_entry((BattleIndexedData*)start_data, (s32)2), 0, 0);
+            u8 is_particle_loaded = particles->load((void*)(battle_get_indexed_entry((BattleIndexedData*)start_data, (s32)2)), 0, 0);
 
             if (is_particle_loaded)
             {
-                void* effects = g_battle->app->effects;
-                particle_slot = battle_add_effect((Battle243E90Object3*)effects, particles, (s32)1, (s32)2);
+                BattleEffectManager* effects = g_battle->app->effects;
+                particle_slot = effects->add(particles, (s32)1, (s32)2);
 
                 if (particle_slot >= 0)
                 {
-                    particles->unkd0 = 2;
-                    particles->unkd4 = particle_slot;
+                    particles->pool = 2;
+                    particles->slot = particle_slot;
                     has_failed = 0;
-                    self->ability_effect.pool = 2;
-                    self->ability_effect.slot = particle_slot;
-                    self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, (s32)2, particle_slot);
+                    ability_effect.pool = 2;
+                    ability_effect.slot = particle_slot;
+                    ability_effect.serial = effects->get_serial((s32)2, particle_slot);
                 }
             }
 
             if (has_failed)
             {
-                particles->func_slot10();
+                particles->destroy();
                 particles = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->ability_effect.object = (BattleEffect*)particles;
-        skill_level = self->get_ability_level(0x2D);
+        ability_effect.object = (BattleEffect*)particles;
+        skill_level = get_ability_level(0x2D);
 
         if (skill_level < 0)
         {
@@ -274,21 +198,21 @@ void update_maria_pulse_emission(BattleMariaActor* self)
         switch (skill_level)
         {
         case 0:
-            self->unk2f20 = 0;
+            unk2f20 = 0;
             return;
         case 3:
         case 2:
         case 1:
-            self->unk2f20 = 1;
+            unk2f20 = 1;
             return;
         case 7:
         case 6:
         case 5:
         case 4:
-            self->unk2f20 = 2;
+            unk2f20 = 2;
             return;
         default:
-            self->unk2f20 = 3;
+            unk2f20 = 3;
             return;
         }
 
@@ -296,22 +220,22 @@ void update_maria_pulse_emission(BattleMariaActor* self)
     case 1:
         if (g_battle->status->phase >= 6)
         {
-            self->action_step = step + 1;
+            action_step = step + 1;
             return;
         }
 
-        if (self->action_counter3 != 0)
+        if (action_counter3 != 0)
         {
-            self->action_counter4 += (s32)D_1B6688 & 0xFF;
+            action_counter4 += (s32)g_frame_ticks & 0xFF;
         }
 
         bool fires = 0;
-        get_motion_marker((BattlePartSet*)&self->part_set, &marker);
+        get_motion_marker(&part_set, &marker);
 
-        if ((s32)marker > self->action_counter2)
+        if ((s32)marker > action_counter2)
         {
-            self->action_counter2++;
-            LibTransform* muzzle = (LibTransform*)self->control_joint3;
+            action_counter2++;
+            LibTransform* muzzle = (LibTransform*)control_joint3;
             fires = 1;
 
             if (muzzle->matrix_ready == 0)
@@ -323,25 +247,25 @@ void update_maria_pulse_emission(BattleMariaActor* self)
             position.y = muzzle->transform.m[1][3];
             position.z = muzzle->transform.m[2][3];
             position.w = 1.0f;
-            self->is_aiming = 1;
-            self->aim_flags = 0;
-            ((BattleMariaActor*)self)->aim_maria_gun();
-            vu0_move_along_xyz(&position, &position, &self->aim_direction, 20.0f);
-            self->unk2ef0 = position;
-            self->unk2f00 = self->aim_direction;
-            direction = self->aim_direction;
+            is_aiming = 1;
+            aim_flags = 0;
+            aim_maria_gun();
+            vu0_move_along_xyz(&position, &position, &aim_direction, 20.0f);
+            unk2ef0 = position;
+            unk2f00 = aim_direction;
+            direction = aim_direction;
         }
-        else if (self->action_counter4 >= 2)
+        else if (action_counter4 >= 2)
         {
-            self->action_counter4 = 0;
+            action_counter4 = 0;
             fires = 1;
-            position = self->unk2ef0;
-            direction = self->unk2f00;
+            position = unk2ef0;
+            direction = unk2f00;
         }
 
         if (fires)
         {
-            Battle2DA6B0Object4* new_shot = (Battle2DA6B0Object4*)func_00100AC0(640, 0);
+            Battle2DA6B0Object4* new_shot = (Battle2DA6B0Object4*)operator new(640, 0);
 
             if (new_shot != 0)
             {
@@ -352,10 +276,10 @@ void update_maria_pulse_emission(BattleMariaActor* self)
 
             if (shot != 0)
             {
-                shot->unk174 = (s32)self->target;
-                shot->unk178 = self;
+                shot->unk174 = (s32)target;
+                shot->unk178 = this;
                 ((Battle2B2F50Object2*)&shot->unkd0)->func_slot2C();
-                s32 ability = self->ability;
+                s32 ability = this->ability;
                 shot->unk198 = 2;
                 shot->unk19c = ability;
                 shot->unk258 = 60.0f;
@@ -363,56 +287,55 @@ void update_maria_pulse_emission(BattleMariaActor* self)
                 shot->unk260 = 300.0f;
                 shot->unk277 = 1;
                 set_hit_flash((BattleEffectOwner*)&shot->unkd0, 20, 0);
-                Battle2DA6B0Object2* shared_particles = (Battle2DA6B0Object2*)self->ability_effect.object;
+                BattleRootParticle* shared_particles = (BattleRootParticle*)ability_effect.object;
 
                 if (shared_particles != 0)
                 {
-                    bool is_loaded =
-                        battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->ability_effect.pool, (s32)self->ability_effect.slot, self->ability_effect.serial);
+                    bool is_loaded = ability_effect.is_registered();
 
                     if (is_loaded)
                     {
                         shot->unk248 = shared_particles;
-                        shared_particles->unk22c++;
+                        shared_particles->user_count++;
                     }
                     else
                     {
-                        self->ability_effect.object = 0;
+                        ability_effect.object = 0;
                     }
                 }
 
-                if (self->action_counter3 > 0)
+                if (action_counter3 > 0)
                 {
                     clear_vector((LibVector4*)&origin);
                     float yaw = battle_get_angle_between(&origin, &direction, (u8)0);
                     float pitch = battle_get_angle_between(&origin, &direction, (u8)1);
                     yaw += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
-                    func_004CC2D0(yaw, &sine_cosine);
+                    lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&sine_cosine);
                     direction.x = sine_cosine.unk08;
                     direction.z = sine_cosine.unk0c;
                     pitch += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
-                    direction.y = func_004CC690(pitch);
-                    func_004CF5E0(&direction);
+                    direction.y = lib_sine_degree9(pitch);
+                    lib_normalize_vector3((float*)&direction);
                 }
 
                 shot->unk60 = position;
                 shot->unkf0 = direction;
                 shot->unk1e2 = 0;
                 clear_vector((LibVector4*)&angles);
-                func_004CEE30(&angles, &direction, 0.0f);
-                func_004CE4C0(shot->unk90, &angles);
-                skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+                lib_quaternion_from_euler((FieldVec4B*)shot->unk90, (const float*)&angles);
+                skill_data = &ability_data[find_ability_slot(this->ability)];
                 shape_start = battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)1);
                 s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)2) - shape_start);
                 bool is_shot_unused = 1;
 
                 if (shape_data != 0 && shot->func_slot50(battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)0), shape_data, 1) & 0xFF)
                 {
-                    s32 shot_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), shot, (s32)1, (s32)2);
+                    s32 shot_slot = g_battle->app->effects->add(shot, (s32)1, (s32)2);
 
                     if (shot_slot >= 0)
                     {
-                        float chain_rate = from_sixteenths(self->get_chain_bonus());
+                        float chain_rate = from_sixteenths(get_chain_bonus());
                         is_shot_unused = 0;
                         shot->unk1d4 = chain_rate;
                         shot->unkd0 = 2;
@@ -424,13 +347,13 @@ void update_maria_pulse_emission(BattleMariaActor* self)
                 {
                     shot->func_slot10();
                     shot = 0;
-                    func_00121FE0(0);
+                    FlushCache(0);
                 }
             }
 
             if (shot != 0)
             {
-                void* glow_memory = (void*)func_00100AC0(0x960, 0);
+                void* glow_memory = operator new(0x960, 0);
 
                 if (glow_memory != 0)
                 {
@@ -448,9 +371,9 @@ void update_maria_pulse_emission(BattleMariaActor* self)
                     glow->blend_mode = 1;
                     bool is_glow_added = 0;
 
-                    if (glow->owner_slot08() != 0)
+                    if (glow->owner_slot08())
                     {
-                        s32 glow_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), glow, (s32)0, (s32)2);
+                        s32 glow_slot = g_battle->app->effects->add(glow, (s32)0, (s32)2);
 
                         if (glow_slot >= 0)
                         {
@@ -466,7 +389,7 @@ void update_maria_pulse_emission(BattleMariaActor* self)
                     if (!is_glow_added)
                     {
                         glow->destroy();
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
             }
@@ -475,44 +398,38 @@ void update_maria_pulse_emission(BattleMariaActor* self)
             flash_settings.unk08 = 255.0f;
             flash_settings.unk0c = 128.0f;
             flash_settings.unk00 = 0;
-            ((BattleMariaActor*)self)->create_muzzle_flash((Battle2D6F30Object5*)&flash_settings);
-            self->action_counter3++;
+            create_muzzle_flash((Battle2D6F30Object5*)&flash_settings);
+            action_counter3++;
 
-            if (self->action_counter3 >= self->unk2f20)
+            if (action_counter3 >= unk2f20)
             {
-                self->action_counter3 = 0;
+                action_counter3 = 0;
 
-                if (self->action_counter2 >= 4)
+                if (action_counter2 >= 4)
                 {
-                    self->action_step++;
+                    action_step++;
                     break;
                 }
 
-                ((BattleActor*)self)->turn_to_actor(self->target, (float)0.1f);
+                turn_to_actor(target, (float)0.1f);
             }
         }
 
         break;
     default:
-        Battle2DA6B0Object2* last_particles = (Battle2DA6B0Object2*)self->ability_effect.object;
+        BattleRootParticle* last_particles = (BattleRootParticle*)ability_effect.object;
 
         if (last_particles != 0)
         {
-            last_particles->unk1dd = 1;
-            self->ability_effect.object = 0;
+            last_particles->is_finished = 1;
+            ability_effect.object = 0;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = (void*)(s32)self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

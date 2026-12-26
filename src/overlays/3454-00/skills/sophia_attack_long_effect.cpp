@@ -10,7 +10,7 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct BattleIndexedData;
@@ -18,8 +18,6 @@ class LibTransform;
 
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
-
-struct Battle3ADD30Object;
 
 extern u8 D_3E0EF8[];
 
@@ -178,22 +176,17 @@ void BattleSophiaPachinkoShot::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C8B30((Battle3C8B30Object4*)this);
+        BattleGeneralFlight::update();
 
         if (leaves_rings != 0)
         {
-            float ring_time = ring_timer + D_1B6688;
+            float ring_time = ring_timer + g_frame_ticks;
             ring_timer = ring_time;
 
             if (!(ring_time < 10.0f))
             {
                 ring_timer = ring_time - 10.0f;
-                void* ring_memory = (void*)func_00100AC0(0xAC0, 0);
-
-                if (ring_memory != 0)
-                {
-                    ring_memory = func_003977D0((Battle3977D0Object*)ring_memory);
-                }
+                void* ring_memory = new (0) BattleShockWaveModel;
 
                 Battle2EA2E0Object2* ring = (Battle2EA2E0Object2*)ring_memory;
 
@@ -225,7 +218,7 @@ void BattleSophiaPachinkoShot::update()
 
                     if (ring->func_slot108(second_growth, first_growth) != 0)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), ring, 0, 2);
+                        s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -238,7 +231,7 @@ void BattleSophiaPachinkoShot::update()
                     if (!is_added)
                     {
                         ring->func_slot10();
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
             }
@@ -265,101 +258,6 @@ s32 BattleSophiaPachinkoShot::load_pachinko_shot(void* model_data, s32 animation
     return 1;
 }
 
-class Battle2EA5D0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleActor* unk334;
-    BattleActor* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    FieldVec4A unk460;
-    u8 unk470[0x54];
-    s32 unk4c4;
-    u8 unk4c8[0x20];
-    float unk4e8;
-    u8 unk4ec[0x4];
-    s8 unk4f0;
-    u8 unk4f1[0x4];
-    s8 unk4f5;
-    u8 unk4f6[0x3];
-    s8 unk4f9;
-    u8 unk4fa[0x3];
-    s8 unk4fd;
-    u8 unk4fe[0x2];
-    s32 unk500;
-    u8 unk504[0x10];
-    s8 unk514;
-};
-
-struct Battle2EA5D0Object9
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x8];
-};
-
 struct Battle2EA5D0Object8
 {
     u8 unk00[0x8];
@@ -381,15 +279,15 @@ void BattleSophiaPachinkoCharge::update()
     s32 shape_data;
     BattleActor* owner;
     Battle2EA5D0Object8 resource;
-    Battle2EA5D0Object9 homing;
-    Battle2C6CB0Object6 dash_homing;
+    FieldVec4A homing;
+    FieldVec4A dash_homing;
     FieldVec4A position;
     FieldVec4A direction;
     FieldVec4A target_position;
     FieldVec4A velocity;
     float fire_frame;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) && (func_003B2750((Battle3B2750Object11*)self), self->is_fading == 0))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) && (BattleEffect::update(), self->is_fading == 0))
     {
         switch (self->state)
         {
@@ -428,56 +326,53 @@ void BattleSophiaPachinkoCharge::update()
             if (!(frame < fire_frame))
             {
                 self->state++;
-                Battle2EA5D0Object2* shot = (Battle2EA5D0Object2*)new (0) BattleSophiaPachinkoShot;
+                BattleSophiaPachinkoShot* shot = new (0) BattleSophiaPachinkoShot;
 
                 if (shot != 0)
                 {
                     shot_target = (BattleActor*)self->target;
                     owner = (BattleActor*)self->attacker;
-                    shot->unk334 = shot_target;
-                    shot->unk338 = owner;
-                    ((Battle2B2F50Object2*)&shot->unk290)->func_slot2C();
+                    shot->set_actors(shot_target, owner);
                     s32 kind;
                     s32 attack_index = self->attack_index;
                     kind = self->attack_kind;
-                    shot->unk358 = kind;
-                    shot->unk35c = attack_index;
-                    shot->unk4f5 = 1;
-                    set_hit_flash((BattleEffectOwner*)&shot->unk290, 0x16, 0);
+                    shot->set_attack(kind, attack_index);
+                    shot->deletes_itself = 1;
+                    set_hit_flash((BattleEffectOwner*)&shot->pool, 0x16, 0);
 
                     if (!is_dash_shot)
                     {
                         turn_limit = 0.13962634f;
-                        homing.unk00 = 0;
-                        homing.unk0c = 0;
-                        homing.unk04 = 0x3A89421E;
-                        homing.unk08 = 0x3CD67750;
-                        set_flight_homing((Battle3C9A30Object*)&shot->unk460, 2, (FieldVec4A*)&homing, 50.0f);
-                        shot->unk298 = 1;
-                        shot->unk29c = range;
-                        shot->unk39a = 1;
+                        homing.x = 0.0f;
+                        homing.w = 0.0f;
+                        homing.y = 0.0010471975f;
+                        homing.z = 0.02617994f;
+                        shot->set_homing(2, &homing, 50.0f);
+                        shot->end_mode = 1;
+                        shot->end_limit = range;
+                        shot->hit_mode = 1;
                     }
                     else
                     {
                         turn_limit = 0.0f;
-                        dash_homing.unk00 = 0x3CD67750;
-                        dash_homing.unk04 = 0x3BC82B17;
-                        dash_homing.unk0c = 0;
-                        dash_homing.unk08 = 0x3EB2B8C2;
-                        set_flight_homing((Battle3C9A30Object*)&shot->unk460, 2, (FieldVec4A*)&dash_homing, 30.0f);
-                        shot->unk298 = 1;
-                        shot->unk29c = 850.0f;
-                        s32 animation_data = func_00473390(owner->model, D_3E0EF8);
+                        dash_homing.x = 0.02617994f;
+                        dash_homing.y = 0.0061086523f;
+                        dash_homing.w = 0.0f;
+                        dash_homing.z = 0.34906584f;
+                        shot->set_homing(2, &dash_homing, 30.0f);
+                        shot->end_mode = 1;
+                        shot->end_limit = 850.0f;
+                        s32 animation_data = (s32)lib_find_named_entry(owner->model, (const char*)D_3E0EF8);
 
                         if (animation_data != 0)
                         {
-                            shot->unk4c4 = animation_data;
+                            shot->goal_node = (LibTransform*)animation_data;
                         }
 
-                        shot->unk4fd = 1;
-                        shot->unk4f0 = 3;
-                        shot->unk39a = 2;
-                        shot->unk350 = 12.0f;
+                        shot->pierces = 1;
+                        shot->hit_target_flags = 3;
+                        shot->hit_mode = 2;
+                        shot->hit_interval = 12.0f;
                     }
 
                     if (get_emitter_position((BattleEffectOwner*)&self->pool, &position, 2) == 0)
@@ -494,7 +389,7 @@ void BattleSophiaPachinkoCharge::update()
                         }
                     }
 
-                    shot->unk60 = position;
+                    shot->position = position;
                     direction = self->direction;
                     target_node = (LibTransform*)shot_target->body_joint;
 
@@ -507,13 +402,13 @@ void BattleSophiaPachinkoCharge::update()
                     target_position.y = target_node->transform.m[1][3];
                     target_position.z = target_node->transform.m[2][3];
                     target_position.w = 1.0f;
-                    turn_direction_toward(&position, &target_position, (Battle3ADD30Object*)&direction, turn_limit, 0);
-                    shot->unk2b0 = direction;
-                    shot->unk3a2 = 0;
+                    turn_direction_toward(&position, &target_position, (FieldVec4A*)&direction, turn_limit, 0);
+                    shot->direction = direction;
+                    shot->takes_rotation_direction = 0;
                     clear_vector((LibVector4*)&velocity);
                     velocity.x = 36.0f;
                     velocity.z = 36.0f;
-                    shot->unk460 = velocity;
+                    shot->speed = velocity;
                     shot_data = (void*)self->shot_data;
 
                     if (shot_data == 0)
@@ -529,25 +424,25 @@ void BattleSophiaPachinkoCharge::update()
                     s32 animation_data = battle_get_indexed_entry((BattleIndexedData*)shot_data, self->shot_animation_entry);
                     bool has_failed = 1;
 
-                    if (shot->func_slot54(model_data, animation_data, shape_data, 1) & 0xFF)
+                    if (shot->load((void*)model_data, animation_data, shape_data, 1) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), shot, 1, 2);
+                        s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
                         if (slot >= 0)
                         {
-                            shot->unk514 = leaves_rings;
-                            shot->unk4e8 = 10.0f;
-                            shot->unk4f9 = 1;
-                            shot->unk290 = 2;
+                            shot->leaves_rings = leaves_rings;
+                            shot->hit_line_radius = 10.0f;
+                            shot->hits_along_path = 1;
+                            shot->pool = 2;
                             has_failed = 0;
-                            shot->unk294 = slot;
+                            shot->slot = slot;
                         }
                     }
 
                     if (has_failed)
                     {
-                        shot->func_slot10();
-                        func_00121FE0(0);
+                        shot->destroy();
+                        FlushCache(0);
                     }
                 }
 

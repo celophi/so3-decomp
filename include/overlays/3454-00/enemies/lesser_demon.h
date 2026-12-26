@@ -26,7 +26,7 @@ public:
         vector.y = 0.0f;
         vector.z = 0.1f;
         vector.w = 1.0f;
-        *(FieldVec4A*)unk460 = vector;
+        speed = vector;
     }
 
     virtual ~BattleLesserDemonShot();

@@ -37,13 +37,4 @@ public:
     u8 unk615[0xB];
 };
 
-/**
- * @brief Update the ability that strikes a wide area and ends next to the target.
- *
- * The first part can be kept up with the button and fury. Then Fayt fades away, appears again beside his target and strikes once more.
- *
- * @param self Fayt.
- */
-void update_strayer_void_skill(BattleFaytActor* self);
-
 #endif

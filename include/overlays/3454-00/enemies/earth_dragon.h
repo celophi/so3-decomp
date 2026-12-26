@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle35C9F0Object4;
+class BattleEarthDragonActor;
 class FieldVec4A;
 struct Battle35CC10Object3;
 class FieldVec4A;
@@ -97,6 +97,6 @@ public:
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* position, float radius);
+void hit_actors_near_earth_dragon(BattleEarthDragonActor* self, FieldVec4A* position, float radius);
 
 #endif

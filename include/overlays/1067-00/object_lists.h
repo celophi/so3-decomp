@@ -185,7 +185,7 @@ public:
      * @param arg1 Second argument passed to collision_hits_segment.
      * @return 1 when a test succeeds, otherwise 0.
      */
-    s32 test_listed_shapes(FieldActor* self, void* arg0, void* arg1);
+    bool test_listed_shapes(FieldActor* self, void* arg0, void* arg1);
 
     /**
      * @brief Release listed objects, optionally preserving the focus object and clearing its track.

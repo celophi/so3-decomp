@@ -10,8 +10,8 @@ class Battle2A0720Object4;
 class BattleActor;
 struct Battle2A1390Object4;
 struct Battle2A1520Object5;
-struct Battle2A2070Object3;
-struct Battle2A2190Object2;
+class BattlePlayerActor;
+class BattlePlayerActor;
 struct Battle2A2220Object5;
 class BattleActor;
 class BattleActor;
@@ -79,13 +79,13 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement);
  * @brief Look up the blendable face parts of an actor's model.
  * @param self Actor to set up.
  */
-void find_face_parts(Battle2A2070Object3* self);
+void find_face_parts(BattlePlayerActor* self);
 
 /**
  * @brief Create the aura effect of an actor and keep the shape that touches others.
  * @param self Actor to set up.
  */
-void create_actor_aura(Battle2A2190Object2* self);
+void create_actor_aura(BattlePlayerActor* self);
 
 /**
  * @brief Feed the trails of an attack with the places of their two joints.

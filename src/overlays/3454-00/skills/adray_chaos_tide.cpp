@@ -15,9 +15,13 @@
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/adray.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+struct Battle2F2F50Object2;
+struct Battle2F2F50Object3;
+struct Battle2F2F50Object6;
 
 /** @brief Update the effect and scroll the textures of its waves. */
 void BattleChaosTideEffect::update()
@@ -32,7 +36,7 @@ void BattleChaosTideEffect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
 
     for (i = 0; i < 3; i++)
     {
@@ -73,8 +77,8 @@ void BattleChaosTideEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    wave = (Battle2DEF80Object*)func_00473940(model, (const char*)D_3E1058);
-    second_wave = (Battle2DEF80Object*)func_00473940(model, (const char*)D_3E1068);
+    wave = (Battle2DEF80Object*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1058);
+    second_wave = (Battle2DEF80Object*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1068);
 }
 
 /**
@@ -163,7 +167,7 @@ u8 BattleAdrayActor::hit_actors_with_adray_chaos_tide(FieldVec4A* point)
                 position = actor->unk60;
                 vu0_subtract_xyz(&direction, &position, point);
                 direction.y = 0.0f;
-                func_004CF5E0(&direction);
+                lib_normalize_vector3((float*)&direction);
                 hit_position.x = point->x + 150.0f * direction.x;
                 hit_position.y = this->position.y - 100.0f;
                 hit_position.z = point->z + 150.0f * direction.z;
@@ -195,78 +199,30 @@ u8 BattleAdrayActor::hit_actors_with_adray_chaos_tide(FieldVec4A* point)
     return has_hit;
 }
 
-struct Battle2F3190Object6
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleAdrayActor* unk20;
-    BattleAdrayActor* unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
-struct Battle2F3190Object7
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleAdrayActor* unk20;
-    BattleAdrayActor* unk24;
-    u8 unk28[0x8];
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
 /**
  * @brief Run Adray's Chaos Tide. He rushes forward until he hits, is blocked or the time runs out. In one of sixteen cases it is a stronger version.
  * @param self Actor to work on.
  */
 void update_adray_chaos_tide(BattleAdrayActor* self)
 {
-    Battle2F3190Object6 start_settings;
-    FieldVec4A position;
-    FieldVec4A last_position;
-    FieldVec4A velocity;
-    FieldVec4A hit_point;
-    FieldVec4A zero_velocity;
-    Battle2F3190Object7 hit_settings;
     s32 model_entry;
     s32 animation_entry;
 
     switch (self->action_step)
     {
     case 0:
+    {
         ((BattleAdrayActor*)self)->reset_adray_skill_effects();
         self->ability_active = 1;
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_hold((BattlePartSet*)&self->part_set, 1);
         self->action_step++;
-        void* old_sequencer = (void*)(s32)self->sequencer;
+        self->release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
+        BattleIndexedData* skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry(skill_data, (s32)10)));
 
-        void* skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
-        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)10)));
-
-        if ((func_0010CF80() & 0xFF) >= 0x10)
+        if ((resident_next_random_word() & 0xFF) >= 0x10)
         {
             self->action_counter2 = 0;
             model_entry = 2;
@@ -279,35 +235,30 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
             self->action_counter2 = 1;
         }
 
-        start_settings.unk0c = (s32)&self->position;
-        start_settings.unk04 = model_entry;
-        start_settings.unk08 = animation_entry;
-        start_settings.unk14 = (s32)&self->rotation;
-        start_settings.unk1c = 0;
-        start_settings.unk18 = 0;
-        start_settings.unk10 = 0;
-        start_settings.unk30 = 0;
-        start_settings.unk00 = (s32)skill_data;
-        start_settings.unk20 = self;
-        start_settings.unk24 = self;
-        s32 start_effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&start_settings);
+        BattleEffectSettings start_settings;
+        start_settings.position = &self->position;
+        start_settings.model_entry = model_entry;
+        start_settings.animation_entry = animation_entry;
+        start_settings.rotation = &self->rotation;
+        start_settings.data = skill_data;
+        start_settings.attacker = self;
+        start_settings.target = self;
+        BattleEffect* start_effect = create_effect_from_settings(&start_settings);
 
         if (start_effect != 0)
         {
-            self->skill_effect.pool = start_settings.unk2a;
-            self->skill_effect.slot = start_settings.unk28;
-            self->skill_effect.serial = start_settings.unk2c;
+            self->skill_effect.pool = start_settings.pool;
+            self->skill_effect.slot = start_settings.slot;
+            self->skill_effect.serial = start_settings.serial;
         }
 
         self->skill_effect.object = (BattleGeneralAttack*)start_effect;
-        BattleChaosTideEffect* new_effect = (BattleChaosTideEffect*)new (0) BattleChaosTideEffect;
+        BattleChaosTideEffect* new_effect = new (0) BattleChaosTideEffect;
         BattleChaosTideEffect* effect = new_effect;
 
         if (effect != 0)
         {
-            effect->target = (void*)self;
-            effect->attacker = (void*)self;
-            ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
+            effect->set_actors(self, self);
             effect->position = self->position;
             effect->rotation = self->rotation;
             bool has_failed = 1;
@@ -318,12 +269,12 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
             effect->follows_owner_rotation = 0;
             effect->follows_owner_direction = 0;
 
-            if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)0)),
-                                    battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)1), 0, 0) &
+            if (effect->load((void*)(battle_get_indexed_entry(skill_data, (s32)0)),
+                                    battle_get_indexed_entry(skill_data, (s32)1), 0, 0) &
                 0xFF)
             {
-                void* effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)effects, effect, (s32)1, (s32)2);
+                BattleEffectManager* effects = g_battle->app->effects;
+                s32 slot = effects->add(effect, (s32)1, (s32)2);
 
                 if (slot >= 0)
                 {
@@ -335,7 +286,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
                     self->chaos_tide_effect.pool = 2;
                     has_failed = 0;
                     self->chaos_tide_effect.slot = slot;
-                    self->chaos_tide_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, (s32)2, slot);
+                    self->chaos_tide_effect.serial = effects->get_serial((s32)2, slot);
                 }
             }
 
@@ -344,31 +295,36 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
                 delete effect;
 
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
         self->chaos_tide_effect.object = (BattleEffect*)effect;
         break;
+    }
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 20.0f))
         {
             self->last_position = self->position;
-            func_004CCBE0(&self->rotation, &self->rush_direction);
+            ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&self->rush_direction);
             self->rush_time = 0.0f;
             self->action_step++;
         }
 
         break;
     case 2:
+        FieldVec4A position;
         position = self->position;
+        FieldVec4A last_position;
         last_position = self->last_position;
         self->last_position = position;
+        FieldVec4A velocity;
         velocity = self->rush_direction;
         velocity.x *= 36.0f;
         velocity.y = 0.0f;
         velocity.z *= 36.0f;
         knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&velocity, (s32)0, (s32)1);
+        FieldVec4A hit_point;
         vu0_move_along_xyz(&hit_point, &position, &self->rush_direction, 50.0f);
         s32 has_hit = ((BattleAdrayActor*)self)->hit_actors_with_adray_chaos_tide(&hit_point) & 0xFF;
         bool is_blocked = 0;
@@ -386,34 +342,30 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
         }
         else
         {
+            FieldVec4A zero_velocity;
             clear_vector((LibVector4*)&zero_velocity);
             knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero_velocity, (s32)0, (s32)1);
         }
 
         if (has_hit != 0 || is_blocked)
         {
-            hit_settings.unk1c = 0;
-            hit_settings.unk18 = 0;
-            hit_settings.unk10 = 0;
-            hit_settings.unk14 = 0;
-            hit_settings.unk30 = 0;
-            s32 hit_data = (s32)&self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
-            hit_settings.unk20 = self;
-            hit_settings.unk24 = self;
-            hit_settings.unk00 = hit_data;
-            hit_settings.unk04 = 6;
-            hit_settings.unk08 = 7;
-            hit_settings.unk0c = (s32)&self->last_position;
+            BattleEffectSettings hit_settings;
+            BattleIndexedData* hit_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+            hit_settings.attacker = self;
+            hit_settings.target = self;
+            hit_settings.data = hit_data;
+            hit_settings.model_entry = 6;
+            hit_settings.animation_entry = 7;
+            hit_settings.position = &self->last_position;
             s32 direction = (s32)&self->rotation;
-            Battle2F3190Object7* block = &hit_settings;
-            hit_settings.unk14 = direction;
-            (s32) create_effect_from_settings((Battle3AC3F0Object5*)block);
+            hit_settings.rotation = (FieldVec4A*)direction;
+            create_effect_from_settings(&hit_settings);
             ((BattleAdrayActor*)self)->end_adray_chaos_tide_rush(0.0f);
             self->action_step++;
             return;
         }
 
-        float rush_time = self->rush_time + D_1B6688;
+        float rush_time = self->rush_time + g_frame_ticks;
         self->rush_time = rush_time;
 
         if (!(rush_time < 30.0f))
@@ -431,13 +383,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
             self->skill_effect.object = 0;
             self->chaos_tide_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
-            void* finished_sequencer = (void*)(s32)self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            self->release_sequencer(3);
         }
 
         break;

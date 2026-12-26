@@ -90,12 +90,12 @@ void draw_word_popups(Battle23E7B0Drawer* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_001225D0(buffer, g_normal_blend_alpha[0]);
+    resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     BattleStatus* status = ((BattleState*)g_battle)->status;
     u16 texture_address = status->image_address;
     u16 palette_address = status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), palette_address);
-    func_001222F0(buffer, (u64)texture_address | 0x626C20000ULL | (u64)palette_address << 37);
+    resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)texture_address | 0x626C20000ULL | (u64)palette_address << 37);
     vu0_load_matrix((void*)((s32)((BattleState*)g_battle)->app + 0x120));
 
     Battle23E7B0Entry* entry = self->unkf0;
@@ -126,7 +126,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
             continue;
         }
 
-        s64* packet = (s64*)func_001231C0(buffer, 3);
+        s64* packet = (s64*)resident_packet_reserve((ResidentPacket*)buffer, 3);
         *packet++ = self->unke0;
         *packet++ = self->unke8;
         *packet++ = 0x256;
@@ -144,7 +144,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
         set_uv((float*)packet++, image->uv_end);
         *packet++ = pack_position((s32)(x + width), (s32)(y + height), 0xFFF285);
 
-        func_00123130(buffer, packet);
+        resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)packet);
     }
 
     self->unkbc[self->unkbf] = 1;
@@ -194,7 +194,7 @@ void BattleWordPopups::update()
     if (status->phase >= 8)
     {
         self->unkbe = 0;
-        func_004D7EB0(self);
+        resident_thread_wakeup(self);
         self->func_slot10();
         return;
     }

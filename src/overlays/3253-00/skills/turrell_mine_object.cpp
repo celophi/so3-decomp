@@ -125,7 +125,7 @@ void BattleTurrellMine::update()
             {
                 if (explosion->load((void*)battle_get_indexed_entry(record, 4), battle_get_indexed_entry(record, 6), shape_data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, explosion, 1, 2);
+                    s32 slot = g_battle->app->effects->add(explosion, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -134,7 +134,7 @@ void BattleTurrellMine::update()
                         explosion->slot = slot;
                         has_failed = 0;
                         explosion->hit_interval = 16.0f;
-                        add_attack_window((Battle3C8390Object2*)explosion, 4, 1.0f, 32.0f);
+                        explosion->add_window(4, 1.0f, 32.0f);
 
                         if (((BattleEffectOwner*)(&explosion->pool))->allocate_sound_slots(1) != 0)
                         {

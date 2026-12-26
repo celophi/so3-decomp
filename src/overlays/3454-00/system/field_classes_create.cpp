@@ -20,15 +20,8 @@ class BattleEnemyActor;
 
 struct Battle1E8DE0Object11;
 struct Battle1E8DE0Object4;
-struct Battle220570Object;
-struct Battle221920Object2;
 struct Battle23DAE0Object6;
 class Battle265080Object;
-struct Battle266080Object2;
-struct Battle2689C0Object2;
-s32 func_00100B00(u32 value0, s32 value1);
-
-s32 func_0010CAA0(s32 value0);
 
 struct Battle1E8DE0ObjectBits2c
 {
@@ -50,33 +43,6 @@ struct Battle1E8DE0Object
     };
     u8 unk2d[0x3B];
     BattleStatus* unk68;
-};
-
-struct Battle1E8DE0Object8Bits49
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
-struct Battle1E8DE0Object8
-{
-    u8 unk00[0x49];
-    union
-    {
-    u8 unk49;
-    Battle1E8DE0Object8Bits49 unk49_bits;
-    };
-    u8 unk4a[0xA];
-    s16 unk54;
-    u8 unk56[0x4];
-    s16 unk5a[6];
-    s16 unk66[53];
-    Battle1E8DE0Object11* unkd0;
-    u8 unkd4[0x4];
-    s32 unkd8;
-    u8 unkdc[0x198];
-    BattleActor* unk274[1];
 };
 
 struct Battle1E8DE0Object11
@@ -115,7 +81,7 @@ struct Battle1E8DE0Object9
  *        trophies and the notices. The game hangs here on purpose when a character is in the party twice.
  * @param self Battle setup.
  */
-void create_stage_and_party(Battle1E8DE0Object8* self)
+void create_stage_and_party(BattleSetup* self)
 {
     Battle1E8DE0Object9 party_ids;
     BattleActor* actor;
@@ -130,7 +96,7 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
     Battle1E8DE0Object4* settings;
     BattleRockyField* new_stage;
     BattleStatus* status = ((Battle1E8DE0Object*)g_battle)->unk68;
-    spare = (void*)func_00100B00((battle_random() & 0xFF) + 8, 0);
+    spare = operator new[]((battle_random() & 0xFF) + 8, 0);
 
     s32 stage = status->stage_id;
 
@@ -170,25 +136,18 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
     }
     }
 
-    set_current_stage(self->unkd0->unk6c, (s32)new_stage);
+    self->app->stage_holder->set_stage((BattleStage*)new_stage);
 
     if ((resident_next_random_word() & 0x1FFFF) >= 0xD8A2)
     {
-        void* kernel = (void*)func_00100AC0(0x110, 0);
-
-        if (kernel != 0)
-        {
-            kernel = (void*)(s32)construct_battle_kernel((Battle220570Object*)kernel);
-        }
-
-        self->unkd0->unk18 = (s32)kernel;
+        self->app->kernel = new (0) BattleKernel;
     }
 
-    spare2 = (void*)func_00100B00((resident_next_random_word() & 0xFF) + 0x10, 0);
-    characters = (void*)self->unkd0->unk70;
-    battle_setup = (void*)self->unkd8;
+    spare2 = operator new[]((resident_next_random_word() & 0xFF) + 0x10, 0);
+    characters = self->app->characters;
+    battle_setup = (void*)(s32)self->files;
     has_controlled_id = 0;
-    self->unk54 = 0;
+    self->member_count = 0;
     Battle1E8DE0Object4* controlled_id_address = ((Battle1E8DE0Object*)g_battle)->unk04;
     settings = controlled_id_address;
     controlled_id_address = (Battle1E8DE0Object4*)((u8*)controlled_id_address + 0x21);
@@ -196,20 +155,20 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
 
     for (s32 member = 0; member < 3; member++)
     {
-        s16 character_id = self->unkd0->unk1c[member]->character_id;
+        s16 character_id = ((Battle1E8DE0Object11*)self->app)->unk1c[member]->character_id;
         void* spare3 = 0;
 
         if (character_id != 0)
         {
-            if ((u32)(func_0011DF70(func_001012D0(func_0010D8E0())) & 0xF) >= 8)
+            if ((u32)((s32)resident_input_get_seconds((const ResidentInputSystem*)(s32)resident_system_get_input((ResidentSystem*)(s32)resident_get_system())) & 0xF) >= 8)
             {
-                spare3 = (void*)func_00100B00(battle_random() % 130 + 0x40, 0);
+                spare3 = operator new[](battle_random() % 130 + 0x40, 0);
             }
 
             actor = (BattleActor*)create_party_actor(self, character_id);
-            func_00100B40(spare3);
-            actor->record = self->unkd0->unk1c[member];
-            ((BattlePlayerActor*)actor)->set_player_equipment((LibCharacterEquipment*)self->unkd0->unk28[member]);
+            operator delete(spare3);
+            actor->record = ((Battle1E8DE0Object11*)self->app)->unk1c[member];
+            ((BattlePlayerActor*)actor)->set_player_equipment(self->app->party_equipment[member]);
             register_battle_actor((Battle273350Object2*)characters, (BattleEnemyActor*)actor, 0);
             s32 file_count = 0;
 
@@ -221,7 +180,7 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
                 }
             }
 
-            s16 party_index = self->unk54;
+            s16 party_index = self->member_count;
 
             if (party_index == 0)
             {
@@ -236,7 +195,7 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
 
             for (s32 ability = 0; ability < 0x20; ability++)
             {
-                if (func_00408EA0((void*)actor->get_equipment(), actor->record->character_id, ability, 0, 0, 0, 0, 0) != 0)
+                if (((LibCharacterEquipment*)actor->get_equipment())->get_skill_mastery(actor->record->character_id, ability, 0, 0, 0, 0, 0) != 0)
                 {
                     actor->has_skills = 1;
                     break;
@@ -244,23 +203,23 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
             }
 
             actor->voice_set = member;
-            self->unk66[self->unk54] = member;
-            self->unk274[self->unk54] = actor;
-            self->unk5a[member] = file_count;
-            self->unk54++;
+            self->member_slots[self->member_count] = member;
+            self->versus_fighters[self->member_count] = actor;
+            self->member_file_counts[member] = file_count;
+            self->member_count++;
             *(s16*)((u8*)&party_ids + member * 2) = character_id;
         }
         else
         {
             *(s16*)((u8*)&party_ids + member * 2) = -(member + 1);
-            self->unk5a[member] = 0;
+            self->member_file_counts[member] = 0;
         }
     }
 
     if ((*(s16*)((u8*)&party_ids) == party_ids.unk02 || *(s16*)((u8*)&party_ids) == party_ids.unk04 || party_ids.unk02 == party_ids.unk04) &&
         ((Battle1E8DE0Object*)g_battle)->unk2c_bits.bit7 == 0)
     {
-        self->unk49_bits.bit5 = 1;
+        self->is_halted = 1;
 
         while (1)
         {
@@ -274,27 +233,20 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
     }
 
     ((Battle1E8DE0Object*)g_battle)->unk68->controlled_member = controlled_member;
-    func_00100B40(spare);
+    operator delete(spare);
 
-    if (self->unkd0->unk18 == 0)
+    if (self->app->kernel == 0)
     {
-        void* late_kernel = (void*)func_00100AC0(0x110, 0);
-
-        if (late_kernel != 0)
-        {
-            late_kernel = (void*)(s32)construct_battle_kernel((Battle220570Object*)late_kernel);
-        }
-
-        self->unkd0->unk18 = (s32)late_kernel;
+        self->app->kernel = new (0) BattleKernel;
     }
 
     BattleMenuControl* menu = new (0) BattleMenuControl;
 
-    self->unkd0->unk8c = (s32)menu;
-    func_00100B40(spare2);
-    void* spare4 = (void*)func_00100B00(func_0010CAA0(0x40) + 0x10, 0);
+    ((Battle1E8DE0Object11*)self->app)->unk8c = (s32)menu;
+    operator delete(spare2);
+    void* spare4 = operator new[]((s32)resident_random_below(0x40) + 0x10, 0);
     BattleStatus* status2 = ((Battle1E8DE0Object*)g_battle)->unk68;
-    s32 trophies = func_00100AC0(0x114, 0);
+    s32 trophies = (s32)operator new(0x114, 0);
 
     if (trophies != 0)
     {
@@ -303,12 +255,12 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
 
     status2->trophies = (BattleTrophies*)trophies;
     g_update_list->append_node((void*)(s32)status2->trophies, -1);
-    func_00100B40(spare4);
+    operator delete(spare4);
     BattleNoticePanel* notices = new (0) BattleNoticePanel;
 
     ((LibRenderer*)g_renderer)->append_node(notices, -1);
-    ((Battle1E8DE0Object*)g_battle)->unk18->notices = (void*)((s32)notices);
-    func_00121FE0(0);
+    ((Battle1E8DE0Object*)g_battle)->unk18->notices = notices;
+    FlushCache(0);
 }
 #pragma pop
 

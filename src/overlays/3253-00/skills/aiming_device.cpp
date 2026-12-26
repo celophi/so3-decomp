@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/aiming_device.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -9,7 +8,7 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/aiming_device_object.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -257,11 +256,7 @@ void BattleMariaActor::update_aiming_device_skill()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat(&part_set, 0);
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 4));
@@ -276,8 +271,8 @@ void BattleMariaActor::update_aiming_device_skill()
         if (effect != 0)
         {
             effect->model->linked = model;
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             bool has_failed = 1;
             effect->unk458[0] = 0;
             effect->ends_itself = 1;
@@ -286,8 +281,8 @@ void BattleMariaActor::update_aiming_device_skill()
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -297,7 +292,7 @@ void BattleMariaActor::update_aiming_device_skill()
                     effect->slot = slot;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    ability_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -367,11 +362,7 @@ void BattleMariaActor::update_aiming_device_skill()
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

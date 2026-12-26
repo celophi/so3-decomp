@@ -9,8 +9,7 @@ class BattleGeneralAttack;
 class LibLight;
 struct Battle32CC80Object4;
 class BattleBelialActor;
-struct Battle32D070Object8;
-
+class BattleBelialActor;
 /** Battle object with vtable D_15F550 in main data. */
 class BattleBelialActor : public BattleEnemyActor
 {
@@ -61,6 +60,6 @@ public:
  * @param duration Life time in ticks.
  * @param turns_faster Nonzero for a shot that turns faster.
  */
-void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 duration, s32 turns_faster);
+void shoot_belial_flight(BattleBelialActor* self, s32 muzzle_index, s32 duration, s32 turns_faster);
 
 #endif

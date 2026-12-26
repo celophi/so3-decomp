@@ -15,6 +15,8 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 
+struct Battle31F6D0Object3;
+
 /**
  * @brief Start a skill if it fits the present situation.
  *
@@ -27,15 +29,7 @@ void BattleMasqueActor::start_skill(s32 action, s32 opponent)
 {
     if (action == 0x12 || action == 0x13)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
-        {
-            replacement.slot = -1;
-            replacement.serial = -1;
-            replacement.pool = -1;
-            replacement.object = 0;
-        }
-
-        if (is_other_object(replacement.object, 0) != 0 || victim_alpha_step != 0.0f)
+        if (is_other_object(replacement.get(), 0) != 0 || victim_alpha_step != 0.0f)
         {
             return;
         }
@@ -43,15 +37,7 @@ void BattleMasqueActor::start_skill(s32 action, s32 opponent)
 
     if (action == 0x14 || action == 0x15)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
-        {
-            replacement.slot = -1;
-            replacement.serial = -1;
-            replacement.pool = -1;
-            replacement.object = 0;
-        }
-
-        if (is_equal((s32)replacement.object, 0))
+        if (is_equal((s32)replacement.get(), 0))
         {
             return;
         }
@@ -160,7 +146,7 @@ void BattleMasqueActor::update_skill_4()
             forward.y = 0.0f;
             forward.z = 1.0f;
             forward.w = 0.0f;
-            vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &forward, &this->velocity);
+            vu0_dot_matrix_rows(&sound_emitter->transform, &forward, &this->velocity);
             this->velocity.x *= 15.0f;
             this->velocity.y *= 15.0f;
             this->velocity.z *= 15.0f;
@@ -169,11 +155,11 @@ void BattleMasqueActor::update_skill_4()
         }
 
         offset.y = 0.0f;
-        func_004CF5E0(&offset);
+        lib_normalize_vector3((float*)&offset);
         turn_to(&offset, 0.1f);
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= 0.0f))
+        if (!(battle_get_part_frame(&part_set) <= 0.0f))
         {
             enemy_update_action();
             return;
@@ -183,7 +169,7 @@ void BattleMasqueActor::update_skill_4()
         forward2.unk04 = 0.0f;
         forward2.unk08 = 1.0f;
         forward2.unk0c = 0.0f;
-        vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &forward2, &this->velocity);
+        vu0_dot_matrix_rows(&sound_emitter->transform, &forward2, &this->velocity);
         this->velocity.x *= 15.0f;
         this->velocity.y *= 15.0f;
         this->velocity.z *= 15.0f;
@@ -208,7 +194,7 @@ void BattleMasqueActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        get_motion_marker(&part_set, &marker);
 
         if (!(marker < 1.0f) && marker < 2.0f)
         {
@@ -216,7 +202,7 @@ void BattleMasqueActor::update_skill_3()
             float distance = vector_length(&offset);
             float speed = 0.1f * (distance - 180.0f);
             offset.y = 0.0f;
-            func_004CF5E0(&offset);
+            lib_normalize_vector3((float*)&offset);
             turn_to(&offset, 0.05f);
             offset.x *= speed;
             offset.y *= speed;
@@ -276,7 +262,7 @@ void BattleMasqueActor::update_skill_2()
     case 0:
         Battle31F440Object2* timing = (Battle31F440Object2*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->unk02))
+        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->unk02))
         {
             BattleActor* opponent = this->target;
             offset.x = position.x - opponent->position.x;
@@ -296,15 +282,7 @@ void BattleMasqueActor::update_skill_2()
                     replacement.object = (Battle31F440Object2*)create_enemy_effect(0x17, (FieldVec4A*)&victim->position.x,
                                                                             (FieldVec4A*)rotation, 0, 0, (Battle27C2A0Object7*)&replacement.slot);
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
-                    {
-                        replacement.slot = -1;
-                        replacement.serial = -1;
-                        replacement.pool = -1;
-                        replacement.object = 0;
-                    }
-
-                    Battle31F440Object2* effect = (Battle31F440Object2*)replacement.object;
+                    Battle31F440Object2* effect = (Battle31F440Object2*)replacement.get();
 
                     if (is_other_object(effect, 0) != 0)
                     {
@@ -430,7 +408,7 @@ void BattleMasqueActor::update_skill_1()
             offset.z = self->unk68 - opponent->position.z;
             offset.w = self->unk6c;
 
-            if (((BattleActor*)((Battle290B90Object*)self->unkb88))->get_actor_disable_flags() == 0)
+            if (((BattleActor*)self->unkb88)->get_actor_disable_flags() == 0)
             {
                 vu0_length_squared_xyz(&offset, &distance_squared);
 
@@ -440,7 +418,7 @@ void BattleMasqueActor::update_skill_1()
                     self->unk2fa0 = (Battle31F6D0Object3*)((BattleEnemyActor*)self)->create_enemy_effect(0x16, (FieldVec4A*)&self->unk2fa4->position.x,
                                                                               0, 0, 0, (Battle27C2A0Object7*)&self->unk2f94);
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+                    if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
                     {
                         self->unk2f94 = -1;
                         self->unk2f98 = -1;
@@ -508,20 +486,6 @@ void BattleMasqueActor::update_special_attack_1()
     enemy_update_action();
 }
 
-struct Battle31FA20Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x100];
-    s32 unk1a0;
-    u8 unk1a4[0x3B];
-    s8 unk1df;
-    u8 unk1e0[0x9];
-    s8 unk1e9;
-};
-
 /**
  * @brief Update the enemy and the victim it has replaced.
  *
@@ -543,7 +507,7 @@ void BattleMasqueActor::update()
 
         if (status->pause_flags == 0 && status->phase <= 8)
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
+            if (battle->app->effects->is_loaded(replacement.pool, replacement.slot, replacement.serial) == 0)
             {
                 replacement.slot = -1;
                 replacement.serial = -1;
@@ -551,12 +515,12 @@ void BattleMasqueActor::update()
                 replacement.object = 0;
             }
 
-            if (is_other_object((Battle31FA20Object5*)replacement.object, 0) != 0)
+            if (is_other_object((BattleMasqueActor*)replacement.object, 0) != 0)
             {
                 if (((BattleActor*)this->victim)->is_down() == 0)
                 {
-                    ((Battle31FA20Object5*)replacement.object)->unk60 = ((BattleActor*)this->victim)->position;
-                    ((Battle31FA20Object5*)replacement.object)->unk90 = ((BattleActor*)this->victim)->rotation;
+                    ((BattleMasqueActor*)replacement.object)->position = ((BattleActor*)this->victim)->position;
+                    ((BattleMasqueActor*)replacement.object)->rotation = ((BattleActor*)this->victim)->rotation;
                     func_002AAA10((Battle2AAA10Object*)this->victim);
                     BattleActor* victim = (BattleActor*)this->victim;
                     float excess_fury = 0.0625f * victim->record->scaled_fury;
@@ -568,7 +532,7 @@ void BattleMasqueActor::update()
 
                     if (state == 0)
                     {
-                        float scale3 = follow_up_delay - D_1B6688;
+                        float scale3 = follow_up_delay - g_frame_ticks;
                         follow_up_delay = scale3;
 
                         if (scale3 < 0.0f)
@@ -613,7 +577,7 @@ void BattleMasqueActor::update()
 
                 if (replacement_time != 0.0f)
                 {
-                    float ticks = replacement_time - D_1B6688;
+                    float ticks = replacement_time - g_frame_ticks;
                     this->replacement_time = ticks;
 
                     if (!(!(ticks <= 0.0f) && (((BattleActor*)this->victim)->is_down() & 0xFF) != 1) || g_battle->status->phase >= 5)
@@ -639,36 +603,20 @@ void BattleMasqueActor::update()
                     this->victim_alpha = 1.0f;
                     this->victim_alpha_step = 0.0f;
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
-                    {
-                        replacement.slot = -1;
-                        replacement.serial = -1;
-                        replacement.pool = -1;
-                        replacement.object = 0;
-                    }
-
-                    Battle31FA20Object5* target2 = (Battle31FA20Object5*)replacement.object;
+                    BattleMasqueActor* target2 = (BattleMasqueActor*)replacement.get();
 
                     if (is_other_object(target2, 0) != 0)
                     {
                         target2->unk1df = 1;
-                        Battle31FA20Object5* effect2 = (Battle31FA20Object5*)replacement.object;
+                        BattleMasqueActor* effect2 = (BattleMasqueActor*)replacement.object;
                         effect2->unk1e9 = 1;
-                        effect2->unk1a0 = 0x3EAAAAAB;
+                        effect2->unk1a0 = 0.33333334f;
                         replacement.object = 0;
                     }
                 }
                 else if (new_alpha <= 0.0f)
                 {
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
-                    {
-                        replacement.slot = -1;
-                        replacement.serial = -1;
-                        replacement.pool = -1;
-                        replacement.object = 0;
-                    }
-
-                    Battle31FA20Object5* effect = (Battle31FA20Object5*)replacement.object;
+                    BattleMasqueActor* effect = (BattleMasqueActor*)replacement.get();
 
                     if (is_other_object(effect, 0) != 0)
                     {
@@ -687,15 +635,7 @@ void BattleMasqueActor::update()
                 color.z = 1.0f;
                 battle_effect_body_set_color((Battle270810Object6*)this->victim, &color);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
-                {
-                    replacement.slot = -1;
-                    replacement.serial = -1;
-                    replacement.pool = -1;
-                    replacement.object = 0;
-                }
-
-                if (is_other_object((Battle31FA20Object5*)replacement.object, 0) != 0)
+                if (is_other_object((BattleMasqueActor*)replacement.get(), 0) != 0)
                 {
                     color2.w = replacement_alpha;
                     color2.x = 1.0f;

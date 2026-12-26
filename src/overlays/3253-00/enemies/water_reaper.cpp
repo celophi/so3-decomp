@@ -19,7 +19,7 @@ struct Battle339B00Object5
     u8 unk00[0x50];
     s32 unk50;
     u8 unk54[0x8];
-    Battle339B00Object3* unk58;
+    LibTransform* unk58;
     u8 unk60[48];
     u8 unk90[16];
     u8 unka0[336];
@@ -47,17 +47,6 @@ struct Battle339B00Object5
     BattleWaterReaperActor* unk2fa0;
 };
 
-struct Battle339B00Object3
-{
-    u8 unk00[0x90];
-    u8 unk90[12];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Return the position of an actor's body.
  * @param out Receives the position.
@@ -65,11 +54,11 @@ struct Battle339B00Object3
  */
 static inline void get_position(FieldVec4A* out, const Battle339B00Object5* actor)
 {
-    const Battle339B00Object3* model = actor->unk58;
+    const LibTransform* model = actor->unk58;
 
-    out->x = model->unk9c;
-    out->y = model->unkac;
-    out->z = model->unkbc;
+    out->x = model->transform.m[0][3];
+    out->y = model->transform.m[1][3];
+    out->z = model->transform.m[2][3];
     out->w = 1.0f;
 }
 
@@ -111,7 +100,7 @@ void BattleWaterReaperActor::update_skill_1()
                 (BattleWaterReaperActor*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E5EB0, (FieldVec4A*)&position,
                                                                 (FieldVec4A*)&position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -142,7 +131,7 @@ void BattleWaterReaperActor::update_skill_1()
             ::get_position(&own_position, self);
             ::get_position(&offset2, self->unkb88);
             subtract_xyz(&offset2, &offset2, &own_position);
-            func_004EA000(&offset2);
+            lib_normalize_vector3((float*)&offset2);
             offset2.y = 0.0f;
             ((BattleActor*)self)->turn_to(&offset2, 0.5f);
             offset_value.x = 0.0f;
@@ -151,11 +140,11 @@ void BattleWaterReaperActor::update_skill_1()
             offset_value.w = 0.0f;
             FieldVec4A* offset = &offset_value;
             u8* out = self->unka0;
-            vu0_dot_matrix_rows(self->unk58->unk90, offset, out);
+            vu0_dot_matrix_rows(&self->unk58->transform, offset, out);
         }
         else
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -305,7 +294,7 @@ void BattleWaterReaperActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

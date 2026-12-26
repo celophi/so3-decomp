@@ -14,7 +14,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/cannon_shield_object.h"
 #include "overlays/3454-00/skills/stream_attack_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
@@ -26,8 +26,6 @@ struct BattleIndexedData;
 class BattleEnemyActor;
 class BattleEnemyRogerActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 struct Battle2A1390Object4;
 struct Battle2C74B0Object3;
@@ -37,8 +35,7 @@ class Battle2FD460Object;
 class Battle2FDB80Object;
 struct Battle2FDB80Object5;
 class Battle2FE010Object2;
-class Battle3ACD10Object2;
-struct Battle3ADD30Object;
+class LibTransform;
 
 extern u8 D_3E38D8[];
 extern u8 D_3E38E8[];
@@ -47,16 +44,12 @@ extern u8 D_3E3900[];
 
 void* func_002C7F70(Battle2C7F70Object* self);
 
-float func_004CCBE0(void* object0, void* object1);
-
-s32 func_00473940(void* object0, const char* name);
-
 /** @brief Find the joints and the two axes in the new model. */
 void BattleEnemyRogerActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    axe_nodes[0] = (void*)func_00473940(model, (const char*)D_3E38D8);
-    axe_nodes[1] = (void*)func_00473940(model, (const char*)D_3E38E8);
+    axe_nodes[0] = (void*)lib_find_renderable_entry(model, (const char*)D_3E38D8);
+    axe_nodes[1] = (void*)lib_find_renderable_entry(model, (const char*)D_3E38E8);
 }
 
 /**
@@ -78,19 +71,19 @@ void BattleEnemyRogerActor::record_damage_dealt(void* hit_actor, s32, s32, s32, 
  */
 void BattleEnemyRogerActor::stop_enemy_roger_star_fall()
 {
-    void* moai_sequencer = (void*)this->moai_sequencer;
+    BattleSequencer* moai_sequencer = this->moai_sequencer;
 
     if (moai_sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, moai_sequencer, 3);
+        g_battle->app->sequencers->schedule_release(moai_sequencer, 3);
         this->moai_sequencer = 0;
     }
 
-    void* ufo_sequencer = (void*)this->ufo_sequencer;
+    BattleSequencer* ufo_sequencer = this->ufo_sequencer;
 
     if (ufo_sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, ufo_sequencer, 3);
+        g_battle->app->sequencers->schedule_release(ufo_sequencer, 3);
         this->ufo_sequencer = 0;
     }
 
@@ -102,13 +95,7 @@ void BattleEnemyRogerActor::stop_enemy_roger_star_fall()
  */
 void BattleEnemyRogerActor::stop_enemy_roger_shield_cannon()
 {
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -137,13 +124,7 @@ void BattleEnemyRogerActor::stop_enemy_roger_shield_cannon()
  */
 void BattleEnemyRogerActor::stop_enemy_roger_raging_helmet()
 {
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -235,13 +216,7 @@ public:
  */
 void BattleEnemyRogerActor::stop_enemy_roger_fiery_fury()
 {
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -267,53 +242,29 @@ void BattleEnemyRogerActor::stop_enemy_roger_fiery_fury()
     }
 }
 
-struct Battle2FD5A0Object4
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleEnemyRogerActor* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-};
-
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Run Star Fall: create the attack over the target and start the sequences of the stone head and the flying
  *        saucer in it.
  */
 void BattleEnemyRogerActor::update_skill_4()
 {
-    Battle2FD5A0Object4 settings;
     s32 slot;
 
     if (g_battle->status->phase >= 6)
     {
-        void* moai_sequencer = (void*)this->moai_sequencer;
+        BattleSequencer* moai_sequencer = this->moai_sequencer;
 
         if (moai_sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, moai_sequencer, 3);
+            g_battle->app->sequencers->schedule_release(moai_sequencer, 3);
             this->moai_sequencer = 0;
         }
 
-        void* ufo_sequencer = (void*)this->ufo_sequencer;
+        BattleSequencer* ufo_sequencer = this->ufo_sequencer;
 
         if (ufo_sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, ufo_sequencer, 3);
+            g_battle->app->sequencers->schedule_release(ufo_sequencer, 3);
             this->ufo_sequencer = 0;
         }
     }
@@ -325,7 +276,7 @@ void BattleEnemyRogerActor::update_skill_4()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 60.0f))
+        if (!(battle_get_part_frame(&part_set) < 60.0f))
         {
             action_step++;
 
@@ -335,63 +286,60 @@ void BattleEnemyRogerActor::update_skill_4()
                 has_dodge_invincibility = 0;
             }
 
-            void* records = &effect_records;
-            this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x34));
-            settings.unk20 = 0;
-            settings.unk1c = 0;
-            settings.unk14 = 0;
-            settings.unk18 = 0;
-            settings.unk04 = 0x2D;
-            settings.unk08 = 0x2F;
-            settings.unk0c = 0x2E;
-            settings.unk00 = (s32)records;
-            settings.unk10 = (s32)this->target + 0x60;
-            settings.unk20 = 8;
-            settings.unk24 = this;
-            settings.unk28 = (s32)this->target;
-            settings.unk2c = 1;
-            settings.unk30 = action;
-            settings.unk34 = 20.0f;
-            BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+            BattleIndexedData* records = &effect_records;
+            this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(records, (s32)0x34));
+            BattleAttackSettings settings;
+            settings.model_entry = 45;
+            settings.animation_entry = 47;
+            settings.shape_entry = 46;
+            settings.data = records;
+            settings.position = &this->target->position;
+            settings.emitter_count = 8;
+            settings.attacker = this;
+            settings.target = this->target;
+            settings.attack_kind = 1;
+            settings.attack_index = action;
+            settings.hit_interval = 20.0f;
+            BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
             if (attack != 0)
             {
-                add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)86.0f, (float)200.0f);
-                add_attack_window((Battle3C8390Object2*)attack, (s8)0x10, (float)114.0f, (float)238.0f);
-                s32 window = add_attack_window((Battle3C8390Object2*)attack, (s8)0x20, (float)213.0f, (float)220.0f);
-                s32 window2 = add_attack_window((Battle3C8390Object2*)attack, (s8)0x20, (float)221.0f, (float)256.0f);
-                add_attack_window((Battle3C8390Object2*)attack, (s8)8, (float)225.0f, (float)250.0f);
-                s32 window3 = add_attack_window((Battle3C8390Object2*)attack, (s8)0x20, (float)265.0f, (float)270.0f);
-                s32 window4 = add_attack_window((Battle3C8390Object2*)attack, (s8)0x20, (float)271.0f, (float)307.0f);
-                s32 window5 = add_attack_window((Battle3C8390Object2*)attack, (s8)0x40, (float)326.0f, (float)330.0f);
-                s32 window6 = add_attack_window((Battle3C8390Object2*)attack, (s8)0x40, (float)336.0f, (float)420.0f);
+                attack->add_window((s8)4, (float)86.0f, (float)200.0f);
+                attack->add_window((s8)0x10, (float)114.0f, (float)238.0f);
+                s32 window = attack->add_window((s8)0x20, (float)213.0f, (float)220.0f);
+                s32 window2 = attack->add_window((s8)0x20, (float)221.0f, (float)256.0f);
+                attack->add_window((s8)8, (float)225.0f, (float)250.0f);
+                s32 window3 = attack->add_window((s8)0x20, (float)265.0f, (float)270.0f);
+                s32 window4 = attack->add_window((s8)0x20, (float)271.0f, (float)307.0f);
+                s32 window5 = attack->add_window((s8)0x40, (float)326.0f, (float)330.0f);
+                s32 window6 = attack->add_window((s8)0x40, (float)336.0f, (float)420.0f);
                 slot = window6;
-                s32 window7 = add_attack_window((Battle3C8390Object2*)attack, (s8)0x40, (float)430.0f, (float)442.0f);
-                set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window, 10.0f, 30.0f);
-                set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window3, 10.0f, 30.0f);
-                set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window5, 10.0f, 40.0f);
-                set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window7, 10.0f, 60.0f);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0xFF);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window2, 0xFF);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window3, 0xFF);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window4, 0xFF);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window5, 0xFF);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, slot, 0xFF);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window7, 0xFF);
-                set_attack_window_power_rate((Battle3C80E0Object2*)attack, window, (float)0.7f);
-                set_attack_window_power_rate((Battle3C80E0Object2*)attack, window2, (float)0.7f);
-                set_attack_window_power_rate((Battle3C80E0Object2*)attack, window3, (float)0.7f);
-                set_attack_window_power_rate((Battle3C80E0Object2*)attack, window4, (float)0.7f);
-                set_attack_window_power_rate((Battle3C80E0Object2*)attack, window5, (float)0.7f);
-                set_attack_window_power_rate((Battle3C80E0Object2*)attack, slot, (float)0.7f);
-                set_attack_window_power_rate((Battle3C80E0Object2*)attack, window7, (float)0.7f);
-                star_fall_attack.pool = settings.unk3a;
-                star_fall_attack.slot = settings.unk38;
-                star_fall_attack.serial = settings.unk3c;
-                this->moai_sequencer = (s32)start_transform_sequencer((Battle3ACD10Object2*)((void*)func_00473940(attack->model, (const char*)D_3E38F8)),
-                                                                      (void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x35), 0);
-                this->ufo_sequencer = (s32)start_transform_sequencer((Battle3ACD10Object2*)((void*)func_00473940(attack->model, (const char*)D_3E3900)),
-                                                                     (void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x36), 0);
+                s32 window7 = attack->add_window((s8)0x40, (float)430.0f, (float)442.0f);
+                attack->set_window_knockback(window, 10.0f, 30.0f);
+                attack->set_window_knockback(window3, 10.0f, 30.0f);
+                attack->set_window_knockback(window5, 10.0f, 40.0f);
+                attack->set_window_knockback(window7, 10.0f, 60.0f);
+                attack->set_window_down_chance(window, 0xFF);
+                attack->set_window_down_chance(window2, 0xFF);
+                attack->set_window_down_chance(window3, 0xFF);
+                attack->set_window_down_chance(window4, 0xFF);
+                attack->set_window_down_chance(window5, 0xFF);
+                attack->set_window_down_chance(slot, 0xFF);
+                attack->set_window_down_chance(window7, 0xFF);
+                attack->set_window_power_rate(window, (float)0.7f);
+                attack->set_window_power_rate(window2, (float)0.7f);
+                attack->set_window_power_rate(window3, (float)0.7f);
+                attack->set_window_power_rate(window4, (float)0.7f);
+                attack->set_window_power_rate(window5, (float)0.7f);
+                attack->set_window_power_rate(slot, (float)0.7f);
+                attack->set_window_power_rate(window7, (float)0.7f);
+                star_fall_attack.pool = settings.pool;
+                star_fall_attack.slot = settings.slot;
+                star_fall_attack.serial = settings.serial;
+                this->moai_sequencer = start_transform_sequencer((LibTransform*)((void*)lib_find_renderable_entry(attack->model, (const char*)D_3E38F8)),
+                                                                      (void*)battle_get_indexed_entry(records, (s32)0x35), 0);
+                this->ufo_sequencer = start_transform_sequencer((LibTransform*)((void*)lib_find_renderable_entry(attack->model, (const char*)D_3E3900)),
+                                                                     (void*)battle_get_indexed_entry(records, (s32)0x36), 0);
             }
 
             star_fall_attack.object = attack;
@@ -399,30 +347,26 @@ void BattleEnemyRogerActor::update_skill_4()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer = this->sequencer;
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 0);
-                this->sequencer = 0;
-            }
+            release_sequencer(0);
 
-            void* moai_sequencer2 = (void*)this->moai_sequencer;
+            BattleSequencer* moai_sequencer2 = this->moai_sequencer;
 
             if (moai_sequencer2 != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, moai_sequencer2, 0);
+                g_battle->app->sequencers->schedule_release(moai_sequencer2, 0);
                 this->moai_sequencer = 0;
             }
 
-            void* ufo_sequencer2 = (void*)this->ufo_sequencer;
+            BattleSequencer* ufo_sequencer2 = this->ufo_sequencer;
 
             if (ufo_sequencer2 != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, ufo_sequencer2, 0);
+                g_battle->app->sequencers->schedule_release(ufo_sequencer2, 0);
                 this->ufo_sequencer = 0;
             }
         }
@@ -507,8 +451,6 @@ struct Battle2FDB80Object5
     s32 unk7c;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /** @brief Run Shield Cannon: create the cannon effect with all its files and wait for the motion to end. */
 void BattleEnemyRogerActor::update_skill_3()
 {
@@ -519,7 +461,7 @@ void BattleEnemyRogerActor::update_skill_3()
         void* records = &effect_records;
         action_step++;
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x33));
-        Battle2FDB80Object* effect = (Battle2FDB80Object*)func_00100AC0(0x4C0, 0);
+        Battle2FDB80Object* effect = (Battle2FDB80Object*)operator new(0x4C0, 0);
 
         if (effect != 0)
         {
@@ -542,14 +484,16 @@ void BattleEnemyRogerActor::update_skill_3()
 
             if (effect->func_slot54(entry, battle_get_indexed_entry((BattleIndexedData*)records, 0x25), 0, 0) & 0xFF)
             {
-                entry = (s32)g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)((void*)entry), effect, 1, 4);
+                s32 slot;
+                s32 entry_size;
+                BattleEffectManager* effects = g_battle->app->effects;
+                slot = effects->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
                     set_cannon_shield_level((Battle2C7520Object*)effect, 10);
                     s32 entry2 = battle_get_indexed_entry((BattleIndexedData*)records, 40);
-                    s32 entry_size = battle_get_indexed_entry((BattleIndexedData*)records, 0x29) - entry2;
+                    entry_size = battle_get_indexed_entry((BattleIndexedData*)records, 0x29) - entry2;
                     s32 entry3 = battle_get_indexed_entry((BattleIndexedData*)records, 0x26);
                     s32 entry4 = battle_get_indexed_entry((BattleIndexedData*)records, 0x27);
                     s32 entry5 = battle_get_indexed_entry((BattleIndexedData*)records, 40);
@@ -575,7 +519,7 @@ void BattleEnemyRogerActor::update_skill_3()
                     skill_effect.pool = 4;
                     has_failed = 0;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)((void*)entry), 4, slot);
+                    skill_effect.serial = effects->get_serial(4, slot);
                 }
             }
 
@@ -583,103 +527,71 @@ void BattleEnemyRogerActor::update_skill_3()
             {
                 effect->func_slot10();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
         skill_effect.object = (BattleEffect*)effect;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer = this->sequencer;
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
     }
 }
 
-struct Battle2FDEA0Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleEnemyRogerActor* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-};
-
 /** @brief Run Raging Helmet: create the attack at once and let it hit during its part of the motion. */
 void BattleEnemyRogerActor::update_skill_2()
 {
-    Battle2FDEA0Object2 settings;
-
     switch (action_step)
     {
     case 0:
+    {
         stop_enemy_roger_star_fall();
         BattleIndexedData* records = &effect_records;
         action_step++;
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(records, 50));
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        settings.unk00 = (s32)records;
-        settings.unk04 = 0x21;
-        settings.unk08 = 0x23;
-        settings.unk0c = 0x22;
-        settings.unk10 = (s32)&position;
-        settings.unk18 = (s32)&rotation;
-        settings.unk1c = (s32)model;
-        settings.unk24 = this;
-        settings.unk28 = (s32)target;
-        settings.unk2c = 1;
-        settings.unk30 = action;
-        settings.unk34 = 12.0f;
-        void* attack = (void*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleAttackSettings settings;
+        settings.data = records;
+        settings.model_entry = 33;
+        settings.animation_entry = 35;
+        settings.shape_entry = 34;
+        settings.position = &position;
+        settings.rotation = &rotation;
+        settings.parent = model;
+        settings.attacker = this;
+        settings.target = target;
+        settings.attack_kind = 1;
+        settings.attack_index = action;
+        settings.hit_interval = 12.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
-            add_attack_window((Battle3C8390Object2*)attack, 4, 120.0f, 180.0f);
-            skill_effect.pool = settings.unk3a;
-            skill_effect.slot = settings.unk38;
-            skill_effect.serial = settings.unk3c;
+            attack->add_window(4, 120.0f, 180.0f);
+            skill_effect.pool = settings.pool;
+            skill_effect.slot = settings.slot;
+            skill_effect.serial = settings.serial;
         }
 
         skill_effect.object = (BattleEffect*)attack;
         break;
+    }
     default:
         if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer = this->sequencer;
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -796,33 +708,12 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle2FE010Object11
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleEnemyRogerActor* unk20;
-    BattleEnemyRogerActor* unk24;
-    u8 unk28[0x8];
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
 struct Battle2FE010Object10
 {
     u8 unk00[0x10];
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
-void turn_direction_toward(void* self, void* object, Battle3ADD30Object* object2, float amount, s32 value);
-
-float func_004CE4C0(void* object0, const void* object1);
+void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
 
 void battle_set_part_frame(BattlePartSet* object, float value);
 
@@ -848,9 +739,6 @@ void BattleEnemyRogerActor::update_skill_1()
     FieldVec4A position4;
     FieldVec4A velocity3;
     FieldVec4A center;
-    Battle2FE010Object11 settings;
-    FieldVec4A step;
-    FieldVec4A step2;
 
     if (g_battle->status->phase >= 6)
     {
@@ -920,8 +808,8 @@ void BattleEnemyRogerActor::update_skill_1()
 
                 if (is_loaded)
                 {
-                    void* effects = g_battle->app->effects;
-                    s32 slot = battle_add_effect((Battle243E90Object3*)effects, effect2, 1, 4);
+                    BattleEffectManager* effects = g_battle->app->effects;
+                    s32 slot = effects->add(effect2, 1, 4);
 
                     if (slot >= 0)
                     {
@@ -934,7 +822,7 @@ void BattleEnemyRogerActor::update_skill_1()
                         effect2->unk294 = slot;
                         this->skill_effect.pool = 4;
                         this->skill_effect.slot = slot;
-                        this->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                        this->skill_effect.serial = effects->get_serial(4, slot);
                     }
                 }
             }
@@ -947,14 +835,14 @@ void BattleEnemyRogerActor::update_skill_1()
                 }
 
                 effect2 = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
         this->skill_effect.object = (BattleEffect*)effect2;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 33.0f))
+        if (!(battle_get_part_frame(&part_set) < 33.0f))
         {
             turn_to_actor(this->target, 0.083333336f);
             action_step++;
@@ -962,22 +850,22 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     case 2:
-        if (get_motion_marker((BattlePartSet*)part_set.parts, (float*)&marker))
+        if (get_motion_marker(&part_set, (float*)&marker))
         {
-            set_motion_hold((BattlePartSet*)part_set.parts, 1);
+            set_motion_hold(&part_set, 1);
             this->rush_speed = 15.0f;
             this->turn_limit = 0.05235988f;
             rush_time = 0.0f;
             action_step++;
-            func_004CCBE0(&this->rotation, &direction);
+            ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
             clear_vector((LibVector4*)&random_direction);
             clear_vector((LibVector4*)&axis);
             random_direction.x = 1.0f - 2.0f * battle_random_fraction();
             random_direction.z = 1.0f - 2.0f * battle_random_fraction();
-            turn_direction_toward(&axis, &random_direction, (Battle3ADD30Object*)&direction, 1.0471976f, 0);
+            turn_direction_toward(&axis, &random_direction, (FieldVec4A*)&direction, 1.0471976f, 0);
             clear_vector((LibVector4*)&angles);
-            func_004CEE30(&angles, &direction, 0.0f);
-            func_004CE4C0(&this->rotation, (const void*)&angles);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+            lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles);
             vu0_scale_xyz(&velocity, &direction, 15.0f);
             knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
             this->last_rush_position = this->position;
@@ -994,24 +882,23 @@ void BattleEnemyRogerActor::update_skill_1()
         }
 
         float rush_speed = this->rush_speed;
-        rush_speed += 0.4f * D_1B6688;
+        rush_speed += 0.4f * g_frame_ticks;
         float rush_speed2 = rush_speed;
         rush_speed2 = ee_min(rush_speed2, 30.0f);
         this->rush_speed = rush_speed2;
         float turn_limit = this->turn_limit;
-        turn_limit += 0.0034906585f * D_1B6688;
+        turn_limit += 0.0034906585f * g_frame_ticks;
         turn_limit = ee_min(turn_limit, 0.43633232f);
         this->turn_limit = turn_limit;
-        func_004CCBE0(&this->rotation, &direction2);
+        ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction2);
         turn_direction_by_yaw_pitch(&this->position, &this->target->position, (FieldVec4A*)&direction2, turn_limit, 0.0f);
         clear_vector((LibVector4*)&angles2);
-        func_004CEE30(&angles2, &direction2, 0.0f);
-        func_004CE4C0(&this->rotation, (const void*)&angles2);
+        lib_direction_angles_xz((LibVector4*)&angles2, (const LibVector4*)&direction2, 0.0f);
+        lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles2);
         vu0_scale_xyz(&velocity2, &direction2, rush_speed2);
         knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
         Battle2FE010Object2* skill_effect = (Battle2FE010Object2*)this->skill_effect.object;
-        bool is_loaded2 =
-            battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->skill_effect.pool, this->skill_effect.slot, this->skill_effect.serial);
+        bool is_loaded2 = this->skill_effect.is_registered();
 
         if (!is_loaded2)
         {
@@ -1019,20 +906,20 @@ void BattleEnemyRogerActor::update_skill_1()
             skill_effect = 0;
         }
 
-        if (is_motion_held((BattlePartSet*)part_set.parts) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            battle_set_part_frame((BattlePartSet*)part_set.parts, 55.0f);
+            battle_set_part_frame(&part_set, 55.0f);
 
             if (skill_effect != 0)
             {
                 battle_set_part_frame((BattlePartSet*)skill_effect->unk1f0, 55.0f);
             }
 
-            resume_motion((BattlePartSet*)part_set.parts);
+            resume_motion(&part_set);
         }
 
         bool is_blocked = 0;
-        float time = rush_time + D_1B6688;
+        float time = rush_time + g_frame_ticks;
         rush_time = time;
 
         if (!(time < 100.0f))
@@ -1087,28 +974,24 @@ void BattleEnemyRogerActor::update_skill_1()
                     index2++;
                 }
 
-                skip_motion_movement((BattlePartSet*)part_set.parts);
-                set_motion_hold((BattlePartSet*)part_set.parts, 0);
+                skip_motion_movement(&part_set);
+                set_motion_hold(&part_set, 0);
 
                 if (are_axes_hidden)
                 {
-                    battle_set_part_frame((BattlePartSet*)part_set.parts, 80.0f);
+                    battle_set_part_frame(&part_set, 80.0f);
 
                     if (skill_effect != 0)
                     {
                         battle_set_part_frame((BattlePartSet*)skill_effect->unk1f0, 80.0f);
                     }
 
-                    void* sequencer = this->sequencer;
+                    BattleSequencer* sequencer = this->sequencer;
 
-                    if (sequencer != 0)
-                    {
-                        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 20);
-                        this->sequencer = 0;
-                    }
+                    release_sequencer(20);
 
                     this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x31));
-                    resume_motion((BattlePartSet*)part_set.parts);
+                    resume_motion(&part_set);
                     action_step++;
                 }
                 else
@@ -1128,15 +1011,9 @@ void BattleEnemyRogerActor::update_skill_1()
             }
 
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer2 = this->sequencer;
+            release_sequencer(3);
 
-            if (sequencer2 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-                this->sequencer = 0;
-            }
-
-            resume_motion((BattlePartSet*)part_set.parts);
+            resume_motion(&part_set);
             return;
         }
 
@@ -1144,24 +1021,21 @@ void BattleEnemyRogerActor::update_skill_1()
     case 4:
         if (g_battle->status->phase <= 4)
         {
-            settings.unk00 = (s32)&effect_records;
-            settings.unk1c = 0;
-            settings.unk04 = 0x1B;
-            settings.unk18 = 0;
-            settings.unk08 = 0x1C;
-            settings.unk10 = 0;
-            settings.unk0c = (s32) & this->position;
-            settings.unk30 = 0;
-            settings.unk14 = (s32) & this->rotation;
-            settings.unk20 = this;
-            settings.unk24 = this;
-            (s32) create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+            BattleEffectSettings settings;
+            settings.data = &effect_records;
+            settings.model_entry = 27;
+            settings.animation_entry = 28;
+            settings.position = &this->position;
+            settings.rotation = &this->rotation;
+            settings.attacker = this;
+            settings.target = this;
+            create_effect_from_settings(&settings);
         }
 
         action_step++;
         break;
     case 5:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 107.0f))
+        if (!(battle_get_part_frame(&part_set) < 107.0f))
         {
             Battle2FD460Object* axe_node = (Battle2FD460Object*)axe_nodes[0];
 
@@ -1184,7 +1058,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     case 6:
-        float time2 = axe_fade_time + D_1B6688;
+        float time2 = axe_fade_time + g_frame_ticks;
 
         if (!(time2 < 5.0f))
         {
@@ -1201,6 +1075,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
             if (axe_node3 != 0)
             {
+                FieldVec4A step;
                 step = axe_node3->unk570;
                 step.w = 128.0f - 25.6f * time2;
                 axe_node3->unk570 = step;
@@ -1212,7 +1087,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     case 7:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 174.0f))
+        if (!(battle_get_part_frame(&part_set) < 174.0f))
         {
             axe_fade_time = 0.0f;
             action_step++;
@@ -1221,7 +1096,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     case 8:
-        float time3 = axe_fade_time + D_1B6688;
+        float time3 = axe_fade_time + g_frame_ticks;
         bool are_axes_shown = 0;
 
         if (!(time3 < 4.0f))
@@ -1240,6 +1115,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
             if (axe_node4 != 0)
             {
+                FieldVec4A step2;
                 step2 = axe_node4->unk570;
                 step2.w = 25.6f * time3;
                 axe_node4->unk570 = step2;
@@ -1256,7 +1132,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             s32 delay = 60;
@@ -1268,20 +1144,14 @@ void BattleEnemyRogerActor::update_skill_1()
                 break;
             }
 
-            void* sequencer3 = this->sequencer;
-
-            if (sequencer3 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer3, delay);
-                this->sequencer = 0;
-            }
+            release_sequencer(delay);
         }
 
         break;
     }
 }
 
-void turn_direction_toward(void* self, void* object, Battle3ADD30Object* object2, float amount, s32 value);
+void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
 
 /**
  * @brief Run the heavy attack for the far distance: turn to the target and leap at it.
@@ -1321,11 +1191,11 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
         position2 = self->target->position;
         position2.y = 0.0f;
         position.y = 0.0f;
-        func_004CCBE0(&self->rotation, &direction);
-        turn_direction_toward(&position, &position2, (Battle3ADD30Object*)&direction, 0.08726646f, 0);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
+        turn_direction_toward(&position, &position2, (FieldVec4A*)&direction, 0.08726646f, 0);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
-        func_004CEE30(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
         float distance = vector_distance(&position, &position2);
         distance /= self->rush_speed;
@@ -1350,33 +1220,12 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
     }
 }
 
-struct Battle2FEF80Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleEnemyRogerActor* unk20;
-    BattleEnemyRogerActor* unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
 /**
  * @brief Run the light attack for the close distance. After a hit he starts over in 40 percent of the cases.
  * @return 1 when the attack was started again, 0 otherwise.
  */
 s32 BattleEnemyRogerActor::update_enemy_roger_close_light_attack()
 {
-    Battle2FEF80Object2 settings;
-
     if (action == 0)
     {
         u8 step = action_step;
@@ -1384,25 +1233,21 @@ s32 BattleEnemyRogerActor::update_enemy_roger_close_light_attack()
         if (step == 0)
         {
             action_step = step + 1;
-            settings.unk1c = 0;
-            settings.unk18 = 0;
-            settings.unk10 = 0;
-            settings.unk14 = 0;
-            settings.unk00 = (s32)&effect_records;
-            settings.unk04 = 0x16;
-            settings.unk08 = 0x17;
-            settings.unk0c = (s32)&position;
-            settings.unk30 = 0;
-            settings.unk14 = (s32)&rotation;
-            settings.unk20 = this;
-            settings.unk24 = this;
-            s32 effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+            BattleEffectSettings settings;
+            settings.data = &effect_records;
+            settings.model_entry = 22;
+            settings.animation_entry = 23;
+            settings.position = &position;
+            settings.rotation = &rotation;
+            settings.attacker = this;
+            settings.target = this;
+            BattleEffect* effect = create_effect_from_settings(&settings);
 
             if (effect != 0)
             {
-                attack_effect.pool = settings.unk2a;
-                attack_effect.slot = settings.unk28;
-                attack_effect.serial = settings.unk2c;
+                attack_effect.pool = settings.pool;
+                attack_effect.slot = settings.slot;
+                attack_effect.serial = settings.serial;
             }
 
             attack_effect.object = (BattleEffect*)effect;
@@ -1472,13 +1317,9 @@ void BattleEnemyRogerActor::on_state_change(u8 new_state, u8 previous_state)
                 stop_enemy_roger_shield_cannon();
                 break;
             default:
-                void* sequencer = this->sequencer;
+                BattleSequencer* sequencer = this->sequencer;
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 break;
             }
@@ -1490,7 +1331,7 @@ void BattleEnemyRogerActor::on_state_change(u8 new_state, u8 previous_state)
         attack_effect.release(0.035714287f);
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Create the actor with empty effect handles. */

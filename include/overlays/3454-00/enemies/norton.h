@@ -6,13 +6,10 @@
 #include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-class Battle357270Object3;
 class BattleBreathObject;
 class BattleEffect;
 class BattleGeneralAttack;
 class BattleNortonActor;
-struct Battle356A40Object3;
-struct Battle356E20Object2;
 class BattleNortonActor;
 class BattleNortonActor;
 /** Battle object with vtable D_169C10 in main data. */
@@ -53,12 +50,21 @@ public:
     /** @brief Run attack 6: turn to the target, then shoot one heavy shot. */
     void update_norton_heavy_attack();
 
+    /** @brief Shoot the bullet of attack 0 from the muzzle. All bullets of one burst share a trail effect. */
+    void shoot_norton_bullet();
+
+    /**
+     * @brief Load special ammunition: play the motion with its effect and sounds, then switch to it.
+     * @param kind 0 for the first special ammunition, 1 for the second.
+     */
+    void load_norton_ammunition(s32 kind);
+
     s32 muzzle_node;
     BattleBreathObject* breath;
     BattleObjectRef<BattleEffect> muzzle_effect;
     BattleObjectRef<BattleEffect> loading_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
-    Battle356E20Object2* trail_effect;
+    BattleRootParticle* trail_effect;
     s32 ammunition;
     s32 weapon;
     s32 beam_sound;
@@ -66,23 +72,10 @@ public:
 };
 
 /**
- * @brief Shoot the bullet of attack 0 from the muzzle. All bullets of one burst share a trail effect.
- * @param self Enemy that acts.
- */
-void shoot_norton_bullet(Battle356A40Object3* self);
-
-/**
  * @brief Run attack 0 of Norton: turn to the target and shoot at the start of each of three hit windows.
  * @param self Enemy that acts.
  */
 void update_norton_triple_attack(BattleNortonActor* self);
-
-/**
- * @brief Load special ammunition: play the motion with its effect and sounds, then switch to it.
- * @param self Enemy that acts.
- * @param kind 0 for the first special ammunition, 1 for the second.
- */
-void load_norton_ammunition(Battle357270Object3* self, s32 kind);
 
 /**
  * @brief Run skill 1 of Norton: hold a beam on the characters while the hit window is open. One version of him sweeps it to a side.

@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle3832B0Object;
+class BattleLaserEmitter;
 class BattleMultiWaveModel;
 class BattleSphereModel;
 class BattleRayBullet;
@@ -121,7 +121,7 @@ public:
 
     Battle382E70Object2* dark_light;
     BattleMultiWaveModel* waves;
-    Battle3832B0Object* lasers;
+    BattleLaserEmitter* lasers;
     s32 laser_texture;
     BattleSphereModel* spheres[6];
     float explosion_timer;

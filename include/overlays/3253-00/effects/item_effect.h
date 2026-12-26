@@ -84,11 +84,18 @@ struct BattleRingShot
 /** One of the three shots of the homing attack. */
 struct BattleHomingShot
 {
-    u8 unk00[0x24];
+    FieldVec4A unk0;
+    FieldVec4A unk10;
+    u8 unk20[0x4];
     Battle3C45D0Object2* light;
-    u8 unk28[0xE];
+    float unk28;
+    float unk2c;
+    float unk30;
+    u8 unk34;
+    u8 unk35;
     u8 unk36;
-    u8 unk37[0x9];
+    u8 unk37;
+    u8 unk38[0x8];
 };
 
 /** Battle object with vtable D_169C10 in main data. */

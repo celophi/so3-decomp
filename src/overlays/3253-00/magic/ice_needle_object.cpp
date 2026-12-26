@@ -11,13 +11,10 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 
-/**
- * @brief Put the needle in the state that shrinks it away.
- * @param self Needle to work on.
- */
-void fade_out_ice_needle(ConstantByteSetterOwnertext_003806E0* self)
+/** @brief Put the needle in the state that shrinks it away. */
+void BattleIceNeedleEffect::fade_out()
 {
-    self->unk1ac = 0x2;
+    state = 2;
 }
 
 class Battle387660Object3;

@@ -1,6 +1,0 @@
-#ifndef SO3_OVERLAYS_3253_00_SKILLS_AIMING_DEVICE_H
-#define SO3_OVERLAYS_3253_00_SKILLS_AIMING_DEVICE_H
-
-#include "types.h"
-
-#endif

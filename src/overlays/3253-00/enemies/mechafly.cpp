@@ -55,7 +55,7 @@ void BattleMechaflyActor::hit_actors_near_mechafly_point(const FieldVec4A* cente
                     other_position.y -= 0.5f * member->height;
                     direction = other_position;
                     subtract_xyz(&direction, &center_position, &direction);
-                    func_004EA000(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     scale_vector(direction, member->radius);
                     direction.x += other_position.x;
                     direction.y += other_position.y;
@@ -67,7 +67,7 @@ void BattleMechaflyActor::hit_actors_near_mechafly_point(const FieldVec4A* cente
             }
             else
             {
-                hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= g_frame_ticks;
             }
         }
     }
@@ -286,7 +286,7 @@ void BattleMechaflyActor::on_state_change(u8 new_state, u8 previous_state)
         this->sound_handle = -1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

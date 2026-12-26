@@ -16,8 +16,8 @@ void BattleAdrayShot::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    cylinder = (void*)func_00473940(model, (const char*)D_3E1028);
-    second_cylinder = func_00473940(model, (const char*)D_3E1038);
+    cylinder = (void*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1028);
+    second_cylinder = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1038);
 }
 
 struct Battle2F13A0Object
@@ -89,7 +89,7 @@ struct Battle2F1420Object2
     float unk538;
     u8 unk53c[0x4];
     float unk540;
-    Battle2F1420Object4* unk544;
+    BattleAdrayCharge* unk544;
     s32 unk548;
     s32 unk54c;
     s32 unk550;
@@ -98,12 +98,6 @@ struct Battle2F1420Object2
 struct Battle2F1420Object
 {
     float unk00;
-};
-
-struct Battle2F1420Object4
-{
-    u8 unk00[0x460];
-    Battle2C4690Object3* unk460;
 };
 
 /**
@@ -122,7 +116,7 @@ void BattleAdrayShot::update()
     FieldVec4A direction;
     FieldVec4A zero_velocity;
     LibBlendTarget* cylinder;
-    Battle2F1420Object4* rotation_or_charge;
+    BattleAdrayCharge* rotation_or_charge;
     u8 pause_mask = self->unk2a4;
     BattleStatus* status = g_battle->status;
 
@@ -131,7 +125,7 @@ void BattleAdrayShot::update()
         return;
     }
 
-    func_003C8B30((Battle3C8B30Object4*)self);
+    BattleGeneralFlight::update();
     s32 index = 0;
     Battle2F1420Object* scroll_speed = ((Battle2F1420Object*)D_3DD658);
     Battle2F1420Object2* phase_view = self;
@@ -201,7 +195,7 @@ void BattleAdrayShot::update()
     do
     {
         LibBlendTarget* spun_cylinder = node_view->unk510;
-        rotation_or_charge = (Battle2F1420Object4*)&spun_cylinder->orientation;
+        rotation_or_charge = (BattleAdrayCharge*)&spun_cylinder->orientation;
 
         if (spun_cylinder != 0)
         {
@@ -224,11 +218,11 @@ void BattleAdrayShot::update()
 
         if (rotation_or_charge != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk548, self->unk54c, self->unk550);
+            bool is_loaded = g_battle->app->effects->is_loaded(self->unk548, self->unk54c, self->unk550);
 
             if (is_loaded)
             {
-                LibTransform* charge_node = (LibTransform*)rotation_or_charge->unk460;
+                LibTransform* charge_node = (LibTransform*)(Battle2C4690Object3*)rotation_or_charge->ball_node;
 
                 if (!charge_node->matrix_ready)
                 {
@@ -261,7 +255,7 @@ void BattleAdrayShot::update()
         if (starts_flight)
         {
             self->unk4a0 = self->unk60;
-            func_004CCBE0((void*)(self->unk338 + 0x90), &self->unk2b0);
+            ((FieldVec4B*)(self->unk338 + 0x90))->lib_quaternion_inverse_z_direction(&self->unk2b0);
             battle_set_part_frame((BattlePartSet*)self->unk1f0, 77.0f);
             set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
             self->unk4f8 = 1;
@@ -272,7 +266,7 @@ void BattleAdrayShot::update()
             self->unk460 = velocity;
             target_position = self->unk334->position;
             target_position.y -= 0.5f * self->unk334->height;
-            func_004CCBE0((void*)(self->unk338 + 0x90), &direction);
+            ((FieldVec4B*)(self->unk338 + 0x90))->lib_quaternion_inverse_z_direction(&direction);
             turn_direction_by_yaw_pitch(&self->unk60, &target_position, (FieldVec4A*)&direction, 0.0f, 0.34906584f);
             self->unk2b0 = direction;
             self->unk36f++;
@@ -310,5 +304,5 @@ void BattleAdrayCharge::on_model_created()
 {
     N57Owner460text_002EF9F0* effect = (N57Owner460text_002EF9F0*)this;
     ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk460 = func_473390(effect->unk50, D_3E1048);
+    effect->unk460 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E1048);
 }

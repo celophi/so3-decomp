@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/souffle_dance.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -8,16 +7,13 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/peppita.h"
 #include "overlays/3253-00/skills/souffle_dance_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 struct BattleIndexedData;
-
-struct BattlePartSet;
-class BattlePlayerActor;
 
 class Battle2B7DA0Object2;
 struct Battle2B7DA0Object7;
@@ -42,13 +38,7 @@ struct Battle2B7C80Object2
 void BattlePeppitaActor::stop_souffle_dance()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -303,13 +293,9 @@ void BattlePeppitaActor::update_souffle_dance_skill()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 4));
@@ -335,13 +321,10 @@ void BattlePeppitaActor::update_souffle_dance_skill()
 
         if (effect != 0)
         {
-            effect->target = this;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(this, this);
             s32 dance_kind;
             s32 ability = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             position = this->position;
             position.y -= 40.0f;
             effect->position = position;
@@ -372,8 +355,8 @@ void BattlePeppitaActor::update_souffle_dance_skill()
 
             if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -382,7 +365,7 @@ void BattlePeppitaActor::update_souffle_dance_skill()
                     effect->slot = slot;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    ability_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -408,13 +391,7 @@ void BattlePeppitaActor::update_souffle_dance_skill()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
-            void* last_sequencer = this->sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

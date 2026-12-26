@@ -3,27 +3,18 @@
 
 #include "types.h"
 
-struct Battle27B1F0Object3;
 class FieldVec4A;
-struct Battle27B1F0Object5;
 struct Battle27B490Object5;
 struct Battle27B490Object6;
 class FieldVec4A;
 struct Battle27B490Object9;
 struct Battle27B870Object10;
-struct Battle27B870Object5;
+class BattleEnemyActor;
 struct Battle27B870Object6;
 class FieldVec4A;
 struct Battle27B870Object9;
-struct Battle27BD10Object3;
 class FieldVec4A;
-struct Battle27BD10Object6;
-struct Battle27BF90Object6;
-struct Battle27BF90Object7;
-struct Battle27BF90Object8;
-struct Battle27BF90Object9;
 class FieldVec4A;
-struct Battle27C2A0Object7;
 class LibTransform;
 class BattleEnemyActor;
 class FieldVec4A;
@@ -57,7 +48,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
  * @return Projectile, or null if it could not be created.
  * TODO: My guess is that hit_value is the time the projectile lives.
  */
-s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Object6* files, float hit_value, FieldVec4A* position, FieldVec4A* rotation, Battle27B870Object9* velocity, Battle27B870Object10* handle);
+s32 battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6* files, float hit_value, FieldVec4A* position, FieldVec4A* rotation, Battle27B870Object9* velocity, Battle27B870Object10* handle);
 
 /**
  * @brief Create an effect from a record of an enemy without placing it.

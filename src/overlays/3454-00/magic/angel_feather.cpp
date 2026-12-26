@@ -1,20 +1,14 @@
-#include "overlays/3454-00/magic/angel_feather.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/angel_feather_object.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class BattleActor;
 class BattleEffect;
-
-class Battle394120Object7;
-struct Battle394120Object8;
 
 /**
  * @brief Start the effect of Angel Feather on every target and apply the spell to it.
@@ -32,15 +26,14 @@ void BattleMagicScript::create_angel_feather_effects()
             effect->target = target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            effect->attack_kind = 0;
-            effect->attack_index = 0x17;
+            effect->set_attack(0, 0x17);
             bool has_failed = true;
             effect->position = position;
             effect->unk458[0] = 0;
 
             if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -75,7 +68,7 @@ void BattleMagicScript::update_angel_feather_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 0, 1.0f);
+            create_magic_start_rings(0, 1.0f);
             create_angel_feather_effects();
             step = 1;
             break;
@@ -91,7 +84,7 @@ void BattleMagicScript::update_angel_feather_spell()
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[index].pool, effects[index].slot);
+                        g_battle->app->effects->remove(effects[index].pool, effects[index].slot);
                         effects[index].effect = 0;
                     }
                     else
@@ -111,7 +104,7 @@ void BattleMagicScript::update_angel_feather_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

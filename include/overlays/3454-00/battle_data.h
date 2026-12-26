@@ -2,15 +2,30 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_DATA_H
 
 #include "types.h"
+#include "overlays/lib/character_names.h"
 #include "overlays/lib/clip_region.h"
+#include "overlays/lib/update_list.h"
 #include "overlays/lib/vector.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/battle_camera.h"
 
+class BattleActorLimits;
+class BattleDataReadManager;
+#ifdef SO3_BATTLE_3253
+class BattleDebugTextLayer;
+#endif
+class BattleDecompressor;
+class BattleDiscError;
+class BattleMagicManager;
+class BattleOcclusionFader;
+class BattleSequencerManager;
+class ResidentHeap;
 class BattleRadar;
 class BattleMemberPanels;
 class BattleHitCounter;
 class BattleWordPopups;
 class BattleTutorial;
+class LibContainer;
 class LibDisplay;
 class LibProtectedValues;
 struct LibSystemSettings;
@@ -19,9 +34,18 @@ struct BattleMenuWindows;
 class BattleCooldownIcons;
 struct BattleImageTable;
 class BattleStage;
+class BattleDamageNumbers;
+class BattleNoticePanel;
+class BattleEnd;
+class BattleTargetSelector;
+class BattleDistancePanel;
+class BattleTargetCursor;
+class BattleActorMarker;
+class BattleDirectionArrows;
+class BattleScreenFade;
+class BattleCharacterManager;
 
-struct Battle220790Object2;
-struct Battle3BE670Object;
+struct FieldRuntimeValues;
 struct BattleImageRegion;
 
 class BattleBonusGauge;
@@ -29,130 +53,204 @@ struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 struct BattleTrophies;
 class LibCamera;
+struct LibCharacterEquipment;
 struct LibCharacterRecord;
 
 struct LibWidget;
 
 class BattleActor;
 class BattleItemEffectPlayer;
-class BattleMagicScript;
-
-/** Object at 0x18, then 0xC0, then 0x4 of the shared battle state. */
-struct BattleTailLineModelData
-{
-    u8 unk00[0x14];
-    s32 unk14;
-};
+class BattleTailLineEmitter;
 
 /** Object at 0x18, then 0xE4, then 0x0 of the shared battle state. */
-struct BattleClutChangerModel
+/** Which targets can be chosen, and how many at once. */
+enum BattleTargetFlags
 {
-#ifdef SO3_BATTLE_3253
-    u8 unk00[0x210];
-#else
-    u8 unk00[0x220];
-#endif
-    void* unk220;
+    TARGETS_PARTY = 1,
+    TARGETS_ENEMIES = 2,
+    TARGETS_ONE = 4,
+    TARGETS_WHOLE_SIDE = 8,
+    TARGETS_AROUND_USER = 16
 };
 
-/** Object at 0x18, then 0x18 of the shared battle state. */
-struct BattleKernel
+/** What the player chooses a target for. */
+enum BattleTargetSelection
 {
-#ifdef SO3_BATTLE_3253
-    u8 unk00[0x5C];
-#else
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x20];
-#endif
-    BattleActor* targets;
-#ifndef SO3_BATTLE_3253
-    u8 unk78[0x4];
-#endif
-    s32 item_target;
-#ifdef SO3_BATTLE_3253
-    u8 unk80[0x20];
-#else
-    u8 unk80[0x30];
-#endif
-    float unkb0;
-#ifdef SO3_BATTLE_3253
-    u8 escape_view_time[0x20];
-#else
-    u8 escape_view_time[0x28];
-#endif
-    s32 selection_kind;
-    s32 selectable_targets;
-    u8 light_attack_buttons[0x10];
-    union
-    {
-        u8 unkf4;
-        struct
-        {
-            u8 can_switch_member : 1;
-            u8 is_selecting_item_target : 1;
-            u8 is_item_target_chosen : 1;
-            u8 can_open_menu : 1;
-            u8 is_strategy_page_open : 1;
-            u8 is_interface_closed : 3;
-        } unkf4_bits;
-    u8 unkf5[0x3];
-    };
+    TARGET_SELECTION_ATTACK = 0,
+    TARGET_SELECTION_SKILL = 1,
+    TARGET_SELECTION_ITEM = 2,
+    TARGET_SELECTION_VIEW = 3
 };
 
-struct Battle2645D0Object2;
+/** Sticks of one pad as the kernel read them last. */
+struct BattleSticks
+{
+    s32 right_x;
+    s32 right_y;
+    s32 left_x;
+    s32 left_y;
+};
 
-/** Runs up to four magic scripts, with vtable D_15EF70 in main data. */
-class BattleMagicManager : public LibListObject
+/** Runs the phases of a battle and reads the players' buttons, with vtable D_15DA40 in main data. */
+class BattleKernel : public LibListObject
 {
 public:
-    BattleMagicManager(s32 file_reader);
+    /** @brief Clear the kernel and copy the button layout from the system settings. */
+    BattleKernel();
 
-    virtual ~BattleMagicManager();
+    virtual ~BattleKernel();
 
-    /** Advance the four magic slots: hand over files that have been read, and notice magic that has ended. */
+    /** @brief Read the controllers and run the phase the battle is in: set up, fight, end and release. */
     virtual void update();
 
-    void* unk14;
-    u8 unk18[0x74];
-    Battle2645D0Object2* scripts[4];
-    s8 unk9c[4];
-    s8 unka0[1];
-    u8 unka1[0x3];
-    s32 unka4[1];
-    u8 unka8[0xA];
-    u16 unkb2[1];
-    u8 unkb4[0x3C];
-    s32 unkf0;
+    /**
+     * @brief Report the list kind of the kernel.
+     * @return Two.
+     */
+    virtual s32 get_default_list_kind();
+
+#ifdef SO3_BATTLE_3253
+    BattleSticks sticks;
+    u8 unk24[0xC];
+    FieldVec4A unk30;
+    BattleCharacterManager* characters;
+    BattleCamera* camera;
+    BattleEnd* battle_end;
+    BattleTargetSelector* selector;
+    BattleTargetCursor* target_marker;
+    BattleActorMarker* member_marker;
+    BattleDirectionArrows* arrows;
+    BattleActor* target;
+    BattleActor* item_target;
+    BattleActor* escape_view_actor;
+    BattleScreenFade* screen_fade;
+    s32 held_buttons;
+    s32 pressed_buttons;
+    float idle_time;
+    float attack_hold_times[2];
+    s32 unk80;
+#else
+    BattleSticks sticks[2];
+    u8 unk34[0xC];
+    FieldVec4A unk40;
+    BattleCharacterManager* characters;
+    BattleCamera* camera;
+    BattleEnd* battle_end;
+    BattleTargetSelector* selectors[2];
+    BattleTargetCursor* target_markers[2];
+    BattleActorMarker* member_marker;
+    BattleDirectionArrows* arrows;
+    BattleActor* targets[2];
+    BattleActor* item_targets[2];
+    BattleActor* escape_view_actor;
+    BattleScreenFade* screen_fade;
+    s32 held_buttons[2];
+    s32 pressed_buttons[2];
+    float idle_time;
+    float attack_hold_times[2][2];
+#endif
+    float target_range;
+    float escape_view_time;
+    s32 target_side;
+    s32 phase;
+    s32 step;
+#ifdef SO3_BATTLE_3253
+    s32 selection_step;
+    s32 unk9c;
+#else
+    s32 unkc4;
+    s32 unkc8;
+    s32 selection_steps[2];
+#endif
+    s32 escape_view_step;
+    s32 gauge_value;
+    s32 selection_kind;
+    s32 selectable_targets;
+    u16 attack_buttons[2];
+    u16 menu_buttons;
+    u16 target_buttons;
+    u16 previous_member_buttons;
+    u16 next_member_buttons;
+    u16 unkf0;
+    u16 unkf2;
+    u8 can_switch_member : 1;
+    u8 is_selecting_item_target : 1;
+    u8 is_item_target_chosen : 1;
+    u8 can_open_menu : 1;
+    u8 is_strategy_page_open : 1;
+    u8 is_interface_closed : 1;
+#ifdef SO3_BATTLE_3253
+    u8 has_moved : 1;
+    u8 uses_stick : 1;
+    u8 waits_for_release : 1;
+    u8 has_attacked : 1;
+    u8 unkc1_2_7 : 6;
+    u8 is_attack_handled[2];
+    s32 shutdown_time;
+    u8 has_shutdown_timed_out;
+    u8 are_buffers_allocated;
+#else
+    u8 is_decided : 1;
+    u8 unkf4_7 : 1;
+    u8 has_moved[2];
+    u8 waits_for_release[2];
+    u8 has_attacked[2];
+    u8 is_attack_handled[2][2];
+    u8 is_selecting_target[2];
+#endif
 };
 
-/** Object at 0x18, then 0x6C of the shared battle state. */
-struct BattleStageHolder
+/** Update list that holds the stage of the battle, with vtable D_15BE00 in main data. */
+class BattleStageHolder : public LibUpdateList
 {
-    u8 unk00[0x78];
+public:
+    /** @brief Start without a stage. */
+    BattleStageHolder();
+
+    virtual ~BattleStageHolder();
+
+    /** @brief Take the stage out of the list and delete it. */
+    void destroy_stage();
+
+    /**
+     * @brief Add a stage to the list and remember it as the current one.
+     * @param new_stage New stage.
+     */
+    void set_stage(BattleStage* new_stage);
+
     BattleStage* stage;
 };
 
-/** Object at 0x18, then 0x70 of the shared battle state. */
-struct BattleCharacterManager
+/** Update list of the actors, which also finds actors along a path, with vtable D_15BDC0 in main data. */
+class BattleCharacterManager : public LibUpdateList
 {
-    FieldVec4A unk00;
-    u8 unk10[0x68];
-    BattleActor* actors[11];
-    s32 files[1];
-    u8 unka8[0x54];
-    void* unkfc;
+public:
+    enum
+    {
+        ACTOR_COUNT = 11
+    };
+
+    /** @brief Start without actors. */
+    BattleCharacterManager();
+
+    virtual ~BattleCharacterManager();
+
+    BattleActor* actors[ACTOR_COUNT];
+    s32 files[ACTOR_COUNT];
+    void* file_allocations[ACTOR_COUNT];
+    BattleActor* search_source;
     u8 unk100[0x4];
-    void* unk104;
-    u8 unk108[0x8];
-    s32 unk110;
-    void* unk114;
-    void* unk118;
+    BattleActor** search_results;
+    u8 unk108[0x4];
+    s32 unk10c;
+    s32 search_side;
+    const FieldVec4A* search_start;
+    const FieldVec4A* search_end;
     u8 unk11c[0xF];
-    s8 unk12b;
-    s8 unk12c;
+    u8 searches_ground_shapes;
+    u8 has_found_actor;
     u8 unk12d[0x3];
-    s32 unk130;
+    s32 found_count;
     s32 party_count;
     s32 enemy_count;
 
@@ -188,46 +286,29 @@ public:
     BattleMenuWindows* windows;
 };
 
-/** Object at 0x18, then 0xB4 of the shared battle state. */
-struct BattleEffectManager
-{
-    u8 unk0[0x50];
-    BattleSlotMask unk50;
-    u8 unk5c[0x8];
-    void* unk64;
-    u8 unk68[0xC];
-    void* unk74;
-    void* unk78;
-    u8 unk7c[0x10];
-    s32 unk8c;
-    s8 is_accepting;
-    s8 inserts_first;
-#ifdef SO3_BATTLE_3253
-    s8 records_caller;
-    u8 unk93;
-    void* return_addresses;
-    u8 unk98[0x163];
-#else
-    u8 unk92[0x169];
-#endif
-    s8 unk1fb;
-};
+class BattlePolygonObject;
 
-/** Object at 0x18, then 0xC0 of the shared battle state. */
-struct BattleTailLines
+/** The model that holds the common effect textures, with vtable D_16F230 in main data. */
+class BattleEffectTextures
 {
-    Battle3BE670Object* unk00;
-    BattleTailLineModelData* unk04;
-};
+public:
+    /** @brief Load the model and keep it with the effects. */
+    BattleEffectTextures();
 
-/** Object at 0x18, then 0xE4 of the shared battle state. */
-struct BattleClutChanger
-{
-    BattleClutChangerModel* unk00;
+    /**
+     * @brief Get the texture shared by the ring and sphere effects.
+     * @return The texture.
+     */
+    u32 get_texture();
+
+    BattlePolygonObject* model;
+    s32 model_slot;
 #ifdef SO3_BATTLE_3253
-    u8 unk04[0x4];
-    class BattleDebugTextLayer* debug_texts;
+    BattleDebugTextLayer* debug_texts;
+    s32 debug_text_slot;
 #endif
+
+    virtual ~BattleEffectTextures();
 };
 
 #ifdef SO3_BATTLE_3253
@@ -239,12 +320,27 @@ struct BattleDebugScene
 };
 #endif
 
-/** Object at 0x18, then 0xE8 of the shared battle state. */
-struct BattleHitMarks
+class BattleRootParticleObject;
+
+/** The two marks that show where a hit took HP or MP, with vtable D_16ED10 in main data. */
+class BattleHitMarks
 {
-    void* unk00;
-    void* unk04;
-    s8 unk08;
+public:
+    /** @brief Load the two particle objects, one for HP damage and one for MP damage. */
+    BattleHitMarks();
+
+    /**
+     * @brief Show a hit mark near a point. The mark is moved a little at random.
+     * @param point Where the hit landed.
+     * @param kind 0 for damage to HP, 1 for damage to MP.
+     */
+    void show(const FieldVec4A* point, s32 kind);
+
+    BattleRootParticleObject* hp_mark;
+    BattleRootParticleObject* mp_mark;
+    u8 requests_light;
+
+    virtual ~BattleHitMarks();
 };
 
 /** Object at 0x68, then 0x84 of the shared battle state. */
@@ -317,6 +413,10 @@ struct BattlePad
 class BattlePads : public LibListObject
 {
 public:
+    /** @brief Start with no buttons held; every button passes the masks. */
+    BattlePads();
+
+    /** @brief Stop the vibration of both pads. */
     virtual ~BattlePads();
 
     /** @brief Read both pads and advance their vibration. */
@@ -335,7 +435,19 @@ public:
      */
     u32 start_pad_motor_fade(s32 index, s32 motor_index, s32 start_level, s32 end_level, s32 duration);
 
-    BattlePad pads[2];
+    /**
+     * @brief Allow or forbid a pad to vibrate.
+     * @param port Pad port.
+     * @param is_enabled Whether it may vibrate.
+     */
+    void set_vibration_enabled(s32 port, s32 is_enabled);
+
+    enum
+    {
+        PAD_COUNT = 2
+    };
+
+    BattlePad pads[PAD_COUNT];
 };
 
 #ifdef SO3_BATTLE_3253
@@ -347,48 +459,173 @@ struct BattlePartyEquipment
 };
 #endif
 
-/** Object at 0x18 of the shared battle state. */
-struct BattleApp
+/** Containers of the battle app that the texts and panels are drawn in. */
+enum BattleScreenLayer
 {
+    LAYER_BACK,
+    LAYER_MIDDLE,
+    LAYER_FRONT
+};
+
+/** Looks up the names of the characters for messages, with vtable D_15DA60 in main data. */
+class BattleCharacterNames : public FieldCharacterNames
+{
+public:
+    /**
+     * @brief Find the name of a character: first among the eight party records, then among the ten records of the
+     *        field values.
+     * @param character_id Character to look for.
+     * @return Name inside the character's equipment record, or null when there is no such character.
+     */
+    virtual char* get_character_name(s32 character_id);
+
+    u8 unk04[0x8];
+};
+
+/** A file that was read for the program after the battle. */
+struct BattleFieldFile
+{
+    void* data;
+    u32 size;
+    u8 kind;
+    u8 option;
+    u8 unk0a[0x2];
+};
+
+/** The battle program: it creates the managers of the battle, runs the frames and takes everything apart again. */
+class BattleApp
+{
+public:
+    enum
+    {
+        MEMBER_COUNT = 3,
+        ENEMY_COUNT = 8,
+        LAYER_COUNT = 3,
+        FIELD_FILE_COUNT = 9,
+        TRIAL_COUNT = 0x2000,
+        SMALL_TRIAL_COUNT = 0x200
+    };
+
+    /** @brief Run the whole battle: set it up, run its frames and take it apart again. */
+    void run();
+
+    /**
+     * @brief Clear the app, create the pads, the battle state, the field runtime and the camera, and queue the object
+     *        that does the rest of the setup. The first objects are created in a random order.
+     */
+    void set_up();
+
+    /**
+     * @brief Run the battle's frames until its phase says that it is over. While the battle is paused, the range of
+     *        positional sounds shrinks.
+     */
+    void run_frames();
+
+    /**
+     * @brief Take the battle apart: delete every manager, copy the party's records back, free the memory and start the
+     *        next program. A tutorial or versus battle keeps the party as it was before.
+     */
+    void end();
+
+    /** @brief Fill the video memory behind the frame buffers with zeros, 256 KiB at a time. */
+    void clear_video_memory();
+
+    /**
+     * @brief Allocate a block at the highest address that fits, with a table on the stack for a large size.
+     * @param size Size in bytes.
+     * @param alignment Alignment.
+     * @return The block, or zero.
+     */
+    s32 allocate_high_block(u32 size, s32 alignment);
+
+    /**
+     * @brief Allocate a block at the lowest address that fits, with a table on the stack for a large size.
+     * @param size Size in bytes.
+     * @param alignment Alignment.
+     * @return The block, or zero.
+     */
+    s32 allocate_low_block(u32 size, s32 alignment);
+
+    /**
+     * @brief Allocate a block at the highest address: take as many blocks as fit, keep the highest and free the rest.
+     *        The largest free block is held back during the search.
+     * @param size Size in bytes, raised to a minimum.
+     * @param alignment Alignment in bytes.
+     * @param blocks Table for the trial blocks.
+     * @return The block, or zero.
+     */
+    s32 find_high_block(u32 size, s32 alignment, u32* blocks);
+
+    /**
+     * @brief Allocate a block at the lowest address: take as many blocks as fit, keep the lowest and free the rest.
+     * @param size Size in bytes, raised to a minimum.
+     * @param alignment Alignment in bytes.
+     * @param blocks Table for the trial blocks.
+     * @return The block, or zero.
+     */
+    s32 find_low_block(u32 size, s32 alignment, u32* blocks);
+
+    /**
+     * @brief Pass the files that were read during the result screen to the next program. Each is first moved to low
+     *        memory; all but the first then go to high memory and into the list of loaded files.
+     * @param outcome Outcome of the battle, stored with the list.
+     * @return The first file, which is the program to start.
+     */
+    s32 pass_files_to_next_program(u8 outcome);
+
+    /**
+     * @brief Take a released file off the packet memory in use.
+     * @param size Size of the file's block with its header.
+     */
+    void release_packet_memory(s32 size)
+    {
+        size -= 0x80;
+        used_packet_memory -= size;
+    }
+
+#ifdef SO3_BATTLE_3253
+    /**
+     * @brief Find out how large a block could be allocated now, by trying.
+     * @return Size in bytes.
+     */
+    s32 measure_largest_free_block();
+
+    /**
+     * @brief Write the debug values on the screen: free memory, load of the processors, free tracks, disc accesses,
+     *        typed keys and warnings.
+     */
+    void draw_debug_values();
+
+    /**
+     * @brief Freeze the battle while the select button is held and save pictures of the screen: one picture, or with
+     *        the first shoulder button sixteen shifted ones for a smoother picture.
+     */
+    void update_screen_capture();
+#endif
+
     s32 unk00;
     s32 frame_count;
-    u8 heap_size;
-    s8 unk09;
-#ifdef SO3_BATTLE_3253
-    u8 unk0a[0x2];
+    u32 heap_size;
     s32 used_packet_memory;
     u8 unk10[0x4];
-#else
-    u8 unk0a[0xA];
-#endif
     LibDisplay* display;
     BattleKernel* kernel;
-    u8 party_records[0xC];
-#ifdef SO3_BATTLE_3253
-    BattlePartyEquipment* party_equipment[2];
-#else
-    LibWidget* party_equipment;
-    LibWidget* unk2c;
-#endif
-#ifdef SO3_BATTLE_3253
-    u8 unk30[0x4];
-    LibCharacterRecord* enemy_records[8];
+    LibCharacterRecord* party_records[MEMBER_COUNT];
+    LibCharacterEquipment* party_equipment[MEMBER_COUNT];
+    LibCharacterRecord* enemy_records[ENEMY_COUNT];
     s32 start_voice_buffers[2];
-    u8 unk5c[0x4];
-#else
-    u8 unk30[0x30];
-#endif
-    void* decompressor;
-    void* file_reader;
+    void* status_allocation;
+    BattleDecompressor* decompressor;
+    BattleDataReadManager* file_reader;
     BattleMagicManager* magic;
     BattleStageHolder* stage_holder;
     BattleCharacterManager* characters;
-    u8 actor_limiter[0x4];
+    BattleActorLimits* actor_limiter;
     BattleCamera* camera;
-    u8 unk7c[0x4];
+    BattleOcclusionFader* occlusion_fader;
     BattleRadar* radar;
 #ifdef SO3_BATTLE_3253
-    u8 distance_panels[0x4];
+    BattleDistancePanel* distance_panel;
 #else
     void* distance_panels[2];
 #endif
@@ -397,23 +634,22 @@ struct BattleApp
     BattleBonusGauge* bonus_gauge;
     BattleHitCounter* hit_counter;
     BattleCooldownIcons* cooldown_icons;
-    s32 damage_numbers;
+    BattleDamageNumbers* damage_numbers;
     void* technique_name;
     u8 unka8[0x4];
     BattleWordPopups* word_popups;
-    u8 unkb0[0x4];
+    ResidentHeap* field_heap;
     BattleEffectManager* effects;
-    void* sequencers;
+    BattleSequencerManager* sequencers;
     s32 sound_bank_set;
-    BattleTailLines* tail_lines;
-    u8 unkc4[0x4];
-    void* back_layer;
-    void* middle_layer;
-    s32 front_layer;
-    u8 character_names[0x8];
-    void* unkdc;
-    s32 packet_heap;
-    BattleClutChanger* clut_changer;
+    BattleTailLineEmitter* tail_lines;
+    ResidentHeap* unkc4;
+    LibContainer* layers[LAYER_COUNT];
+    BattleCharacterNames* character_names;
+    BattleDiscError* disc_error;
+    u32* trial_blocks;
+    ResidentHeap* packet_heap;
+    BattleEffectTextures* effect_textures;
     BattleHitMarks* hit_marks;
     u8 unkec[0x4];
     void* dust_bursts;
@@ -423,10 +659,10 @@ struct BattleApp
     BattlePads* pads;
     BattleEndFileLoader* field_file_reader;
     s32 unk100;
-    u8 unk104[0x4];
+    void* unk104;
     BattleTutorial* tutorial;
-    u8 saved_bonus_values[0x4];
-    void* notices;
+    void* saved_bonus_values;
+    BattleNoticePanel* notices;
     BattleItemEffectPlayer* item_effects;
     BattleActor* result_actor;
 #ifdef SO3_BATTLE_3253
@@ -434,14 +670,14 @@ struct BattleApp
 #else
     u8 unk11c[0x4];
 #endif
-    u8 screen_matrix[1];
-    u8 unk121[0x3F];
-    u8 field_files[108];
+    LibMatrix44Value screen_matrix;
+    BattleFieldFile field_files[FIELD_FILE_COUNT];
     s32 field_file_count;
-#ifdef SO3_BATTLE_3253
-    u8 sound_range[0x8];
-#else
-    u8 sound_range[0x10];
+    float sound_range;
+    float saved_positional_gain;
+#ifndef SO3_BATTLE_3253
+    s32 sound_volume;
+    s32 unk1dc;
 #endif
     s32 pending_release_count;
     union
@@ -449,12 +685,9 @@ struct BattleApp
         u8 unk1e4;
         struct
         {
-#ifdef SO3_BATTLE_3253
             u8 lacks_enemy_file : 1;
-            u8 bit1 : 2;
-#else
-            u8 lacks_enemy_file : 3;
-#endif
+            u8 bit1 : 1;
+            u8 has_reduced_sound_range : 1;
             u8 has_advantage_banner : 1;
             u8 bit4 : 4;
         } unk1e4_bits;
@@ -557,7 +790,7 @@ struct BattleStatus
         u8 unk09;
         struct
         {
-            u8 bit0 : 1;
+            u8 has_announced_bonus : 1;
             u8 has_shown_final_hit : 1;
             u8 has_alternate_fayt_weapon : 1;
             u8 locks_cliff_weapon : 1;
@@ -624,10 +857,7 @@ struct BattleStatus
 #endif
     s32 enemy_file_allocations[4];
     s32 enemy_files[4];
-    s32 packet_heap_allocations;
-    s32 unke4;
-    s32 unke8;
-    s32 unkec;
+    s32 packet_heap_allocations[4];
     BattleTrophies* trophies;
     s32 battle_frames;
     s32 party_damage_taken;
@@ -643,12 +873,22 @@ struct BattleStatus
 /** Shared battle state, as far as its fields are known. */
 struct BattleState
 {
+    /** @brief Start with the frame time of the current frame. */
+    BattleState();
+
+    /**
+     * @brief Fill the shared battle state: the pads, the viewport of the display, and the system settings and party
+     *        records of the resident data.
+     * @param app Battle app, which holds the pads and the display.
+     */
+    void init(BattleApp* app);
+
     BattlePads* pads;
     LibSystemSettings* settings;
-    void* party_records;
-    void* party_equipment;
+    LibCharacterRecord* party_records;
+    LibCharacterEquipment* party_equipment;
     LibProtectedValues* bonus_values;
-    Battle220790Object2* field_values;
+    FieldRuntimeValues* field_values;
     BattleApp* app;
     s32 viewport_left;
     s32 viewport_top;
@@ -775,6 +1015,15 @@ struct BattleState
     BattleStatus* get_status() const
     {
         return status;
+    }
+
+    /**
+     * @brief Return the values that carry over from battle to battle.
+     * @return Current value.
+     */
+    LibProtectedValues* get_bonus_values() const
+    {
+        return bonus_values;
     }
 
     /**

@@ -6,7 +6,6 @@
 
 struct Battle3A1B60Object2;
 struct Battle3A1C20Object2;
-struct Battle3A3460Object2;
 class BattleActor;
 
 class Battle3A1D70Object4;

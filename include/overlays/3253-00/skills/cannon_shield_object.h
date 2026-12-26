@@ -13,7 +13,6 @@ class BattleCannonShieldEffect;
 class BattleCannonShieldMissile;
 class BattleBurstEffect;
 class BattleRogerActor;
-struct Battle2C74B0Object3;
 
 class FieldVec4A;
 
@@ -31,7 +30,7 @@ public:
 
     virtual void on_hit_ground();
 
-    virtual void update_homing();
+    virtual void update_homing(const FieldVec4A* position, const FieldVec4A* target_position, FieldVec4A* direction);
 
     /**
      * @brief End the flight where the missile touched the ground, and remember that it did.
@@ -39,15 +38,6 @@ public:
      * @param point Position of the contact.
      */
     void finish_cannon_shield_missile_on_ground(const FieldVec4A* origin, const FieldVec4A* point);
-
-    /**
-     * @brief Turn a missile toward a waypoint that is chosen again at a fixed interval. Far from the target the waypoint lies up to 300 units ahead with a random
-     * offset, close to it the waypoint is the target.
-     * @param position Position of the missile.
-     * @param target_position Position of the target.
-     * @param direction Direction of the flight, which is turned.
-     */
-    void update_cannon_missile_homing(const FieldVec4A* position, const FieldVec4A* target_position, FieldVec4A* direction);
 
     FieldVec4A waypoint;
     float waypoint_timer;

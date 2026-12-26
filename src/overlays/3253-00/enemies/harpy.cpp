@@ -12,7 +12,6 @@
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
@@ -123,11 +122,7 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle366230Object14;
-struct Battle366230Object5;
-class Battle366230Object6;
 struct Battle366720Object;
 class Battle3670C0Object3;
 
@@ -143,145 +138,7 @@ extern u8 D_3E7F40[];
  */
 LibPooledFloatCurveTrack* float_curve_track_pool_allocate(LibTrackPool<LibPooledFloatCurveTrack>* pool);
 
-struct Battle366230Object4
-{
-    u8 unk00[0x3E4];
-    Battle366230Object5* unk3e4;
-};
-
-struct Battle366230Object5
-{
-    u8 unk00[0xA80];
-    Battle366230Object6* unka80;
-};
-
-class Battle366230Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual s32 func_slot1C(s32 value0);
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual s32 func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual s32 func_slotC0();
-
-    u8 unk04[0x5C];
-    u8 unk60[1];
-};
-
-struct Battle366230Object8
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    Battle366230Object14* unk08;
-};
-
-struct Battle366230Object14
-{
-    u64 unk00[1];
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
-/**
- * @brief Return whether a particle slot is in use.
- * @param mask Slots of the particles.
- * @param index Slot to test.
- * @return True if it is.
- */
-static inline bool has_slot(const Battle366230Object8* mask, u32 index)
-{
-    u32 word = index >> 6;
-    u32 bit = index & 63;
-    return (mask->unk08->unk00[word] >> bit) & 1;
-}
 
 /**
  * @brief Run skill 4: create a particle effect at a node and hit every character that a particle touches. The particle is used up.
@@ -298,7 +155,7 @@ void BattleHarpyActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        LibTransform* node = (LibTransform*)func_004A0B70(model, D_3E7F40);
+        LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E7F40);
 
         if (node->matrix_ready == 0)
         {
@@ -313,7 +170,7 @@ void BattleHarpyActor::update_skill_4()
         {
             effect->waits_for_particles = 1;
             ((LibTransform*)particle_effect.object->sound_emitter)->parent_transform = node;
-            particle_emitter = (Battle366230Object4*)func_00473040(particle_effect.object->model, D_3E6A38);
+            particle_emitter = (LibParticleEmitter*)func_00473040(particle_effect.object->model, D_3E6A38);
         }
 
         enemy_play_voice(0x11A9);
@@ -323,17 +180,17 @@ void BattleHarpyActor::update_skill_4()
     case 1:
         if (is_other_object(particle_effect.get(), 0) != 0)
         {
-            Battle366230Object4* renderable = particle_emitter;
+            LibParticleEmitter* renderable = particle_emitter;
 
             if (renderable != 0 && renderable != 0)
             {
-                Battle366230Object6* particles = renderable->unk3e4->unka80;
+                LibGridEmitter* particles = (LibGridEmitter*)renderable->source->reference;
                 BattleActionData* action_data = this->action_data[action];
-                Battle366230Object8* particle_slots = (Battle366230Object8*)particles->func_slot30();
+                LibGridBitset* particle_slots = particles->get_live_cells();
 
                 if (particle_slots != 0)
                 {
-                    s32 slot_count = particle_slots->unk00;
+                    s32 slot_count = particle_slots->count;
                     BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
                     void* actor;
                     s32 i = 0;
@@ -354,12 +211,12 @@ void BattleHarpyActor::update_skill_4()
 
                                     while (slot < slot_count)
                                     {
-                                        if (has_slot(particle_slots, slot) &&
-                                            (vu0_apply_matrix(particles->unk60, (void*)(particles->func_slot1C(slot) + 0x10), &particle_position),
+                                        if (is_slot_used(particle_slots, slot) &&
+                                            (vu0_apply_matrix(&particles->unk60, &particles->func_slot1c(slot)->position, &particle_position),
                                              battle_point_near_actor((Battle3ACC50Object*)&particle_position, (BattleActor*)actor, 1.0f)))
                                         {
                                             battle_apply_attack_hit(this, actor, &particle_position, 1, action, 0, 0x100, 0, 0);
-                                            clear_slot_used((BattleSlotMask*)particle_slots, slot);
+                                            clear_slot_used(particle_slots, slot);
                                             hit_delays[i] = (float)(s32)action_data->hit_interval;
                                             break;
                                         }
@@ -556,7 +413,7 @@ void BattleHarpyActor::update_skill_2()
 
     if (g_battle->status->phase >= 5)
     {
-        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, effect.pool, effect.slot, effect.serial) & 0xFF))
+        if (!(g_battle->app->effects->is_loaded(effect.pool, effect.slot, effect.serial) & 0xFF))
         {
             effect.slot = -1;
             effect.serial = -1;
@@ -1005,7 +862,7 @@ void BattleHarpyActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id and build the height curve of the dive. */

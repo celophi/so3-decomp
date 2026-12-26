@@ -21,7 +21,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/fate_enchant_weapon.h"
 #include "overlays/3253-00/skills/fayt.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -42,8 +42,6 @@ void BattleStrayerVoidEffect::on_model_created()
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
-float func_004E8EE0(void* object0, const void* object1);
-
 /**
  * @brief Update the field of strikes.
  *
@@ -61,7 +59,7 @@ void BattleStrayerVoidEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C38B0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
         s32 i = 0;
 
         while (i < 2)
@@ -70,7 +68,7 @@ void BattleStrayerVoidEffect::update()
 
             if (aura != 0)
             {
-                float scroll_time = scroll_times[i] + D_1B66B4;
+                float scroll_time = scroll_times[i] + g_frame_ticks;
                 float phase = scroll_time * D_1B6100[i];
 
                 if (!(phase <= 1.0f))
@@ -100,7 +98,7 @@ void BattleStrayerVoidEffect::update()
         if (node != 0)
         {
             func_004CDA40(&angles, spin_rotation);
-            float angle = angles.y + 0.12566371f * D_1B66B4;
+            float angle = angles.y + 0.12566371f * g_frame_ticks;
             angles.y = angle;
 
             if (!(angle < 6.2831855f))
@@ -108,7 +106,7 @@ void BattleStrayerVoidEffect::update()
                 angles.y = angle - 6.2831855f;
             }
 
-            func_004E8EE0(spin_rotation, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)spin_rotation, (const float*)&angles);
         }
 
         switch (third_step)
@@ -148,7 +146,7 @@ void BattleStrayerVoidEffect::update()
                             hit_point.y -= 0.3f * height;
                             vu0_subtract_xyz(&offset, &hit_origin, &hit_point);
                             offset.y = 0.0f;
-                            func_004EA000(&offset);
+                            lib_normalize_vector3((float*)&offset);
                             float reach = target->radius;
                             float distance = 1.15f;
                             distance *= reach;
@@ -189,11 +187,7 @@ void BattleFaytActor::stop_strayer_void()
     ability_active = 0;
     BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 0x3);
-        this->sequencer = 0;
-    }
+    release_sequencer(0x3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -210,12 +204,8 @@ void BattleFaytActor::stop_strayer_void()
     battle_effect_body_set_color((Battle270810Object6*)this, &color);
 }
 
-class Battle2B2050Object;
 class BattleActor;
 struct BattleIndexedData;
-
-struct BattlePartSet;
-class BattlePlayerActor;
 
 class Battle2B6A60Object3;
 class Battle2B6A60Object7;
@@ -558,11 +548,7 @@ void BattleFaytActor::update_strayer_void_skill()
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
         BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 7));
 
@@ -575,12 +561,9 @@ void BattleFaytActor::update_strayer_void_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             s32 ability = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             position = this->position;
             effect->position = position;
             rotation = this->rotation;
@@ -595,8 +578,8 @@ void BattleFaytActor::update_strayer_void_skill()
             {
                 if (effect->load((void*)battle_get_indexed_entry(record2, 2), battle_get_indexed_entry(record2, 4), copy, 1) & 0xFF)
                 {
-                    void* manager = g_battle->app->effects;
-                    s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    s32 slot = manager->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -608,7 +591,7 @@ void BattleFaytActor::update_strayer_void_skill()
                         unk2ee8 = 1;
                         ability_effect.pool = 2;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        ability_effect.serial = manager->get_serial(2, slot);
                     }
                 }
             }
@@ -645,7 +628,7 @@ void BattleFaytActor::update_strayer_void_skill()
         }
 
         bool has_ended = 0;
-        float timer = strayer_void_timer + D_1B66B4;
+        float timer = strayer_void_timer + g_frame_ticks;
         strayer_void_timer = timer;
 
         if (!(timer < 4.0f))
@@ -690,12 +673,12 @@ void BattleFaytActor::update_strayer_void_skill()
 
             if (last_sequencer != 0)
             {
-                last_sequencer->signal7 = 1;
+                last_sequencer->signals[7] = 1;
                 BattleSequencer* sequencer3 = this->sequencer;
 
                 if (sequencer3 != 0)
                 {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 20);
+                    g_battle->app->sequencers->schedule_release(sequencer3, 20);
                     this->sequencer = 0;
                     return;
                 }
@@ -735,7 +718,7 @@ void BattleFaytActor::update_strayer_void_skill()
                     set_motion_hold(&effect3->part_set, (u8)0);
                     resume_motion(&effect3->part_set);
                     effect3->hit_interval = 100.0f;
-                    add_attack_window((Battle3C8390Object2*)effect3, 4, (float)170.0f, (float)184.0f);
+                    effect3->add_window(4, (float)170.0f, (float)184.0f);
                 }
 
                 ability_effect.object = 0;
@@ -763,7 +746,7 @@ void BattleFaytActor::update_strayer_void_skill()
                 vu0_difference_xyz_vf1(&direction, &place, &target->position);
                 clear_vector((LibVector4*)&angles);
                 func_004E9850(&angles, &direction, 0.0f);
-                func_004E8EE0(&new_rotation, &angles);
+                lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
                 this->position = place;
                 this->rotation = new_rotation;
 
@@ -785,15 +768,13 @@ void BattleFaytActor::update_strayer_void_skill()
                     effect_position = place;
                     effect_position.y -= 150.0f;
                     warp->position = effect_position;
-                    warp->target = this;
-                    warp->attacker = this;
-                    static_cast<BattleEffectOwner&>(*warp).link_owner();
+                    warp->set_actors(this, this);
                     warp->has_filters = 1;
                     bool has_failed = 1;
 
                     if (warp->load((void*)battle_get_indexed_entry(record3, 0), battle_get_indexed_entry(record3, 1), 0, 0) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, warp, 1, 2);
+                        s32 slot = g_battle->app->effects->add(warp, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -831,7 +812,7 @@ void BattleFaytActor::update_strayer_void_skill()
 
         break;
     case 4:
-        float timer2 = strayer_void_timer + D_1B66B4;
+        float timer2 = strayer_void_timer + g_frame_ticks;
         strayer_void_timer = timer2;
 
         if (!(timer2 < 5.0f))
@@ -856,13 +837,7 @@ void BattleFaytActor::update_strayer_void_skill()
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer4 = this->sequencer;
-
-            if (sequencer4 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer4, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

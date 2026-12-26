@@ -9,7 +9,10 @@
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/interface/bonus_announcement.h"
-#include "overlays/3454-00/magic/item_effect_list.h"
+#include "overlays/3454-00/battle_items.h"
+
+struct Battle2ABE30Object6;
+struct Battle2AC310Object9;
 
 class Battle2ABE30Object5
 {
@@ -122,11 +125,6 @@ public:
     s8 unkcec;
 };
 
-struct Battle2ABE30ObjectItem
-{
-    u8 unk00[0x10];
-};
-
 struct Battle2ABE30Object4
 {
     u8 unk00[0x18];
@@ -140,35 +138,6 @@ struct Battle2ABE30Object6
     u8 unkb0[0x64];
     void* unk114;
 };
-
-/**
- * @brief Checks whether an item ID is in the item table.
- *
- * @param item_id Item ID.
- * @return Whether the ID is valid.
- */
-static inline bool is_item(s32 item_id)
-{
-    u8 valid = item_id > 0 && item_id <= 0xBB8;
-    return valid;
-}
-
-/**
- * @brief Finds the record of an item.
- *
- * @param items Item table.
- * @param item_id Item ID.
- * @return The record, or 0 for an invalid ID.
- */
-static inline Battle2ABE30ObjectItem* item_record(Battle2ABE30ObjectItem* items, s32 item_id)
-{
-    if (is_item((s16)item_id))
-    {
-        return &items[(s16)item_id - 1];
-    }
-
-    return 0;
-}
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -212,7 +181,7 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
 
         if (item_id != 0)
         {
-            Battle2ABE30ObjectItem* item = item_record(((Battle2ABE30ObjectItem*)D_1B64F8), item_id);
+            ItemCreationAllocationRecord* item = find_item_record(g_game_state, (s32)item_id);
 
             if (item != 0)
             {
@@ -221,7 +190,7 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
 
                 for (s32 i = 0; i < 8; i++)
                 {
-                    s32 code = func_0040D930(item, i);
+                    s32 code = lib_allocation_factor(item, i);
 
                     if (code > 0)
                     {
@@ -244,11 +213,11 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
 
                 if (special <= 0 || others > 0)
                 {
-                    s32 chance = func_0040D680((ItemCreationAllocationRecord*)item);
+                    s32 chance = func_0040D680(item);
 
-                    if (chance > func_0010CAA0(100))
+                    if (chance > resident_random_below(100))
                     {
-                        func_0040C9F0(((Battle2ABE30ObjectItem*)D_1B64F8), item_id);
+                        lib_remove_allocation(g_game_state, item_id);
                         set_equipment_item_id(equipment, first_slot + slot, 0);
                         ((BattleItemEffectPlayer*)(((Battle2ABE30Object4*)g_battle)->unk18->unk114))->show_item_found((BattleActor*)self);
                         add_word_popup(((Battle2ABE30Object4*)g_battle)->unk18->unkac, (BattleActor*)self, 3, 0, 0);
@@ -409,11 +378,6 @@ struct Battle2AC310ObjectCodes
 
 extern const Battle2AC310ObjectCodes D_3DCB40;
 
-struct Battle2AC310ObjectItem
-{
-    u8 unk00[0x10];
-};
-
 struct Battle2AC310Object3
 {
     u8 unk00[0x18];
@@ -427,23 +391,6 @@ struct Battle2AC310Object9
     u8 unkb0[0x64];
     void* unk114;
 };
-
-/**
- * @brief Finds the record of an item.
- *
- * @param items Item table.
- * @param item_id Item ID.
- * @return The record, or 0 for an invalid ID.
- */
-static inline Battle2AC310ObjectItem* item_record(Battle2AC310ObjectItem* items, s32 item_id)
-{
-    if (is_item((s16)item_id))
-    {
-        return &items[(s16)item_id - 1];
-    }
-
-    return 0;
-}
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -501,17 +448,17 @@ bool try_break_factor_item(Battle2AC310Object6* self, s32 factor, u8 always, s32
 
         if (item_id != 0)
         {
-            Battle2AC310ObjectItem* item = item_record((Battle2AC310ObjectItem*)D_1B64F8, item_id);
+            ItemCreationAllocationRecord* item = find_item_record(g_game_state, (s32)item_id);
 
             if (item != 0)
             {
                 for (s32 i = 0; i < 8; i++)
                 {
-                    if (factor == func_0040D930(item, i))
+                    if (factor == lib_allocation_factor(item, i))
                     {
-                        if (!(chance <= func_0010CAA0(100)) || always)
+                        if (!(chance <= resident_random_below(100)) || always)
                         {
-                            func_0040C9F0(D_1B64F8, item_id);
+                            lib_remove_allocation(g_game_state, item_id);
                             set_equipment_item_id(equipment, first_slot + slot, 0);
                             ((BattleItemEffectPlayer*)(((Battle2AC310Object3*)g_battle)->unk18->unk114))->show_item_found((BattleActor*)self);
                             add_word_popup(((Battle2AC310Object3*)g_battle)->unk18->unkac, (BattleActor*)self, 3, 0, 0);

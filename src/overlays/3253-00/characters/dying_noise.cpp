@@ -64,7 +64,7 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
         self->unkd8 = 0.0f;
         self->unk110 = 20.0f;
         self->unk100 = 0xA09090;
-        self->unk130 = func_00112FE0(D_1B6624, 0x20, 0, 120, 0x6F, 0x40, -0xFA0);
+        self->unk130 = resident_sound_play(g_sound, 0x20, 0, 120, 0x6F, 0x40, -0xFA0);
         self->unk108++;
     case 1:
         float time_left = self->unk110;
@@ -96,7 +96,7 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
 
             if (sound != -1)
             {
-                func_001114E0(D_1B6624, sound, 100);
+                resident_sound_stop(g_sound, sound, 100);
             }
 
             {
@@ -106,8 +106,8 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
         }
         else
         {
-            self->unk100 = (func_0010D570(8) << 0x10) | 0xA09090;
-            self->unkd8 = 0.7058824f * (0.85f + ee_abs(0.25f) * func_0010D3B0());
+            self->unk100 = (resident_random_below(8) << 0x10) | 0xA09090;
+            self->unkd8 = 0.7058824f * (0.85f + ee_abs(0.25f) * resident_random_fraction());
 
             if (!(self->unk128 <= 0.0f))
             {
@@ -116,7 +116,7 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
                     noise->is_visible = 1;
                 }
 
-                self->unk128 -= D_1B66B4;
+                self->unk128 -= g_frame_ticks;
             }
             else
             {
@@ -130,7 +130,7 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
 
             if (!(pause_time <= 0.0f))
             {
-                self->unk12c = pause_time - D_1B66B4;
+                self->unk12c = pause_time - g_frame_ticks;
             }
             else
             {
@@ -186,15 +186,12 @@ void update_dying_noise(Battle26CDF0Object4* self, s32 unused, s32 unused2)
         return;
     }
 
-    self->unk10c += D_1B66B4;
-    self->unk110 -= D_1B66B4;
+    self->unk10c += g_frame_ticks;
+    self->unk110 -= g_frame_ticks;
 }
 
 struct Battle26DE60Object;
-struct Battle26DE60Object3;
 struct Battle26DE60Object4;
-
-void func_00123230(s32 value0, s32 value1);
 
 struct Battle26D2F0Object2
 {

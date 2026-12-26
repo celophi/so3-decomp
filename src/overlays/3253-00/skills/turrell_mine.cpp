@@ -8,9 +8,8 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/roger.h"
-#include "overlays/3253-00/skills/star_fall.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/skills/turrell_mine_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -48,13 +47,9 @@ void BattleRogerActor::stop_turrell_mine()
 {
     ability_active = 0;
     has_placed_object = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -86,13 +81,9 @@ void BattleRogerActor::drop_turrell_mines()
     {
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         return;
     }
@@ -111,12 +102,9 @@ void BattleRogerActor::drop_turrell_mines()
 
             if (mine != 0)
             {
-                mine->target = mine_target;
-                mine->attacker = this;
-                static_cast<BattleEffectOwner&>(*mine).link_owner();
+                mine->set_actors(mine_target, this);
                 s32 ability = this->ability;
-                mine->attack_kind = 2;
-                mine->attack_index = ability;
+                mine->set_attack(2, ability);
                 FieldVec4A position = this->position;
                 mine->position = position;
                 FieldVec4A size;
@@ -130,8 +118,8 @@ void BattleRogerActor::drop_turrell_mines()
 
                 if (mine->load((void*)battle_get_indexed_entry(record, 2), battle_get_indexed_entry(record, 3), 0, 0) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 slot = battle_add_effect(effects, mine, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 slot = effects->add(mine, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -142,7 +130,7 @@ void BattleRogerActor::drop_turrell_mines()
                         mine->hit_mode = 1;
                         mines[mine_index].pool = 2;
                         mines[mine_index].slot = slot;
-                        mines[mine_index].serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        mines[mine_index].serial = effects->get_serial(2, slot);
                     }
                 }
 
@@ -167,13 +155,7 @@ void BattleRogerActor::drop_turrell_mines()
             {
                 mine_step = 2;
                 timer = 0.0f;
-                void* last_sequencer = this->sequencer;
-
-                if (last_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
             }
         }
 
@@ -205,13 +187,9 @@ void BattleRogerActor::update_turrell_mine_skill()
     case 0:
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
@@ -224,13 +202,7 @@ void BattleRogerActor::update_turrell_mine_skill()
         has_placed_object = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* last_sequencer = this->sequencer;
-
-        if (last_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 9));
@@ -248,12 +220,9 @@ void BattleRogerActor::update_turrell_mine_skill()
 
         if (effect != 0)
         {
-            effect->target = this;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(this, this);
             s32 ability = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             effect->model->linked = model;
             effect->unk458[0] = 0;
             bool has_failed = 1;
@@ -262,8 +231,8 @@ void BattleRogerActor::update_turrell_mine_skill()
 
             if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
             {
-                Battle243E90Object3* effects = get_effect_manager();
-                s32 slot = battle_add_effect(effects, effect, 1, 4);
+                BattleEffectManager* effects = get_effect_manager();
+                s32 slot = effects->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -274,7 +243,7 @@ void BattleRogerActor::update_turrell_mine_skill()
                     effect->end_limit = 0;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                    ability_effect.serial = effects->get_serial(4, slot);
                 }
             }
 

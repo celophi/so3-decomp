@@ -20,66 +20,13 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/peppita.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
-class Battle2BABD0Object7
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-        u8 unk04[0x4C];
-        void* unk50;
-        u8 unk54[0x80];
-        s32 unkd4;
-        u8 unkd8[0x118];
-        u8 unk1f0[35];
-        u8 unk213[2469];
-        s32 unkbb8;
-        u8 unkbbc[0x125];
-        s8 unkcd1;
-        u8 unkcd2[0x2212];
-        float unk2f14;
-        u8 unk2f18[0xC];
-        Battle2BABD0Object* unk2f24;
-        s32 unk2f28;
-        s8 unk2f2c;
-};
-
-class Battle2BABD0Object
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20(void* object0);
-
-        u8 unk04[0x1C];
-        FieldVec4A unk20;
-};
+struct Battle272A10Object;
+class Battle2BADB0Object;
 
 struct Battle2BABD0Object2
 {
@@ -112,32 +59,26 @@ struct Battle2BABD0Object6
  *
  * TODO: My guess is that the value lowered by 800 is the size used to test whether the shape is visible.
  */
-void reset_beyond_lure(Battle2BABD0Object7* self)
+void reset_beyond_lure(BattlePeppitaActor* self)
 {
     Battle2BABD0Object3* bounds;
     Battle2BABD0Object5* shadow_bounds;
-    self->unk2f2c = 0;
-    self->unkcd1 = 0;
-    void* sequencer = (void*)self->unkbb8;
+    self->is_lure_out = 0;
+    self->ability_active = 0;
+    self->release_sequencer(3);
 
-    if (sequencer != 0)
+    if (!(self->lure_length <= 0.0f))
     {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->unkbb8 = 0;
-    }
-
-    if (!(self->unk2f14 <= 0.0f))
-    {
-        Battle2BABD0Object* lure_tip = self->unk2f24;
+        LibTransform* lure_tip = (LibTransform*)self->lure_tip;
 
         if (lure_tip != 0)
         {
-            FieldVec4A tip_position = lure_tip->unk20;
-            tip_position.z += self->unk2f14;
-            lure_tip->func_slot20(&tip_position);
+            FieldVec4A tip_position = *(FieldVec4A*)&lure_tip->translation;
+            tip_position.z += self->lure_length;
+            lure_tip->set_translation_vector((const LibVector4*)&tip_position);
         }
 
-        Battle2BABD0Object2* block = (Battle2BABD0Object2*)*(s32*)((u8*)func_004A1120(self->unk50, (const char*)D_3E2700) + 0x634);
+        Battle2BABD0Object2* block = (Battle2BABD0Object2*)*(s32*)((u8*)func_004A1120(self->model, (const char*)D_3E2700) + 0x634);
         s32 address = block->unk08;
 
         if (address == 0)
@@ -150,7 +91,7 @@ void reset_beyond_lure(Battle2BABD0Object7* self)
         }
 
         bounds->unk18 -= 800.0f;
-        Battle2BABD0Object2* shadow_block = (Battle2BABD0Object2*)*(s32*)((u8*)func_004A1120(self->unk50, (const char*)D_3E2710) + 0x634);
+        Battle2BABD0Object2* shadow_block = (Battle2BABD0Object2*)*(s32*)((u8*)func_004A1120(self->model, (const char*)D_3E2710) + 0x634);
         s32 shadow_address = shadow_block->unk08;
 
         if (shadow_address == 0)
@@ -165,13 +106,13 @@ void reset_beyond_lure(Battle2BABD0Object7* self)
         shadow_bounds->unk18 -= 800.0f;
     }
 
-    s32 motion = self->unkd4;
-    self->func_slot20(self->unk2f28, 0.0f, 0, 0);
-    s32 part_set = (s32)self->unk1f0;
-    Battle2BABD0Object6* part = (Battle2BABD0Object6*)self->unk213;
+    s32 motion = self->part_index;
+    self->set_motion(self->lure_motion, 0.0f, 0, 0);
+    s32 part_set = (s32)&self->part_set;
+    Battle2BABD0Object6* part = (Battle2BABD0Object6*)&self->part_set.index;
     part = (Battle2BABD0Object6*)(part_set + part->unk00 * 4);
     lib_animation_apply_frame((LibAnimation*)(*(s32*)&part->unk00 + 0xB0), 0, 0.0f);
-    self->func_slot20(motion, 0.0f, 0, 0);
+    self->set_motion(motion, 0.0f, 0, 0);
 }
 
 class Battle2BADB0Object7
@@ -200,11 +141,11 @@ class Battle2BADB0Object7
         u8 unk210[0x3];
         u8 unk213;
         u8 unk214[0x9A4];
-        s32 unkbb8;
+        BattleSequencer* unkbb8;
         u8 unkbbc[0x125];
         s8 unkcd1;
         u8 unkcd2[0x21BE];
-        Battle2BADB0Object6* unk2ec0;
+        BattleGeneralAttack* unk2ec0;
         s16 unk2ec4;
         s16 unk2ec6;
         s32 unk2ec8;
@@ -249,17 +190,6 @@ struct Battle2BADB0Object5
     float unk18;
 };
 
-struct Battle2BADB0Object6
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x1A4];
-    u8 unk290[0x101];
-    s8 unk39d;
-    u8 unk39e[0x9];
-    s8 unk3a8;
-};
-
 /**
  * @brief Stop the ability: put the cord back to its normal length and end the hit effect.
  * @param self Peppita.
@@ -272,11 +202,11 @@ void stop_beyond_lure(Battle2BADB0Object7* self)
     Battle2BADB0Object5* shadow_bounds;
     self->unk2f2c = 0;
     self->unkcd1 = 0;
-    void* sequencer = (void*)self->unkbb8;
+    BattleSequencer* sequencer = self->unkbb8;
 
     if (sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+        g_battle->app->sequencers->schedule_release(sequencer, 3);
         self->unkbb8 = 0;
     }
 
@@ -319,19 +249,19 @@ void stop_beyond_lure(Battle2BADB0Object7* self)
         shadow_bounds->unk18 -= 800.0f;
     }
 
-    Battle2BADB0Object6* effect = self->unk2ec0;
+    BattleGeneralAttack* effect = self->unk2ec0;
 
     if (effect != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2ec6, self->unk2ec4, self->unk2ec8);
+        bool is_loaded = g_battle->app->effects->is_loaded(self->unk2ec6, self->unk2ec4, self->unk2ec8);
 
         if (is_loaded)
         {
-            set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
-            stop_effect_emitters(effect->unk290);
-            effect->unkeb = 0;
-            effect->unk39d = 1;
-            effect->unk3a8 = 1;
+            effect->set_windows_enabled(0);
+            stop_effect_emitters(&effect->pool);
+            effect->advances_motion = 0;
+            effect->is_finished = 1;
+            effect->stops_emitters_at_end = 1;
         }
 
         self->unk2ec0 = 0;
@@ -364,7 +294,7 @@ void BattlePeppitaActor::retract_beyond_lure()
 
         if (is_loaded != 0)
         {
-            set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
+            effect->set_windows_enabled(0);
             resume_motion(&effect->part_set);
             battle_set_part_frame(&effect->part_set, 200.0f);
             effect->is_ending = 1;
@@ -525,11 +455,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
         unk2f1c = 0;
         lure_target = 0;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* record = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 5));
@@ -553,12 +479,9 @@ void BattlePeppitaActor::update_beyond_lure_skill()
 
         if (effect != 0)
         {
-            effect->target = this->target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(this->target, this);
             s32 action = ability;
-            effect->attack_kind = 2;
-            effect->attack_index = action;
+            effect->set_attack(2, action);
             effect->model->linked = (LibEntryManager*)model;
             FieldVec4A place = position;
             effect->position = place;
@@ -573,8 +496,8 @@ void BattlePeppitaActor::update_beyond_lure_skill()
 
                 if (effect->load((void*)base, battle_get_indexed_entry(record, 2), size, 1) & 0xFF)
                 {
-                    void* registry = g_battle->app->effects;
-                    s32 slot = battle_add_effect((Battle243E90Object3*)registry, effect, 1, 4);
+                    BattleEffectManager* registry = g_battle->app->effects;
+                    s32 slot = registry->add(effect, 1, 4);
 
                     if (slot >= 0)
                     {
@@ -584,7 +507,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                         set_motion_hold(&effect->part_set, 1);
                         ability_effect.pool = 4;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)registry, 4, slot);
+                        ability_effect.serial = registry->get_serial(4, slot);
                     }
                 }
             }
@@ -637,7 +560,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                 if (registered)
                 {
                     effect->hit_interval = 1.0f;
-                    add_attack_window((Battle3C8390Object2*)effect, (s8)4, 0.0f, 100.0f);
+                    effect->add_window((s8)4, 0.0f, 100.0f);
                     effect->tip = (Battle2BCB50Object*)&lure_tip;
                 }
                 else
@@ -657,7 +580,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
         FieldVec4A direction;
         bool done = false;
         float time = step_timer;
-        float step = D_1B66B4;
+        float step = g_frame_ticks;
         float ticks;
         time += step;
 
@@ -821,7 +744,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
 
                 if (registered)
                 {
-                    set_attack_windows_enabled((Battle3C8350Object*)launched, 0);
+                    launched->set_windows_enabled(0);
                     resume_motion(&launched->part_set);
                     battle_set_part_frame(&launched->part_set, 187.0f);
                     launched->is_ending = 1;
@@ -858,7 +781,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                 float push_speed = -10.0f * strength;
                 push.x *= push_speed;
                 push.z *= push_speed;
-                knock_back_actor((Battle2928D0Object2*)lure_target, (FieldVec4A*)&push, 0, 1);
+                knock_back_actor((BattleActor*)lure_target, (FieldVec4A*)&push, 0, 1);
 
                 if (g_battle->status->phase < 5 && !((BattleActor*)lure_target)->get_actor_disable_flags())
                 {
@@ -875,7 +798,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
             FieldVec4A place;
             void* target = lure_target;
             float time = step_timer;
-            float step = D_1B66B4;
+            float step = g_frame_ticks;
             float ticks;
             time += step;
 
@@ -956,7 +879,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
             FieldVec4A place;
             BattleActor* target = (BattleActor*)lure_target;
             float time = step_timer;
-            float step = D_1B66B4;
+            float step = g_frame_ticks;
             float ticks;
             time += step;
 
@@ -1112,7 +1035,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
             FieldVec4A place;
             FieldVec4A direction;
             float time = step_timer;
-            float step = D_1B66B4;
+            float step = g_frame_ticks;
             float ticks;
             time += step;
 
@@ -1165,11 +1088,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
         is_lure_out = 0;
         battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
     }
 }
 
@@ -1183,7 +1102,7 @@ BattleBeyondLureEffect::~BattleBeyondLureEffect()
  */
 void BattleGeneralAttack::end_beyond_lure_on_ground()
 {
-    ::set_attack_windows_enabled((Battle3C8350Object*)this, 0);
+    set_windows_enabled(0);
     has_hit = 1;
 }
 
@@ -1192,7 +1111,7 @@ void BattleGeneralAttack::end_beyond_lure_on_ground()
  */
 void BattleGeneralAttack::end_beyond_lure_on_object()
 {
-    ::set_attack_windows_enabled((Battle3C8350Object*)this, 0);
+    set_windows_enabled(0);
     has_hit = 1;
 }
 
@@ -1204,7 +1123,7 @@ void BattleGeneralAttack::end_beyond_lure_on_object()
  */
 void BattleBeyondLureEffect::hit_actor_with_beyond_lure(void* origin, void* point, void* hit_actor)
 {
-    ::set_attack_windows_enabled((Battle3C8350Object*)this, 0);
+    set_windows_enabled(0);
     this->hit_actor = (BattleActor*)hit_actor;
     has_hit = 1;
     battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, power, 0, 0);
@@ -1242,7 +1161,7 @@ void BattleBeyondLureEffect::update()
                 this->position = position;
             }
 
-            func_003C38B0((Battle3C83D0Object6*)this);
+            BattleGeneralAttack::update();
 
             if (is_ending != 0)
             {

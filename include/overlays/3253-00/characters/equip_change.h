@@ -7,8 +7,33 @@
 class Battle263530Object7;
 struct Battle263ED0Object14;
 class Battle263ED0Object15;
-struct Battle264560Object;
+class Battle2639A0Object;
+class Battle2639A0Object5;
 struct ResidentResourceHeader;
+
+/** Swaps the equipment of an actor during battle, with vtable D_15A5E0 in main data. */
+class BattleEquipmentChange : public LibListObject
+{
+public:
+    BattleEquipmentChange();
+
+    virtual ~BattleEquipmentChange();
+
+    /** Run an equipment change: fade the actor out, read the new model file, swap the model and fade the actor in. */
+    virtual void update();
+
+    Battle2639A0Object* unk14;
+    void* file_reader;
+    Battle2639A0Object5* unk1c;
+    s32 unk20;
+    s32 unk24;
+    s8 unk28;
+    s8 unk29;
+    s8 unk2a;
+    u8 unk2b;
+    u16 unk2c;
+    u8 unk2e[0x2];
+};
 
 /** Swaps an actor's weapon model once its resource is read, with vtable D_15A5C0 in main data. */
 class BattleWeaponChanger : public LibListObject
@@ -51,7 +76,5 @@ public:
  * @return 1 if a model change was started, otherwise 0.
  */
 s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* actor);
-
-void* construct_equipment_change(Battle264560Object* self);
 
 #endif

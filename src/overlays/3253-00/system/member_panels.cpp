@@ -7,7 +7,6 @@
 
 class BattleActor;
 
-struct Battle1FF2D0Object8;
 struct Battle204CA0Object8;
 struct Battle204FA0Object4;
 struct Battle205BD0Object15;
@@ -20,8 +19,6 @@ extern u32 D_1B6038;
 extern u32 D_1B603C;
 extern u32 D_3D7C90[];
 extern u32 D_3D7CA0[][4];
-extern s32 D_3D7CB0[];
-extern u32 D_3D7CC0[];
 
 /** One party member's record as the status panel reads it. */
 struct BattleStatusRecord
@@ -177,40 +174,6 @@ void shake_member_panel(BattleStatusPanel* self, void* actor)
         }
     }
 }
-
-struct Battle1FF2D0Object8
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x32];
-    BattleImageTable* unk8c;
-};
-
-struct Battle1FF2D0Uv
-{
-    float s;
-    float t;
-};
-
-struct Battle1FF2D0Color
-{
-    u32 color;
-    float q;
-};
-
-struct Battle1FF2D0Object2
-{
-    s64 unk00;
-    s64 unk08;
-    s64 unk10;
-    Battle1FF2D0Color unk18;
-    Battle1FF2D0Uv unk20;
-    s64 unk28;
-    Battle1FF2D0Uv unk30;
-    s64 unk38;
-    u8 unk40[1];
-};
 
 /**
  * @brief Write a colour with its alpha scaled, and the Q value after it.
@@ -984,7 +947,7 @@ void draw_member_numbers(BattleStatusPanel* self, s32 index, s32 buffer)
         }
 
         s8 text[16];
-        func_0010E1E0(text, value, 0, 0x20);
+        resident_format_decimal((char*)text, value, 0, 0x20);
         s32 length = (s32)strlen((const char*)text);
         float pen = 182.0f;
         const s64* tag = &self->unk200;
@@ -1292,8 +1255,8 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     if (self->unk220[member] > 0 && !(g_battle->status->pause_flags & 0x29))
     {
         s32 range = self->unk220[member] * 8 / 30;
-        shake_x = func_0010D710(-range, range);
-        shake_y = func_0010D710(-range, range);
+        shake_x = resident_random_range(-range, range);
+        shake_y = resident_random_range(-range, range);
     }
 
     u32 back_color = 0x60060E18;
@@ -1849,7 +1812,7 @@ void BattleMemberPanels::update()
     {
         self->unkbe = 0;
         ((BattleState*)g_battle)->app->member_panels = 0;
-        func_004D7EB0(self);
+        resident_thread_wakeup(self);
         self->func_slot10();
         return;
     }
@@ -1939,7 +1902,7 @@ void BattleMemberPanels::update()
         default:
             self->unkbe = 0;
             ((BattleState*)g_battle)->app->member_panels = 0;
-            func_004D7EB0(self);
+            resident_thread_wakeup(self);
             self->func_slot10();
             return;
         }
@@ -2225,20 +2188,6 @@ struct Battle205BD0Object9
     s8 unk25b[0x5];
 };
 
-struct Battle205BD0Object3Bits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle205BD0Object3Bits2d
-{
-    u8 bit0 : 3;
-    u8 bit3 : 2;
-    u8 bit5 : 2;
-    u8 bit7 : 1;
-};
-
 struct Battle205BD0Object4
 {
     LibCharacterRecord* unk00[1];
@@ -2265,7 +2214,7 @@ struct Battle205BD0Object15
  */
 static inline s32 get_count(LibSystemSettings* block)
 {
-    if (block->checksum != func_0046BB80(block->key, &block->checksum_start, (u8*)&block->checksum - &block->checksum_start))
+    if (block->checksum != lib_compute_checksum(block->key, &block->checksum_start, (u8*)&block->checksum - &block->checksum_start))
     {
         return 0;
     }

@@ -7,8 +7,6 @@
 
 class BattleActor;
 
-float func_004CCBE0(void* object0, void* object1);
-
 struct Battle2DB8F0Object2
 {
     FieldVec4A unk00;
@@ -165,14 +163,14 @@ void BattleAcrobatLocusEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C83D0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
 
         switch (third_step)
         {
         case 0:
             if (!(battle_get_part_frame(&part_set) < 41.0f))
             {
-                ((BattleActor*)((Battle2A23E0Object*)(BattleActor*)attacker))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
+                ((BattleActor*)(BattleActor*)attacker)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.11666667f);
                 third_step++;
                 return;
@@ -184,7 +182,7 @@ void BattleAcrobatLocusEffect::update()
             {
                 first_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = first_rotation;
-                func_004CCBE0(&first_rotation, &first_direction);
+                ((FieldVec4B*)&first_rotation)->lib_quaternion_inverse_z_direction(&first_direction);
                 direction = first_direction;
                 vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &first_direction, 187.108f);
                 third_step++;
@@ -195,7 +193,7 @@ void BattleAcrobatLocusEffect::update()
         case 2:
             if (!(battle_get_part_frame(&part_set) < 70.0f))
             {
-                ((BattleActor*)((Battle2A23E0Object*)(BattleActor*)attacker))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
+                ((BattleActor*)(BattleActor*)attacker)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target,
                                            0.16666667f);
                 third_step++;
                 return;
@@ -207,7 +205,7 @@ void BattleAcrobatLocusEffect::update()
             {
                 second_rotation = ((BattleActor*)attacker)->rotation;
                 rotation = second_rotation;
-                func_004CCBE0(&second_rotation, &second_direction);
+                ((FieldVec4B*)&second_rotation)->lib_quaternion_inverse_z_direction(&second_direction);
                 direction = second_direction;
                 vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &second_direction, 187.771f);
                 third_step++;

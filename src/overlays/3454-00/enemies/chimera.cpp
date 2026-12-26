@@ -5,7 +5,7 @@
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/characters/enemy_behavior.h"
 #include "overlays/3454-00/characters/enemy_character.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/characters/character_element2.h"
 #include "overlays/3454-00/characters/character_element3.h"
@@ -289,7 +289,7 @@ void shoot_chimera_fireball(void* actor, void* file_data, void* position_data, v
         s32 action = self->unk561;
         flight->unk1b8 = 1;
         flight->unk1bc = action;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk240, 0, 0, 0.0f);
+        ((BattleFlightState*)&flight->unk240)->set_homing(0, 0, 0.0f);
         void* records = self->unkcc0;
         flight->unkf8 = 1;
         flight->unkfc = duration;
@@ -313,7 +313,7 @@ void shoot_chimera_fireball(void* actor, void* file_data, void* position_data, v
                     flight_effect = (Battle341C20Object*)((u8*)flight_effect + 0x20);
                 }
 
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight_effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(flight_effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -483,7 +483,7 @@ void BattleChimeraActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             void* next_opponent = 0;
             s32 i;
@@ -598,8 +598,6 @@ struct Battle342510Object7
     u8 unk00[0x10];
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /** @brief Run skill 1: turn a head to the target and shoot three fireballs. */
 void BattleChimeraActor::update_skill_1()
 {
@@ -642,7 +640,7 @@ void BattleChimeraActor::update_skill_1()
 
         if (turn_time <= 0.0f)
         {
-            Battle342510Object4* head_node = (Battle342510Object4*)func_00473390(self->model, D_3E3E10);
+            Battle342510Object4* head_node = (Battle342510Object4*)lib_find_named_entry(self->model, (const char*)D_3E3E10);
 
             if (head_node->unk61 == 0)
             {
@@ -659,8 +657,8 @@ void BattleChimeraActor::update_skill_1()
             float y_distance = opponent->position.y - from->y;
             float sine_cosine2 = opponent->position.z - from->z;
             y_distance -= 0.5f * opponent->height;
-            func_004CC2D0(-func_00142148(x_distance, sine_cosine2), &sine_cosine);
-            float angle2 = -func_00142148(y_distance, x_distance * -sine_cosine.w + sine_cosine2 * sine_cosine.z);
+            lib_compute_sine_cosine_pair_degree9(-atan2f(x_distance, sine_cosine2), (LibVector4*)&sine_cosine);
+            float angle2 = -atan2f(y_distance, x_distance * -sine_cosine.w + sine_cosine2 * sine_cosine.z);
             angle.x = angle2;
 
             if (angle2 <= -1.0471976f)
@@ -673,9 +671,9 @@ void BattleChimeraActor::update_skill_1()
             *yaw = angles.y;
             angle.z = 0.0f;
             angle.w = 1.0f;
-            angle.x += 0.17453292f * func_0010C8E0() - 0.08726646f;
-            *yaw += 0.5235988f * func_0010C8E0() - 0.2617994f;
-            func_004CE4C0(&rotation, &angle);
+            angle.x += 0.17453292f * resident_random_fraction() - 0.08726646f;
+            *yaw += 0.5235988f * resident_random_fraction() - 0.2617994f;
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angle);
             shoot_chimera_fireball(self, D_3E1F40, &joint_position, &rotation, 1500.0f);
             turn_time = 3.0f;
             u8 shots_left = self->action_counter2 - 1;
@@ -687,7 +685,7 @@ void BattleChimeraActor::update_skill_1()
             }
         }
 
-        turn_time -= D_1B6688;
+        turn_time -= g_frame_ticks;
         self->action_timer = turn_time;
 
         break;

@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_records.h"
 
 class BattleSetup;
-struct BattleApp;
+class BattleApp;
 class BattleActor;
 struct BattleIndexedData;
 struct CachedDescriptorF2520;

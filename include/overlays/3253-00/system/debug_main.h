@@ -61,11 +61,4 @@ public:
     s32 key_count;
 };
 
-/**
- * @brief Find out how large a block could be allocated now, by trying.
- * @param app Battle app; unused.
- * @return Size in bytes.
- */
-s32 measure_largest_free_block(void* app);
-
 #endif

@@ -6,6 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
+class BattleScreenFade;
 class Battle313FC0Object4;
 class BattleEffect;
 class BattleGeneralAttack;
@@ -107,7 +108,7 @@ public:
     float wing_fade_time;
     LibTransform* unk2fe0;
     float unk2fe4[11];
-    void* screen_fade;
+    BattleScreenFade* screen_fade;
     s16 screen_fade_slot;
     s16 screen_fade_pool;
     float wing_follow_rate;
@@ -115,7 +116,7 @@ public:
     float wing_turn_rate;
     float follow_change_time;
     s32 sound;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     void* wing_material;
     u8 is_wing_brightening;
     u8 is_wing_fading;

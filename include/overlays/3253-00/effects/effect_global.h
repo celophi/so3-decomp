@@ -6,15 +6,13 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_actor.h"
 
-struct Battle3AC3F0Object5;
-struct Battle3AC5F0Object5;
 class BattleActor;
 struct Battle3ACC50Object;
 class BattleActor;
 class LibTransform;
 struct Battle3AD110Object2;
-struct Battle3AD460Object;
-struct Battle3AD460Object2;
+class BattleEffectBody;
+class BattleActor;
 class FieldVec4A;
 class BattleActor;
 class BattleEnemyActor;
@@ -32,80 +30,25 @@ static inline u8 get_actor_side(const BattleActor* actor)
     return actor->is_enemy;
 }
 
-/** Particles of an emitter: one entry of flags for each. */
-struct BattleEmitterCells
-{
-    u8 unk00[0x4];
-    s32 count;
-    s64* cells;
-};
-
-/** View of the particle pool of an emitter. */
-class BattleEmitterPool
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual BattleEmitterCells* func_slot30();
-};
-
-struct BattleEmitterParticles
-{
-    u8 unk00[0xA80];
-    BattleEmitterPool* pool;
-};
-
-struct BattleEmitterView
-{
-    u8 unk0[0x270];
-    FieldVec4A unk270;
-    u8 unk280[0x100];
-    float unk380;
-    float unk384;
-    u8 unk388[0x8];
-    float unk390;
-    float unk394;
-    u8 unk398[0x4C];
-    BattleEmitterParticles* particles;
-};
-
 /**
  * @brief Report whether an emitter still shows particles.
  * @param emitter Emitter to test, or null.
  * @return True if a particle is alive.
  */
-static inline bool has_emitter_particles(BattleEmitterView* emitter)
+static inline bool has_emitter_particles(LibParticleEmitter* emitter)
 {
     if (emitter != 0)
     {
-        BattleEmitterCells* cells = emitter->particles->pool->func_slot30();
+        LibGridBitset* live_cells = emitter->source->reference->get_live_cells();
 
-        if (cells != 0)
+        if (live_cells != 0)
         {
-            s32 count = cells->count;
-            s64* cell = cells->cells;
+            s32 count = live_cells->words;
+            u64* bits = live_cells->bits;
 
-            for (s32 i = 0; i < count; cell++, i++)
+            for (s32 i = 0; i < count; bits++, i++)
             {
-                if (*cell != 0)
+                if (*bits != 0)
                 {
                     return true;
                 }
@@ -149,7 +92,7 @@ float battle_get_angle_between(FieldVec4A* start, FieldVec4A* end, u8 is_vertica
  * @param max_angle Largest turn in radians.
  * @return Sine of the new pitch, which is the height of the direction.
  */
-float turn_pitch_toward(void* start, void* goal, void* direction, float max_angle);
+float turn_pitch_toward(const void* start, const void* goal, const void* direction, float max_angle);
 
 /**
  * @brief Turn a direction around the up axis toward a goal. It takes the shorter way.
@@ -158,7 +101,7 @@ float turn_pitch_toward(void* start, void* goal, void* direction, float max_angl
  * @param direction Direction to turn.
  * @param max_angle Largest turn in radians.
  */
-void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_angle);
+void turn_yaw_toward(const void* start, const void* goal, FieldVec4A* direction, float max_angle);
 
 /**
  * @brief Turn a direction toward a goal with separate limits for sideways and up.
@@ -227,7 +170,7 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
  * @param other Object to look at.
  * @return Angle in radians.
  */
-float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other);
+float battle_get_angle_to(BattleEffectBody* self, BattleActor* other);
 
 /**
  * @brief Find the point that is closest to a position.

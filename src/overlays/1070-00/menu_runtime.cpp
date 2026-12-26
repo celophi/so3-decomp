@@ -9,7 +9,7 @@
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/light_list.h"
-#include "overlays/1067-00/field_light.h"
+#include "overlays/lib/light.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/transitions.h"
@@ -1142,28 +1142,6 @@ void FieldMenuOwner::restore_light_list()
 
 // TODO: The game reads the light once for each of these three setters; I don't know what it called them.
 /**
- * @brief Set a light's range and recompute its attenuation.
- * @param light Light to update.
- * @param range New range.
- */
-static inline void set_range(LibLight* light, float range)
-{
-    light->range = range;
-    field_light_update_attenuation(light);
-}
-
-/**
- * @brief Set a light's falloff kind and recompute its attenuation.
- * @param light Light to update.
- * @param falloff Falloff kind: 0 or 1 linear, 2 squared.
- */
-static inline void set_falloff(LibLight* light, u8 falloff)
-{
-    light->falloff = falloff;
-    field_light_update_attenuation(light);
-}
-
-/**
  * @brief Set the light list's ambient colour to a grey.
  * @param list Light list.
  * @param level Level for all three channels.
@@ -1233,10 +1211,10 @@ void FieldMenuOwner::create_light()
     vector.y = 300.0f;
     vector.z = 600.0f;
     this->light->set_translation_vector(&vector);
-    set_range(this->light, 40.0f);
+    this->light->set_range(40.0f);
     this->light->unk288 = 1;
     this->light->unk289 = 1;
-    set_falloff(this->light, 2);
+    this->light->set_falloff(2);
     this->light->unk28c = 0;
     this->light->enabled = 1;
     this->light->color.w = 10.0f;

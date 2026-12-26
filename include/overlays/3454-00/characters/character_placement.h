@@ -7,9 +7,8 @@ class BattleActor;
 class FieldVec4A;
 struct Battle2A8B40Object8;
 class FieldVec4A;
-struct Battle2A91D0Object7;
 struct Battle2A9520Object5;
-struct Battle2A9F80Object3;
+class BattlePlayerActor;
 class BattleActor;
 
 /**
@@ -53,7 +52,7 @@ void find_reachable_place_on_scratchpad(s32 self);
  *
  * @param self Actor to place.
  */
-void find_free_place_now(Battle2A9F80Object3* self);
+void find_free_place_now(BattleActor* self);
 
 /**
  * @brief Run the search for a free place with the stack in the scratchpad.

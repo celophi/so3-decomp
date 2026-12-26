@@ -16,24 +16,12 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/enemies/crystal_statue.h"
 #include "overlays/3454-00/enemies/giant_bat.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class BattleActor;
-class BattleEffect;
-class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
-class BattleCrystalStatueActor;
-class BattleEnemyActor;
-struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
-
-struct Battle28BEC0Object18;
-struct Battle339B00Object2;
-struct Battle339B00Object3;
 extern u8 D_3E22A0[];
 extern u8 D_3E22B0[];
 extern u8 D_3E22C0[];
@@ -48,8 +36,6 @@ extern u8 D_3E2410[];
 extern float D_3E2420[];
 extern float D_3E2424[];
 extern float D_3E2428[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle338E20Link
 {
@@ -191,8 +177,6 @@ struct Battle338E20Object5
 
 extern Battle338E20Object5 D_3E23E0[];
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Send out a ring of water.
  * @param self Enemy.
@@ -220,7 +204,7 @@ void shoot_current_fish_wave(BattleCurrentFishActor* self, s32 wave_kind, FieldV
             s32 action = self->action;
             wave->unk198 = 1;
             wave->unk19c = action;
-            set_flight_homing((Battle3C9A30Object*)&wave->unk220, 0, 0, 0.0f);
+            ((BattleFlightState*)&wave->unk220)->set_homing(0, 0, 0.0f);
             wave->unk2b5 = 1;
             wave->unk2b6 = 0;
             wave->unkd8 = 2;
@@ -260,7 +244,7 @@ void shoot_current_fish_wave(BattleCurrentFishActor* self, s32 wave_kind, FieldV
 
             if (wave->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), shape_data, owns_shape_data) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave, 1, 2);
+                s32 slot = g_battle->app->effects->add(wave, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -278,7 +262,7 @@ void shoot_current_fish_wave(BattleCurrentFishActor* self, s32 wave_kind, FieldV
                     wave->func_slot08(1);
                 }
 
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
     }
@@ -407,7 +391,7 @@ void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw
         aim_angles.x = 0.0f;
         aim_angles.z = 0.0f;
         lib_quaternion_from_euler((FieldVec4B*)&rotation2, (float*)&aim_angles);
-        func_004CEAE0(&rotation, &rotation2);
+        lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)rotation2);
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle339160Object2* flight = (Battle339160Object2*)battle_enemy_create_flight_model(
             (Battle27B870Object5*)this, (Battle27B870Object6*)D_3E23F0, hit_value, (Battle27B870Object7*)&joint_position, (Battle27B870Object8*)&rotation,
@@ -540,7 +524,7 @@ void BattleCurrentFishActor::update_attack()
         case 0:
             BattleActionTiming* timing = action_data[action]->timings;
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
                 shoot_current_fish_flight(D_3E2410, 0.0f, 1000.0f);
                 resident_sound_play_at(g_sound, 530, control_joint3, 0, 0, 0x7F, 0x7D0);
@@ -561,7 +545,7 @@ void BattleCurrentFishActor::update_attack()
         case 2:
         case 3:
         case 4:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data[action & 0xFF]->timings[0].start_frame + 5.0f * step))
+            if (!(battle_get_part_frame(&part_set) < (float)(u32)action_data[action & 0xFF]->timings[0].start_frame + 5.0f * step))
             {
                 if (action_step == 0)
                 {

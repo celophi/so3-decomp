@@ -219,7 +219,7 @@ void LibRowContainer::set_rows_visible(u8 visible)
  */
 s32 LibRowContainer::init(s32 count, s32 flags, float x, float y, float width, float height, float row_height, float timing)
 {
-    lib_container_init(this, 5, x, y, 0, 0.0f, 0);
+    lib_container_init(this, x, y, 5, 0, 0.0f, 0);
     list_x = x;
     list_y = y;
     list_width = width;

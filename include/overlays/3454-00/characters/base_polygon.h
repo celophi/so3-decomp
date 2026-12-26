@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle270810Object6;
-struct Battle270F90Object2;
+class BattleStage;
 class BattleEffectBody;
 class BattleModelObject;
 class FieldVec4A;
@@ -16,6 +16,6 @@ class FieldVec4A;
  */
 void battle_effect_body_set_color(Battle270810Object6* self, const FieldVec4A* color);
 
-void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place);
+void load_model_data(BattleStage* self, void* data, s32 uses_in_place);
 
 #endif

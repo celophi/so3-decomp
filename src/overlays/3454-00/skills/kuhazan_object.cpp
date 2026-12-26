@@ -26,8 +26,6 @@ void BattleKuhazanEffect::fade_out_kuhazan()
 struct Battle2E6550Object11;
 struct Battle2E6550Object6;
 struct Battle2E6550Object7;
-struct Battle2E6A00Object;
-struct Battle2E6A00Object3;
 struct Battle3B3C00Object2;
 
 extern u8 D_3E0EB0[];
@@ -137,7 +135,7 @@ void BattleKuhazanEffect::update()
         return;
     }
 
-    func_003B3710((Battle3B3710Object4*)self);
+    ((BattleModelEffect*)self)->BattleModelEffect::update();
     state = self->unk1ac;
     time = self->unk1a8;
 
@@ -192,7 +190,7 @@ void BattleKuhazanEffect::update()
 
         const void* point = &self->unk60;
         const void* direction = self->unkf0;
-        vu0_move_along_xyz_scale_first(&ground_position, point, direction, 50.0f * D_1B6688);
+        vu0_move_along_xyz_scale_first(&ground_position, point, direction, 50.0f * g_frame_ticks);
         g_battle->app->stage_holder->stage->sample_ground_height(&ground_position, (Battle265660Object3*)&ground_position.y);
         self->unk60 = ground_position;
         break;
@@ -238,7 +236,7 @@ void BattleKuhazanEffect::update()
 
         const void* point2 = &self->unk60;
         const void* direction2 = self->unkf0;
-        vu0_move_along_xyz_scale_first(&position, point2, direction2, 50.0f * D_1B6688);
+        vu0_move_along_xyz_scale_first(&position, point2, direction2, 50.0f * g_frame_ticks);
 
         if (self->unk1ad == 0)
         {
@@ -261,7 +259,7 @@ void BattleKuhazanEffect::update()
         if (hit_kind == 0)
         {
             battle_apply_attack_hit(self->unk178, hit_actor, self->unk220, self->unk198, self->unk19c, &position, (s32)(self->unk1d4 * self->unk1d0), 0, 0);
-            tube = (Battle2E6550Object3*)func_00473940(self->unk50, (const char*)D_3E0EB0);
+            tube = (Battle2E6550Object3*)lib_find_renderable_entry((LibEntryManager*)self->unk50, (const char*)D_3E0EB0);
 
             if (tube != 0)
             {
@@ -280,7 +278,7 @@ void BattleKuhazanEffect::update()
         {
             if (self->unkd8 == 0)
             {
-                tube2 = (Battle2E6550Object4*)func_00473940(self->unk50, (const char*)D_3E0EB0);
+                tube2 = (Battle2E6550Object4*)lib_find_renderable_entry((LibEntryManager*)self->unk50, (const char*)D_3E0EB0);
 
                 if (tube2 != 0)
                 {
@@ -306,74 +304,46 @@ void BattleKuhazanEffect::update()
         break;
     }
 
-    time += D_1B6688;
+    time += g_frame_ticks;
     self->unk1a8 = time;
 }
 
-struct Battle2E6A00Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x68];
-    s32 unkd8;
-    u8 unkdc[0x4];
-    float unke0;
-    u8 unke4[0xC];
-    u8 unkf0[52];
-    Battle2E6A00Object3* unk124;
-    u8 unk128[0xF8];
-    u8 unk220[16];
-    FieldVec4A unk230[1];
-};
-
-struct Battle2E6A00Object3
-{
-    Battle2E6A00Object* unk00[1];
-};
-
-struct Battle2E6A00Object
-{
-    u8 unk00[0x270];
-    FieldVec4A unk270;
-};
-
 /**
  * @brief Load the blade of air, work out how far it can fly, and keep the colors of its parts for the fade.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_kuhazan_effect(Battle2E6A00Object2* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleKuhazanEffect::load_kuhazan_effect(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    FieldVec4A start = self->unk60;
+    FieldVec4A start = position;
     start.y -= 25.0f;
-    float distance = cast_battle_ray(&start, self->unkf0, self->unk220, 0, 0, 1, 1300.0f, 100.0f);
+    float distance = cast_battle_ray(&start, &direction, &hit_point, 0, 0, 1, 1300.0f, 100.0f);
 
     if (!(distance < 0.0f))
     {
-        self->unke0 = 0.02f * distance;
-        self->unkd8 = 0;
+        unk2a0 = 0.02f * distance;
+        end_mode = 0;
     }
     else
     {
-        self->unke0 = 26.0f;
-        self->unkd8 = 1;
+        unk2a0 = 26.0f;
+        end_mode = 1;
     }
 
     for (s32 i = 0; i < 3; i++)
     {
-        Battle2E6A00Object* model_part = self->unk124->unk00[i];
+        LibParticleEmitter* model_part = emitters[i];
 
         if (model_part != 0)
         {
-            self->unk230[i] = model_part->unk270;
+            *(FieldVec4A*)&part_colors[i] = model_part->unk270;
         }
     }
 

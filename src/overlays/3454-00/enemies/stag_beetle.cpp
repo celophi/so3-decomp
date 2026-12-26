@@ -116,22 +116,11 @@ void BattleStagBeetleActor::update_skill_3()
 
 class BattleActor;
 class BattleEffect;
-class BattleGeneralAttack;
-struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 class BattleStagBeetleActor;
-
-struct Battle349F70Object5;
-struct Battle34A1A0Object6;
-class Battle34A3D0Object;
-struct Battle34AAB0Object4;
-struct Battle34AC70Object10;
-struct Battle34AC70Object3;
-class Battle34AC70Object4;
-struct Battle34AC70Object6;
 
 extern u8 D_3E1D00[];
 extern u8 D_3E1D10[];
@@ -145,8 +134,6 @@ extern u8 D_3E1DE8[];
 extern u8 D_3E3E40[];
 extern u8 D_3E3E48[];
 
-float func_004CCBE0(void* object0, void* object1);
-
 /** @brief Run skill 2: fly to where the target stood, then return to the start. */
 void BattleStagBeetleActor::update_skill_2()
 {
@@ -156,15 +143,7 @@ void BattleStagBeetleActor::update_skill_2()
 
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->grab_effect.pool, this->grab_effect.slot, this->grab_effect.serial) == 0)
-        {
-            this->grab_effect.slot = -1;
-            this->grab_effect.serial = -1;
-            this->grab_effect.pool = -1;
-            this->grab_effect.object = 0;
-        }
-
-        BattleEffect* target = this->grab_effect.object;
+        BattleEffect* target = this->grab_effect.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -186,7 +165,7 @@ void BattleStagBeetleActor::update_skill_2()
         start_position.w = 1.0f;
         action_step++;
     case 1:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        get_motion_marker(&part_set, &marker);
 
         if (!(marker < 1.0f))
         {
@@ -201,20 +180,12 @@ void BattleStagBeetleActor::update_skill_2()
             move_end.z = target_node->transform.m[2][3];
             move_end.w = 1.0f;
             float distance = vector_distance(&move_end, &move_start.x);
-            move_duration = 60.0f - battle_get_part_frame((BattlePartSet*)part_set.parts);
+            move_duration = 60.0f - battle_get_part_frame(&part_set);
             move_progress = 0.0f;
             this->grab_effect.object =
                 (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1DE8, 0, 0, 0, (Battle27BD10Object6*)&this->grab_effect.slot, -1.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->grab_effect.pool, this->grab_effect.slot, this->grab_effect.serial) == 0)
-            {
-                this->grab_effect.slot = -1;
-                this->grab_effect.serial = -1;
-                this->grab_effect.pool = -1;
-                this->grab_effect.object = 0;
-            }
-
-            BattleEffect* target3 = this->grab_effect.object;
+            BattleEffect* target3 = this->grab_effect.get();
 
             if (is_other_object(target3, 0) != 0)
             {
@@ -233,7 +204,7 @@ void BattleStagBeetleActor::update_skill_2()
         void* output = &goal;
         vu0_blend_xyzw(output, &move_start.x, &move_end, progress);
         float next_progress = progress;
-        next_progress += 1.0f / move_duration * D_1B6688;
+        next_progress += 1.0f / move_duration * g_frame_ticks;
 
         if (!(next_progress < 1.0f))
         {
@@ -242,15 +213,7 @@ void BattleStagBeetleActor::update_skill_2()
             move_progress = 0.0f;
             move_end = func_004DA6F0(sound_emitter);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->grab_effect.pool, this->grab_effect.slot, this->grab_effect.serial) == 0)
-            {
-                this->grab_effect.slot = -1;
-                this->grab_effect.serial = -1;
-                this->grab_effect.pool = -1;
-                this->grab_effect.object = 0;
-            }
-
-            BattleEffect* grab_effect = this->grab_effect.object;
+            BattleEffect* grab_effect = this->grab_effect.get();
 
             if (is_other_object(grab_effect, 0) != 0)
             {
@@ -273,7 +236,7 @@ void BattleStagBeetleActor::update_skill_2()
         float progress2 = move_progress;
         void* output2 = &goal2;
         vu0_blend_xyzw(output2, &move_end, &start_position.x, progress2);
-        progress2 += 1.0f / move_duration * D_1B6688;
+        progress2 += 1.0f / move_duration * g_frame_ticks;
         float next_progress2 = progress2;
 
         if (!(next_progress2 < 1.0f))
@@ -377,7 +340,7 @@ void BattleStagBeetleActor::update_skill_1()
 
             if (!(vector_length(&pull) <= 5.0f))
             {
-                func_004CF5E0(&pull);
+                lib_normalize_vector3((float*)&pull);
                 scale_vector(pull, 5.0f);
             }
 
@@ -428,7 +391,7 @@ void BattleStagBeetleActor::update_skill_1()
                 ring_timer = 20.0f;
             }
 
-            ring_timer -= D_1B6688;
+            ring_timer -= g_frame_ticks;
             self->unk678 = ring_timer;
         }
 
@@ -543,15 +506,7 @@ void BattleStagBeetleActor::set_stag_beetle_motion(s32 motion, float blend_frame
  */
 void BattleStagBeetleActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->grab_effect.pool, this->grab_effect.slot, this->grab_effect.serial) == 0)
-    {
-        this->grab_effect.slot = -1;
-        this->grab_effect.serial = -1;
-        this->grab_effect.pool = -1;
-        this->grab_effect.object = 0;
-    }
-
-    BattleEffect* grab_effect = this->grab_effect.object;
+    BattleEffect* grab_effect = this->grab_effect.get();
 
     if (is_other_object(grab_effect, 0) != 0)
     {

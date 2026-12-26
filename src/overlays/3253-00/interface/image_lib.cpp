@@ -71,7 +71,7 @@ static inline void set_highlighted(Battle22B230Object2* self, u8 shown)
  */
 void update_card_slot_window(Battle22B230Object2* self)
 {
-    u16 allowed = func_00414CC0(self->unkf0);
+    u16 allowed = lib_system_save_ready_slots((LibSystemSaveTask*)self->unkf0);
 
     for (s32 i = 0; i < 2; i++, allowed >>= 1)
     {
@@ -111,17 +111,17 @@ void update_card_slot_window(Battle22B230Object2* self)
             {
                 if (self->unk4a0[self->unk494 - 1] != 0)
                 {
-                    func_00112FE0(D_1B6624, 1, 0, 0, 0x7F, 0x40, 0);
+                    resident_sound_play(g_sound, 1, 0, 0, 0x7F, 0x40, 0);
                     self->unk498 = self->unk494;
                 }
                 else
                 {
-                    func_00112FE0(D_1B6624, 3, 0, 0, 0x7F, 0x40, 0);
+                    resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
                 }
             }
             else if (g_field_runtime->inputs[0].pressed & g_field_runtime->button_map->buttons[1])
             {
-                func_00112FE0(D_1B6624, 2, 0, 0, 0x7F, 0x40, 0);
+                resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
                 self->unk498 = 0;
             }
 
@@ -162,8 +162,8 @@ void update_card_slot_window(Battle22B230Object2* self)
 
                 if (moved)
                 {
-                    func_00112FE0(D_1B6624, 0, 0, 0, 0x7F, 0x40, 0);
-                    func_004623E0(self->unk134, 36.0f, 30.0f + 28.0f * (self->unk494 - 1), 0.05f);
+                    resident_sound_play(g_sound, 0, 0, 0, 0x7F, 0x40, 0);
+                    ((LibMovementState*)self->unk134)->set_move_target( 36.0f, 30.0f + 28.0f * (self->unk494 - 1), 0.05f);
                 }
             }
         }
@@ -193,8 +193,6 @@ extern u8 D_3E0A90[];
 extern u8 D_3E0AA0[];
 extern u8 D_3E0AB0[];
 extern u8 D_3E0AC0[];
-
-s32 func_00100E10(u32 size, s32 line, const char* file);
 
 struct Battle22B6A0Object
 {
@@ -234,7 +232,7 @@ s32 init_card_slot_window(Battle22B6A0Object* self, s32 memory_card, s32 text_sl
 {
     bool is_frame_ready;
     self->unkf0 = memory_card;
-    lib_container_init((LibContainer*)self, 3, 158.0f, 256.0f, 0, 0.0f, 0);
+    lib_container_init((LibContainer*)self, 158.0f, 256.0f, 3, 0, 0.0f, 0);
     self->unk8e = 0x6FF3;
 
     if (lib_panel_init_rectangle((LibPanel*)self->unk174, 0, 0.0f, 0.0f, 324.0f, 88.0f, 88.0f) == 0)
@@ -265,7 +263,7 @@ s32 init_card_slot_window(Battle22B6A0Object* self, s32 memory_card, s32 text_sl
 
     do
     {
-        if (lib_text_init_resource_rectangle((LibTextWidget*)text, text_slot, index + 0xA58, 0, 40.0f, 16.0f + 28.0f * index, 0.0f, 0.0f) == 0)
+        if (lib_text_init_resource_rectangle((LibTextWidget*)text, 40.0f, 16.0f + 28.0f * index, 0.0f, 0.0f, text_slot, index + 0xA58, 0) == 0)
         {
             return 0;
         }
@@ -517,7 +515,7 @@ static inline bool create_number(BattleDigitLabel* label, s32 digits, s32 value,
  */
 bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 level, float y)
 {
-    lib_container_init((LibContainer*)self, 0, (g_field_runtime->unk524), y, 9, 0.0f, layer);
+    lib_container_init((LibContainer*)self, (g_field_runtime->unk524), y, 0, 9, 0.0f, layer);
     self->unk8e = 0x7FFA;
 
     if (!init_growing_quad((Battle230080Object*)self->unkf0, (Battle230080Object2*)D_3E0A90, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
@@ -525,7 +523,7 @@ bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 lev
         return false;
     }
 
-    func_00496760(self, self->unkf0);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf0);
 
     const Battle22BA60Object2* entry = &D_3E0940[page];
     s32 message = entry->unk00;
@@ -540,7 +538,7 @@ bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 lev
     self->unk17c.needs_redraw = 1;
     self->unk17c.blend_index = 11;
     self->unk17c.needs_redraw = 1;
-    func_00496760(self, &self->unk17c);
+    lib_container_attach_widget((LibContainer*)self, &self->unk17c);
     self->unk17c.enabled = 0;
 
     if (page == 1)
@@ -554,7 +552,7 @@ bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 lev
         self->unk1f0.needs_redraw = 1;
         self->unk1f0.blend_index = 11;
         self->unk1f0.needs_redraw = 1;
-        func_00496760(self, &self->unk1f0);
+        lib_container_attach_widget((LibContainer*)self, &self->unk1f0);
         self->unk1f0.enabled = 0;
     }
 
@@ -670,7 +668,7 @@ void update_result_line(Battle22C000Object4* self)
             }
 
             self->unk300 = next_x;
-            func_0043AC10(self->unk20, self->unk300, self->unk304);
+            ((LibCallbackTransform*)self->unk20)->set_position(self->unk300, self->unk304);
             break;
         case 3:
             self->unkcd = 1;
@@ -687,7 +685,7 @@ void update_result_line(Battle22C000Object4* self)
             }
 
             self->unk300 = returning_x;
-            func_0043AC10(self->unk20, self->unk300, self->unk304);
+            ((LibCallbackTransform*)self->unk20)->set_position(self->unk300, self->unk304);
             break;
         case 5:
             float leaving_x = self->unk300;
@@ -700,7 +698,7 @@ void update_result_line(Battle22C000Object4* self)
             }
 
             self->unk300 = leaving_x;
-            func_0043AC10(self->unk20, self->unk300, self->unk304);
+            ((LibCallbackTransform*)self->unk20)->set_position(self->unk300, self->unk304);
             break;
         case 6:
             if (self->unk318 == 0)
@@ -738,7 +736,7 @@ void update_result_line(Battle22C000Object4* self)
                 }
             }
 
-            func_0043AC10(self->unk20, self->unk300, self->unk304);
+            ((LibCallbackTransform*)self->unk20)->set_position(self->unk300, self->unk304);
             break;
         case 8:
             float alpha = self->unke0;
@@ -800,7 +798,7 @@ struct Battle22C360Object
  */
 bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text_slot, s32 text, void* counter, float y)
 {
-    lib_container_init((LibContainer*)self, 0, 0.0f, y, 9, 0.0f, layer);
+    lib_container_init((LibContainer*)self, 0.0f, y, 0, 9, 0.0f, layer);
     self->unk8e = 0x7FF9;
 
     if (!init_growing_quad((Battle230080Object*)self->unkf4, (Battle230080Object2*)D_3E0AA0, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
@@ -808,7 +806,7 @@ bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text
         return false;
     }
 
-    func_00496760(self, self->unkf4);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
 
     if (heading != 0)
     {
@@ -817,17 +815,17 @@ bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text
             return false;
         }
 
-        func_00496760(self, &self->unk180);
+        lib_container_attach_widget((LibContainer*)self, &self->unk180);
     }
 
-    if (!func_00498670(self->unk1f4, 28.0f, -29.599998f, 0.0f, 0.0f, text_slot, text, 1))
+    if (!lib_text_init_resource_rectangle((LibTextWidget*)self->unk1f4, 28.0f, -29.599998f, 0.0f, 0.0f, text_slot, text, 1))
     {
         return false;
     }
 
     self->unk278 = 0.8f;
     self->unk27c = 0.9f;
-    func_00496760(self, self->unk1f4);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk1f4);
     self->unkf0 = counter;
     self->unk310 = y;
     self->unk325 = 0;
@@ -928,7 +926,7 @@ void update_result_number(Battle22C5E0Object4* self)
         }
 
         self->unk260 = next_x;
-        func_0043AC10(self->unk20, self->unk260, self->unk44);
+        ((LibCallbackTransform*)self->unk20)->set_position(self->unk260, self->unk44);
         break;
     case 3:
         float alpha = self->unke0;
@@ -991,7 +989,7 @@ extern Battle22C790Object D_3E0920[];
  */
 bool init_result_number(Battle22C790Object2* self, float y, s32 layer, s32 label, s32 number, void* counter)
 {
-    lib_container_init((LibContainer*)self, 0, 0.0f, y, 9, 0.0f, layer);
+    lib_container_init((LibContainer*)self, 0.0f, y, 0, 9, 0.0f, layer);
     self->unk8e = 0x7FF8;
 
     if (!init_growing_quad((Battle230080Object*)self->unkf4, (Battle230080Object2*)D_3E0AB0, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
@@ -999,7 +997,7 @@ bool init_result_number(Battle22C790Object2* self, float y, s32 layer, s32 label
         return false;
     }
 
-    func_00496760(self, self->unkf4);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
 
     const Battle22C790Object* entry = &D_3E0920[label];
     s32 message = entry->unk00;
@@ -1010,14 +1008,14 @@ bool init_result_number(Battle22C790Object2* self, float y, s32 layer, s32 label
         return false;
     }
 
-    func_00496760(self, &self->unk180);
+    lib_container_attach_widget((LibContainer*)self, &self->unk180);
 
     if (!create_number(&self->unk1f4, 8, number, -28.0f, -32.0f))
     {
         return false;
     }
 
-    func_00496760(self, &self->unk1f4);
+    lib_container_attach_widget((LibContainer*)self, &self->unk1f4);
     self->unkf0 = counter;
     self->unk278 = 0;
     self->unkcd = 0;

@@ -139,7 +139,7 @@ s32 build_ring_quads(Battle3AE2A0Object6* self)
             if (i != last_segment)
             {
                 FieldVec4A sine_and_cosine;
-                func_004E6CF0(angle, &sine_and_cosine);
+                lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_and_cosine);
                 next_inner_point.x = inner * sine_and_cosine.z;
                 next_inner_point.y = inner * sine_and_cosine.w;
                 next_outer_point.x = outer * sine_and_cosine.z;
@@ -339,7 +339,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 2)
                     {
                         FieldVec4A direction;
-                        func_004E6CF0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = outer * direction.z;
                         position.y = outer * direction.w;
                     }
@@ -360,7 +360,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 1)
                     {
                         FieldVec4A direction;
-                        func_004E6CF0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = inner * direction.z;
                         position.y = inner * direction.w;
                     }
@@ -389,7 +389,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 2)
                     {
                         FieldVec4A direction;
-                        func_004E6CF0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = outer * direction.z;
                         position.y = outer * direction.w;
                     }
@@ -410,7 +410,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 1)
                     {
                         FieldVec4A direction;
-                        func_004E6CF0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = inner * direction.z;
                         position.y = inner * direction.w;
                     }
@@ -593,7 +593,7 @@ public:
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleRingModel::owner_slot08()
+bool BattleRingModel::owner_slot08()
 {
     Battle3AF040Object* value = (Battle3AF040Object*)this;
     u8 result;

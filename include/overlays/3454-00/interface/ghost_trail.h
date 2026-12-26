@@ -9,10 +9,10 @@ struct Battle259500Object3;
 struct Battle259500Object4;
 struct Battle259730Object4;
 struct Battle259730Object5;
-struct Battle259990Object6;
+class BattleGhostTrailShape;
 struct Battle259E20Object10;
 class BattleGhostTrail;
-class Battle259990Object5;
+class LibVectorCurveTrack;
 struct LibEntryOutput;
 class LibTransform;
 
@@ -82,7 +82,7 @@ public:
     FieldVec4A unk330[28];
     s8 unk4f0[32];
     s32 unk510;
-    Battle259990Object5* curves[2];
+    LibVectorCurveTrack* curves[2];
     u8 unk51c[0x4];
 };
 

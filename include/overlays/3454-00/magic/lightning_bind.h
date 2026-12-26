@@ -21,6 +21,17 @@ public:
     /** Make the visible lightning along the line. If that fails, the blast counts as over. */
     virtual s32 create();
 
+    /**
+     * @brief Hit every living actor that the lightning goes through, every six ticks, and end when the lightning is over.
+     */
+    void update_lightning_blast();
+
+    /**
+     * @brief Make the visible lightning along the line. If that fails, the blast counts as over.
+     * @return Always one.
+     */
+    s32 start_lightning_blast();
+
     u8 unk28[0x8];
     FieldVec4A unk30;
     FieldVec4A unk40;

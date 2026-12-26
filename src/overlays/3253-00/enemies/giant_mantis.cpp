@@ -22,7 +22,6 @@
 float func_004E7600(void* object0, void* object1);
 
 struct Battle355400Object2;
-struct Obj27E060;
 extern u8 D_3E52E0[];
 extern u8 D_3E52F0[];
 extern float D_3E5300[];
@@ -148,7 +147,7 @@ void BattleGiantMantisActor::update_skill_2()
         }
         else
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
             {
                 self->unk2fa4 = -1;
                 self->unk2fa8 = -1;
@@ -195,7 +194,7 @@ void BattleGiantMantisActor::update_skill_2()
 
             if (!(vector_length(&pull) <= 10.0f))
             {
-                func_004EA000(&pull);
+                lib_normalize_vector3((float*)&pull);
                 scale_vector(pull, 10.0f);
             }
 
@@ -263,7 +262,7 @@ void BattleGiantMantisActor::update_skill_2()
                 contact.y = ((const FieldVec4A*)&self->unk60)->y - contact.y;
                 contact.z = ((const FieldVec4A*)&self->unk60)->z - contact.z;
                 contact.w = ((const FieldVec4A*)&self->unk60)->w;
-                func_004EA000(&contact);
+                lib_normalize_vector3((float*)&contact);
                 scale_vector(contact, self->unk2f90->radius);
                 contact.x += actor_center.x;
                 contact.y += actor_center.y;
@@ -280,7 +279,7 @@ void BattleGiantMantisActor::update_skill_2()
                 throw_velocity.y = -20.0f;
                 throw_velocity.z *= 25.0f;
                 battle_actor_set_state((Battle2A0720Object4*)self->unk2f90, 6);
-                knock_back_actor((Battle2928D0Object2*)self->unk2f90, &throw_velocity, 1, 1);
+                knock_back_actor((BattleActor*)self->unk2f90, &throw_velocity, 1, 1);
                 self->unk570++;
             }
         }
@@ -334,7 +333,7 @@ void BattleGiantMantisActor::update_skill_1()
                     timing = action_data->timings;
                 }
 
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+                this->attack.object->add_window(4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
                 i++;
                 action_data = (BattleActionData*)((u8*)action_data + 8);
             } while (i < 4);
@@ -401,5 +400,5 @@ void BattleGiantMantisActor::on_state_change(u8 new_state, u8 previous_state)
         aligns_to_model = 1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

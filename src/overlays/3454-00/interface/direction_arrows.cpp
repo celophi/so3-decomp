@@ -107,14 +107,14 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
     scale_x = self->unka8;
     scale_y = self->unkac;
     alpha = self->unkb8 * marker->unk10;
-    func_004CC2D0(marker->unk08, &direction);
+    lib_compute_sine_cosine_pair_degree9(marker->unk08, (LibVector4*)&direction);
     cosine = direction.w;
     sine = direction.z;
     center_x = 120.0f * cosine + marker->unk00;
     center_y = 120.0f * sine + marker->unk04;
     highest = -3.4028235e38f;
     lowest = 3.4028235e38f;
-    func_004CC2D0(-marker->unk08, &turn);
+    lib_compute_sine_cosine_pair_degree9(-marker->unk08, (LibVector4*)&turn);
     width = 24.0f * marker->unk0c;
     row_height = 14.0f * marker->unk0c;
 
@@ -165,7 +165,7 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
         }
     }
 
-    u64* cursor = (unsigned long long*)func_0011F860((void*)packet, 15);
+    u64* cursor = (unsigned long long*)resident_packet_reserve((ResidentPacket*)packet, 15);
 
     for (s32 row = 0; row < 3; row++)
     {
@@ -183,8 +183,8 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
         *cursor++ = 0;
     }
 
-    func_0011F830((void*)packet, cursor);
-    cursor = (unsigned long long*)func_0011F860((void*)packet, 3);
+    resident_packet_align_cursor((ResidentPacket*)packet, (u8*)cursor);
+    cursor = (unsigned long long*)resident_packet_reserve((ResidentPacket*)packet, 3);
     center_x = 120.0f * cosine + marker->unk00;
     center_y = 120.0f * sine + marker->unk04;
     u32 color = 0x6C000000;
@@ -221,7 +221,7 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
     set_uv((float*)cursor++, image->uv_end);
     *cursor++ = (s64)depth << 32 | ((s64)(s32)(16.0f * ((float)left + (float)(u32)image->width * scale_x)) |
                                     (s64)(s32)(16.0f * ((float)top + 0.5f * (float)(u32)image->height * scale_y)) << 16);
-    func_0011F830((void*)packet, cursor);
+    resident_packet_align_cursor((ResidentPacket*)packet, (u8*)cursor);
     self->unkbc[self->unkbf] = 1;
 }
 
@@ -389,7 +389,7 @@ static inline void project_center(FieldVec4B& screen, FieldVec4B& center, const 
 {
     center.set(position);
     center.y -= 0.5f * get_height(actor);
-    vu0_load_matrix(g_battle->app->screen_matrix);
+    vu0_load_matrix(&g_battle->app->screen_matrix);
     vu0_start_microprogram_vf5(&center);
     vu0_wait_microprogram();
     vu0_read_vf6(&screen);
@@ -427,7 +427,7 @@ static inline bool is_actor_visible(const Battle25B640Actor* actor)
     BattleState* game = g_battle;
     center.set(actor->unk60);
     center.y -= 0.5f * get_height(actor);
-    vu0_load_matrix(game->app->screen_matrix);
+    vu0_load_matrix(&game->app->screen_matrix);
     vu0_start_microprogram_vf5(&center);
     vu0_wait_microprogram();
     vu0_read_vf6(&screen);
@@ -477,12 +477,12 @@ void BattleDirectionArrows::update()
     packet->unk08 = packet->unk00 + 0x40;
     packet->unk0c = packet->unk08;
     packet->unk15 = 1;
-    func_0011F140(packet, *(s64*)0x4ED330);
+    resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
     BattleStatus* status = (BattleStatus*)g_battle->status;
     u16 texture = status->image_address;
     u16 palette = status->palette_address;
-    func_0011F020(packet, (((u64)palette << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
-    func_0011F020(packet, (u64)texture | 0x626C20000ULL | (u64)palette << 37);
+    resident_packet_set_tex0_2((ResidentPacket*)packet, (((u64)palette << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
+    resident_packet_set_tex0_2((ResidentPacket*)packet, (u64)texture | 0x626C20000ULL | (u64)palette << 37);
     update_arrow_colors((Battle25B420Object*)self);
     s32 first = 0;
     s32 shown = 0;
@@ -573,11 +573,11 @@ void BattleDirectionArrows::update()
             BattleState* game = g_battle;
             center.set(get_position(pointed_actor));
             center.y -= 0.5f * get_height(actor);
-            vu0_load_matrix(game->app->screen_matrix);
+            vu0_load_matrix(&game->app->screen_matrix);
             vu0_start_microprogram_vf5(&center);
             vu0_wait_microprogram();
             vu0_read_vf6(&screen);
-            self->unk11c[i].unk08 = func_00142148(screen.x - leader_screen.x, screen.y - leader_screen.y);
+            self->unk11c[i].unk08 = atan2f(screen.x - leader_screen.x, screen.y - leader_screen.y);
 
             if (screen.w < 0.0f)
             {
@@ -634,36 +634,6 @@ void BattleDirectionArrows::update()
 
     self->unkbe = 1;
 }
-
-struct Battle25BFA0Object
-{
-    s32 unk00;
-    u8 unk04[0x68];
-    s16 unk6c;
-    u8 unk6e[0x4A];
-    float unkb8;
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf[0x11];
-    s32 unkd0;
-    u8 unkd4[0xC];
-    u8 unke0[16];
-    u8 unkf0[16];
-    s32 unk100;
-    s32 unk104;
-    s32 unk108;
-    s32 unk10c;
-    s8 unk110;
-    s8 unk111;
-    s8 unk112;
-    s8 unk113;
-    s8 unk114;
-    s8 unk115;
-    s16 unk116;
-    s8 unk118;
-    u8 unk119[0x3];
-    u8 unk11c[1];
-};
 
 /** @brief Create the packets and start the color wave of the arrows. */
 BattleDirectionArrows::BattleDirectionArrows()

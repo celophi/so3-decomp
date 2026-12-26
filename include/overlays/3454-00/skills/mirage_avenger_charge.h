@@ -7,6 +7,7 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 class BattleMirageActor;
+
 /**
  * @brief Run Mirage's Avenger Charge: ten hit windows, turning to the target between them. She ends it early if the attack misses.
  * @param self Actor to work on.

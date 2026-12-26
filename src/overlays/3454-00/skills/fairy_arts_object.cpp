@@ -7,7 +7,7 @@
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/peppita.h"
 
 class BattleEffect;
@@ -76,9 +76,9 @@ void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point,
 void BattleFairyArtsEffect::on_model_created()
 {
     void* model = this->model;
-    fairy_node = (void*)func_00473940(model, (const char*)D_3E0800);
-    impact_node = (void*)func_00473940(model, (const char*)D_3E0810);
-    second_impact_node = (void*)func_00473940(model, (const char*)D_3E0820);
+    fairy_node = (void*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E0800);
+    impact_node = (void*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E0810);
+    second_impact_node = (void*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E0820);
 }
 
 class Battle2BCF30Object
@@ -278,7 +278,7 @@ void BattleFairyArtsEffect::create_fairy_arts_ring()
 
             if (ring->func_slot108(1) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -383,7 +383,7 @@ void BattleFairyArtsEffect::update()
     position = self->unk60;
     position.y = ground;
     self->unk60 = position;
-    func_003B2750((Battle3B2750Object11*)self);
+    BattleEffect::update();
     u8 state = self->unk36c;
     float time = self->unk368;
 
@@ -642,14 +642,14 @@ void BattleFairyArtsEffect::update()
                 skip_motion_movement((BattlePartSet*)self->unk1f0);
                 time = D_3E0544[(u8)kind];
                 battle_set_part_frame((BattlePartSet*)self->unk1f0, time);
-                time -= D_1B6688;
+                time -= g_frame_ticks;
             }
 
             break;
         }
     }
 
-    time += D_1B6688;
+    time += g_frame_ticks;
     self->unk368 = time;
 }
 #pragma pop
@@ -714,13 +714,9 @@ void* func_002BD950(Battle2BD950Object* self)
 void BattlePeppitaActor::stop_fairy_arts()
 {
     ability_active = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {

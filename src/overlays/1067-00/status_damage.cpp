@@ -797,7 +797,7 @@ void FieldStatusPanel::create_widgets()
             return;
         }
 
-        lib_container_init(container, 200, 440.0f, 32.0f, 0x100, system_slot, 20);
+        lib_container_init(container, 440.0f, 32.0f, 200, 0x100, system_slot, 20);
         container->set_codes_and_z(0, 9, g_screen_overlay_depth, g_screen_overlay_depth, 0);
         container->visible = 0;
     }

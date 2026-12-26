@@ -56,7 +56,7 @@ void BattleNoviceFighterActor::update_skill_1()
     case 0:
         BattleActionData* timing = action_data[action];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->timings[2].start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->timings[2].start_frame))
         {
             attack.object =
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24F0, 4, (Battle27BF90Object7*)&position,
@@ -65,9 +65,7 @@ void BattleNoviceFighterActor::update_skill_1()
             if (is_other_object((void*)attack.get(), 0) != 0)
             {
                 BattleActionTiming* range = (BattleActionTiming*)&timing->timings[1].shape_mask;
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack.object,
-                                        add_attack_window((Battle3C8390Object2*)attack.object, 8, (float)(u32)range->start_frame, (float)(u32)range->end_frame),
-                                        timing->hit_sound);
+                attack.object->set_window_sound(attack.object->add_window(8, (float)(u32)range->start_frame, (float)(u32)range->end_frame), timing->hit_sound);
             }
 
             resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, -0x1900);
@@ -76,7 +74,7 @@ void BattleNoviceFighterActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             attack.object = 0;
         }
@@ -103,7 +101,7 @@ void BattleNoviceFighterActor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

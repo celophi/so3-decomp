@@ -1,6 +1,4 @@
-#include "overlays/3253-00/magic/gremlin_lair.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -16,27 +14,22 @@ float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Open the gate of Gremlin Lair in front of the caster. The level of the spell gives the number of creatures.
- * @param script Spell script.
  */
-void create_gremlin_lair_gate(void* script)
+void BattleMagicScript::create_gremlin_lair_gate()
 {
     FieldVec4A position;
     FieldVec4A direction;
     s32 creature_count;
-    BattleMagicScript* self = (BattleMagicScript*)script;
     BattleGremlinLairGate* gate = new (109, D_3E8C00) BattleGremlinLairGate;
 
     if (gate != 0)
     {
-        s32 target_actor = (s32)self->targets[0];
-        BattleActor* caster = self->caster;
-        gate->target = (void*)target_actor;
-        gate->attacker = caster;
-        ((BattleEffectOwner*)&gate->pool)->link_owner();
-        gate->attack_kind = 0;
-        gate->attack_index = 7;
+        BattleActor* target_actor = targets[0];
+        BattleActor* caster = this->caster;
+        gate->set_actors(target_actor, caster);
+        gate->set_attack(0, SPELL_GREMLIN_LAIR);
         gate->unk458[0] = 0;
-        s32 level = self->caster->get_ability_mastery(7);
+        s32 level = this->caster->get_ability_mastery(SPELL_GREMLIN_LAIR);
 
         if (level < 0)
         {
@@ -66,25 +59,25 @@ void create_gremlin_lair_gate(void* script)
 
         gate->creature_count = creature_count;
         gate->release_interval = 40.0f / creature_count;
-        func_004E7600(((u8*)&caster->rotation), &direction);
-        vu0_move_along_xyz_vf4(&position, ((u8*)&caster->position), &direction, 100.0f + caster->radius);
-        void* file_index = ((u8*)&self->data);
+        func_004E7600(&caster->rotation, &direction);
+        vu0_move_along_xyz_vf4(&position, &caster->position, &direction, 100.0f + caster->radius);
+        BattleIndexedData* file_index = &data;
         position.y -= 200.0f;
         gate->position = position;
         gate->file_index = (s32)file_index;
-        gate->living_count = (Battle38C150Object9*)((s32)&self->step_count);
-        self->step_count++;
+        gate->living_count = &step_count;
+        step_count++;
         u8 has_failed = 1;
 
-        if (gate->load((void*)(battle_get_indexed_entry((BattleIndexedData*)file_index, (s32)0)),
-                              battle_get_indexed_entry((BattleIndexedData*)file_index, (s32)1), 0, 0) &
+        if (gate->load((void*)(battle_get_indexed_entry(file_index, 0)),
+                              battle_get_indexed_entry(file_index, 1), 0, 0) &
             0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), gate, 1, 2);
+            s32 slot = g_battle->app->effects->add(gate, 1, 2);
 
             if (slot >= 0)
             {
-                if (self->state.is_chained != 0)
+                if (state.is_chained != 0)
                 {
                 }
 
@@ -98,7 +91,7 @@ void create_gremlin_lair_gate(void* script)
         {
             gate->destroy();
             gate = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -107,11 +100,11 @@ void create_gremlin_lair_gate(void* script)
         battle_show_debug_text(new (190, D_3E8C00) BattleDebugText, D_3E8C10);
     }
 
-    if (self->state.is_file_borrowed == 0)
+    if (state.is_file_borrowed == 0)
     {
-        self->sequencer = (BattleSequencer*)(int)battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, (s32)0xC));
+        sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 12));
 
-        if (self->sequencer == 0)
+        if (sequencer == 0)
         {
             battle_show_debug_text(new (195, D_3E8C00) BattleDebugText, D_3E8C30);
         }
@@ -130,17 +123,17 @@ void BattleMagicScript::update_gremlin_lair_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                ::create_magic_start_rings(this, 3.0f);
+                create_magic_start_rings(3.0f);
             }
 
-            create_gremlin_lair_gate(this);
+            create_gremlin_lair_gate();
             step = 2;
             break;
         case 2:
             if (state.is_caster_free != 0 && step_count == 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

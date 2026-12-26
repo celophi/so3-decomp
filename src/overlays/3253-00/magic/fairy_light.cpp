@@ -1,8 +1,7 @@
 #include "overlays/3253-00/magic/fairy_light.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/interface/effect_manager.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/inline_methods.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -14,8 +13,6 @@
 class BattleEffect;
 
 class BattleEnemyActor;
-
-class Battle38F0E0Object;
 
 class Battle38EF70Object7
 {
@@ -166,35 +163,25 @@ BattleFairyLightEffect::~BattleFairyLightEffect()
         light = 0;
     }
 
-    void* value490 = sequencer;
-
-    if (value490 != 0)
+    if (light_sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, value490, 0);
-        sequencer = 0;
+        g_battle->app->sequencers->schedule_release(light_sequencer, 0);
+        light_sequencer = 0;
     }
 }
-
-class Battle38F0E0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C(s32 value0);
-};
 
 /** @brief Set the effect up without its helpers and make the curve of three points that it flies along. */
 BattleFairyLightEffect::BattleFairyLightEffect()
 {
     state = 0;
-    sequencer = 0;
+    light_sequencer = 0;
     glow = 0;
     light = 0;
     unk4a0 = 0;
     hit_effect = 0;
     clear_vector((LibVector4*)&goal);
-    curve = (Battle38F0E0Object*)func_00269040(D_1B66A0);
-    ((Battle38F0E0Object*)curve)->func_slot0C(3);
+    curve = (LibVectorCurveTrack*)func_00269040(D_1B66A0);
+    ((LibVectorCurveTrack*)curve)->allocate_keys(3);
     reset_trail_state((BattleResetFields69020*)curve);
     is_fading_in = 0;
 }
@@ -235,8 +222,7 @@ void BattleMagicScript::create_fairy_lights()
             effect->target = target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
-            effect->attack_kind = 0;
-            effect->attack_index = 3;
+            effect->set_attack(0, 3);
             center = *(FieldVec4A*)&target_actor->sound_emitter->translation;
             center.y -= target_actor->height;
             set_vector(&direction, 50.0f + 50.0f * battle_random_fraction(), -50.0f - 50.0f * battle_random_fraction(),
@@ -252,7 +238,7 @@ void BattleMagicScript::create_fairy_lights()
                 direction.z = -direction.z;
             }
 
-            func_004EA000(&direction);
+            lib_normalize_vector3((float*)&direction);
             start_position = center;
             float reach;
             start_position.x += 800.0f * direction.x;
@@ -290,7 +276,7 @@ void BattleMagicScript::create_fairy_lights()
             if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
             {
                 effect->hit_effect_data = battle_get_indexed_entry(&data, 2);
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -305,7 +291,7 @@ void BattleMagicScript::create_fairy_lights()
                         battle_show_debug_text(new (195, D_3E8ED8) BattleDebugText, D_3E8EF0);
                     }
 
-                    effect->sequencer = sequencer;
+                    effect->light_sequencer = sequencer;
                 }
             }
 
@@ -336,7 +322,7 @@ void BattleMagicScript::update_fairy_light_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 1.0f);
+            create_magic_start_rings(1.0f);
             create_fairy_lights();
             step = 1;
             break;
@@ -352,7 +338,7 @@ void BattleMagicScript::update_fairy_light_spell()
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[index].pool, effects[index].slot);
+                        g_battle->app->effects->remove(effects[index].pool, effects[index].slot);
                         effects[index].effect = 0;
                     }
                     else
@@ -372,7 +358,7 @@ void BattleMagicScript::update_fairy_light_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

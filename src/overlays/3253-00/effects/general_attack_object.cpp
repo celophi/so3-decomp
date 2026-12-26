@@ -9,55 +9,6 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 
-class BattleActor;
-class BattleGeneralAttack;
-struct Battle3B5870Object;
-struct Battle3C83D0Object3;
-struct Battle3C83D0Object7;
-struct Battle3C83D0Object8;
-struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-
-/** One range of animation frames in which an attack can hit. The flags say which of the values override the attack's own. */
-struct BattleAttackWindow
-{
-    float knockback_forward;
-    float knockback_up;
-    s32 hit_sound;
-    s32 knockback_power;
-    s32 knockback_resistance;
-    s32 down_chance;
-    float start_frame;
-    float end_frame;
-    u8 override_flags;
-    u8 shape_mask;
-    u8 is_enabled;
-    u8 unk23;
-};
-
-struct IndexedRecordTableOwnertext_003C1A40
-{
-    u8 unk00[0x450];
-    BattleAttackWindow records[10];
-};
-
-struct Battle3C7E70Object3
-{
-    u8 unk00[0x334];
-    s32 unk334;
-    BattleActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x28];
-    s32 power;
-    u8 unk38c[0xC4];
-    BattleAttackWindow windows[10];
-    s32 window_count;
-    u8 unk5bc;
-    u8 window_index;
-    s8 has_hit;
-};
 
 /**
  * @brief Apply the current hit window to an actor. The overrides only last for this hit.
@@ -66,18 +17,18 @@ struct Battle3C7E70Object3
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* point, void* hit_actor)
+void apply_attack_window_hit(BattleGeneralAttack* self, void* origin, void* point, void* hit_actor)
 {
-    BattleActor* owner = self->unk338;
+    BattleActor* owner = (BattleActor*)self->attacker;
     BattleAttackWindow* window = &self->windows[self->window_index];
 
-    if (window->override_flags & 0x20)
+    if (window->override_flags & BattleAttackWindow::HITS_SILENTLY)
     {
         owner->overrides_silent_hit = 1;
         owner->silent_hit = 1;
     }
 
-    if (window->override_flags & 1)
+    if (window->override_flags & BattleAttackWindow::OVERRIDES_KNOCKBACK)
     {
         owner->overrides_knockback = 1;
         float up = window->knockback_up;
@@ -85,46 +36,46 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
         owner->knockback_up = up;
     }
 
-    if (window->override_flags & 2)
+    if (window->override_flags & BattleAttackWindow::OVERRIDES_HIT_SOUND)
     {
         owner->overrides_hit_sound = 1;
         owner->hit_sound = window->hit_sound;
     }
 
-    if (window->override_flags & 4)
+    if (window->override_flags & BattleAttackWindow::OVERRIDES_KNOCKBACK_POWER)
     {
         owner->overrides_knockback_power = 1;
         owner->knockback_power = (void*)window->knockback_power;
     }
 
-    if (window->override_flags & 8)
+    if (window->override_flags & BattleAttackWindow::OVERRIDES_KNOCKBACK_RESISTANCE)
     {
         owner->overrides_knockback_resistance = 1;
         owner->knockback_resistance = (void*)window->knockback_resistance;
     }
 
-    if (window->override_flags & 0x10)
+    if (window->override_flags & BattleAttackWindow::OVERRIDES_DOWN_CHANCE)
     {
         owner->overrides_down_chance = 1;
         owner->down_chance = window->down_chance;
     }
 
-    if (self->unk338 == 0)
+    if (self->attacker == 0)
     {
         func_115C20(323, D_3EA810, 0x18A97, 0, 0, 0, 0);
     }
 
-    if (self->unk358 == -1)
+    if (self->attack_kind == -1)
     {
         func_115C20(324, D_3EA810, 0x18A98, 0, 0, 0, 0);
     }
 
-    if (self->unk35c == -1)
+    if (self->attack_index == -1)
     {
         func_115C20(325, D_3EA810, 0x18A98, 0, 0, 0, 0);
     }
 
-    battle_apply_attack_hit(owner, hit_actor, point, self->unk358, self->unk35c, origin, self->power, 0, 0);
+    battle_apply_attack_hit(owner, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power, 0, 0);
     self->has_hit = 1;
     owner->overrides_silent_hit = 0;
     owner->overrides_knockback = 0;
@@ -136,46 +87,37 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
 
 /**
  * @brief Replace the chance to knock the target down for a range of hit windows.
- * @param attack Attack to change.
  * @param first First window.
  * @param last Last window, included.
  * @param chance Chance out of 255.
  */
-void set_attack_windows_down_chance(s32 attack, s32 first, s32 last, s32 chance)
+void BattleGeneralAttack::set_windows_down_chance(s32 first, s32 last, s32 chance)
 {
     s32 index = first;
-    BattleAttackWindow* window = &((IndexedRecordTableOwnertext_003C1A40*)attack)->records[index];
+    BattleAttackWindow* window = &windows[index];
 
     while (last >= index)
     {
         index++;
-        window->override_flags |= 0x10;
+        window->override_flags |= BattleAttackWindow::OVERRIDES_DOWN_CHANCE;
         window->down_chance = chance;
         window++;
     }
 }
 
-struct Battle3C8150Object2
-{
-    u8 unk00[0x450];
-    BattleAttackWindow windows[10];
-    s32 window_count;
-};
-
 /**
  * @brief Use one knockback resistance for every hit window that was added.
- * @param self Attack to work on.
  * @param resistance Knockback resistance.
  */
-void set_all_attack_windows_resistance(Battle3C8150Object2* self, s32 resistance)
+void BattleGeneralAttack::set_all_windows_resistance(s32 resistance)
 {
-    s32 window_count = self->window_count;
-    BattleAttackWindow* window = self->windows;
+    s32 count = window_count;
+    BattleAttackWindow* window = windows;
     s32 index = 0;
 
-    while (index < window_count)
+    while (index < count)
     {
-        window->override_flags |= 8;
+        window->override_flags |= BattleAttackWindow::OVERRIDES_KNOCKBACK_RESISTANCE;
         window->knockback_resistance = resistance;
         window++;
         index++;
@@ -184,129 +126,108 @@ void set_all_attack_windows_resistance(Battle3C8150Object2* self, s32 resistance
 
 /**
  * @brief Replace the chance that a hit knocks the target down.
- * @param self Attack to work on.
  * @param index Hit window.
  * @param chance Chance out of 255.
  */
-void set_attack_window_down_chance(IndexedRecordTableOwnertext_003C1A40* self, s32 index, u32 chance)
+void BattleGeneralAttack::set_window_down_chance(s32 index, s32 chance)
 {
-    BattleAttackWindow* window = &self->records[index];
-    window->override_flags |= 0x10;
+    BattleAttackWindow* window = &windows[index];
+    window->override_flags |= BattleAttackWindow::OVERRIDES_DOWN_CHANCE;
     window->down_chance = chance;
 }
 
 /**
  * @brief Replace the knockback resistance that the target's record would give.
- * @param self Attack to work on.
  * @param index Hit window.
  * @param resistance Knockback resistance.
  */
-void set_attack_window_knockback_resistance(IndexedRecordTableOwnertext_003C1A40* self, s32 index, u32 resistance)
+void BattleGeneralAttack::set_window_knockback_resistance(s32 index, s32 resistance)
 {
-    BattleAttackWindow* window = &self->records[index];
-    window->override_flags |= 0x08;
+    BattleAttackWindow* window = &windows[index];
+    window->override_flags |= BattleAttackWindow::OVERRIDES_KNOCKBACK_RESISTANCE;
     window->knockback_resistance = resistance;
 }
 
 /**
  * @brief Replace the knockback power that the attacker's record would give.
- * @param self Attack to work on.
  * @param index Hit window.
  * @param power Knockback power.
  */
-void set_attack_window_knockback_power(IndexedRecordTableOwnertext_003C1A40* self, s32 index, u32 power)
+void BattleGeneralAttack::set_window_knockback_power(s32 index, s32 power)
 {
-    BattleAttackWindow* window = &self->records[index];
-    window->override_flags |= 0x04;
+    BattleAttackWindow* window = &windows[index];
+    window->override_flags |= BattleAttackWindow::OVERRIDES_KNOCKBACK_POWER;
     window->knockback_power = power;
 }
 
 /**
  * @brief Replace the hit sound of one hit window.
- * @param self Attack to work on.
  * @param index Hit window.
  * @param sound Sound to play on a hit.
  */
-void set_attack_window_sound(IndexedRecordTableOwnertext_003C1A40* self, s32 index, u32 sound)
+void BattleGeneralAttack::set_window_sound(s32 index, s32 sound)
 {
-    BattleAttackWindow* window = &self->records[index];
-    window->override_flags |= 0x02;
+    BattleAttackWindow* window = &windows[index];
+    window->override_flags |= BattleAttackWindow::OVERRIDES_HIT_SOUND;
     window->hit_sound = sound;
 }
 
 /**
  * @brief Replace the knockback of one hit window.
- * @param self Attack to work on.
  * @param index Hit window.
  * @param forward Push away from the hit.
  * @param up Push upward.
  */
-void set_attack_window_knockback(IndexedRecordTableOwnertext_003C1A40* self, s32 index, float forward, float up)
+void BattleGeneralAttack::set_window_knockback(s32 index, float forward, float up)
 {
-    BattleAttackWindow* window = &self->records[index];
-    window->override_flags |= 0x01;
+    BattleAttackWindow* window = &windows[index];
+    window->override_flags |= BattleAttackWindow::OVERRIDES_KNOCKBACK;
     window->knockback_forward = forward;
     window->knockback_up = up;
 }
 
 /**
- * @brief Make the hits of one window of an attack silent.
- * @param attack Attack that owns the windows.
- * @param index Index of the window.
+ * @brief Make the hits of one window silent.
+ * @param index Hit window.
  */
-void make_hit_window_silent(IndexedRecordTableOwnertext_003C1A40* attack, s32 index)
+void BattleGeneralAttack::silence_window(s32 index)
 {
-    BattleAttackWindow* window = &attack->records[index];
-    window->override_flags |= 0x20;
+    BattleAttackWindow* window = &windows[index];
+    window->override_flags |= BattleAttackWindow::HITS_SILENTLY;
 }
-
-struct Battle3C8350Object
-{
-    u8 unk00[0x450];
-    BattleAttackWindow windows[10];
-};
 
 /**
  * @brief Turn all ten hit windows on or off.
- * @param self Attack to work on.
  * @param enabled Nonzero to let the windows hit.
  */
-void set_attack_windows_enabled(Battle3C8350Object* self, u8 enabled)
+void BattleGeneralAttack::set_windows_enabled(u8 enabled)
 {
-    BattleAttackWindow* window = self->windows;
+    BattleAttackWindow* window = windows;
 
-    for (s32 i = 0; i < 10; i++)
+    for (s32 i = 0; i < WINDOW_COUNT; i++)
     {
         window->is_enabled = enabled;
         window++;
     }
 }
 
-struct Battle3C8390Object2
-{
-    u8 unk00[0x450];
-    BattleAttackWindow windows[10];
-    s32 window_count;
-};
-
 /**
  * @brief Add a window of animation frames in which the attack can hit.
- * @param self Attack to work on.
  * @param shape_mask Shapes of the attack that are tested, one bit each.
  * @param start_frame First frame that hits.
  * @param end_frame Last frame that hits.
  * @return Index of the window.
  */
-s32 add_attack_window(Battle3C8390Object2* self, s32 shape_mask, float start_frame, float end_frame)
+s32 BattleGeneralAttack::add_window(s32 shape_mask, float start_frame, float end_frame)
 {
-    if (self->window_count >= 10)
+    if (window_count >= WINDOW_COUNT)
     {
         func_115C20(165, D_3EA810, 0x18A96, 0, 0, 0, 0);
     }
 
-    s32 index = self->window_count;
-    BattleAttackWindow* window = &self->windows[index];
-    self->window_count++;
+    s32 index = window_count;
+    BattleAttackWindow* window = &windows[index];
+    window_count++;
     window->start_frame = start_frame;
     window->end_frame = end_frame;
     window->override_flags = 0;
@@ -315,68 +236,11 @@ s32 add_attack_window(Battle3C8390Object2* self, s32 shape_mask, float start_fra
     return index;
 }
 
-struct Battle3C83D0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0x3F];
-    Battle3C83D0Object8* unk2e4;
-    u8 unk2e8[0x4C];
-    Battle3C83D0Object7* unk334;
-    u8 unk338[0x55];
-    u8 unk399;
-    u8 unk39a[0x3];
-    s8 unk39d;
-    u8 unk39e[0xA];
-    u8 unk3a9;
-    u8 unk3aa[0x27];
-    BattleShapeLines* shape_lines;
-    u8 unk3c8[0x88];
-    BattleAttackWindow windows[10];
-    s32 window_count;
-    u8 unk5f4;
-    s8 window_index;
-    u8 has_hit;
-    u8 unk5f8;
-    u8 unk5f9;
-};
-
-struct Battle3C83D0Object7
-{
-    u8 unk00[0x6A0];
-    float unk698;
-};
-
-struct Battle3C83D0Object8
-{
-    Battle3C83D0Object3* unk00[1];
-};
-
-struct Battle3C83D0Object3
-{
-    u8 unk00[0x3EC];
-    s32 unk3ec;
-};
-
 /** @brief Test the hit windows against the frame of the animation, and end the attack with the animation. */
 void BattleGeneralAttack::update()
 {
-    Battle3C83D0Object6* self = (Battle3C83D0Object6*)this;
-    float frame;
-    bool has_ended;
-    s32 can_hit;
-    BattleAttackWindow* window;
-    s32 index;
-    Battle3C83D0Object7* target;
-    void* parts;
-    u8 ignored_pauses;
-    BattleStatus* status;
-    ignored_pauses = self->unk2a4;
-    status = ((BattleState*)g_battle)->status;
+    u8 ignored_pauses = effect_pause_mask;
+    BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, ignored_pauses) || status->phase >= 9)
     {
@@ -384,41 +248,40 @@ void BattleGeneralAttack::update()
     }
 
     BattleEffect::update();
-    battle_update_shape_lines(self->shape_lines);
-    has_ended = 0;
+    battle_update_shape_lines((BattleShapeLines*)shape_lines);
+    bool has_ended = false;
 
-    if (self->unk3a9 == 0)
+    if (!is_fading)
     {
-        if (self->unk5f8 == 0 || !battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (!ends_with_animation || !battle_part_is_finished((BattlePartSet*)&part_set))
         {
-            parts = self->unk1f0;
-            frame = 0.0f;
+            void* parts = &part_set;
+            float frame = 0.0f;
 
             if (parts != 0)
             {
                 frame = battle_get_part_frame((BattlePartSet*)parts);
             }
 
-            can_hit = ((BattleState*)g_battle)->status->phase < 5;
-            window = self->windows;
-            index = 0;
+            s32 can_hit = g_battle->status->phase < 5;
+            BattleAttackWindow* window = windows;
 
-            do
+            for (s32 index = 0; index < WINDOW_COUNT; index++, window++)
             {
-                if (window != 0 && window->is_enabled != 0 && !(frame < window->start_frame))
+                if (window != 0 && window->is_enabled && !(frame < window->start_frame))
                 {
-                    if (can_hit != 0)
+                    if (can_hit)
                     {
-                        FieldVec4A hit_origin = self->unk60;
-                        target = self->unk334;
+                        FieldVec4A hit_origin = position;
+                        BattleActor* hit_target = (BattleActor*)target;
 
-                        if (target != 0)
+                        if (hit_target != 0)
                         {
-                            hit_origin.y -= 0.5f * target->unk698;
+                            hit_origin.y -= 0.5f * hit_target->height;
                         }
 
-                        self->window_index = index;
-                        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_origin, self->unk5f4, window->shape_mask);
+                        window_index = index;
+                        test_effect_hit((Battle3B5870Object*)&pool, &hit_origin, hit_target_flags, window->shape_mask);
                     }
 
                     if (!(frame < window->end_frame))
@@ -426,30 +289,27 @@ void BattleGeneralAttack::update()
                         window->is_enabled = 0;
                     }
                 }
-
-                index++;
-                window++;
-            } while (index < 10);
+            }
         }
         else
         {
-            reset_parts(self->unk2e4, self->unk399);
-            has_ended = 1;
+            stop_emitters(emitters, emitter_count);
+            has_ended = true;
         }
     }
     else
     {
-        reset_parts(self->unk2e4, self->unk399);
-        has_ended = 1;
+        stop_emitters(emitters, emitter_count);
+        has_ended = true;
     }
 
-    if (has_ended && !((BattleEffectOwner*)self->unk290)->has_live_particles())
+    if (has_ended && !has_live_particles())
     {
-        self->unk39d = 1;
+        is_finished = 1;
 
-        if (self->unk5f9 != 0)
+        if (releases_at_end)
         {
-            ((BattleModelSettings*)self->unk290)->release();
+            static_cast<BattleEffectOwner&>(*this).release();
         }
     }
 }
@@ -473,9 +333,9 @@ u8 BattleGeneralAttack::load_general_attack(void* model_data, s32 animation_data
 /** @brief Create an attack without hit windows. */
 BattleGeneralAttack::BattleGeneralAttack()
 {
-    BattleAttackWindow* window = (BattleAttackWindow*)unk460;
+    BattleAttackWindow* window = windows;
 
-    for (s32 i = 0; i < 10; i++)
+    for (s32 i = 0; i < WINDOW_COUNT; i++)
     {
         window->is_enabled = 0;
         window++;

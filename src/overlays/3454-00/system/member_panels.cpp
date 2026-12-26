@@ -235,7 +235,7 @@ void draw_member_player_icon(BattleStatusPanel* self, s32 member, s32 buffer, Ba
     packet->unk08 = self->unk210;
     s32 kind = actor->controller;
     u32 color = D_3DC150[kind];
-    float factor = 1.0f + 0.2f * func_004CC690(self->unk138);
+    float factor = 1.0f + 0.2f * lib_sine_degree9(self->unk138);
     scale_rgb_in_place(color, factor);
     packet->unk10 = 0x256;
     set_color((u32*)((s64*)packet + 3), color, 1.0f);
@@ -528,7 +528,7 @@ void draw_member_manual_sign(BattleStatusPanel* self, s32 member, s32 buffer)
 
     if (level > 0.0f)
     {
-        float shade = 1.0f + 0.19f * func_004CC690(self->unk13c);
+        float shade = 1.0f + 0.19f * lib_sine_degree9(self->unk13c);
         s32 offset;
         u32 color = (u32)(128.0f * shade) | (u32)(96.0f * shade) << 8 | (u32)(48.0f * shade) << 16 | 0x80000000;
         offset = self->unk110 * member;
@@ -751,8 +751,8 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
             case 1:
                 if (flags & 4)
                 {
-                    offset_x = 40.0f + 2.0f * func_004CC690(self->unk1c4);
-                    offset_y = 53.0f + 2.0f * func_004CC4D0(self->unk1c4);
+                    offset_x = 40.0f + 2.0f * lib_sine_degree9(self->unk1c4);
+                    offset_y = 53.0f + 2.0f * lib_cosine_degree9(self->unk1c4);
                     icon = 0x4B;
                     visible = true;
                 }
@@ -775,7 +775,7 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
                     scale_x = 1.0f;
                     scale_y = 1.0f;
                     offset_x = 10.0f;
-                    offset_y = -6.0f + 3.0f * func_004CC690(self->unk1c4);
+                    offset_y = -6.0f + 3.0f * lib_sine_degree9(self->unk1c4);
                     icon = 0x4F;
                     visible = true;
                 }
@@ -795,7 +795,7 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
             case 5:
                 if (flags & 8)
                 {
-                    scale_x = 0.8f + 0.15f * func_004CC690(self->unk1c4);
+                    scale_x = 0.8f + 0.15f * lib_sine_degree9(self->unk1c4);
                     scale_y = scale_x;
                     offset_x = 66.0f;
                     offset_y = -6.0f;
@@ -838,8 +838,8 @@ void draw_member_conditions(BattleStatusPanel* self, s32 index, s32 buffer, Batt
 
                 if (angle != 0.0f)
                 {
-                    float sine = func_004CC690(angle);
-                    float cosine = func_004CC4D0(angle);
+                    float sine = lib_sine_degree9(angle);
+                    float cosine = lib_cosine_degree9(angle);
                     float center_x = self->unk98 + self->unka8 * (column + (self->unk128 + offset_x));
                     float center_y = self->unk9c + self->unkac * (0.5f * (self->unk12c + offset_y));
 
@@ -1013,14 +1013,14 @@ void draw_member_numbers(BattleStatusPanel* self, s32 index, s32 buffer)
 
             if (value <= 30)
             {
-                float factor = 0.9f + 0.22f * func_004CC690(self->unk140);
+                float factor = 0.9f + 0.22f * lib_sine_degree9(self->unk140);
                 scale_rgb_in_place(color, factor);
             }
         }
 
         s8 text[16];
-        func_0010D710(text, value, 0, 0x20);
-        s32 length = func_0013CA60(text);
+        resident_format_decimal((char*)text, value, 0, 0x20);
+        s32 length = strlen((const char*)text);
         float pen = 182.0f;
         const s64* tag = &self->unk208;
 
@@ -1179,7 +1179,7 @@ void draw_member_bars(BattleStatusPanel* self, s32 index, s32 buffer)
 
             if ((float)current <= 30.0f)
             {
-                glow = 0.8f + 0.2f * func_004CC690(self->unk140);
+                glow = 0.8f + 0.2f * lib_sine_degree9(self->unk140);
             }
         }
 
@@ -1347,8 +1347,8 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     if (self->unk228[member] > 0 && !(((Battle203B70Object*)g_battle)->unk68->pause_flags & 0x29))
     {
         s32 range = self->unk228[member] * 8 / 30;
-        shake_x = func_0010CC40(-range, range);
-        shake_y = func_0010CC40(-range, range);
+        shake_x = resident_random_range(-range, range);
+        shake_y = resident_random_range(-range, range);
     }
 
     u32 back_color = 0x60060E18;
@@ -1405,7 +1405,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     if (((Battle203B70Object*)g_battle)->unk2c_bits.bit7 == 0 &&
         (((Battle203B70Object*)g_battle)->unk70 == actor || (((Battle203B70Object*)g_battle)->unk64 & 9) == 9))
     {
-        level = 0.82f + 0.25f * func_004CC690(self->unk114);
+        level = 0.82f + 0.25f * lib_sine_degree9(self->unk114);
     }
     else
     {
@@ -1613,7 +1613,7 @@ void draw_controlled_member_frame(BattleStatusPanel* self, s32 member, s32 buffe
 
         for (s32 i = 0; i < 2; i++)
         {
-            fade_color_fixed(colors[i], 52.0f + 28.0f * func_004CC690(self->unk130));
+            fade_color_fixed(colors[i], 52.0f + 28.0f * lib_sine_degree9(self->unk130));
         }
 
         Battle2045B0Object2* quad = (Battle2045B0Object2*)packet;
@@ -1925,7 +1925,7 @@ void BattleMemberPanels::update()
     {
         self->unkbe = 0;
         ((BattleState*)g_battle)->app->member_panels = 0;
-        func_004D65C0(self);
+        lib_object_detach_owner(self);
         self->func_slot10();
         return;
     }
@@ -2015,7 +2015,7 @@ void BattleMemberPanels::update()
         default:
             self->unkbe = 0;
             ((BattleState*)g_battle)->app->member_panels = 0;
-            func_004D65C0(self);
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }
@@ -2370,7 +2370,7 @@ struct Battle205BD0Object15
  */
 static inline s32 get_count(LibSystemSettings* block)
 {
-    if (block->checksum != func_00457470(block->key, &block->checksum_start, (u8*)&block->checksum - &block->checksum_start))
+    if (block->checksum != lib_compute_checksum(block->key, &block->checksum_start, (u8*)&block->checksum - &block->checksum_start))
     {
         return 0;
     }
@@ -2392,7 +2392,7 @@ BattleMemberPanels::BattleMemberPanels()
     init_flat_quad_tag((GsGifTag*)self->unk1e8);
     init_shaded_sprite_tag((GsGifTag*)((s32)self->unk1f8));
     init_sprite_tag((GsGifTag*)self->unk208);
-    self->unkfc = (Battle205BD0Object4*)((Battle205BD0Object3*)g_battle)->unk18->party_records;
+    self->unkfc = (Battle205BD0Object4*)g_battle->app->party_records;
     self->unk100 = (Battle205BD0Object5*)&((Battle205BD0Object3*)g_battle)->unk18->party_equipment;
     self->unk118 = 1.0f;
     self->unk11c = 1.0f;
@@ -2428,7 +2428,7 @@ BattleMemberPanels::BattleMemberPanels()
     LibCharacterRecord* record;
     BattleCharacterManager* group;
     count = 0;
-    group = (BattleCharacterManager*)((Battle205BD0Object3*)g_battle)->unk18->characters;
+    group = g_battle->app->characters;
 
     for (j = 0; j < 3; j++)
     {

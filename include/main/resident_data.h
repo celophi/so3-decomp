@@ -212,7 +212,7 @@ extern u8 g_fixed_frame_step;
 extern void* g_debris_effect;
 extern void* g_smoke_effect;
 extern void* g_falling_dust_effect;
-extern void* g_renderer;
+extern class LibRenderer* g_renderer;
 extern void* g_field_allocation_heap;
 extern float g_frame_ticks;
 extern float g_frame_seconds;

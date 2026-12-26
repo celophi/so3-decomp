@@ -328,8 +328,8 @@ void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
         number = 1;
     }
 
-    func_0010D710(text, number, 0, 0x20);
-    s32 count = func_0013CA60(text);
+    resident_format_decimal(text, number, 0, 0x20);
+    s32 count = strlen(text);
     self->unk10c = count;
     u16 width = 0;
 
@@ -467,7 +467,7 @@ void BattleHitCounter::update()
             break;
         default:
             self->unkbe = 0;
-            func_004D65C0(self);
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }

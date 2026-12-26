@@ -7,6 +7,7 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 class BattleMirageActor;
+
 /**
  * @brief Run Mirage's Current Knuckle: three punches, turning to the target before the second and the third.
  * @param self Actor to work on.

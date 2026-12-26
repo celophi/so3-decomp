@@ -29,10 +29,4 @@ public:
     u8 unk518[0x8];
 };
 
-/**
- * @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over.
- * @param self Nel.
- */
-void update_kokuyousen_skill(BattleNelActor* self);
-
 #endif

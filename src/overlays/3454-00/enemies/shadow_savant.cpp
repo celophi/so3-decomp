@@ -11,14 +11,13 @@
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
@@ -28,7 +27,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 class Battle322D90Object4;
 struct Battle322D90Object5;
@@ -40,35 +38,6 @@ extern u8 D_3E2D28[];
 extern u8 D_3E2D38[];
 extern u8 D_3E2D50[];
 extern u8 D_3E2D60[];
-
-struct Battle321C90Object2Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle321C90Object2 : public Battle321C90Object2Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
 
 struct Battle321C90Object3
 {
@@ -107,13 +76,8 @@ void* BattleShadowSavantActor::create_shadow_savant_effect(Battle321C90Object3* 
     s32 shape_index;
     void* records;
     s32 shape_data;
-    void* effects;
-    effect = (BattleEffect*)operator new(0x460, 0);
-
-    if (effect != 0)
-    {
-        effect = (BattleEffect*)func_003B3430(effect);
-    }
+    BattleEffectManager* effects;
+    effect = new (0) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -122,9 +86,7 @@ void* BattleShadowSavantActor::create_shadow_savant_effect(Battle321C90Object3* 
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
-        effect->attacker = this;
-        ((Battle321C90Object2*)&effect->pool)->func_slot2C();
+        effect->set_actors(target, this);
         effect->emitter_count = files->unk08;
 
         if (parent == 0)
@@ -176,13 +138,13 @@ void* BattleShadowSavantActor::create_shadow_savant_effect(Battle321C90Object3* 
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00)), shape_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
+            slot = effects->add(effect, 1, pool);
 
             if (slot >= 0)
             {
                 effect->pool = pool;
                 effect->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
+                serial = effects->get_serial(pool, slot);
                 has_failed = 0;
             }
         }
@@ -207,25 +169,6 @@ void* BattleShadowSavantActor::create_shadow_savant_effect(Battle321C90Object3* 
     return effect;
 }
 
-struct Battle321F10Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4F1];
-    u8 unk561;
-    u8 unk562[0x136];
-    float unk698;
-
-    float get_unk698() const
-    {
-    return unk698;
-    }
-
-    u8 unk69c[0x55C];
-    BattleActionData* unkbf8[2293];
-    float unk2fcc[1];
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -233,16 +176,15 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  *
  * Each one can be hit again only after a delay.
  *
- * @param self Enemy.
  */
-void hit_actors_near_shadow_savant(Battle321F10Object4* self)
+void BattleShadowSavantActor::hit_actors_near_shadow_savant()
 {
     FieldVec4A position;
     FieldVec4A direction;
     FieldVec4A other_position;
-    position = self->unk60;
-    position.y -= 0.5f * self->get_unk698();
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
+    position = this->position;
+    position.y -= 0.5f * get_unk698();
+    float hit_delay = (float)(s32)action_data[action]->hit_interval;
 
     if (hit_delay <= 0.001f)
     {
@@ -258,7 +200,7 @@ void hit_actors_near_shadow_savant(Battle321F10Object4* self)
 
         if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0)
         {
-            float hit_delay2 = self->unk2fcc[i];
+            float hit_delay2 = hit_delays[i];
 
             if (hit_delay2 <= 0.0f)
             {
@@ -272,15 +214,15 @@ void hit_actors_near_shadow_savant(Battle321F10Object4* self)
                     direction.y = position.y - direction.y;
                     direction.z = position.z - direction.z;
                     direction.w = position.w;
-                    func_004CF5E0(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
-                    self->unk2fcc[i] = hit_delay;
+                    battle_apply_attack_hit(this, member, &direction, 1, action, 0, 0x100, 0, 0);
+                    hit_delays[i] = hit_delay;
                 }
             }
             else
             {
-                self->unk2fcc[i] = hit_delay2 - D_1B6688;
+                hit_delays[i] = hit_delay2 - g_frame_ticks;
             }
         }
 
@@ -342,15 +284,15 @@ void BattleShadowSavantActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        sequencer = (s32)start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x24));
+        skill_sequencer = start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x24));
         is_orbiting = 1;
         action_step++;
         break;
     case 1:
     {
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x28);
+        BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             action_step++;
 
@@ -361,7 +303,7 @@ void BattleShadowSavantActor::update_skill_2()
                 const Battle322150Offset* offset = &D_3E2D70[i];
                 set_xyz(&vector, offset->x, offset->y, offset->z);
                 vector.w = 1.0f;
-                vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &vector, &position);
+                vu0_dot_matrix_rows(&sound_emitter->transform, &vector, &position);
                 u8* rotation = (u8*)get_rotation();
                 float delay = 20.0f;
                 orbit_attacks[i].object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2D60, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)rotation, (s32)model,
@@ -381,7 +323,7 @@ void BattleShadowSavantActor::update_skill_2()
         FieldVec4A forward;
         orbit_angle += 0.0418879f;
         func_004CFEE0(&orbit_matrix, orbit_angle);
-        func_004CFF50(&scale_matrix);
+        ((LibMatrix44Value*)&scale_matrix)->set_identity();
         orbit_scale += 1.6f;
         scale_matrix.unk00 = orbit_scale;
         scale_matrix.unk28 = orbit_scale;
@@ -408,7 +350,7 @@ void BattleShadowSavantActor::update_skill_2()
             }
         }
 
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             for (s32 i = 0; i < 3; i++)
             {
@@ -436,15 +378,7 @@ void BattleShadowSavantActor::update_skill_1()
     {
         action_step = 100;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->skill_effect.pool, this->skill_effect.slot, this->skill_effect.serial) == 0)
-        {
-            this->skill_effect.slot = -1;
-            this->skill_effect.serial = -1;
-            this->skill_effect.pool = -1;
-            this->skill_effect.object = 0;
-        }
-
-        BattleShadowSavantActor* target = (BattleShadowSavantActor*)this->skill_effect.object;
+        BattleShadowSavantActor* target = (BattleShadowSavantActor*)this->skill_effect.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -463,7 +397,7 @@ void BattleShadowSavantActor::update_skill_1()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             action_step++;
             LibTransform* target4 = (LibTransform*)this->control_joint2;
@@ -485,15 +419,7 @@ void BattleShadowSavantActor::update_skill_1()
             this->skill_effect.object = (BattleShadowSavantActor*)create_enemy_effect(0x1C, &position, &rotation,
                                                                           &position2, model, (Battle27C2A0Object7*)&this->skill_effect.slot);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->skill_effect.pool, this->skill_effect.slot, this->skill_effect.serial) == 0)
-            {
-                this->skill_effect.slot = -1;
-                this->skill_effect.serial = -1;
-                this->skill_effect.pool = -1;
-                this->skill_effect.object = 0;
-            }
-
-            BattleShadowSavantActor* skill_effect = (BattleShadowSavantActor*)this->skill_effect.object;
+            BattleShadowSavantActor* skill_effect = (BattleShadowSavantActor*)this->skill_effect.get();
 
             if (is_other_object(skill_effect, 0) != 0)
             {
@@ -503,15 +429,7 @@ void BattleShadowSavantActor::update_skill_1()
 
         break;
     case 2:
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->skill_effect.pool, this->skill_effect.slot, this->skill_effect.serial) == 0)
-        {
-            this->skill_effect.slot = -1;
-            this->skill_effect.serial = -1;
-            this->skill_effect.pool = -1;
-            this->skill_effect.object = 0;
-        }
-
-        if (is_other_object((BattleShadowSavantActor*)this->skill_effect.object, 0) != 0)
+        if (is_other_object((BattleShadowSavantActor*)this->skill_effect.get(), 0) != 0)
         {
             LibTransform* control_joint2 = (LibTransform*)this->control_joint2;
 
@@ -549,7 +467,7 @@ void BattleShadowSavantActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        get_motion_marker(&part_set, &marker);
 
         if (!(marker < 1.0f))
         {
@@ -558,15 +476,7 @@ void BattleShadowSavantActor::update_special_attack_1()
                 (BattleEffectBody*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2D38, get_position(),
                                                              get_rotation(), (s32)model, (Battle27BD10Object6*)&this->model_effect.slot, 0.0f);
 
-            if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->model_effect.pool, this->model_effect.slot, this->model_effect.serial) & 0xFF))
-            {
-                this->model_effect.slot = -1;
-                this->model_effect.serial = -1;
-                this->model_effect.pool = -1;
-                this->model_effect.object = 0;
-            }
-
-            BattleEffectBody* model_effect = (BattleEffectBody*)this->model_effect.object;
+            BattleEffectBody* model_effect = (BattleEffectBody*)this->model_effect.get();
 
             if (is_other_object(model_effect, 0) != 0)
             {
@@ -576,22 +486,14 @@ void BattleShadowSavantActor::update_special_attack_1()
             this->skill_effect.object = (BattleModelObject*)create_enemy_effect(0x1B, get_position(), get_rotation(),
                                                                          (FieldVec4A*)D_3E2D50, (s32)model, (Battle27C2A0Object7*)&this->skill_effect.slot);
 
-            if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->skill_effect.pool, this->skill_effect.slot, this->skill_effect.serial) & 0xFF))
-            {
-                this->skill_effect.slot = -1;
-                this->skill_effect.serial = -1;
-                this->skill_effect.pool = -1;
-                this->skill_effect.object = 0;
-            }
-
-            BattleModelObject* skill_effect = (BattleModelObject*)this->skill_effect.object;
+            BattleModelObject* skill_effect = (BattleModelObject*)this->skill_effect.get();
 
             if (is_other_object(skill_effect, 0) != 0)
             {
                 sound_handle = resident_sound_play_at(g_sound, 0x1EE, (LibTransform*)(s32)skill_effect->sound_emitter, 0, 0, 90, 0x5DC);
             }
 
-            set_motion_hold((BattlePartSet*)part_set.parts, 1);
+            set_motion_hold(&part_set, 1);
             memset(hit_delays, 0, 0x2C);
             this->action_timer = 1.0f;
             set_model_render_mode(2);
@@ -609,7 +511,7 @@ void BattleShadowSavantActor::update_special_attack_1()
         if (!(action_timer < 0.0f))
         {
             float scale3 = action_timer;
-            scale3 -= 0.05f * D_1B6688;
+            scale3 -= 0.05f * g_frame_ticks;
             scale3 = ee_max(scale3, 0.0f);
             FieldVec4A* color = &color_value;
             color_value.x = scale3;
@@ -620,11 +522,11 @@ void BattleShadowSavantActor::update_special_attack_1()
             this->action_timer = scale3;
         }
 
-        hit_actors_near_shadow_savant((Battle321F10Object4*)this);
+        hit_actors_near_shadow_savant();
         BattleState* battle = g_battle;
         marker2 = 1.0f;
 
-        if (!(battle_is_effect_loaded((Battle243D50Object*)battle->app->effects, this->model_effect.pool, this->model_effect.slot, this->model_effect.serial) & 0xFF))
+        if (!(battle->app->effects->is_loaded(this->model_effect.pool, this->model_effect.slot, this->model_effect.serial) & 0xFF))
         {
             this->model_effect.slot = -1;
             this->model_effect.serial = -1;
@@ -642,8 +544,8 @@ void BattleShadowSavantActor::update_special_attack_1()
         if (!(marker2 < 1.0f))
         {
             action_step++;
-            set_motion_hold((BattlePartSet*)part_set.parts, 0);
-            resume_motion((BattlePartSet*)part_set.parts);
+            set_motion_hold(&part_set, 0);
+            resume_motion(&part_set);
         }
 
         break;
@@ -653,7 +555,7 @@ void BattleShadowSavantActor::update_special_attack_1()
         if (action_timer3 < 1.0f)
         {
             float action_timer2 = action_timer3;
-            action_timer2 += 0.05f * D_1B6688;
+            action_timer2 += 0.05f * g_frame_ticks;
             action_timer2 = ee_min(action_timer2, 1.0f);
             FieldVec4A* color = &color_value2;
             color_value2.x = action_timer2;
@@ -824,7 +726,7 @@ void BattleShadowSavantActor::update_attack()
     {
         self->unk570 = 100;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
         {
             self->unk2f9c = -1;
             self->unk2fa0 = -1;
@@ -864,7 +766,7 @@ void BattleShadowSavantActor::update_attack()
             {
                 self->unk570++;
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
                 {
                     self->unk2f9c = -1;
                     self->unk2fa0 = -1;
@@ -905,12 +807,12 @@ void BattleShadowSavantActor::update_attack()
                 joint_position.y = left_finger_joint->unkac;
                 joint_position.z = left_finger_joint->unkbc;
                 joint_position.w = 1.0f;
-                func_004CBAC0(&rotation, (void*)(self->unk58 + 0x90));
+                lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)(self->unk58 + 0x90));
                 self->unk3004 = (Battle322D90Object5*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)D_3E2D10, 700.0f,
                                                                                  &joint_position, &rotation,
                                                                                  &FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f), (Battle27B490Object9*)&self->unk2ff8);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
                 {
                     self->unk2ff8 = -1;
                     self->unk2ffc = -1;
@@ -943,7 +845,7 @@ void BattleShadowSavantActor::update_attack()
                                                                                   &joint_position, &rotation,
                                                                                   self->unk50, (Battle321C90Object6*)&self->unk3008, 0.0f);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk3010, self->unk3008, self->unk300c) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk3010, self->unk3008, self->unk300c) == 0)
                 {
                     self->unk3008 = -1;
                     self->unk300c = -1;
@@ -976,7 +878,7 @@ void BattleShadowSavantActor::update_attack()
             joint_position2.z = left_finger_joint2->unkbc;
             joint_position2.w = 1.0f;
 
-            if (battle_is_effect_loaded((Battle243D50Object*)battle->app->effects, self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
+            if (battle->app->effects->is_loaded(self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
             {
                 self->unk2ff8 = -1;
                 self->unk2ffc = -1;
@@ -991,7 +893,7 @@ void BattleShadowSavantActor::update_attack()
                 flight2->unk60 = joint_position2;
             }
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk3010, self->unk3008, self->unk300c) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk3010, self->unk3008, self->unk300c) == 0)
             {
                 self->unk3008 = -1;
                 self->unk300c = -1;
@@ -1006,7 +908,7 @@ void BattleShadowSavantActor::update_attack()
                 model_effect2->unk60 = joint_position2;
             }
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
             {
                 self->unk2ff8 = -1;
                 self->unk2ffc = -1;
@@ -1017,7 +919,7 @@ void BattleShadowSavantActor::update_attack()
             if (is_other_object(self->unk3004, 0) != 0)
             {
                 float growth = self->unk678;
-                growth += 0.016666668f * D_1B6688;
+                growth += 0.016666668f * g_frame_ticks;
                 float shown_growth = growth;
 
                 if (!(shown_growth < 1.0f))
@@ -1036,7 +938,7 @@ void BattleShadowSavantActor::update_attack()
             {
                 self->unk570++;
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk3000, self->unk2ff8, self->unk2ffc) == 0)
                 {
                     self->unk2ff8 = -1;
                     self->unk2ffc = -1;
@@ -1110,12 +1012,10 @@ void BattleShadowSavantActor::on_state_change(u8 new_state, u8 previous_state)
             release_delay = 150;
         }
 
-        void* sequencer = (void*)this->sequencer;
-
-        if (sequencer != 0)
+        if (skill_sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, release_delay);
-            this->sequencer = 0;
+            g_battle->app->sequencers->schedule_release(skill_sequencer, release_delay);
+            skill_sequencer = 0;
         }
     }
     else if (old_state == 0xD)
@@ -1128,15 +1028,7 @@ void BattleShadowSavantActor::on_state_change(u8 new_state, u8 previous_state)
         set_model_render_mode(0);
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->flight.pool, this->flight.slot, this->flight.serial) == 0)
-    {
-        this->flight.slot = -1;
-        this->flight.serial = -1;
-        this->flight.pool = -1;
-        this->flight.object = 0;
-    }
-
-    Battle323560Object2* flight = this->flight.object;
+    Battle323560Object2* flight = this->flight.get();
 
     if (is_other_object(flight, 0) != 0)
     {
@@ -1145,15 +1037,7 @@ void BattleShadowSavantActor::on_state_change(u8 new_state, u8 previous_state)
         this->flight.object = 0;
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->model_effect.pool, this->model_effect.slot, this->model_effect.serial) == 0)
-    {
-        this->model_effect.slot = -1;
-        this->model_effect.serial = -1;
-        this->model_effect.pool = -1;
-        this->model_effect.object = 0;
-    }
-
-    Battle323560Object3* model_effect = (Battle323560Object3*)this->model_effect.object;
+    Battle323560Object3* model_effect = (Battle323560Object3*)this->model_effect.get();
 
     if (is_other_object(model_effect, 0) != 0)
     {
@@ -1162,15 +1046,7 @@ void BattleShadowSavantActor::on_state_change(u8 new_state, u8 previous_state)
         this->model_effect.object = 0;
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->skill_effect.pool, this->skill_effect.slot, this->skill_effect.serial) == 0)
-    {
-        this->skill_effect.slot = -1;
-        this->skill_effect.serial = -1;
-        this->skill_effect.pool = -1;
-        this->skill_effect.object = 0;
-    }
-
-    BattleShadowSavantActor* skill_effect = (BattleShadowSavantActor*)this->skill_effect.object;
+    BattleShadowSavantActor* skill_effect = (BattleShadowSavantActor*)this->skill_effect.get();
 
     if (is_other_object(skill_effect, 0) != 0)
     {
@@ -1187,7 +1063,7 @@ void BattleShadowSavantActor::on_state_change(u8 new_state, u8 previous_state)
         this->sound_handle = -1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the effects. */

@@ -15,7 +15,6 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct Obj27E060;
 
 extern u8 D_3E1970[];
 extern u8 D_3E1980[];
@@ -209,7 +208,7 @@ void BattleTarantulaActor::shoot_tarantula_thread(float angle, s16 unused)
         angles.x = 0.0f;
         angles.z = 0.0f;
         lib_quaternion_from_euler((FieldVec4B*)&turn, (float*)&angles);
-        func_004CEAE0(&rotation, &turn);
+        lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)turn);
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle350760Object2* flight = (Battle350760Object2*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E19C0, 500.0f,
                                                                                              (Battle27B870Object7*)&start, (Battle27B870Object8*)&rotation,
@@ -416,7 +415,7 @@ void BattleTarantulaActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

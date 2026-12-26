@@ -15,7 +15,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
@@ -26,10 +26,6 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
-
-struct Battle3B3AB0Object3;
 
 extern const char D_3E7860[];
 extern u8 D_3E5920[];
@@ -52,20 +48,12 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
     FieldVec4A direction;
     BattleIndexedData* records;
     bool has_failed;
-    BattleGeneralAttack* attack = (BattleGeneralAttack*)operator new(0x5D0, 419, D_3E7840);
+    BattleGeneralAttack* attack = new (419, D_3E7840) BattleGeneralAttack;
 
     if (attack != 0)
     {
-        attack = (BattleGeneralAttack*)func_003C3BC0(attack);
-    }
-
-    if (attack != 0)
-    {
-        attack->target = attacker;
-        attack->attacker = self;
-        static_cast<BattleEffectOwner&>(*attack).link_owner();
-        attack->attack_kind = 1;
-        attack->attack_index = 5;
+        attack->set_actors(attacker, self);
+        attack->set_attack(1, 5);
         attack->emitter_count = D_3E593C[0];
         records = &self->effect_records;
         s32 data_start = battle_get_indexed_entry(records, D_3E5938[0]);
@@ -75,7 +63,7 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
 
         if (attack->load((void*)battle_get_indexed_entry(records, D_3E5930[0]), battle_get_indexed_entry(records, D_3E5934[0]), data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+            s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
@@ -86,8 +74,8 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
                 attack->hit_interval = 80.0f;
                 BattleActionTiming* timing = &action_data->timings[0];
                 has_failed = 0;
-                s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
+                s32 window = attack->add_window(4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+                attack->set_window_sound(window, action_data->hit_sound);
                 get_direction_between_nodes(self, self->sound_emitter, attacker->sound_emitter, &direction);
                 attack->direction = direction;
                 attack->takes_rotation_direction = 0;
@@ -262,14 +250,14 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
 
         if (record_entry2 != 0 && flight->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), record_entry2, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+            s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
             if (slot >= 0)
             {
                 flight->unk1da = 1;
                 flight->unkd0 = 2;
                 flight->unkd4 = slot;
-                ((BattleFireBoltEffect*)((Battle3B3AB0Object3*)flight))->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
+                ((BattleFireBoltEffect*)flight)->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
                 has_failed = 0;
             }
         }
@@ -597,7 +585,7 @@ void BattleDragonZombieActor::update_attack()
                     }
 
                     muzzle_position = func_004DA6F0(this->shot_node);
-                    func_004E64E0(&rotation, (void*)((s32)sound_emitter + 0x90));
+                    lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)((s32)sound_emitter + 0x90));
                     func_004E7600(&rotation, &forward);
                     shoot_dragon_zombie_flight((Battle345B10Object3*)D_3E5920, (FieldVec4A*)&muzzle_position, &forward, &rotation, 700.0f);
                 }
@@ -705,7 +693,7 @@ void BattleDragonZombieActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the node the shots start at. */

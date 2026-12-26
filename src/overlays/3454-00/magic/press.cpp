@@ -1,6 +1,4 @@
-#include "overlays/3454-00/magic/press.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/outside_functions.h"
@@ -11,112 +9,44 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/magic/press_object.h"
 
-class BattleActor;
 class BattleEffect;
-struct BattleIndexedData;
-class LibTransform;
-
-struct Battle385070Object4;
-
-extern u8 D_16C2C0[];
-extern u8 D_16C2E4[];
-
-struct Battle385070Object4Bitsd6
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle385070Object4
-{
-    u8 unk00[0x48];
-    BattleSequencer* unk48;
-    u8 unk4c[0x8];
-    BattleActor* unk54;
-    s32 unk58;
-    u8 unk5c[0x7A];
-    union
-    {
-    u8 unkd6;
-    Battle385070Object4Bitsd6 unkd6_bits;
-    };
-    u8 unkd7[0x1];
-    u8 unkd8[8];
-    BattlePressEffect* unke0;
-    s16 unke4;
-    s16 unke6;
-};
-
-struct Battle385070Object2Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle385070Object2 : public Battle385070Object2Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
 
 /**
  * @brief Drop the weight of Press on the first target.
- * @param self Spell script.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void create_press_effect(Battle385070Object4* self)
+void BattleMagicScript::create_press_effect()
 {
-    BattlePressEffect* made = new (0) BattlePressEffect;
-    BattlePressEffect* effect = made;
+    BattlePressEffect* effect = new (0) BattlePressEffect;
 
     if (effect != 0)
     {
-        effect->target = (void*)self->unk58;
-        effect->attacker = self->unk54;
-        ((Battle385070Object2*)&effect->pool)->func_slot2C();
-        effect->attack_kind = 0;
-        effect->attack_index = 0x1D;
-        bool has_failed = 1;
+        effect->target = targets[0];
+        effect->attacker = caster;
+        static_cast<BattleEffectOwner&>(*effect).link_owner();
+        effect->set_attack(0, SPELL_PRESS);
+        bool has_failed = true;
         effect->unk458[0] = 0;
 
-        if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 0)), battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 1),
-                                battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 2), 0) &
+        if (effect->load((void*)(battle_get_indexed_entry(&data, 0)), battle_get_indexed_entry(&data, 1),
+                                battle_get_indexed_entry(&data, 2), 0) &
             0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
-                if (self->unkd6_bits.bit6 != 0)
+                if (state.is_chained != 0)
                 {
-                    effect->power_rate = from_sixteenths(self->unk54->get_chain_bonus());
+                    effect->power_rate = from_sixteenths(caster->get_chain_bonus());
                 }
 
-                s32 smoke_data = battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 4);
-                effect->smoke_model_data = battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 3);
+                s32 smoke_data = battle_get_indexed_entry(&data, 4);
+                effect->smoke_model_data = battle_get_indexed_entry(&data, 3);
                 effect->smoke_animation_data = smoke_data;
                 effect->hit_mode = 2;
-                has_failed = 0;
-                self->unke4 = slot;
-                self->unke6 = 2;
+                has_failed = false;
+                effects[0].slot = slot;
+                effects[0].pool = 2;
             }
         }
 
@@ -128,9 +58,9 @@ void create_press_effect(Battle385070Object4* self)
         }
     }
 
-    self->unke0 = effect;
-    self->unk48 = battle_start_sequencer(self->unk54, (void*)battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 7));
-    BattleSequencer* sequencer = self->unk48;
+    effects[0].effect = effect;
+    sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 7));
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0 && effect != 0)
     {
@@ -139,116 +69,34 @@ void create_press_effect(Battle385070Object4* self)
     }
 }
 
-struct Battle3852B0Object9
-{
-    u8 unk00[0x8];
-};
-
-struct Battle3852B0Object6Bitsd6
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 2;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
-
-struct Battle3852B0Object6
-{
-    Battle3852B0Object9 unk00[2];
-    u8 unk10[0x4];
-    u8 unk14;
-    u8 unk15[0x3];
-    float unk18;
-    u8 unk1c[0x34];
-    s32 unk50;
-    s32 unk54;
-    u8 unk58[0x7E];
-    union
-    {
-    u8 unkd6;
-    Battle3852B0Object6Bitsd6 unkd6_bits;
-    };
-    u8 unkd7[0x1];
-    u8 unkd8[8];
-    BattleMagicScriptEffect unke0[3];
-};
-
-struct Battle3852B0Object4Layout
-{
-    u8* unk00;
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[91];
-    s8 unkeb;
-    u8 unkec[0x1BC];
-    u8* unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    u8 unk338[0x65];
-    u8 unk39d;
-    u8 unk39e[0x4];
-    s8 unk3a2;
-    u8 unk3a3[0xD5];
-    s8 unk478;
-    s8 unk479;
-    s8 unk47a;
-};
-
-struct Battle3852B0Object4LayoutInit : Battle3852B0Object4Layout
-{
-    Battle3852B0Object4LayoutInit()
-    {
-    (s32) func_003B3430(this);
-    }
-
-    ~Battle3852B0Object4LayoutInit();
-};
-
-struct Battle3852B0Object4LayoutMade : Battle3852B0Object4LayoutInit
-{
-    Battle3852B0Object4LayoutMade()
-    {
-    unk00 = D_16C2C0;
-    unk2a8 = D_16C2E4;
-    unk478 = 0;
-    unk479 = 0;
-    unk47a = 0;
-    }
-};
-
 /**
  * @brief Take the object of a slot off its layer.
  * @param slot Slot to free.
  */
 static inline void release_slot(BattleMagicScriptEffect* slot)
 {
-    battle_remove_effect((Battle2440D0Object3*)(g_battle->app->effects), (s32)slot->pool, (u32)slot->slot);
+    g_battle->app->effects->remove((s32)slot->pool, (u32)slot->slot);
     slot->effect = 0;
 }
 
 /**
  * @brief Run the spell Press: drop the weight, send three bunnies away from where it landed and end when they are gone.
- * @param self Spell script.
  */
-void update_press_spell(Battle3852B0Object6* self)
+void BattleMagicScript::update_press_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->unk14)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings((BattleMagicScript*)self, 0, 1.5f);
-            create_press_effect((Battle385070Object4*)self);
-            self->unk14 = 1;
+            create_magic_start_rings(0, 1.5f);
+            create_press_effect();
+            step = 1;
             break;
         case 1:
         {
-            BattleMagicScriptEffect* slot = &self->unke0[0];
-            BattleEffect* first = (BattleEffect*)slot->effect;
+            BattleMagicScriptEffect* slot = &effects[0];
+            BattleEffect* first = slot->effect;
 
             if (first != 0)
             {
@@ -258,44 +106,44 @@ void update_press_spell(Battle3852B0Object6* self)
 
                     if (g_battle->status->phase <= 5)
                     {
-                        self->unk14 = 2;
+                        step = 2;
                         FieldVec4A position = first->position;
                         position.y -= 50.0f;
                         float heading = battle_random_below(3.1415927f);
 
                         for (s32 bunny_index = 0; bunny_index < 3; bunny_index++)
                         {
-                            BattleEffect* bunny = (BattleEffect*)new (0) Battle3852B0Object4LayoutMade;
+                            BattlePressBunny* bunny = new (0) BattlePressBunny;
 
                             if (bunny != 0)
                             {
                                 FieldVec4A heading_vector;
                                 FieldVec4A direction;
-                                bunny->target = (void*)self->unk54;
+                                bunny->target = caster;
                                 bunny->position = position;
-                                func_004CC2D0(heading, &heading_vector);
+                                lib_compute_sine_cosine_pair_degree9(heading, (LibVector4*)&heading_vector);
                                 heading += 2.0943952f + battle_random_below(0.37699112f);
                                 clear_vector((LibVector4*)&direction);
                                 direction.w = 1.0f;
                                 direction.x = heading_vector.w;
                                 direction.z = heading_vector.z;
-                                func_004CCC50(&bunny->rotation, &direction, 0.0f);
+                                lib_quaternion_from_direction_xz((float*)&bunny->rotation, (const LibVector4*)&direction, 0.0f);
                                 bunny->direction = direction;
                                 bunny->takes_rotation_direction = 0;
                                 bool has_failed = true;
 
-                                if (bunny->load((void*)(battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)5)),
-                                                       battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)6), 0, 0) &
+                                if (bunny->load((void*)(battle_get_indexed_entry(&data, 5)),
+                                                       battle_get_indexed_entry(&data, 6), 0, 0) &
                                     0xFF)
                                 {
-                                    s32 slot_index = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), bunny, (s32)1, (s32)2);
+                                    s32 slot_index = g_battle->app->effects->add(bunny, 1, 2);
 
                                     if (slot_index >= 0)
                                     {
                                         bunny->advances_motion = 0;
-                                        self->unke0[bunny_index].slot = slot_index;
+                                        effects[bunny_index].slot = slot_index;
                                         has_failed = false;
-                                        self->unke0[bunny_index].pool = 2;
+                                        effects[bunny_index].pool = 2;
                                     }
                                 }
 
@@ -303,22 +151,22 @@ void update_press_spell(Battle3852B0Object6* self)
                                 {
                                     bunny->destroy();
                                     bunny = 0;
-                                    func_00121FE0(0);
+                                    FlushCache(0);
                                 }
                             }
 
-                            self->unke0[bunny_index].effect = (BattleEffect*)bunny;
+                            effects[bunny_index].effect = bunny;
                         }
                     }
                     else
                     {
-                        self->unk14 = 3;
+                        step = 3;
                     }
                 }
             }
             else
             {
-                self->unk14 = 3;
+                step = 3;
             }
 
             break;
@@ -329,11 +177,11 @@ void update_press_spell(Battle3852B0Object6* self)
 
             for (s32 index = 0; index < 3; index++)
             {
-                BattleMagicScriptEffect* slot = &self->unke0[index];
+                BattleMagicScriptEffect* slot = &effects[index];
 
-                if (self->unke0[index].effect != 0)
+                if (effects[index].effect != 0)
                 {
-                    if (((BattleEffect*)self->unke0[index].effect)->is_finished != 0)
+                    if (effects[index].effect->is_finished != 0)
                     {
                         release_slot(slot);
                     }
@@ -346,37 +194,37 @@ void update_press_spell(Battle3852B0Object6* self)
 
             if (all_finished)
             {
-                self->unk14 = 3;
+                step = 3;
             }
 
             break;
         }
         case 3:
-            if (self->unkd6_bits.bit1 != 0)
+            if (state.is_caster_free != 0)
             {
-                self->unkd6_bits.bit4 = 1;
-                self->unk50 = 0;
-                self->unkd6_bits.bit0 = 0;
+                state.is_finished = 1;
+                file_data = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->unk14 = 3;
+            step = 3;
             break;
         }
 
-        if (self->unkd6_bits.bit1 == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->unk18;
-            time += D_1B6688;
+            float time = timer;
+            time += g_frame_ticks;
             float new_time = time;
 
             if (!(new_time < 90.0f))
             {
-                self->unkd6_bits.bit1 = 1;
+                state.is_caster_free = 1;
             }
 
-            self->unk18 = new_time;
+            timer = new_time;
         }
     }
 }

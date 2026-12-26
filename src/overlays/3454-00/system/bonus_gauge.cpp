@@ -72,7 +72,7 @@ void BattleBonusGauge::draw_gauge_break_message(s32 buffer)
         packet->unk10 = 0x256;
         u32 color = ((u32)(128.0f * level) << 24) | 0x144C80;
         u32* out = &packet->unk18;
-        float factor = 0.84f + 0.28f * func_004CC690(break_message_phase);
+        float factor = 0.84f + 0.28f * lib_sine_degree9(break_message_phase);
         u32 shade = color;
         scale_rgb_in_place(shade, factor);
         out[0] = shade;
@@ -133,7 +133,7 @@ void BattleBonusGauge::draw_bonus_rate(s32 buffer)
     float scale_y = area_scale_y;
     float x = (float)viewport_left + scale_x * (320.0f + (rate_x + slide_x));
     float y = (float)viewport_top + 0.5f * (224.0f + rate_y) * scale_y;
-    bool chained = func_003F5CC0(g_battle->bonus_values) >= 1;
+    bool chained = g_battle->bonus_values->get_small_value() >= 1;
     packet[0] = shaded_quad_tag;
     packet[1] = unk2500;
     float bar_height;
@@ -195,7 +195,7 @@ void BattleBonusGauge::draw_bonus_rate(s32 buffer)
 
     if (count <= 0)
     {
-        float glow = 0.8f + 0.2f * func_004CC690(empty_rate_phase);
+        float glow = 0.8f + 0.2f * lib_sine_degree9(empty_rate_phase);
         color = (u32)(72.0f * glow) << 16 | ((u32)(128.0f * glow) | (u32)(64.0f * glow) << 8) | 0x80000000;
     }
     else if (!(rate_time < 0.8f * rate_interval) || count <= 20)
@@ -244,9 +244,9 @@ void BattleBonusGauge::draw_bonus_rate(s32 buffer)
     x -= scale_x;
     packet += 28;
     char text[4];
-    func_0010D710(text, count, 0, 0x20);
+    resident_format_decimal(text, count, 0, 0x20);
 
-    for (s32 i = func_0013CA60(text) - 1; i >= 0; i--)
+    for (s32 i = (s32)strlen(text) - 1; i >= 0; i--)
     {
         packet[0] = sprite_tag;
         packet[1] = unk2520;
@@ -286,8 +286,8 @@ void BattleBonusGauge::draw_bonus_rate(s32 buffer)
         packet[7] = pack_position(base_x + width, y + height, 0xFFF2B7);
         packet += 8;
         char chain_text[4];
-        func_0010D710(chain_text, func_003F5CC0(g_battle->bonus_values), 0, 0x20);
-        s32 length = func_0013CA60(chain_text);
+        resident_format_decimal(chain_text, g_battle->bonus_values->get_small_value(), 0, 0x20);
+        s32 length = strlen(chain_text);
         base_x += 39.0f * scale_x;
         y -= 15.5f * scale_y;
 
@@ -422,7 +422,7 @@ void draw_gauge_particles(Battle20B1D0Object3* self, s32 buffer)
                 {
                     FieldVec4A rotation;
                     float width, full, x, y, height, center_x, center_y, px, py;
-                    func_004CC2D0(entry->unk18, &rotation);
+                    lib_compute_sine_cosine_pair_degree9(entry->unk18, (LibVector4*)&rotation);
                     width = entry->unk08;
                     full = entry->unk0c;
                     x = entry->unk00;
@@ -688,7 +688,7 @@ void draw_bonus_bar(Battle20BC20Owner* self, s32 buffer)
 
     if (!self->unk2598.bit2 && amount > 0x12C0)
     {
-        glow = alpha * (1.0f - 0.6f * func_004CC690(self->unk2548));
+        glow = alpha * (1.0f - 0.6f * lib_sine_degree9(self->unk2548));
     }
     else
     {
@@ -945,7 +945,7 @@ struct Battle20CBC0Object4
 static inline void close_gauge(Battle20CBC0Object3* self)
 {
     self->unkbe = 0;
-    func_004D65C0(self);
+    lib_object_detach_owner(self);
     self->func_slot10();
 }
 
@@ -978,7 +978,7 @@ void BattleBonusGauge::update()
     self->unk2598_bits.bit3 = self->unk2598_bits.bit2;
     void* gauge = gauge_of(g_battle);
 
-    if (func_003F5D40(gauge) >= 0x1900)
+    if (((LibProtectedValues*)gauge)->get_large_value() >= 0x1900)
     {
         self->unk2534 = 0x1900;
         self->unk2598_bits.bit2 = 1;
@@ -987,15 +987,15 @@ void BattleBonusGauge::update()
     {
         if (self->unk2538 >= 0x1900)
         {
-            func_00112400(D_1B65F8, 0x1C1, 0, 0, 120, 0x40, 3000);
-            func_00112400(D_1B65F8, 0x1E2, 0, 0, 0x70, 0x40, -4000);
+            resident_sound_play(g_sound, 0x1C1, 0, 0, 120, 0x40, 3000);
+            resident_sound_play(g_sound, 0x1E2, 0, 0, 0x70, 0x40, -4000);
             self->unk253c = 1;
         }
 
         self->unk2598_bits.bit2 = 0;
     }
 
-    self->unk2538 = func_003F5D40(gauge);
+    self->unk2538 = ((LibProtectedValues*)gauge)->get_large_value();
 
     if (!(g_battle->status->pause_flags & 0x29))
     {
@@ -1017,7 +1017,7 @@ void BattleBonusGauge::update()
                     u16 key = ((rate & 0xFF) << 8) + (resident_next_random_word() & 0xFF);
                     manager->status->encoded_bonus_rate = rate ^ key;
                     manager->status->bonus_rate_key = key;
-                    func_00112400(D_1B65F8, 0x10, 0, 0, 0x7F, 0x40, 0);
+                    resident_sound_play(g_sound, 0x10, 0, 0, 0x7F, 0x40, 0);
                 }
             }
         }
@@ -1156,7 +1156,7 @@ void BattleBonusGauge::update()
             }
         }
 
-        s32 amount = func_003F5D40(gauge);
+        s32 amount = ((LibProtectedValues*)gauge)->get_large_value();
 
         if (self->unk2534 > amount)
         {
@@ -1204,7 +1204,7 @@ void BattleBonusGauge::update()
         }
         else
         {
-            if (func_003F5D40(gauge) > 0x1580)
+            if (((LibProtectedValues*)gauge)->get_large_value() > 0x1580)
             {
                 self->unk2548 += 0.78f * ticks;
             }

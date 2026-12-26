@@ -13,9 +13,11 @@
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/nel.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+class Battle2D01A0Object;
 
 /**
  * @brief Let the whirlwind end.
@@ -46,11 +48,11 @@ void BattleEffect::hit_actor_with_fujin(s32 origin, void* contact_point, void* a
 void BattleFujinEffect::on_model_created()
 {
     void* model_scene = model;
-    wind_model = (void*)func_00473940(model_scene, (const char*)D_3E0B18);
+    wind_model = (void*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0B18);
     spin_node = (s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0B20);
     spin_node2 = (s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0B28);
     spin_node3 = (s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0888);
-    second_wind_model = (void*)func_00473940(model_scene, (const char*)D_3E0B38);
+    second_wind_model = (void*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0B38);
 }
 
 struct Battle2D01A0Object4
@@ -177,7 +179,7 @@ void BattleFujinEffect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
     Battle2D01A0Object* wind_model = self->unk460;
 
     if (wind_model != 0)
@@ -347,27 +349,15 @@ void BattleNelActor::update_active_fujin()
             {
                 ability_active = 0;
                 has_placed_object = 0;
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, fujin_effect.pool, fujin_effect.slot);
-                void* sequencer = (void*)(s32)this->sequencer;
-
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    this->sequencer = 0;
-                }
+                g_battle->app->effects->remove(fujin_effect.pool, fujin_effect.slot);
+                release_sequencer(3);
             }
         }
         else
         {
             ability_active = 0;
             has_placed_object = 0;
-            void* leftover_sequencer = (void*)(s32)this->sequencer;
-
-            if (leftover_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, leftover_sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
     }
     else
@@ -391,284 +381,64 @@ void BattleNelActor::update_active_fujin()
 }
 
 class BattleActor;
-class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
-class BattlePlayerActor;
-
-class Battle2D07E0Object2;
 extern float D_3E0460[];
 
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2D07E0Object5
-{
-    u8 unk00[0x8];
-};
-
-class Battle2D07E0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual s32 func_slot6C(s32 value0);
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[896];
-    u8 unk570;
-    s8 unk571;
-    u8 unk572[0x616];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0x8];
-    s8 unkcda;
-    u8 unkcdb[0x4];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2D07E0Object5 unkda4[1067];
-    Battle2D07E0Object2* unk2efc;
-    s16 unk2f00;
-    s16 unk2f02;
-    s32 unk2f04;
-};
-
-class Battle2D07E0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2D07E0Object4* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-    u8 unk39b[0xBD];
-    s8 unk458;
-    u8 unk459[0x1B];
-    s32 unk474;
-    s32 unk478;
-    float unk47c;
-    s8 unk480;
-    s8 unk481;
-};
-
-/**
- * @brief Update Fujin: create the whirlwind around Nel. Its time grows with the level of the ability.
- * @param self Nel.
- */
-void update_fujin_skill(Battle2D07E0Object4* self)
+/** @brief Update Fujin: create the whirlwind around Nel. Its time grows with the level of the ability. */
+void BattleNelActor::update_fujin_skill()
 {
     float extra_time;
 
-    switch (self->unk570)
+    switch (action_step)
     {
     case 0:
 
-        ((BattleNelActor*)self)->stop_nel_skill_effects();
-        self->unkcd1 = 1;
-        self->unkcda = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        void* old_sequencer = (void*)self->unkbb8;
+        stop_nel_skill_effects();
+        ability_active = 1;
+        has_placed_object = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->unkbb8 = 0;
-        }
-
-        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
-        self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5));
-        Battle2D07E0Object2* made = (Battle2D07E0Object2*)new (0) BattleFujinEffect;
-        Battle2D07E0Object2* effect = made;
+        void* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = (BattleSequencer*)((s32)battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5)));
+        BattleFujinEffect* made = new (0) BattleFujinEffect;
+        BattleFujinEffect* effect = made;
 
         if (effect != 0)
         {
-            effect->unk334 = self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-            s32 ability = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = ability;
-            FieldVec4A start_position = self->unk60;
-            effect->unk60 = start_position;
-            effect->unk458 = 0;
+            effect->set_actors(target, this);
+            s32 ability = this->ability;
+            effect->set_attack(2, ability);
+            FieldVec4A start_position = position;
+            effect->position = start_position;
+            effect->unk458[0] = 0;
             void* manager = (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 2);
             s32 shape_data = battle_copy_aligned((s32)manager, battle_get_indexed_entry((BattleIndexedData*)ability_data, 3) - (s32)manager);
             bool has_failed = 1;
 
             if (shape_data != 0)
             {
-                if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, 0),
+                if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)ability_data, 0)),
                                         battle_get_indexed_entry((BattleIndexedData*)ability_data, 1), shape_data, 1) &
                     0xFF)
                 {
-                    manager = (void*)(s32)g_battle->app->effects;
-                    s32 effect_slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                    s32 effect_slot;
+                    BattleEffectManager* effects = g_battle->app->effects;
+                    effect_slot = effects->add(effect, 1, 2);
 
                     if (effect_slot >= 0)
                     {
-                        float chain_bonus = from_sixteenths(self->func_slotC8());
+                        float chain_bonus = from_sixteenths(get_chain_bonus());
                         has_failed = 0;
-                        effect->unk394 = chain_bonus;
-                        effect->unk39a = 2;
-                        effect->unk290 = 2;
-                        effect->unk294 = effect_slot;
-                        self->unk2f02 = 2;
-                        self->unk2f00 = effect_slot;
-                        self->unk2f04 = battle_get_effect_serial((Battle243E00Object2*)manager, 2, effect_slot);
-                        s32 level = self->func_slot6C(0x43);
+                        effect->power_rate = chain_bonus;
+                        effect->hit_mode = 2;
+                        effect->pool = 2;
+                        effect->slot = effect_slot;
+                        fujin_effect.pool = 2;
+                        fujin_effect.slot = effect_slot;
+                        fujin_effect.serial = effects->get_serial(2, effect_slot);
+                        s32 level = get_ability_level(0x43);
 
                         if (level < 0)
                         {
@@ -696,27 +466,27 @@ void update_fujin_skill(Battle2D07E0Object4* self)
                             break;
                         }
 
-                        effect->unk47c = 84.0f + extra_time;
+                        effect->duration = 84.0f + extra_time;
                     }
                 }
             }
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->unk2efc = effect;
-        self->unk570++;
-        self->unk571 = 0;
+        fujin_effect.object = effect;
+        action_step++;
+        action_counter2 = 0;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished(&part_set))
         {
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
 
         break;

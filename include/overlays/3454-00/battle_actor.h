@@ -3,7 +3,9 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_sequencer_manager.h"
 #include "overlays/3454-00/battle_tint.h"
 
 struct BattleTintTexture;
@@ -228,7 +230,7 @@ public:
     s16 voice_set;
     s16 cast_slot;
     s16 blocking_actor_count;
-    u8 unk58a[0x2];
+    s16 unk58a;
     s16 attack_hit_sound;
     s16 regeneration_count;
     s16 attack_boost;
@@ -273,13 +275,7 @@ public:
     s32 unk610;
     s32 unk614;
     u8 unk618[0x14];
-    float hit_timers;
-    s32 unk630;
-    s32 unk634;
-    s32 unk638;
-    s32 unk63c;
-    float unk640;
-    u8 unk644[0x14];
+    float hit_timers[11];
     float eyelid_weight;
     float motion_speed;
     float run_input_rate;
@@ -351,7 +347,10 @@ public:
     s32 delayed_damage_head;
     s32 delayed_damage_tail;
 #ifdef SO3_BATTLE_3253
-    u8 delayed_damage[0x284];
+    u8 delayed_damage[0xE0];
+    u32 unk85c;
+    u8 unk860;
+    u8 unk861[0x19F];
 #else
     u8 delayed_damage[0xA8];
     BattleTintTexture* unk820[1];
@@ -405,6 +404,20 @@ struct Battle29D5B0Object7;
 struct Battle2A8B40Object8;
 struct Battle2A91D0Object7;
 class FieldVec4A;
+class BattleMagicCharge;
+
+/** @brief What a computer-controlled actor has learned about one action of one opponent. */
+struct BattleThreatMemory
+{
+    float range;
+    float hit_time;
+    s32 damage;
+    float dodge_time;
+    u8 failed_dodges;
+    u8 heavy_dodge_bonus;
+    u8 light_dodge_bonus;
+    u8 unk13[0x1];
+};
 
 /** Battle effect body with 0xCD0 bytes of character state, with vtable D_15F8D0 in main data. */
 class BattleActor : public BattleActorBody
@@ -517,6 +530,19 @@ public:
 
     virtual void refresh_equipment();
 
+    /**
+     * @brief Forget the sequencer and let it end after a delay.
+     * @param delay Time in ticks.
+     */
+    void release_sequencer(s32 delay)
+    {
+        if (sequencer != 0)
+        {
+            g_battle->app->sequencers->schedule_release(sequencer, delay);
+            sequencer = 0;
+        }
+    }
+
     void* path;
     float path_radius;
     float path_angle;
@@ -543,7 +569,7 @@ public:
     s32 unkb28;
     float unkb2c;
     FieldVec4A unkb30;
-    u8 unkb40[0x4];
+    void* unkb40;
     BattleTintTexture tint_textures[8];
     LibCharacterRecord* record;
     BattleActor* target;
@@ -552,7 +578,7 @@ public:
     s32 face_shape;
     Battle2A1CA0Object4* mouth_shape;
     Battle3A8F80Object10* aura_effect;
-    s32 cast_effect;
+    BattleMagicCharge* cast_effect;
     Battle3BC5C0Object4* stun_effect;
     Battle2944F0Object* paralysis_effect;
     Battle293FB0Object* confusion_effect;
@@ -1057,7 +1083,7 @@ public:
      * @param target Target actor.
      * @param ability Ability number of the spell.
      */
-    void start_cast_on_target(s32 target, s32 ability);
+    void start_cast_on_target(BattleActor* target, s32 ability);
 
     /**
      * @brief Start to tint the model of an actor for a condition, or to remove a tint.
@@ -1192,19 +1218,11 @@ struct BattleIndexedData;
 /** First 0x24 bytes of BattleTriFunnelState: its data ahead of the vtable pointer. */
 struct BattleTriFunnelStateData
 {
-#ifdef SO3_BATTLE_3253
     u8 departure_point[0x10];
     BattleIndexedData* record;
     LibTransform* weapon_node;
     float attack_timer;
     float duration;
-#else
-    u8 unk00[0x10];
-    s32 unk10;
-    s32 unk14;
-    float attack_timer;
-    float unk1c;
-#endif
     u8 is_ending;
     u8 unk21[0x3];
 };

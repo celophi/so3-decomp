@@ -78,7 +78,7 @@ public:
     u8 unk2f90[0x4];
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> star_effect;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     s32 star_nodes[2][12];
     float star_glow_times[12];
     float star_hit_delays[12];

@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2C4B60Object5;
 class BattleRogerActor;
 
 /** Battle object with vtable D_1602E0 in main data. */
@@ -40,11 +39,5 @@ public:
     s32 hit_actor_count;
     u8 unk4a4[0xC];
 };
-
-/**
- * @brief Update the ability that swings a whip of heat.
- * @param self Roger.
- */
-void update_heat_whip_skill(Battle2C4B60Object5* self);
 
 #endif

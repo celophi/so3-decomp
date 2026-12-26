@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/trident_arts.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -24,13 +23,7 @@ extern Battle2D0EB0Object6 D_3E1DB0[];
 void BattleMariaActor::stop_trident_arts()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -60,11 +53,7 @@ void BattleMariaActor::update_trident_arts_skill()
         set_motion_repeat(&part_set, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
@@ -78,8 +67,8 @@ void BattleMariaActor::update_trident_arts_skill()
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, target, this);
-            set_effect_attack(*attack, 2, ability);
+            attack->set_actors(target, this);
+            attack->set_attack(2, ability);
             FieldVec4A position = this->position;
             attack->position = position;
             FieldVec4A rotation = this->rotation;
@@ -90,8 +79,10 @@ void BattleMariaActor::update_trident_arts_skill()
 
             if (shape_or_effects != 0 && attack->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), (s32)shape_or_effects, 1) & 0xFF)
             {
+                s32 slot;
+                // TODO: My guess is that the manager had a variable of its own; sharing this one is the only way I found to match.
                 shape_or_effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)shape_or_effects, attack, 1, 2);
+                slot = ((BattleEffectManager*)shape_or_effects)->add(attack, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -101,18 +92,18 @@ void BattleMariaActor::update_trident_arts_skill()
                     attack->shape_follows_node = 1;
                     attack->shape_node = lib_find_named_entry(attack->model, D_3E2048);
                     attack->hit_interval = 15.0f;
-                    s32 first_window = add_attack_window(attack, 4, 14.0f, 22.0f);
-                    s32 second_window = add_attack_window(attack, 4, 50.0f, 59.0f);
-                    s32 third_window = add_attack_window(attack, 4, 83.0f, 96.0f);
-                    set_attack_window_knockback(get_attack_windows(attack), first_window, 20.0f, 45.0f);
-                    set_attack_window_knockback_resistance(get_attack_windows(attack), first_window, 0x20);
-                    set_attack_window_knockback(get_attack_windows(attack), second_window, 40.0f, 50.0f);
-                    set_attack_window_knockback_resistance(get_attack_windows(attack), second_window, 0x20);
-                    set_attack_window_knockback(get_attack_windows(attack), third_window, 70.0f, 35.0f);
-                    set_attack_window_knockback_resistance(get_attack_windows(attack), third_window, 0x20);
+                    s32 first_window = attack->add_window(4, 14.0f, 22.0f);
+                    s32 second_window = attack->add_window(4, 50.0f, 59.0f);
+                    s32 third_window = attack->add_window(4, 83.0f, 96.0f);
+                    attack->set_window_knockback(first_window, 20.0f, 45.0f);
+                    attack->set_window_knockback_resistance(first_window, 0x20);
+                    attack->set_window_knockback(second_window, 40.0f, 50.0f);
+                    attack->set_window_knockback_resistance(second_window, 0x20);
+                    attack->set_window_knockback(third_window, 70.0f, 35.0f);
+                    attack->set_window_knockback_resistance(third_window, 0x20);
                     ability_effect.pool = 2;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    ability_effect.serial = ((BattleEffectManager*)shape_or_effects)->get_serial(2, slot);
                 }
             }
 
@@ -176,11 +167,7 @@ void BattleMariaActor::update_trident_arts_skill()
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

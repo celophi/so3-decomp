@@ -16,7 +16,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -70,7 +70,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
 
         if (near_count > 0)
         {
-            target = near_actors[func_0010DA50() % near_count];
+            target = near_actors[resident_next_random_word() % near_count];
             return;
         }
 
@@ -111,7 +111,7 @@ void BattleRaikouhaEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C4A60((Battle3C9480Object4*)this);
+        BattleGeneralFlightModel::update();
         current_position = position;
         GroundLevel* ground_level = (GroundLevel*)&g_battle->ground_y;
 
@@ -124,7 +124,7 @@ void BattleRaikouhaEffect::update()
                 current_position.y = ground_height;
                 direction = this->direction;
                 direction.y = -battle_random_fraction();
-                func_004EA000(&direction);
+                lib_normalize_vector3((float*)&direction);
                 this->direction = direction;
                 clear_vector((LibVector4*)&angles);
                 func_004E9850(&angles, &direction, 0.0f);
@@ -149,7 +149,7 @@ void BattleRaikouhaEffect::update()
 
                 if (sequencer != 0)
                 {
-                    sequencer->signal7 = 1;
+                    sequencer->signals[7] = 1;
                 }
             }
 
@@ -185,13 +185,9 @@ void BattleNelActor::cancel_raikouha()
 
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
     }
 }
 
@@ -216,13 +212,7 @@ void BattleNelActor::update_raikouha_skill()
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
         unk2f40 = -1.0f;
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 6));
@@ -241,12 +231,9 @@ void BattleNelActor::update_raikouha_skill()
             start_rotation = *(FieldVec4A*)&sound_emitter->orientation;
             start_effect->rotation = start_rotation;
             start_effect->model->linked = model;
-            start_effect->target = this;
-            start_effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*start_effect).link_owner();
+            start_effect->set_actors(this, this);
             s32 start_ability = this->ability;
-            start_effect->attack_kind = 2;
-            start_effect->attack_index = start_ability;
+            start_effect->set_attack(2, start_ability);
             start_effect->unk458[0] = 0;
             start_effect->ends_itself = 1;
             start_effect->waits_for_particles = 1;
@@ -256,8 +243,8 @@ void BattleNelActor::update_raikouha_skill()
 
             if (start_effect->load((void*)battle_get_indexed_entry(ability_data, 2), battle_get_indexed_entry(ability_data, 3), 0, 0) & 0xFF)
             {
-                Battle243E90Object3* start_effects = get_effect_manager();
-                s32 start_slot = battle_add_effect(start_effects, start_effect, 1, 4);
+                BattleEffectManager* start_effects = get_effect_manager();
+                s32 start_slot = start_effects->add(start_effect, 1, 4);
 
                 if (start_slot >= 0)
                 {
@@ -268,7 +255,7 @@ void BattleNelActor::update_raikouha_skill()
                     start_effect->end_limit = 0;
                     ability_effect.pool = 4;
                     ability_effect.slot = start_slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)start_effects, 4, start_slot);
+                    ability_effect.serial = start_effects->get_serial(4, start_slot);
                 }
             }
 
@@ -326,14 +313,11 @@ void BattleNelActor::update_raikouha_skill()
 
             if (effect != 0)
             {
-                effect->target = target;
-                effect->attacker = this;
-                static_cast<BattleEffectOwner&>(*effect).link_owner();
+                effect->set_actors(target, this);
                 s32 ability = this->ability;
-                effect->attack_kind = 2;
-                effect->attack_index = ability;
-                get_skill_flight(effect)->unk95 = 1;
-                LibTransform* node = (LibTransform*)func_4A0B70((u32)model, D_3E3338);
+                effect->set_attack(2, ability);
+                effect->deletes_itself = 1;
+                LibTransform* node = (LibTransform*)lib_find_named_entry(model, D_3E3338);
 
                 if (node == 0)
                 {
@@ -360,12 +344,12 @@ void BattleNelActor::update_raikouha_skill()
                 speed_settings.y = 0.0f;
                 speed_settings.z = 50.0f;
                 speed_settings.w = 0.0f;
-                *(FieldVec4A*)effect->unk460 = speed_settings;
+                effect->speed = speed_settings;
                 homing.x = 1.0471976f;
                 homing.y = 2.0943952f;
                 homing.z = 10.0f;
                 homing.w = 0.0f;
-                set_skill_flight_homing(effect, 3, &homing, raikouha_duration);
+                effect->set_homing(3, &homing, raikouha_duration);
                 BattleIndexedData* flight_data = &this->ability_data[find_ability_slot(this->ability)];
                 s32 shape_source = battle_get_indexed_entry(flight_data, 1);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(flight_data, 2) - shape_source);
@@ -373,8 +357,8 @@ void BattleNelActor::update_raikouha_skill()
 
                 if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(flight_data, 0), shape_data, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 effect_slot = battle_add_effect(effects, effect, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 effect_slot = effects->add(effect, 1, 2);
 
                     if (effect_slot >= 0)
                     {
@@ -386,7 +370,7 @@ void BattleNelActor::update_raikouha_skill()
                         ((BattleFireBoltEffect*)effect)->start_model_effect_sequencer((void*)battle_get_indexed_entry(flight_data, 7), 0);
                         raikouha_effect.pool = 2;
                         raikouha_effect.slot = effect_slot;
-                        raikouha_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, effect_slot);
+                        raikouha_effect.serial = effects->get_serial(2, effect_slot);
                     }
                 }
 
@@ -411,13 +395,7 @@ void BattleNelActor::update_raikouha_skill()
         if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

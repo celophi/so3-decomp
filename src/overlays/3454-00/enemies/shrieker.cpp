@@ -19,8 +19,11 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/enemies/giant_bat.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+class Battle327690Object;
+class Battle327750Object;
 
 struct Battle327690Object2
 {
@@ -234,7 +237,7 @@ void hit_actors_near_shrieker(Battle327750Object6* self, float reach, s32 attack
 
                     if (distance < 0.0f)
                     {
-                        func_004CF5E0(&offset);
+                        lib_normalize_vector3((float*)&offset);
                         float radius = member->radius;
                         offset.x *= radius;
                         offset.y *= radius;
@@ -402,8 +405,6 @@ struct Battle327A20Object5
 
 extern Battle327A20Object5 D_3E28A0[];
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Send out a sound wave.
  * @param self Enemy.
@@ -432,7 +433,7 @@ s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec
         s32 action = self->action;
         wave->unk198 = 1;
         wave->unk19c = action;
-        set_flight_homing((Battle3C9A30Object*)&wave->unk220, 0, 0, 0.0f);
+        ((BattleFlightState*)&wave->unk220)->set_homing(0, 0, 0.0f);
         wave->unk2b5 = 1;
         wave->unkd8 = 2;
         wave->unkdc = 30.0f;
@@ -459,7 +460,7 @@ s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec
 
         if (record_entry2 != 0 && wave->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), record_entry2, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave, 1, 2);
+            s32 slot = g_battle->app->effects->add(wave, 1, 2);
 
             if (slot >= 0)
             {
@@ -477,7 +478,7 @@ s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec
             }
 
             wave = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
@@ -547,8 +548,6 @@ struct Battle327E30Object9
     u8 unk00[0x10];
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Send out a shock wave that hits for half a second.
  * @param self Enemy.
@@ -566,7 +565,7 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
         self->unk2fa4 = (BattleEffectBody*)(s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)&D_3E2830[0].unk00[size_kind],
                                                                           (FieldVec4A*)self->unk60, 0, 0, (Battle27BD10Object6*)&self->unk2f98, 1.2f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
         {
             self->unk2f98 = -1;
             self->unk2f9c = -1;
@@ -608,7 +607,7 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
 
         joint_position.y -= 10.0f;
 
-        func_004CE4C0(&rotation, &FieldVec4A(1.5707964f, 0.0f, 0.0f, 1.0f));
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(1.5707964f, 0.0f, 0.0f, 1.0f));
         BattleEffect* flight = (BattleEffect*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)&D_3E2850[0].unk00[size_kind],
                                                                          hit_value, &joint_position, (FieldVec4A*)&rotation,
                                                                          (const FieldVec4A*)&D_3E2880[0].unk00[size_kind], 0);
@@ -757,7 +756,7 @@ void BattleShriekerActor::update_skill_2()
         Battle328270Data* timing = (Battle328270Data*)action_data[action];
         Battle328270Entry* entry = get_entry(timing, action_step >> 1);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)entry->unk02))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)entry->unk02))
         {
             create_shrieker_shock_wave((Battle327E30Object8*)this, 1);
             action_step++;
@@ -771,7 +770,7 @@ void BattleShriekerActor::update_skill_2()
         {
             Battle328270Entry* timing2 = get_entry((Battle328270Data*)action_data[action], step >> 1);
 
-            if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->unk02)
+            if (battle_get_part_frame(&part_set) < (float)(u32)timing2->unk02)
             {
                 s32 step2 = action_step;
 
@@ -837,7 +836,7 @@ void BattleShriekerActor::update_skill_1()
     case 1:
         Battle328270Entry* timing = get_entry((Battle3284A0Object2*)action_data[action], step);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->unk02))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->unk02))
         {
             create_shrieker_shock_wave((Battle327E30Object8*)this, 0);
             action_step++;

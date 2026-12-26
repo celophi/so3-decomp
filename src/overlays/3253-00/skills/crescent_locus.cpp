@@ -1,4 +1,4 @@
-#include "overlays/3253-00/skills/crescent_locus.h"
+#include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -27,13 +27,7 @@ extern u8 D_3E38F8[];
 void BattleMariaActor::stop_crescent_locus()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -73,11 +67,7 @@ void BattleMariaActor::update_crescent_locus_skill()
         set_motion_repeat(&part_set, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -90,8 +80,8 @@ void BattleMariaActor::update_crescent_locus_skill()
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, target, this);
-            set_effect_attack(*attack, 2, ability);
+            attack->set_actors(target, this);
+            attack->set_attack(2, ability);
             FieldVec4A position = this->position;
             attack->position = position;
             FieldVec4A rotation = this->rotation;
@@ -103,8 +93,9 @@ void BattleMariaActor::update_crescent_locus_skill()
 
             if (shape_or_effects != 0 && attack->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), (s32)shape_or_effects, 1) & 0xFF)
             {
-                shape_or_effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)shape_or_effects, attack, 1, 2);
+                s32 slot;
+                BattleEffectManager* effects = g_battle->app->effects;
+                slot = effects->add(attack, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -112,10 +103,10 @@ void BattleMariaActor::update_crescent_locus_skill()
                     attack->slot = slot;
                     has_failed = 0;
                     attack->hit_interval = 10.0f;
-                    add_attack_window(attack, 4, 20.0f, 50.0f);
+                    attack->add_window(4, 20.0f, 50.0f);
                     ability_effect.pool = 2;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    ability_effect.serial = effects->get_serial(2, slot);
                 }
             }
 
@@ -143,11 +134,7 @@ void BattleMariaActor::update_crescent_locus_skill()
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

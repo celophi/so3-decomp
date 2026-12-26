@@ -6,7 +6,6 @@
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_attack.h"
 
-class Battle2E0CF0Object5;
 class BattleCliffActor;
 
 struct Battle2E0910Object3;
@@ -34,11 +33,5 @@ public:
      */
     void hit_actor_with_been_bugger(void* origin, Battle2E0910Object3* point, void* hit_actor);
 };
-
-/**
- * @brief Run Cliff's Been Bugger. Each time the player chains it, the next uppercut depends on how high the target is.
- * @param self Actor to work on.
- */
-void update_cliff_been_bugger(Battle2E0CF0Object5* self);
 
 #endif

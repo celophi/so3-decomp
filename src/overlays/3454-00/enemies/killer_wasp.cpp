@@ -13,12 +13,10 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 
-struct Battle344350Object4Bits542
-{
-    u8 bit0 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 4;
-};
+struct Battle344350Object2;
+struct Battle344350Object3;
+struct Battle344350Object7;
+struct Battle344740Object4;
 
 class Battle344350Object4
 {
@@ -226,45 +224,6 @@ void BattleKillerWaspActor::update_attack()
     ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
-struct Battle344740Object5Bits544
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
-struct Battle344740Object5
-{
-    u8 unk00[0x58];
-    Battle344740Object3* unk58;
-    u8 unk5c[0x34];
-    FieldVec4A unk90;
-    u8 unka0[1152];
-    float unk520;
-    u8 unk524[0x20];
-    u8 was_strengthened : 1;
-    u8 has_petrify_tint : 1;
-    u8 has_poison_tint : 1;
-    u8 has_freeze_tint : 1;
-    u8 slows_in_air : 1;
-    u8 is_ready : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
-    u8 unk545[0x2A4F];
-    Battle344740Object6* unk2f94;
-    s32 unk2f98;
-};
-
-struct Battle344740Object3
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle344740Object6
 {
     u8 unk00[0x58];
@@ -283,26 +242,24 @@ struct Battle344740Object4
     float unkbc;
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Return the position of an actor's body.
  * @param out Receives the position.
  * @param actor Actor.
  */
-static inline void get_position(FieldVec4A* out, const Battle344740Object5* actor)
+static inline void get_position(FieldVec4A* out, const BattleKillerWaspActor* actor)
 {
-    const Battle344740Object3* bone = actor->unk58;
-    out->x = bone->unk9c;
-    out->y = bone->unkac;
-    out->z = bone->unkbc;
+    const LibTransform* bone = actor->sound_emitter;
+    out->x = bone->transform.m[0][3];
+    out->y = bone->transform.m[1][3];
+    out->z = bone->transform.m[2][3];
     out->w = 1.0f;
 }
 
 /** @brief Keep the enemy at the actor it has grabbed, and keep that actor from acting. */
 void BattleKillerWaspActor::update()
 {
-    Battle344740Object5* self = (Battle344740Object5*)this;
+    BattleKillerWaspActor* self = (BattleKillerWaspActor*)this;
     FieldVec4A offset;
     FieldVec4A own_position;
     FieldVec4A angles2;
@@ -314,18 +271,18 @@ void BattleKillerWaspActor::update()
     {
         BattleStatus* status = g_battle->status;
 
-        if (status->pause_flags == 0 && status->phase <= 8 && self->unk2f98 != 0)
+        if (status->pause_flags == 0 && status->phase <= 8 && self->grab_step != 0)
         {
-            if (((BattleActor*)self->unk2f94)->is_down() == 0)
+            if (((BattleActor*)(Battle344740Object6*)self->grabbed_actor)->is_down() == 0)
             {
                 ::get_position(&own_position, self);
-                ::get_position(&offset, (const Battle344740Object5*)self->unk2f94);
-                FieldVec4A* angles = &self->unk90;
+                ::get_position(&offset, (const BattleKillerWaspActor*)(Battle344740Object6*)self->grabbed_actor);
+                FieldVec4A* angles = &self->rotation;
                 func_004CDA40(&angles3, angles);
                 angles2 = angles3;
                 angles22 = angles3;
                 float x_distance = offset.x - own_position.x;
-                float angle = 1.5707964f - func_00142148(offset.z - own_position.z, x_distance);
+                float angle = 1.5707964f - atan2f(offset.z - own_position.z, x_distance);
 
                 if (!(angle < 3.1415927f))
                 {
@@ -333,11 +290,11 @@ void BattleKillerWaspActor::update()
                 }
 
                 angles2.y = angle;
-                func_004CE4C0(&rotation, &angles2);
-                self->unk90 = rotation;
+                lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles2);
+                self->rotation = rotation;
                 subtract_xyz(&offset, &offset, &own_position);
                 float distance = vector_length(&offset);
-                float reach = 10.0f + (self->unk520 + self->unk2f94->unk520);
+                float reach = 10.0f + (self->radius + ((Battle344740Object6*)self->grabbed_actor)->unk520);
 
                 if (!(distance <= reach))
                 {
@@ -348,23 +305,23 @@ void BattleKillerWaspActor::update()
                     distance = 0.0f;
                 }
 
-                func_004CCBE0(&rotation, self->unka0);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&self->velocity);
 
-                if (self->unk2f98 == 1)
+                if (self->grab_step == 1)
                 {
                     distance = ee_min(distance, 10.0f);
                 }
-                else if (!((BattleActor*)self->unk2f94)->get_actor_disable_flags())
+                else if (!((BattleActor*)(Battle344740Object6*)self->grabbed_actor)->get_actor_disable_flags())
                 {
-                    ((BattleActor*)self->unk2f94)->func_002AA980();
+                    ((BattleActor*)(Battle344740Object6*)self->grabbed_actor)->func_002AA980();
                 }
 
-                vu0_scale_xyz(self->unka0, self->unka0, distance);
+                vu0_scale_xyz(&self->velocity, &self->velocity, distance);
             }
             else
             {
-                self->unk2f98 = 0;
-                self->unk2f94 = 0;
+                self->grab_step = 0;
+                self->grabbed_actor = 0;
             }
         }
 

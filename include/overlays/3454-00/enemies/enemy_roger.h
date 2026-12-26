@@ -57,8 +57,8 @@ public:
     BattleEffectHandle<BattleEffect> attack_effect;
     BattleEffectHandle<BattleEffect> star_fall_attack;
     void* axe_nodes[2];
-    s32 moai_sequencer;
-    s32 ufo_sequencer;
+    BattleSequencer* moai_sequencer;
+    BattleSequencer* ufo_sequencer;
     u8 unk2fe8[0x8];
     FieldVec4A last_rush_position;
     float rush_speed;

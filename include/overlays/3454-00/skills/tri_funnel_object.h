@@ -8,8 +8,6 @@
 
 class Battle2C2970Object;
 class BattleTriFunnelFish;
-struct Battle2C0E00Object6;
-struct Battle2C1970Object2;
 struct Battle2C2A70Params;
 
 /** Battle object with vtable D_1600B0 in main data. */
@@ -29,6 +27,12 @@ public:
     virtual void on_model_created();
 
     virtual void fade_out();
+
+    /**
+     * @brief Shoot a laser from the bee at an actor.
+     * @param target Actor to shoot at.
+     */
+    void shoot_tri_funnel_laser(BattleActor* target);
 
     u8 unk488[0x8];
 };
@@ -103,6 +107,12 @@ public:
     /** @brief Delete the held effect. */
     virtual ~BattleTriFunnelBomb();
 
+    /**
+     * @brief Let a bomb of the ball fall.
+     * @return Nonzero once it has reached the ground, or if it has no model.
+     */
+    s32 update_tri_funnel_bomb();
+
     FieldVec4A position;
     FieldVec4A direction;
     void* target;
@@ -110,20 +120,6 @@ public:
     float fall_time;
     s32 model_data;
 };
-
-/**
- * @brief Shoot a laser from the bee at an actor.
- * @param self Bee.
- * @param target Actor to shoot at.
- */
-void shoot_tri_funnel_laser(Battle2C0E00Object6* self, s32 target);
-
-/**
- * @brief Let a bomb of the ball fall.
- * @param self Bomb.
- * @return Nonzero once it has reached the ground, or if it has no model.
- */
-s32 update_tri_funnel_bomb(Battle2C1970Object2* self);
 
 /**
  * @brief Copy the settings of one layer of a shot.

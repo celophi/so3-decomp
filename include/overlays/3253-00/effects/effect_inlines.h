@@ -12,7 +12,6 @@
  * @param file Source file name.
  * @return The block, or zero when the heap is full.
  */
-s32 func_00100E70(u32 size, s32 line, const char* file);
 
 /** One of the four child effects of an effect. */
 struct BattleEffectSlot

@@ -1,7 +1,7 @@
 #include "overlays/3253-00/effects/guts_guard_effect.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/characters/character_manager.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/effects/guts_guard_object.h"
@@ -9,6 +9,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -25,7 +26,6 @@ class Battle3A9940Object2;
 class Battle3A9940Object3;
 class Battle3A9940Object5;
 class BattleActor;
-struct Battle2440D0Object3;
 struct Battle3A76E0Object19;
 struct Battle3A76E0Object22;
 struct Battle3A76E0Object3;
@@ -60,8 +60,6 @@ extern Battle3A8F80Object5* D_1B6144;
 extern u8 D_3E9470[];
 extern u8 D_3E9530[];
 extern u16 D_3E95F0[];
-
-s32 func_00100E10(u32 size, s32 line, const char* file);
 
 struct Battle3A7540Object4
 {
@@ -570,7 +568,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
     animation_data = battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x31);
     s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)&file_list, 50);
     s32 shape_size = battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x33) - shape_data;
-    BattleRootParticle* particles2 = new (1000, D_3EA0D0) BattleRootParticle;
+    BattleRootParticle* particles2 = new (1000, D_3EA0D0) BattleRootParticle(0);
 
     BattleRootParticle* particles = particles2;
 
@@ -580,7 +578,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
 
         if (particles->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x33)), 0, 0) & 0xFF)
         {
-            s32 particles_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, particles, (s32)1, (s32)2);
+            s32 particles_slot = g_battle->app->effects->add(particles, (s32)1, (s32)2);
 
             if (particles_slot >= 0)
             {
@@ -595,7 +593,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
         {
             particles->destroy();
             particles = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -661,7 +659,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
                 particles->user_count++;
             }
 
-            s32 shape_copy = func_00100E10(shape_size + 0x80, 826, D_3E9FA0);
+            s32 shape_copy = (s32)operator new[](shape_size + 0x80, 826, D_3E9FA0);
 
             if (shape_copy != 0)
             {
@@ -672,7 +670,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
 
             if (shape_copy != 0 && shot->func_slot54(model_data, animation_data, shape_copy, 1) & 0xFF)
             {
-                s32 shot_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shot, (s32)1, (s32)2);
+                s32 shot_slot = g_battle->app->effects->add(shot, (s32)1, (s32)2);
 
                 if (shot_slot >= 0)
                 {
@@ -687,7 +685,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
             {
                 shot->func_slot10();
                 shot = 0;
-                func_0013DAA0(0);
+                FlushCache(0);
             }
         }
 
@@ -715,7 +713,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
         }
     }
 
-    void* ring_memory = (void*)func_00100E70(0xAC0, 1099, D_3EA0D0);
+    void* ring_memory = operator new(0xAC0, 1099, D_3EA0D0);
 
     if (ring_memory != 0)
     {
@@ -727,7 +725,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
     if (ring != 0)
     {
         s16 texture_setting = self->unk60;
-        ring->unk924 = (int)g_battle->app->clut_changer->unk00->unk220;
+        ring->unk924 = g_battle->app->effect_textures->model->texture;
         set_indexed_data((CachedDescriptorF2520*)&file_list2, (BattleIndexedDataBlock*)g_battle->status->common_file);
         func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list2, 3));
         Battle3A76E0Object23* look;
@@ -772,7 +770,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
 
         if (ring->func_slot108(inner, outer) != 0)
         {
-            s32 ring_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, (s32)0, (s32)2);
+            s32 ring_slot = g_battle->app->effects->add(ring, (s32)0, (s32)2);
 
             if (ring_slot >= 0)
             {
@@ -786,7 +784,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
         {
             ring->func_slot10();
             ring = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -968,11 +966,11 @@ s32 spread_guard_glow(Battle3A7E70Object6* self)
         while (node != 0)
         {
             Battle3A7E70Node* next = node->unk04;
-            func_00100D60(node);
+            operator delete(node);
             node = next;
         }
 
-        func_0013DAA0(0);
+        FlushCache(0);
         self->unk0c = new_nodes;
         time = 0.0f;
 
@@ -983,7 +981,7 @@ s32 spread_guard_glow(Battle3A7E70Object6* self)
     }
     else
     {
-        time += D_1B66B4;
+        time += g_frame_ticks;
     }
 
     self->unk70 = time;
@@ -1106,7 +1104,7 @@ void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, Field
     BattleState* battle = g_battle;
     settings = (*position);
     direction_copy = (*direction);
-    settings_tail.unk98 = (s32)battle->app->clut_changer->unk00->unk220;
+    settings_tail.unk98 = battle->app->effect_textures->model->texture;
 
     if (get_actor_side((BattleActor*)owner) == 0)
     {
@@ -1131,7 +1129,7 @@ void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, Field
 
         if (breath->create_model(&settings) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), breath, 1, 2);
+            s32 slot = g_battle->app->effects->add(breath, 1, 2);
 
             if (slot >= 0)
             {
@@ -1153,7 +1151,7 @@ void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, Field
         {
             breath->destroy();
             breath = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -1260,7 +1258,7 @@ void start_counter_aura_around(Battle3A8610Object8* self)
         around_effect->unk4c = request->unk10;
         around_effect->unk48 = (void*)self->unk58;
         set_range(around_effect, request->unk18, request->unk1c);
-        s32 around_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), around_effect, 1, 2);
+        s32 around_slot = g_battle->app->effects->add(around_effect, 1, 2);
 
         if (around_slot >= 0)
         {
@@ -1271,7 +1269,7 @@ void start_counter_aura_around(Battle3A8610Object8* self)
         {
             around_effect->destroy();
             around_effect = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -1288,7 +1286,7 @@ void start_counter_aura_around(Battle3A8610Object8* self)
     settings = center;
     up.y = -1.0f;
     direction_copy = up;
-    settings_tail.unk98 = (s32)battle->app->clut_changer->unk00->unk220;
+    settings_tail.unk98 = battle->app->effect_textures->model->texture;
     settings_tail.unk110 = get_actor_side((BattleActor*)owner) == 0 ? 1 : 0;
     settings_tail.unk104 = owner;
     settings_tail.unk108 = -1;
@@ -1303,7 +1301,7 @@ void start_counter_aura_around(Battle3A8610Object8* self)
 
         if (breath->create_model(&settings) != 0)
         {
-            s32 breath_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), breath, 1, 2);
+            s32 breath_slot = g_battle->app->effects->add(breath, 1, 2);
 
             if (breath_slot >= 0)
             {
@@ -1321,7 +1319,7 @@ void start_counter_aura_around(Battle3A8610Object8* self)
         {
             breath->destroy();
             breath = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -1403,7 +1401,7 @@ static inline void aim_at(FieldVec4A* position, FieldVec4A* direction, const Bat
     get_center(position, actor);
     get_center(&center, target);
     vu0_difference_xyz_vf1(direction, position, &center);
-    func_004EA000(direction);
+    lib_normalize_vector3((float*)direction);
 }
 
 /** BattlePooledEffect with vtable D_168B40. */
@@ -1552,7 +1550,7 @@ void start_counter_aura(Battle3A89C0Object* self)
 
     if (maker != 0)
     {
-        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, maker, 1, 2);
+        s32 slot = g_battle->app->effects->add(maker, 1, 2);
 
         if (slot >= 0)
         {
@@ -1582,7 +1580,7 @@ void start_counter_aura(Battle3A89C0Object* self)
         {
             maker->destroy();
             maker = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -1817,7 +1815,7 @@ void show_guts_guard(Battle3A8F80Object10* self, void* hit_point, void* attacker
     if (g_battle->status->phase <= 6)
     {
         Battle3A8F80Object2* sphere = self->unk5c;
-        Battle3A8F80Object3* glow = (Battle3A8F80Object3*)func_00100E70(0x7C, 255, D_3EA0D0);
+        Battle3A8F80Object3* glow = (Battle3A8F80Object3*)operator new(0x7C, 255, D_3EA0D0);
 
         if (glow != 0)
         {
@@ -1840,7 +1838,7 @@ void show_guts_guard(Battle3A8F80Object10* self, void* hit_point, void* attacker
             center = self->unk58->unk60;
             center.y -= self->unk90;
             vu0_subtract_xyz(&direction, hit_point, &center);
-            func_004EA000(&direction);
+            lib_normalize_vector3((float*)&direction);
 
             if (!(direction.x < 0.0f))
             {
@@ -2119,7 +2117,7 @@ s32 create_guts_guard_model(Battle3A94F0Object2* self)
 {
     Battle3A94F0Object3 file_list;
     FieldVec4A position;
-    Battle3A94F0Object* sphere = (Battle3A94F0Object*)func_00100E70(0x5F0, 121, D_3EA0D0);
+    Battle3A94F0Object* sphere = (Battle3A94F0Object*)operator new(0x5F0, 121, D_3EA0D0);
 
     if (sphere != 0)
     {
@@ -2145,7 +2143,7 @@ s32 create_guts_guard_model(Battle3A94F0Object2* self)
         if (ready)
         {
             sphere->unk60 = position = self->unk58->unk60;
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, sphere, 1, 0);
+            s32 slot = g_battle->app->effects->add(sphere, 1, 0);
 
             if (slot >= 0)
             {
@@ -2156,14 +2154,14 @@ s32 create_guts_guard_model(Battle3A94F0Object2* self)
             {
                 sphere->func_slot10();
                 sphere = 0;
-                func_0013DAA0(0);
+                FlushCache(0);
             }
         }
         else
         {
             sphere->func_slot10();
             sphere = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -2243,7 +2241,7 @@ void* func_003A42C0(Battle3A96A0Object2* self, s16 flags)
 
         if (self->unk5c != 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, 0, self->unk60);
+            g_battle->app->effects->remove(0, self->unk60);
             self->unk5c = 0;
         }
 

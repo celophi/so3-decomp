@@ -3,9 +3,7 @@
 
 #include "types.h"
 
-struct Battle27B1F0Object3;
 class FieldVec4A;
-struct Battle27B1F0Object5;
 struct Battle27B490Object5;
 struct Battle27B490Object6;
 class FieldVec4A;
@@ -16,15 +14,8 @@ struct Battle27B870Object6;
 struct Battle27B870Object7;
 struct Battle27B870Object8;
 struct Battle27B870Object9;
-struct Battle27BD10Object3;
 class FieldVec4A;
-struct Battle27BD10Object6;
-struct Battle27BF90Object6;
-struct Battle27BF90Object7;
-struct Battle27BF90Object8;
-struct Battle27BF90Object9;
 class FieldVec4A;
-struct Battle27C2A0Object7;
 class LibTransform;
 class BattleEnemyActor;
 class FieldVec4A;

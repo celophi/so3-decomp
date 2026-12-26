@@ -1,28 +1,23 @@
-#include "overlays/3454-00/effects/root_particle_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/skills/cannon_shield_object.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
-class Battle2B8150Object6;
-class Battle2B8480Object3;
 struct BattleIndexedData;
 class LibTransform;
 
-struct Battle2440D0Object3;
 struct Battle2B8150Object;
 class Battle2B8150Object2;
 struct Battle2B8150Object3;
 struct Battle2B8150Object4;
 struct Battle2B8150Object5;
 class Battle2B8480Object5;
-struct Battle39D770Object2;
 
 extern u8 D_15FD70[];
 extern u8 D_15FD94[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle2B8150Object8
 {
@@ -50,7 +45,7 @@ public:
 
     u8 unk04[0x30];
     Battle2B8150Object8 unk34[4];
-    Battle2B8150Object2* unk54;
+    BattleRootParticleObject* unk54;
     s16 unk58;
     s16 unk5a;
     s32 unk5c;
@@ -59,7 +54,7 @@ public:
     s32 unk64;
     s16 unk68;
     s16 unk6a;
-    Battle2B8150Object6* unk6c[4];
+    LibTransform* unk6c[4];
     s32 unk7c[5];
     float unk90;
     u8 unk94;
@@ -149,24 +144,6 @@ struct Battle2B8150Object5
     s8 unk4c;
 };
 
-class Battle2B8150Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-};
-
 /**
  * @brief Update the group of four daggers.
  *
@@ -199,52 +176,47 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
             {
                 if (dagger->unk39d != 0)
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk34[i].unk06, self->unk34[i].unk04);
+                    g_battle->app->effects->remove(self->unk34[i].unk06, self->unk34[i].unk04);
                     self->unk34[i].unk00 = 0;
 
                     if (dagger->unk49e != 0)
                     {
-                        Battle2B8150Object2* splinters = self->unk54;
+                        BattleRootParticleObject* splinters = self->unk54;
 
                         if (splinters != 0)
                         {
                             if (self->unk95 != 0)
                             {
-                                Battle2B8150Object3* emitter = splinters->unk224;
+                                LibParticleEmitter* emitter = splinters->emitter;
 
                                 if (emitter != 0)
                                 {
-                                    Battle2B8150Object4* shape = emitter->unk3e4;
+                                    LibImageModel* model = emitter->source;
 
-                                    if (shape != 0)
+                                    if (model != 0)
                                     {
-                                        Battle2B8150Object5* emitter_shape = shape->unka80;
+                                        LibGridEmitter* grid = (LibGridEmitter*)model->reference;
 
-                                        if (emitter_shape != 0)
+                                        if (grid != 0)
                                         {
-                                            emitter_shape->unk4c = 1;
-                                            emitter_shape->unk30 = 0;
+                                            grid->emission_kind = 1;
+                                            grid->emission_value = 0;
                                         }
                                     }
                                 }
                             }
 
-                            splinters->func_slot5C(&dagger->unk470, 4);
+                            splinters->queue_particle_request(&dagger->unk470, 4);
                         }
 
                         if (dagger->unk4a0 == 0)
                         {
-                            Battle2B8150Object6* sound_place = (Battle2B8150Object6*)operator new(0x210, 0);
+                            LibTransform* sound_place = new (0) LibTransform;
 
                             if (sound_place != 0)
                             {
-                                sound_place = (Battle2B8150Object6*)func_004DAD90(sound_place);
-                            }
-
-                            if (sound_place != 0)
-                            {
-                                sound_place->func_slot20(&dagger->unk470);
-                                self->unk7c[i] = resident_sound_play_at(g_sound, 0x1E2, (LibTransform*)sound_place, 0, 0, 0x7F, 0);
+                                sound_place->set_translation_vector((const LibVector4*)&dagger->unk470);
+                                self->unk7c[i] = resident_sound_play_at(g_sound, 0x1E2, sound_place, 0, 0, 0x7F, 0);
                                 self->unk6c[i] = sound_place;
                             }
                         }
@@ -264,17 +236,12 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
 
         if (silent_index >= 0)
         {
-            Battle2B8150Object6* sound_place2 = (Battle2B8150Object6*)operator new(0x210, 0);
+            LibTransform* sound_place2 = new (0) LibTransform;
 
             if (sound_place2 != 0)
             {
-                sound_place2 = (Battle2B8150Object6*)func_004DAD90(sound_place2);
-            }
-
-            if (sound_place2 != 0)
-            {
-                sound_place2->func_slot20(&position);
-                self->unk7c[silent_index] = resident_sound_play_at(g_sound, 0x1E2, (LibTransform*)sound_place2, 0, 0, 0x7F, 0);
+                sound_place2->set_translation_vector((const LibVector4*)&position);
+                self->unk7c[silent_index] = resident_sound_play_at(g_sound, 0x1E2, sound_place2, 0, 0, 0x7F, 0);
                 self->unk6c[silent_index] = sound_place2;
             }
         }
@@ -288,11 +255,11 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
     case 1:
         if (!(self->unk90 < 120.0f))
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk62, self->unk60);
+            g_battle->app->effects->remove(self->unk62, self->unk60);
             self->unk5c = 0;
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk5a, self->unk58);
+            g_battle->app->effects->remove(self->unk5a, self->unk58);
             self->unk54 = 0;
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk6a, self->unk68);
+            g_battle->app->effects->remove(self->unk6a, self->unk68);
             self->unk64 = 0;
             self->func_slot20();
         }
@@ -301,48 +268,6 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
         break;
     }
 }
-
-class Battle2B8480Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-};
 
 struct Battle2B8480Object9
 {
@@ -359,73 +284,17 @@ struct Battle2B8480Object7
     BattleIndexedData* unk30;
     Battle2B8480Object9 unk34[1];
     u8 unk3c[0x18];
-    Battle2B8480Object3* unk54;
+    BattleRootParticleObject* unk54;
     s16 unk58;
     s16 unk5a;
-    Battle2B8480Object* unk5c;
+    BattleRootParticle* unk5c;
     s16 unk60;
     s16 unk62;
-    Battle2B8480Object* unk64;
+    BattleRootParticle* unk64;
     s16 unk68;
     s16 unk6a;
     u8 unk6c[0x20];
     float unk8c;
-};
-
-class Battle2B8480Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk4[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x105];
-    s8 unk1dd;
-    u8 unk1de[0x4E];
-    s32 unk22c;
-    u8 unk230[0x20];
-    FieldVec4A unk250;
-    u8 unk260[0x4];
-    s32 unk264;
-    s32 unk268;
-    float unk26c;
 };
 
 class Battle2B8480Object5
@@ -489,8 +358,8 @@ public:
     u8 unk36d[0x27];
     float unk394;
     u8 unk398[0xE8];
-    Battle2B8480Object* unk480;
-    Battle2B8480Object* unk484;
+    BattleRootParticle* unk480;
+    BattleRootParticle* unk484;
     s32 unk488;
     float unk48c;
     float unk490;
@@ -524,8 +393,8 @@ struct Battle2B8480Object5Layout
     u8 unk36d[0x27];
     float unk394;
     u8 unk398[0xE8];
-    Battle2B8480Object* unk480;
-    Battle2B8480Object* unk484;
+    BattleRootParticle* unk480;
+    BattleRootParticle* unk484;
     s32 unk488;
     float unk48c;
     float unk490;
@@ -580,20 +449,15 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
     FieldVec4A* rotation;
     s32 shape_data;
     s32 shape_size;
-    Battle2B8480Object* mist = (Battle2B8480Object*)operator new(0x240, 0);
-
-    if (mist != 0)
-    {
-        mist = (Battle2B8480Object*)(s32)func_0039DE90((Battle39DE90Object*)mist);
-    }
+    BattleRootParticle* mist = new (0) BattleRootParticle;
 
     if (mist != 0)
     {
         bool has_failed = 1;
 
-        if (mist->func_slot50(battle_get_indexed_entry(self->unk30, 7), 0, 0) & 0xFF)
+        if (mist->load((void*)battle_get_indexed_entry(self->unk30, 7), 0, 0) & 0xFF)
         {
-            s32 mist_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, mist, 1, 2);
+            s32 mist_slot = g_battle->app->effects->add(mist, 1, 2);
 
             if (mist_slot >= 0)
             {
@@ -605,27 +469,22 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
         if (has_failed)
         {
-            mist->func_slot10();
+            mist->destroy();
             mist = 0;
             FlushCache(0);
         }
     }
 
     self->unk5c = mist;
-    Battle2B8480Object* trail = (Battle2B8480Object*)operator new(0x240, 0);
-
-    if (trail != 0)
-    {
-        trail = (Battle2B8480Object*)(s32)func_0039DE90((Battle39DE90Object*)trail);
-    }
+    BattleRootParticle* trail = new (0) BattleRootParticle;
 
     if (trail != 0)
     {
         bool has_failed2 = 1;
 
-        if (trail->func_slot50(battle_get_indexed_entry(self->unk30, 6), 0, 0) & 0xFF)
+        if (trail->load((void*)battle_get_indexed_entry(self->unk30, 6), 0, 0) & 0xFF)
         {
-            s32 trail_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, trail, 1, 2);
+            s32 trail_slot = g_battle->app->effects->add(trail, 1, 2);
 
             if (trail_slot >= 0)
             {
@@ -637,27 +496,22 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
         if (has_failed2)
         {
-            trail->func_slot10();
+            trail->destroy();
             trail = 0;
             FlushCache(0);
         }
     }
 
     self->unk64 = trail;
-    Battle2B8480Object3* splinters = (Battle2B8480Object3*)operator new(640, 0);
-
-    if (splinters != 0)
-    {
-        splinters = (Battle2B8480Object3*)(s32)func_0039D770((Battle39D770Object2*)splinters, 4);
-    }
+    BattleRootParticleObject* splinters = new (0) BattleRootParticleObject(4);
 
     if (splinters != 0)
     {
         bool has_failed3 = 1;
 
-        if (splinters->func_slot50(battle_get_indexed_entry(self->unk30, 8), 0, 0) & 0xFF)
+        if (splinters->load((void*)battle_get_indexed_entry(self->unk30, 8), 0, 0) & 0xFF)
         {
-            s32 splinter_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, splinters, 1, 0);
+            s32 splinter_slot = g_battle->app->effects->add(splinters, 1, 0);
 
             if (splinter_slot >= 0)
             {
@@ -668,16 +522,16 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
                 color.z = 1.0f;
                 color.w = 1.0f;
                 has_failed3 = 0;
-                splinters->unk250 = color;
-                splinters->unk264 = 0x3F4CCCCD;
-                splinters->unk268 = 0x3D23D70A;
-                splinters->unk26c = 200.0f;
+                splinters->light_color = color;
+                splinters->light_brightness = 0.8f;
+                splinters->light_fade_rate = 0.04f;
+                splinters->light_radius = 200.0f;
             }
         }
 
         if (has_failed3)
         {
-            splinters->func_slot10();
+            splinters->destroy();
             splinters = 0;
             FlushCache(0);
         }
@@ -687,7 +541,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
     position = self->unk28->position;
     position.y -= 150.0f;
     rotation = (FieldVec4A*)&self->unk28->rotation;
-    func_004CCBE0(rotation, &forward);
+    ((FieldVec4B*)rotation)->lib_quaternion_inverse_z_direction(&forward);
     float side = forward.z;
     float front = -forward.x;
     shape_data = battle_get_indexed_entry(self->unk30, 2);
@@ -755,7 +609,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
             {
                 if (dagger->func_slot54(battle_get_indexed_entry(self->unk30, 0), battle_get_indexed_entry(self->unk30, 1), copy, 1) & 0xFF)
                 {
-                    s32 dagger_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, dagger, 1, 2);
+                    s32 dagger_slot = g_battle->app->effects->add(dagger, 1, 2);
 
                     if (dagger_slot >= 0)
                     {

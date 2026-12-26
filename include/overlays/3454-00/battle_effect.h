@@ -4,12 +4,37 @@
 #include "types.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_data.h"
+#include "overlays/3454-00/battle_sequencer_manager.h"
 
 struct Battle36F8B0Object;
 class BattleActor;
 class BattleSequencer;
+class LibParticleEmitter;
 
 class FieldVec4A;
+
+/** Values of the attacker that a hit of an effect can replace. */
+enum BattleHitOverrideFlag
+{
+    HIT_OVERRIDES_KNOCKBACK = 0x1,
+    HIT_OVERRIDES_SOUND = 0x2,
+    HIT_OVERRIDES_KNOCKBACK_POWER = 0x4,
+    HIT_OVERRIDES_KNOCKBACK_RESISTANCE = 0x8,
+    HIT_OVERRIDES_DOWN_CHANCE = 0x10,
+    HIT_IS_SILENT = 0x20
+};
+
+/** What a hit of an effect uses in place of the values of its attacker. The override flags of the effect tell which ones count. */
+struct BattleHitOverride
+{
+    float knockback_forward;
+    float knockback_up;
+    s32 sound;
+    s32 knockback_power;
+    s32 knockback_resistance;
+    s32 down_chance;
+};
 
 /** Resource and sound bookkeeping shared by the battle effects, with vtable D_16F640 in main data. */
 class BattleEffectOwner : public BattleModelSettings
@@ -76,12 +101,48 @@ public:
     /** @brief Show or hide the shape lines of an effect as the debug option says. */
     void update_effect_shape_lines();
 
+    /**
+     * @brief Tell the effect whom it belongs to and whom it is aimed at.
+     * @param new_target Actor it is aimed at, or null.
+     * @param new_attacker Actor it belongs to.
+     */
+    void set_actors(void* new_target, void* new_attacker)
+    {
+        target = new_target;
+        attacker = new_attacker;
+        link_owner();
+    }
+
+    /**
+     * @brief Choose the attack data the effect hits with.
+     * @param kind Kind of attack.
+     * @param index Index of the attack within its kind.
+     */
+    void set_attack(s32 kind, s32 index)
+    {
+        attack_kind = kind;
+        attack_index = index;
+    }
+
+    /**
+     * @brief Forget the sequencer and let it end after a delay.
+     * @param delay Time in ticks.
+     */
+    void release_sequencer(s32 delay)
+    {
+        if (sequencer != 0)
+        {
+            g_battle->app->sequencers->schedule_release(sequencer, delay);
+            sequencer = 0;
+        }
+    }
+
     u8 unk2ac[0x4];
     FieldVec4A direction;
     FieldVec4A hit_flash_color;
     FieldShapeResource shape;
     float unk2e0[1];
-    void* emitters;
+    LibParticleEmitter** emitters;
     Battle36F8B0Object* filters;
     u8 unk2ec[0xC];
     void* lights;
@@ -91,7 +152,7 @@ public:
     void* attacker;
     void* shape_node;
     BattleSequencer* sequencer;
-    void* sounds;
+    s32* sounds;
     s32 sound_count;
     s32 sound_fade_time;
     float hit_interval;
@@ -105,20 +166,13 @@ public:
     u8 second_step;
     u8 unk36e;
     u8 third_step;
+#ifndef SO3_BATTLE_3253
     s32 hit_emitter_index;
     float unk374;
-#ifdef SO3_BATTLE_3253
-    u8 unk378[0xC];
-    float power_rate;
+#endif
+    BattleHitOverride hit_override;
     s32 power;
-#else
-    s32 unk378;
-    float unk37c;
-    s32 unk380;
-    u8 unk384[0x4];
-    s32 unk388;
-    s32 unk38c;
-    s32 power;
+#ifndef SO3_BATTLE_3253
     float power_rate;
 #endif
     u8 hit_override_flags;

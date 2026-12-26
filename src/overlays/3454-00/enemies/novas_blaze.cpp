@@ -13,17 +13,15 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 extern u8 D_3E2120[];
 extern FieldVec4A D_3E2130[];
@@ -138,7 +136,7 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
         s32 action = this->action;
         shot2->unk358 = 1;
         shot2->unk35c = action;
-        set_flight_homing((Battle3C9A30Object*)&shot2->unk460, 0, 0, 0.0f);
+        ((BattleFlightState*)&shot2->unk460)->set_homing(0, 0, 0.0f);
         shot2->unk4f5 = 1;
         shot2->unk298 = 1;
         shot2->unk29c = 0x44BB8000;
@@ -150,7 +148,7 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
             body_joint->update_transform_matrix();
         }
 
-        void* records = (void*)((s32)this + 0xCC0);
+        BattleIndexedData* records = &effect_records;
         joint_position.x = body_joint->transform.m[0][3];
         joint_position.y = body_joint->transform.m[1][3];
         joint_position.z = body_joint->transform.m[2][3];
@@ -167,12 +165,12 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
 
         if (shot2->func_slot54(record_entry3, battle_get_indexed_entry((BattleIndexedData*)records, 0x13), record_entry2, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, shot2, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(shot2, 1, 2);
 
             if (slot >= 0)
             {
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 shot2->unk290 = 2;
                 shot2->unk294 = slot;
                 shot2->unk39a = 1;
@@ -232,7 +230,7 @@ void BattleNovasBlazeActor::update_skill_2()
 
         if (is_other_object(effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)((Battle3B3060Object3*)effect))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         action_step++;
@@ -276,9 +274,9 @@ void BattleNovasBlazeActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
+        BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 30.0f))
         {
             this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot((Battle33EAB0Object4*)&this->shot.slot);
             action_step++;
@@ -288,19 +286,11 @@ void BattleNovasBlazeActor::update_skill_1()
     case 1:
     case 2:
     case 3:
-        BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
+        BattleActionTiming* timing2 = &action_data[action]->timings[1];
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame + 12.0f * (action_step - 1)))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shot.pool, this->shot.slot, this->shot.serial) == 0)
-            {
-                this->shot.slot = -1;
-                this->shot.serial = -1;
-                this->shot.pool = -1;
-                this->shot.object = 0;
-            }
-
-            Battle33F000Object2* target = this->shot.object;
+            Battle33F000Object2* target = this->shot.get();
 
             if (is_other_object(target, 0) != 0)
             {
@@ -312,15 +302,7 @@ void BattleNovasBlazeActor::update_skill_1()
             {
                 this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot((Battle33EAB0Object4*)&this->shot.slot);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shot.pool, this->shot.slot, this->shot.serial) == 0)
-                {
-                    this->shot.slot = -1;
-                    this->shot.serial = -1;
-                    this->shot.pool = -1;
-                    this->shot.object = 0;
-                }
-
-                if (is_other_object(this->shot.object, 0) != 0)
+                if (is_other_object(this->shot.get(), 0) != 0)
                 {
                     full_scale.x = 1.5f;
                     full_scale.y = 1.5f;
@@ -340,15 +322,7 @@ void BattleNovasBlazeActor::update_skill_1()
         {
             get_direction_between_nodes(this, body_joint, this->target->sound_emitter, &direction);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shot.pool, this->shot.slot, this->shot.serial) == 0)
-            {
-                this->shot.slot = -1;
-                this->shot.serial = -1;
-                this->shot.pool = -1;
-                this->shot.object = 0;
-            }
-
-            Battle33F000Object2* shot = this->shot.object;
+            Battle33F000Object2* shot = this->shot.get();
 
             if (is_other_object(shot, 0) != 0)
             {
@@ -357,7 +331,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
                 if (action_step == 1)
                 {
-                    float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+                    float frame = battle_get_part_frame(&part_set);
                     float start_frame = (float)(u32)timing2->start_frame;
                     float size = 1.5f * (0.033333335f * (30.0f - (start_frame - frame)));
                     shot_scale.w = 1.0f;
@@ -627,7 +601,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         }
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fb4, self->unk2fac, self->unk2fb0) == 0)
+    if (g_battle->app->effects->is_loaded(self->unk2fb4, self->unk2fac, self->unk2fb0) == 0)
     {
         self->unk2fac = -1;
         self->unk2fb0 = -1;
@@ -644,7 +618,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         self->unk2fb8 = 0;
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
+    if (g_battle->app->effects->is_loaded(self->unk2fa4, self->unk2f9c, self->unk2fa0) == 0)
     {
         self->unk2f9c = -1;
         self->unk2fa0 = -1;
@@ -661,7 +635,7 @@ void reset_novas_blaze_on_state_change(Battle33F880Object4* self, u8 new_state, 
         self->unk2fa8 = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)self))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)self)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the breaths. */

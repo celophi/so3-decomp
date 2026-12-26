@@ -20,7 +20,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
@@ -32,8 +32,6 @@ struct Battle36B3F0Object3
     u8 unk00[0x7D0];
     float unk7d0;
 };
-
-float func_004E8EE0(void* object0, const void* object1);
 
 /** @brief Update the shot: spin it and scroll its texture. */
 void BattleSuccubusShot::update()
@@ -63,7 +61,7 @@ void BattleSuccubusShot::update()
             angles.x -= 6.2831855f;
         }
 
-        func_004E8EE0(node_rotation, &angles);
+        lib_quaternion_from_euler((FieldVec4B*)node_rotation, (const float*)&angles);
     }
 
     Battle36B3F0Object3* material_part = scrolling_part;
@@ -127,7 +125,6 @@ struct BattlePartSet;
 struct Battle36B5B0Object3;
 struct Battle36B5B0Object5;
 struct Battle36B5B0Object6;
-struct Battle36BA60Object5;
 extern u8 D_3E4BD8[];
 extern u8 D_3E4BE0[];
 extern u8 D_3E4BF0[];
@@ -212,7 +209,7 @@ void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, 
     s32 animation_index;
     void* records_table;
     s32 animation_data;
-    void* effects;
+    BattleEffectManager* effects;
     new_effect = new (677, D_3E8018) BattleSuccubusEffect;
     effect = new_effect;
 
@@ -285,13 +282,13 @@ void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, 
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)), animation_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
+            slot = effects->add(effect, 1, pool);
 
             if (slot >= 0)
             {
                 effect->pool = pool;
                 effect->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
+                serial = effects->get_serial(pool, slot);
                 has_failed = 0;
             }
         }
@@ -445,7 +442,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle36BA60Object5* unk178;
+    BattleSuccubusActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -463,18 +460,6 @@ public:
     s32 unk2d0;
     s32 unk2d4;
     s32 unk2d8;
-};
-
-struct Battle36BA60Object5
-{
-    u8 unk00[0x5C];
-    s32 unk58;
-    u8 unk5c[0x50A];
-    u8 unk561;
-    u8 unk562[0x61D];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcc0[0x4];
 };
 
 class Battle36BA60Object3
@@ -517,7 +502,7 @@ struct Battle36BA60Object6
  * @param angle Angle to turn by.
  * @param range Distance it flies.
  */
-void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range)
+void shoot_succubus_shot(BattleSuccubusActor* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range)
 {
     FieldVec4A direction;
     FieldVec4A turn[4];
@@ -526,10 +511,10 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
 
     if (shot != 0)
     {
-        shot->unk174 = self->unkb88;
+        shot->unk174 = (s32)self->target;
         shot->unk178 = self;
         ((Battle36BA60Object3*)&shot->unkd0)->func_slot2C();
-        s32 action = self->unk561;
+        s32 action = self->action;
         shot->unk198 = 1;
         shot->unk19c = action;
         init_flight_homing((FlightHoming*)&shot->unk220, 0, 0, 0.0f);
@@ -539,13 +524,13 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
         set_hit_flash((Battle3B4160Object*)&shot->unkd0, 0x16, 0);
         shot->unk60 = (*position);
         shot->unk220 = D_3E4C30[0];
-        func_004EA970(turn);
+        ((LibMatrix44Value*)turn)->set_identity();
         func_004CFEE0(turn, angle);
-        vu0_multiply_matrix_output_first(world_matrix, turn, (void*)(self->unk58 + 0x90));
+        vu0_multiply_matrix_output_first(world_matrix, turn, (void*)((s32)self->sound_emitter + 0x90));
         clear_vector((LibVector4*)&direction);
         direction.z = 1.0f;
         vu0_dot_matrix_rows(world_matrix, &direction, &direction);
-        void* records = self->unkcc0;
+        void* records = (u8*)&self->effect_records;
         shot->unkf0 = direction;
         shot->unk1e2 = 0;
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, record->unk04);
@@ -554,7 +539,7 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
 
         if (shape_data != 0 && shot->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), shape_data, 1) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), shot, 1, 2);
+            s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
             if (slot >= 0)
             {
@@ -572,7 +557,7 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
                 shot->func_slot08(1);
             }
 
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 }
@@ -662,7 +647,7 @@ void BattleSuccubusActor::update_skill_3()
         direction.z = position.z - opponent->position.z;
         direction.w = position.w;
         direction.y = 0.0f;
-        func_004EA000(&direction);
+        lib_normalize_vector3((float*)&direction);
         turn_to(&direction, 0.16666667f);
     }
 }
@@ -700,7 +685,7 @@ void BattleSuccubusActor::update_skill_2()
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
         {
             action_step++;
-            LibTransform* node = (LibTransform*)func_004A0B70(model, D_3E8048);
+            LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E8048);
 
             if (!node->matrix_ready)
             {
@@ -716,11 +701,11 @@ void BattleSuccubusActor::update_skill_2()
                 if ((s32)shot_index & 1)
                 {
                     angle += 0.017453292f * (float)(u32)timing->end_frame;
-                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, &start, angle, 700.0f);
+                    shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E4BD8, &start, angle, 700.0f);
                 }
                 else
                 {
-                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, &start, -angle, 700.0f);
+                    shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E4BD8, &start, -angle, 700.0f);
                 }
             }
 
@@ -806,12 +791,12 @@ void BattleSuccubusActor::update_special_attack_1()
             (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4BF0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
-        void* attack = this->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
             BattleActionTiming* timing = &action_data[action]->timings[1];
-            add_attack_window((Battle3C8390Object2*)attack, 8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+            attack->add_window(8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
         }
 
         resident_sound_play_at(g_sound, 0x1CC, body_joint, 0, 0, 0x7F, 0);
@@ -867,7 +852,7 @@ void BattleSuccubusActor::update_attack()
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[0].start_frame))
             {
                 action_step++;
-                LibTransform* node = (LibTransform*)func_004A0B70(model, D_3E8050);
+                LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E8050);
 
                 if (!node->matrix_ready)
                 {
@@ -875,7 +860,7 @@ void BattleSuccubusActor::update_attack()
                 }
 
                 start = func_004DA6F0(node);
-                shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&start, 0.0f, 700.0f);
+                shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&start, 0.0f, 700.0f);
                 resident_sound_play_at(g_sound, 472, (LibTransform*)node, 0, 0, 0x7F, 0);
             }
 
@@ -905,7 +890,7 @@ void BattleSuccubusActor::update_attack()
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                LibTransform* node2 = (LibTransform*)func_004A0B70(model, D_3E8048);
+                LibTransform* node2 = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E8048);
 
                 if (!node2->matrix_ready)
                 {
@@ -924,11 +909,11 @@ void BattleSuccubusActor::update_attack()
                     if (i & 1)
                     {
                         angle += 0.017453292f * (float)(u32)timing->end_frame;
-                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&fan_start, angle, 700.0f);
+                        shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&fan_start, angle, 700.0f);
                     }
                     else
                     {
-                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&fan_start, -angle, 700.0f);
+                        shoot_succubus_shot((BattleSuccubusActor*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&fan_start, -angle, 700.0f);
                     }
                 }
 

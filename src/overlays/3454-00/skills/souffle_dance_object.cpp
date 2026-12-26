@@ -17,7 +17,7 @@ struct Battle2B7510Object7;
 class Battle2B7510Object8;
 struct Battle2B7820Object15;
 struct Battle2B7820Object16;
-class Battle2B7820Object3;
+class BattleModelEffect;
 struct Battle2B7820Object4;
 struct Battle2B7820Object6;
 struct Battle2B7820Object8;
@@ -97,7 +97,7 @@ void BattleSouffleDanceEffect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
 
     if (is_ending == 0)
     {
@@ -204,7 +204,7 @@ void BattleSouffleDanceEffect::update()
 struct Battle2B7820Object
 {
     s32 unk00;
-    Battle2B7820Object3* unk04;
+    BattleModelEffect* unk04;
     s32 unk08;
     s8 unk0c;
     u8 unk0d[0x3];
@@ -308,18 +308,6 @@ struct Battle2B7820Object9
     s8 unk4c;
 };
 
-struct Battle2B7820Object17
-{
-    float unk00;
-    u8 unk04[0x8];
-};
-
-struct Battle2B7820Object10
-{
-    u8 unk00[0x8];
-    Battle2B7820Object17 unk08[1];
-};
-
 // TODO: this one only matches with loop-invariant motion off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_loop_invariants off
@@ -366,7 +354,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     s32 count = 0;
     Battle2B7820Object* entry = (Battle2B7820Object*)&unk470;
     s32 i;
-    Battle2B7820Object3* member_effect;
+    BattleModelEffect* member_effect;
     s32 side = dance_kind == 3;
     void* actor2;
     Battle2B7820Object4* manager = (Battle2B7820Object4*)g_battle->app->characters;
@@ -383,25 +371,22 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
 
             if (unk500 != 0)
             {
-                member_effect = (Battle2B7820Object3*)new (0) BattleModelEffect;
+                member_effect = new (0) BattleModelEffect;
 
                 if (member_effect != 0)
                 {
-                    member_effect->unk174 = (s32)actor2;
+                    member_effect->target = actor2;
 
-                    if (member_effect->func_slot50(unk500, 0, 0) != 0)
+                    if (((Battle2B7820Object3*)member_effect)->func_slot50(unk500, 0, 0) != 0)
                     {
-                        stop_effect_emitters(member_effect->unkd0);
+                        stop_effect_emitters(&member_effect->pool);
                     }
                     else
                     {
-                        if (member_effect != 0)
-                        {
-                            member_effect->func_slot08(1);
-                        }
+                        delete member_effect;
 
                         member_effect = 0;
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
 
@@ -478,7 +463,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
         break;
     }
 
-    float interval = *(float*)((u8*)((Battle2B7820Object10*)D_3E0560) + dance_kind * 12 + 8);
+    float interval = *(float*)((u8*)D_3E0560 + dance_kind * 12 + 8);
     interval *= interval_rate;
     this->interval = interval;
 

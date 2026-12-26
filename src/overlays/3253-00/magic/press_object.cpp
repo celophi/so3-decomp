@@ -2,7 +2,7 @@
 #include "overlays/3253-00/magic/magic_common.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -83,7 +83,7 @@ void BattlePressEffect::update()
     BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = this->timer;
-    this->timer = time + D_1B66B4;
+    this->timer = time + g_frame_ticks;
 
     switch (state)
     {
@@ -135,7 +135,7 @@ void BattlePressEffect::update()
 
                     if (smoke->load((void*)smoke_model_data, smoke_animation_data, 0, 0) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, smoke, 1, 2);
+                        s32 slot = g_battle->app->effects->add(smoke, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -371,7 +371,7 @@ void BattlePressBunny::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
     advance_body_motion(this, 0, 0, 1.5f);
     void* parts = part_set.parts;
     float frame = battle_get_part_frame((BattlePartSet*)parts);

@@ -106,7 +106,7 @@ void BattleChameleonActor::update_skill_3()
         direction.z = position.z - opponent->position.z;
         direction.w = position.w;
         direction.y = 0.0f;
-        func_004EA000(&direction);
+        lib_normalize_vector3((float*)&direction);
         turn_to(&direction, 0.16666667f);
     }
 }

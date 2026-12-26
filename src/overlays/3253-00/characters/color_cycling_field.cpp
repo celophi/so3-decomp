@@ -5,7 +5,9 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/rock_emitter.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
+
+struct Battle2686C0Object3;
 
 struct Battle2686C0Object2
 {
@@ -34,7 +36,7 @@ s32 BattleContactEffect::func_0026FF40(void* model, s32 motion, s32 shape, s32 e
         return 0;
     }
 
-    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, this, 1, 2);
+    s32 handle = g_battle->app->effects->add(this, 1, 2);
 
     if (handle < 0)
     {

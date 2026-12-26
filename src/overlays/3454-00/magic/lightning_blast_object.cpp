@@ -7,17 +7,9 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/thunder_object.h"
 #include "overlays/3454-00/magic/lightning_bind.h"
+#include "overlays/3454-00/battle_thunder_grid.h"
 
 class BattleActor;
-class BattleGeneralAttack;
-
-struct ConstantByteSetterOwnertext_003806E0;
-struct FieldArgumentStore12;
-
-struct Battle3871B0Object2;
-struct Battle3B2F80Object;
-
-s32 func_0045BD20(void* object0, void* object1, void* object2);
 
 struct Battle386D60Length
 {
@@ -43,27 +35,10 @@ public:
     virtual s32 func_slot18();
 };
 
-struct Battle386D60Object
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    BattleActor* unk50;
-    BattleActor* unk54;
-    s32 unk58;
-    Battle386D60Line* unk5c;
-    float unk60;
-    s32 unk64;
-    s32 unk68;
-    float unk6c;
-    u8 unk70;
-};
-
 /**
  * @brief Hit every living actor that the lightning goes through, every six ticks, and end when the lightning is over.
- * @param self Lightning to work on.
  */
-void update_lightning_blast(Battle386D60Object* self)
+void BattleLightningBlast::update_lightning_blast()
 {
     BattleStatus* status = g_battle->status;
 
@@ -72,41 +47,41 @@ void update_lightning_blast(Battle386D60Object* self)
         return;
     }
 
-    if (self->unk5c != 0)
+    if (unk5c != 0)
     {
-        if (self->unk5c->func_slot18() != 0)
+        if (unk5c->func_slot18() != 0)
         {
             if (g_battle->status->phase < 6)
             {
-                self->unk60 += D_1B6688;
+                unk60 += g_frame_ticks;
 
-                if (!(self->unk60 < 6.0f))
+                if (!(unk60 < 6.0f))
                 {
-                    self->unk60 = 0.0f;
-                    FieldVec4A start = self->unk30;
+                    unk60 = 0.0f;
+                    FieldVec4A start = unk30;
                     FieldVec4A end;
-                    float length = self->unk5c->unk04->unk5c;
+                    float length = unk5c->unk04->unk5c;
                     length = ee_max(length, 10.0f);
-                    vu0_move_along_xyzw(&end, &start, &self->unk40, length);
+                    vu0_move_along_xyzw(&end, &start, &unk40, length);
                     g_ground_test_radius = 50.0f;
-                    D_1B6288 = 1;
-                    D_1B628C = 1;
+                    g_shape_test_mask = 1;
+                    g_second_shape_test_mask = 1;
                     BattleCharacterManager* actors = g_battle->app->characters;
-                    u8 side = battle_get_side(self->unk54, self->unk50);
+                    u8 side = battle_get_side(unk54, unk50);
 
                     for (s32 actor_index = 0; actor_index < 11; actor_index++)
                     {
                         BattleActor* actor = (actors->actors)[actor_index];
 
-                        if (actor != 0 && side == battle_get_side(actor, self->unk50) && !actor->is_down() &&
+                        if (actor != 0 && side == battle_get_side(actor, unk50) && !actor->is_down() &&
                             !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             FieldVec4A hits[2];
 
-                            if (func_0045BD20((u8*)actor + 0x294, &start, &end) != 0)
+                            if (collision_hits_segment((u8*)actor + 0x294, &start, &end))
                             {
-                                s32 index = find_nearest_point(&start, hits, func_0045DCC0(hits), 0);
-                                battle_apply_attack_hit(self->unk50, actor, &hits[index], self->unk64, self->unk68, &start, (s32)(256.0f * self->unk6c), 0, 0);
+                                s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
+                                battle_apply_attack_hit(unk50, actor, &hits[index], unk64, unk68, &start, (s32)(256.0f * unk6c), 0, 0);
                             }
                         }
                     }
@@ -117,10 +92,10 @@ void update_lightning_blast(Battle386D60Object* self)
         }
         else
         {
-            self->unk70 = 1;
-            delete self->unk5c;
-            self->unk5c = 0;
-            func_00121FE0(0);
+            unk70 = 1;
+            delete unk5c;
+            unk5c = 0;
+            FlushCache(0);
         }
     }
 }
@@ -253,99 +228,51 @@ public:
     virtual void func_slotFC();
 };
 
-struct Battle386FF0Object4
-{
-    FieldVec4A unk00;
-    u8 unk10[0x10];
-    FieldVec4A unk20;
-    u8 unk30[0x10];
-    float unk40;
-    float unk44;
-    float unk48;
-    float unk4c;
-    s32 unk50;
-    s32 unk54;
-    s32 unk58;
-    float unk5c;
-    u8 unk60[0x4];
-    float unk64;
-    float unk68;
-    float unk6c;
-    u8 unk70[0x4];
-    float unk74;
-    float unk78;
-    u8 unk7c[0x4];
-    float unk80;
-    u8 unk84[0x8];
-    float unk8c;
-    float unk90;
-    float unk94;
-    float unk98;
-    float unk9c;
-    float unka0;
-    s32 unka4;
-    s32 unka8;
-    u8 unkac[0x4];
-};
-
-struct Battle386FF0Object2
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    u8 unk50[0x8];
-    s32 unk58;
-    BattleThunderEmitter* unk5c;
-    u8 unk60[0x10];
-    s8 unk70;
-};
-
 /**
  * @brief Make the visible lightning along the line. If that fails, the blast counts as over.
- * @param self Lightning to work on.
  * @return Always one.
  */
-s32 start_lightning_blast(Battle386FF0Object2* self)
+s32 BattleLightningBlast::start_lightning_blast()
 {
     BattleThunderEmitter* thunder = new (0) BattleThunderEmitter;
 
     if (thunder != 0)
     {
-        Battle386FF0Object4 settings;
+        BattleThunderSettings settings;
         thunder->set_default_settings(&settings);
-        settings.unk00 = self->unk30;
-        settings.unk20 = self->unk40;
-        settings.unk40 = 128.0f;
-        settings.unk44 = 255.0f;
-        settings.unk48 = 92.0f;
-        settings.unk4c = 128.0f;
-        settings.unk58 = 1;
-        settings.unk5c = 5.0f;
-        settings.unk64 = -15.0f;
-        settings.unk50 = self->unk58;
-        settings.unk54 = 1;
-        settings.unk68 = 1000.0f;
-        settings.unk6c = 5000.0f;
-        settings.unk74 = -100.0f;
-        settings.unk78 = -180.0f;
-        settings.unk80 = 70.0f;
-        settings.unk8c = 15.0f;
-        settings.unk90 = 5.0f;
-        settings.unk94 = 10.0f;
-        settings.unk98 = 25.0f;
-        settings.unk9c = 5.0f;
-        settings.unka0 = 4.0f;
-        settings.unka4 = 15;
-        settings.unka8 = 75;
+        settings.position = unk30;
+        settings.direction = unk40;
+        settings.color.x = 128.0f;
+        settings.color.y = 255.0f;
+        settings.color.z = 92.0f;
+        settings.color.w = 128.0f;
+        settings.emission_flags = 1;
+        settings.emission_rate = 5.0f;
+        settings.start_radius = -15.0f;
+        settings.image_file = unk58;
+        settings.image_index = 1;
+        settings.length = 1000.0f;
+        settings.growth_speed = 5000.0f;
+        settings.alpha_speed = -100.0f;
+        settings.alpha_acceleration = -180.0f;
+        settings.tip_alpha = 70.0f;
+        settings.width = 15.0f;
+        settings.width_spread = 5.0f;
+        settings.smallest_offset = 10.0f;
+        settings.largest_offset = 25.0f;
+        settings.jitter_interval = 5.0f;
+        settings.jitter_interval_spread = 4.0f;
+        settings.segment_count = 15;
+        settings.cell_count = 75;
 
         if (thunder->create_model(&settings) != 0)
         {
-            self->unk5c = (BattleThunderEmitter*)thunder;
+            unk5c = (Battle386D60Line*)thunder;
             ((Battle386FF0Object3*)thunder->model)->func_slotFC();
         }
         else
         {
-            self->unk70 = 1;
+            unk70 = 1;
 
             delete thunder;
 
@@ -354,24 +281,11 @@ s32 start_lightning_blast(Battle386FF0Object2* self)
     }
     else
     {
-        self->unk70 = 1;
+        unk70 = 1;
     }
 
     return 1;
 }
-
-struct Battle3871B0Object
-{
-    s32 unk00;
-    u8 unk04[0x18];
-    Battle3871B0Object2* unk1c;
-    s32 unk20;
-};
-
-struct Battle3871B0Object2
-{
-    s32 unk00[1];
-};
 
 /** @brief Destroy the lightning and stop its sounds. */
 BattleLightningBlast::~BattleLightningBlast()

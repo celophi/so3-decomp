@@ -15,10 +15,9 @@
 #include "overlays/3253-00/characters/character_equipment.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_status.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3253-00/interface/bonus_announcement.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/hit_counter.h"
 
 struct Battle3BC5C0Object4;
@@ -27,12 +26,10 @@ class LibTransform;
 
 class BattleEnemyActor;
 
-struct Battle2440D0Object3;
 struct Battle2A4430Object;
 class Battle2A4430Object4;
 class Battle2A4430Object6;
 class Battle2A4430Object7;
-s32 func_0010DA50();
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -210,7 +207,7 @@ s32 BattleActor::try_survive_defeat()
         bonus += survive_chance;
         float chance = bonus + (0.0625f * record->scaled_fury - 40.0f);
 
-        if (chance <= 160.0f * func_0010D3B0())
+        if (chance <= 160.0f * resident_random_fraction())
         {
             return 0;
         }
@@ -235,7 +232,7 @@ s32 BattleActor::try_survive_defeat()
         }
 
         recover_mp(current_record, mp);
-        func_00112FE0(D_1B6624, 0x167, 0, 0, 0x7F, 0x40, 0);
+        resident_sound_play(g_sound, 0x167, 0, 0, 0x7F, 0x40, 0);
     }
     else
     {
@@ -249,7 +246,7 @@ s32 BattleActor::try_survive_defeat()
             lower_mp(record, 1);
         }
 
-        func_00112FE0(D_1B6624, 0x167, 0, 0, 0x7F, 0x40, 0);
+        resident_sound_play(g_sound, 0x167, 0, 0, 0x7F, 0x40, 0);
         add_word_popup((s32)g_battle->app->word_popups, this, 0);
     }
 
@@ -414,13 +411,6 @@ void BattleActor::recover_fury()
         }
     }
 }
-
-struct Battle2A4430Object8Bits540
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
 
 struct Battle2A4430Object8
 {
@@ -638,7 +628,7 @@ void BattlePooledEffect::release()
 
     if (self->unk18 >= 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk14, self->unk18);
+        g_battle->app->effects->remove(self->unk14, self->unk18);
     }
     else
     {
@@ -653,7 +643,7 @@ void BattleTimedEmitter::release()
 
     if (self->unk18 >= 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk14, self->unk18);
+        g_battle->app->effects->remove(self->unk14, self->unk18);
     }
     else
     {
@@ -869,18 +859,6 @@ public:
     Battle3BC5C0Object4* unkba4;
 };
 
-struct Battle2A4660Object5
-{
-    u8 unk00[0x25];
-    u8 unk25[0xF];
-    s32 unk34;
-    u8 unk38[0x68];
-    u16 unka0;
-    u16 unka2;
-};
-
-u16 func_0046BB80(u16 value0, void* object1, s32 value2);
-
 /**
  * @brief Lower a timer that is still running.
  * @param timer Timer, changed in place.
@@ -969,7 +947,7 @@ static inline void set_earned_experience(BattleState* battle, s32 value)
         value = 0x2657;
     }
 
-    s32 key = (func_0010DA50() & 0xFFFF) + ((resident_random_below(0x18)) << 16);
+    s32 key = ((s32)resident_next_random_word() & 0xFFFF) + ((resident_random_below(0x18)) << 16);
     battle->status->encoded_experience = value ^ key;
     battle->status->experience_key = key;
 }
@@ -988,7 +966,7 @@ static inline s32 get_earned_money(const BattleStatus* battle)
         return (encoded ^ 0x101241) - 0x15F;
     }
 
-    return func_0010DA50() & 0x3F;
+    return (s32)resident_next_random_word() & 0x3F;
 }
 
 /**
@@ -1019,17 +997,17 @@ static inline void set_earned_money(BattleState* battle, s32 value)
  * @param record Saved record.
  * @return Count, or zero for an invalid checksum.
  */
-static inline s32 get_defeated_count(const Battle2A4660Object5* record)
+static inline s32 get_defeated_count(const LibSystemSettings* record)
 {
-    s32 checksum = record->unka0;
-    const u8* end = (const u8*)&record->unka0;
+    s32 checksum = record->checksum;
+    const u8* end = (const u8*)&record->checksum;
 
-    if (checksum != (func_0046BB80(record->unka2, (void*)record->unk25, end - record->unk25) & 0xFFFF))
+    if (checksum != (lib_compute_checksum(record->key, &record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
     {
         return 0;
     }
 
-    return record->unk34 ^ 0x7DE3F7E3;
+    return record->unk38 ^ 0x7DE3F7E3;
 }
 
 /**
@@ -1037,18 +1015,18 @@ static inline s32 get_defeated_count(const Battle2A4660Object5* record)
  * @param record Saved record.
  * @param count Count.
  */
-static inline void set_defeated_count(Battle2A4660Object5* record, s32 count)
+static inline void set_defeated_count(LibSystemSettings* record, s32 count)
 {
-    s32 checksum = record->unka0;
-    const u8* end = (const u8*)&record->unka0;
+    s32 checksum = record->checksum;
+    const u8* end = (const u8*)&record->checksum;
 
-    if (checksum == (func_0046BB80(record->unka2, (void*)record->unk25, end - record->unk25) & 0xFFFF))
+    if (checksum == (lib_compute_checksum(record->key, &record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
     {
         count = clamp_biased(count, 99999);
-        record->unk34 = count ^ 0x7DE3F7E3;
-        record->unka2 = func_0010DA50();
-        end = (const u8*)&record->unka0;
-        record->unka0 = func_0046BB80(record->unka2, (void*)record->unk25, end - record->unk25);
+        record->unk38 = count ^ 0x7DE3F7E3;
+        record->key = (s32)resident_next_random_word();
+        end = (const u8*)&record->checksum;
+        record->checksum = lib_compute_checksum(record->key, &record->checksum_start, end - (u8*)&record->checksum_start);
     }
 }
 
@@ -1278,7 +1256,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 if (sound >= 0)
                 {
                     LibTransform* emitter = delayed_target->sound_emitter;
-                    play_emitter_sound(emitter, sound, 0x7F, (s32)(-1500.0f + ee_abs(2000.0f) * func_0010D3B0()));
+                    play_emitter_sound(emitter, sound, 0x7F, (s32)(-1500.0f + ee_abs(2000.0f) * resident_random_fraction()));
                 }
 
                 g_battle->app->hit_counter->hit_count++;
@@ -1819,7 +1797,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                     }
 
                     set_earned_money(g_battle, money + get_earned_money(g_battle->status));
-                    Battle2A4660Object5* counts = (Battle2A4660Object5*)g_battle->settings;
+                    LibSystemSettings* counts = (LibSystemSettings*)g_battle->settings;
                     set_defeated_count(counts, get_defeated_count(counts) + 1);
 
                     count_defeated_enemy(g_battle->status->trophies, (BattleActor*)self);
@@ -1838,7 +1816,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
             assign_value(push, 1.0f);
             battle_actor_set_state((Battle2A0720Object4*)self, 6);
             self->unk568 = 8;
-            knock_back_actor((Battle2928D0Object2*)self, &push, 1, 1);
+            knock_back_actor((BattleActor*)self, &push, 1, 1);
 
             s32 leader = g_battle->status->controlled_member;
 

@@ -6,6 +6,7 @@
 class Battle2B1410Object;
 struct Battle3A8F80Object4;
 struct ItemCreationCategoryDefinition;
+struct LibGameState;
 
 extern u8 D_10000[];
 extern u8 D_157480[];
@@ -75,23 +76,12 @@ extern u8 D_169FC0[];
 extern u8 D_17F4E0[];
 extern u8 D_178A90[];
 extern Battle3A8F80Object4* D_1B6140;
-extern u8 D_1B6230;
-extern u8 D_1B6234;
 extern Battle2B1410Object* D_1B64A4;
 extern ItemCreationCategoryDefinition* D_1B6570;
+extern LibGameState* g_game_state;
 extern s32 D_1B65C4;
-extern void* D_1B6608;
-extern s32 D_1B6610;
-extern s32 D_1B6614;
-extern s32 D_1B661C;
-extern s32 D_1B6620;
-extern s32 D_1B6624;
-extern s32 D_1B6654;
 extern s32 D_1B6694;
 extern s32 D_1B66A0;
-extern s32 D_1B66B0;
-extern float D_1B66B4;
-extern float D_1B66BC;
 extern u8 D_1FCD80[];
 extern u8 D_3DD5A0[];
 extern u8 D_3E09B8[];
@@ -134,8 +124,8 @@ extern float g_ground_top;
 extern s32 g_hidden_actor_count;
 extern s32 g_link_ground;
 extern s32 g_noise_filter_count;
-extern s32 g_override_packet_heap;
-extern s32 g_payload_heap;
+extern class ResidentHeap* g_override_packet_heap;
+extern class ResidentHeap* g_payload_heap;
 extern s8 g_single_payload_lists;
 
 #endif

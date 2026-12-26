@@ -4,6 +4,7 @@
 #include "types.h"
 
 class BattleGravityBulletEffect;
+
 /**
  * @brief Show two spreading rings where the gravity bullet starts, turned in the direction of its flight.
  * @param bullet Gravity bullet.

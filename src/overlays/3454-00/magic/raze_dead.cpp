@@ -6,8 +6,7 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleEffect;
@@ -25,7 +24,7 @@ void BattleRazeDeadEffect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
 
     switch (state)
     {
@@ -64,35 +63,6 @@ BattleRazeDeadEffect::~BattleRazeDeadEffect()
 {
 }
 
-struct Battle3822C0Object3Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle3822C0Object3 : public Battle3822C0Object3Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 /**
  * @brief Start the effect of Raze Dead on the first target. If it cannot be made, the spell is applied right away.
  * @param self Spell script.
@@ -108,10 +78,9 @@ void BattleMagicScript::create_raze_dead_effect()
     if (effect != 0)
     {
         effect->target = target_actor;
-        effect->attacker = (void*)((s32)(void*)caster);
-        ((Battle3822C0Object3*)&effect->pool)->func_slot2C();
-        effect->attack_kind = 0;
-        effect->attack_index = 0x1B;
+        effect->attacker = caster;
+        static_cast<BattleEffectOwner&>(*effect).link_owner();
+        effect->set_attack(0, 0x1B);
         effect->unk458[0] = 0;
         bool has_failed = 1;
         effect->position = position;
@@ -119,7 +88,7 @@ void BattleMagicScript::create_raze_dead_effect()
 
         if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -159,7 +128,7 @@ void BattleMagicScript::update_raze_dead_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 0, 1.0f);
+            create_magic_start_rings(0, 1.0f);
             create_raze_dead_effect();
             step = 1;
             break;
@@ -175,7 +144,7 @@ void BattleMagicScript::update_raze_dead_spell()
                 }
                 else
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[0].pool, effects[0].slot);
+                    g_battle->app->effects->remove(effects[0].pool, effects[0].slot);
                     effects[0].effect = 0;
                 }
             }
@@ -190,7 +159,7 @@ void BattleMagicScript::update_raze_dead_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

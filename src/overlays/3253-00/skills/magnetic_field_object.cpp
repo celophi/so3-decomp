@@ -14,20 +14,13 @@
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/skill_rings.h"
 
 class BattleActor;
 
-struct Battle39FE30Object2;
-struct Battle39FE80Object2;
-struct Battle39FF00Object2;
-struct Battle39FF50Object3;
-struct Battle3A16D0Object3;
 struct ObjAAAA0;
-
-u32 func_0010DA50();
 
 /**
  * @brief Update the magnetic field.
@@ -92,9 +85,9 @@ void BattleMagneticFieldEffect::update()
                     set_shared_texture((BattleBufferedModel*)new_sphere, 20, -1);
                     bool is_added = 0;
 
-                    if (new_sphere->owner_slot08() != 0)
+                    if (new_sphere->owner_slot08())
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, new_sphere, 0, 2);
+                        s32 slot = g_battle->app->effects->add(new_sphere, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -134,9 +127,9 @@ void BattleMagneticFieldEffect::update()
                         new_waves->end_limit = 0.0f;
                         new_waves->follows_ground = 1;
 
-                        if (new_waves->owner_slot08() != 0)
+                        if (new_waves->owner_slot08())
                         {
-                            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, new_waves, 0, 2);
+                            s32 slot = g_battle->app->effects->add(new_waves, 0, 2);
 
                             if (slot >= 0)
                             {
@@ -186,9 +179,9 @@ void BattleMagneticFieldEffect::update()
                     inner_growth->set(ring_speed, ring_acceleration, -200.0f, -350.0f);
                     bool is_added = 0;
 
-                    if (rings->owner_slot08() != 0)
+                    if (rings->owner_slot08())
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, rings, 0, 2);
+                        s32 slot = g_battle->app->effects->add(rings, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -281,7 +274,7 @@ void BattleMagneticFieldEffect::update()
                 {
                     extend_slow_time((ObjAAAA0*)actor, 10.0f);
 
-                    if ((func_0010DA50() & 0xFF) == 0)
+                    if ((resident_next_random_word() & 0xFF) == 0)
                     {
                         const FieldVec4A* actor_position = &actor->position;
                         FieldVec4A hit_position = *actor_position;

@@ -20,7 +20,6 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattlePartSet;
 
-struct Battle34EFA0Object2;
 extern u8 D_3E5530[];
 extern const char D_3E7A68[];
 extern u8 D_3E5540[];
@@ -159,7 +158,7 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
         start.z += row2->w;
         clear_vector((LibVector4*)&rotation);
         rotation.w = 1.0f;
-        Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E5580, 150.0f,
+        Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E5580, 150.0f,
                                                                                              (FieldVec4A*)&start, (FieldVec4A*)&rotation,
                                                                                              (Battle27B870Object9*)D_3E5530, 0);
 
@@ -170,7 +169,7 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
             direction.z = 0.0f;
             direction.w = 0.0f;
             vu0_dot_matrix_rows(rows, &direction, &direction);
-            func_004EA000(&direction);
+            lib_normalize_vector3((float*)&direction);
             flight->unkf0 = direction;
             flight->unk1e2 = 0;
             flight->unk2a4 = 0x3DCCCCCD;
@@ -220,17 +219,6 @@ void BattlePorcupineActor::update_skill_2()
     enemy_update_action();
 }
 
-struct Battle34EFA0Object2
-{
-    u8 unk00[0x90];
-    u8 unk90[12];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Run skill 1: roll at the target for a random number of loops, with dust and a rolling sound. Only the kind that shoots needles does this.
  */
@@ -262,7 +250,7 @@ void BattlePorcupineActor::update_skill_1()
 
             if (sound >= 0)
             {
-                func_001114E0(D_1B6624, sound, 10);
+                resident_sound_stop(g_sound, sound, 10);
                 roll_sound = -1;
             }
 
@@ -270,10 +258,10 @@ void BattlePorcupineActor::update_skill_1()
         }
         else if (!(marker < 1.0f))
         {
-            Battle34EFA0Object2* own_node = (Battle34EFA0Object2*)sound_emitter;
-            own_position.x = own_node->unk9c;
-            own_position.y = own_node->unkac;
-            own_position.z = own_node->unkbc;
+            LibTransform* own_node = (LibTransform*)sound_emitter;
+            own_position.x = own_node->transform.m[0][3];
+            own_position.y = own_node->transform.m[1][3];
+            own_position.z = own_node->transform.m[2][3];
             own_position.w = 1.0f;
             LibTransform* target_node = (LibTransform*)this->target->sound_emitter;
             direction.x = target_node->transform.m[0][3];
@@ -281,14 +269,14 @@ void BattlePorcupineActor::update_skill_1()
             direction.z = target_node->transform.m[2][3];
             direction.w = 1.0f;
             subtract_xyz(&direction, &direction, &own_position);
-            func_004EA000(&direction);
+            lib_normalize_vector3((float*)&direction);
             direction.y = 0.0f;
             turn_to(&direction, 0.5f);
             step.x = 0.0f;
             step.y = 0.0f;
             step.z = 17.0f;
             step.w = 0.0f;
-            vu0_dot_matrix_rows(((Battle34EFA0Object2*)sound_emitter)->unk90, &step, (u8*)&velocity);
+            vu0_dot_matrix_rows(&((LibTransform*)sound_emitter)->transform, &step, (u8*)&velocity);
             action_timer += g_frame_ticks;
 
             if (!(action_timer < 8.0f))
@@ -425,7 +413,7 @@ void BattlePorcupineActor::update_attack()
                         self->unk90 = rotation;
                     }
 
-                    func_004E6CF0(self->unk2f9c, &direction);
+                    lib_compute_sine_cosine_pair_degree9(self->unk2f9c, (LibVector4*)&direction);
                     direction.z *= 4.0f;
                     float step_x = direction.w * 4.0f;
                     self->unka0 = direction.w = step_x;

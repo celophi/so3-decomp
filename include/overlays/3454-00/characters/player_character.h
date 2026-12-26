@@ -4,9 +4,8 @@
 #include "types.h"
 
 struct Battle273B70Object4;
-class Battle2743D0Object5;
 class BattlePlayerActor;
-struct Battle274900Object2;
+class BattlePlayerActor;
 class Battle274A90Object3;
 struct Battle275090Object4;
 class FieldVec4A;
@@ -37,7 +36,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor);
  *
  * @param self Character.
  */
-void update_item_use(Battle2743D0Object5* self);
+void update_item_use(BattlePlayerActor* self);
 
 /**
  * @brief Store the actors an item is used on, unless another item is still working.
@@ -45,7 +44,7 @@ void update_item_use(Battle2743D0Object5* self);
  * @param count Number of targets.
  * @param targets Target actors.
  */
-void set_item_targets(Battle274900Object2* self, s32 count, const s32* targets);
+void set_item_targets(BattlePlayerActor* self, s32 count, BattleActor* const* targets);
 
 /**
  * @brief Roll the special effects of the ability that is linked to an attack, and return its fury factor.

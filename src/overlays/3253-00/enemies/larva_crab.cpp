@@ -15,7 +15,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
@@ -25,7 +25,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle320AB0Object3;
 struct Battle320DA0Object8;
@@ -210,7 +209,7 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
         shot2->unk35c = action;
         shot2->unk4f5 = 1;
         shot2->unk39a = 1;
-        set_flight_homing((Battle3C9A30Object*)&shot2->unk460, 0, 0, 0.0f);
+        ((BattleFlightState*)&shot2->unk460)->set_homing(0, 0, 0.0f);
         shot2->unk60 = (*position);
 
         if (rotation != 0)
@@ -243,14 +242,14 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
         if (shot2->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00),
                                battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), shape_data, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, shot2, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(shot2, 1, 2);
 
             if (slot >= 0)
             {
                 shot2->unk290 = 2;
                 shot2->unk294 = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 has_failed = 0;
 
                 if (files->unk0c >= 0)
@@ -294,22 +293,6 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
     return shot2;
 }
 
-struct Battle320DA0Object10
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-};
-
-struct Battle320DA0Object11
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-};
-
 struct Battle320DA0Object8
 {
     u8 unk00[0x7D4];
@@ -323,8 +306,8 @@ void BattleLarvaCrabActor::update_skill_2()
 {
     FieldVec4A joint_position;
     FieldVec4A joint_position2;
-    Battle320DA0Object10 homing;
-    Battle320DA0Object11 homing2;
+    FieldVec4A homing;
+    FieldVec4A homing2;
 
     if (g_battle->status->phase >= 5)
     {
@@ -388,11 +371,12 @@ void BattleLarvaCrabActor::update_skill_2()
 
                 if (target != 0)
                 {
-                    homing.unk00 = 0x3D0EFA35;
-                    homing.unk04 = 0x3B2B92A6;
-                    homing.unk08 = 0x3E32B8C2;
-                    homing.unk0c = 1.0f;
-                    set_flight_homing_speeds((Battle3C9A30Object*)target->unk460, 2, (const FieldVec4A*)&homing, 60.0f);
+                    homing.x = 0.034906585f;
+                    homing.y = 0.0026179939f;
+                    homing.z = 0.17453292f;
+                    homing.w = 1.0f;
+                    const FieldVec4A* turn_settings = &homing;
+                    target->set_homing(BattleFlightState::HOMING_DIRECT, turn_settings, 60.0f);
                     resident_sound_play_at(g_sound, 0x1D6, target->sound_emitter, 0, 0, 0x7F, -0x3E8);
                 }
 
@@ -448,11 +432,12 @@ void BattleLarvaCrabActor::update_skill_2()
 
                 if (flight != 0)
                 {
-                    homing2.unk00 = 0x3D0EFA35;
-                    homing2.unk04 = 0x3B2B92A6;
-                    homing2.unk08 = 0x3E32B8C2;
-                    homing2.unk0c = 1.0f;
-                    set_flight_homing_speeds((Battle3C9A30Object*)flight->unk460, 2, (const FieldVec4A*)&homing2, 60.0f);
+                    homing2.x = 0.034906585f;
+                    homing2.y = 0.0026179939f;
+                    homing2.z = 0.17453292f;
+                    homing2.w = 1.0f;
+                    const FieldVec4A* turn_settings2 = &homing2;
+                    flight->set_homing(BattleFlightState::HOMING_DIRECT, turn_settings2, 60.0f);
                     resident_sound_play_at(g_sound, 0x1D6, flight->sound_emitter, 0, 0, 0x7F, -0x3E8);
                 }
 
@@ -778,7 +763,7 @@ void BattleLarvaCrabActor::update()
                     vu0_wait_microprogram();
                     vu0_store_vf1_vf4(&facing_matrix);
                     FieldVec4A node_rotation;
-                    func_004E64E0(&node_rotation, &facing_matrix);
+                    lib_matrix_to_quaternion((FieldVec4B*)&node_rotation, &facing_matrix);
                     billboard_nodes[i]->copy_orientation((const LibVector4*)&node_rotation);
                     billboard_nodes[i]->update_transform_matrix();
                 }
@@ -809,7 +794,7 @@ void BattleLarvaCrabActor::on_state_change(u8 new_state, u8 previous_state)
         ring_nodes[1] = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the effect. */

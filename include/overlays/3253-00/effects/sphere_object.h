@@ -4,6 +4,7 @@
 #include "types.h"
 
 class BattleBufferedModel;
+
 /**
  * @brief Use a part of the texture that the ring and sphere effects share.
  * @param self Effect that draws the texture.

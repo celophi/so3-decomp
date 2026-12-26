@@ -13,7 +13,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -134,7 +134,7 @@ void BattleFujinEffect::update()
                 node_angles.y = yaw - 6.2831855f;
             }
 
-            func_004E8EE0(spin_rotation, &node_angles);
+            lib_quaternion_from_euler((FieldVec4B*)spin_rotation, (const float*)&node_angles);
         }
     }
 
@@ -261,27 +261,17 @@ void BattleNelActor::update_active_fujin()
             {
                 ability_active = 0;
                 has_placed_object = 0;
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, fujin_effect.pool, fujin_effect.slot);
-                void* sequencer = this->sequencer;
+                g_battle->app->effects->remove(fujin_effect.pool, fujin_effect.slot);
+                BattleSequencer* sequencer = this->sequencer;
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
             }
         }
         else
         {
             ability_active = 0;
             has_placed_object = 0;
-            void* leftover_sequencer = this->sequencer;
-
-            if (leftover_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, leftover_sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
     }
     else
@@ -319,13 +309,7 @@ void BattleNelActor::update_fujin_skill()
         ability_active = 1;
         has_placed_object = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
@@ -339,12 +323,9 @@ void BattleNelActor::update_fujin_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             s32 ability = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             start_position = position;
             effect->position = start_position;
             effect->unk458[0] = 0;
@@ -356,8 +337,8 @@ void BattleNelActor::update_fujin_skill()
             {
                 if (effect->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 1), shape_data, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 effect_slot = battle_add_effect(effects, effect, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 effect_slot = effects->add(effect, 1, 2);
 
                     if (effect_slot >= 0)
                     {
@@ -367,7 +348,7 @@ void BattleNelActor::update_fujin_skill()
                         effect->slot = effect_slot;
                         fujin_effect.pool = 2;
                         fujin_effect.slot = effect_slot;
-                        fujin_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, effect_slot);
+                        fujin_effect.serial = effects->get_serial(2, effect_slot);
                         s32 level = get_ability_level(0x43);
 
                         if (level < 0)

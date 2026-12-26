@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/doqun_blast.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -16,17 +15,8 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class BattleActor;
-class LibTransform;
-
-struct BattlePartSet;
-class BattlePlayerActor;
 
 struct Battle3ACC50Object;
-struct Battle2B9CC0Object2
-{
-    s32 unk00;
-    s32 unk04;
-};
 
 /**
  * @brief Hit one actor with the blast and show the effect at the point of contact.
@@ -44,7 +34,7 @@ void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, FieldVe
     point.y -= 0.5f * height;
     vu0_subtract_xyz(&offset, &this->position, &point);
     offset.y = 0.0f;
-    func_004EA000(&offset);
+    lib_normalize_vector3((float*)&offset);
     bool is_main_target = 0;
     float reach = target->radius;
     float distance = 1.15f * reach;
@@ -62,19 +52,16 @@ void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, FieldVe
 
     if (effect != 0)
     {
-        effect->target = target;
-        effect->attacker = this;
-        static_cast<BattleEffectOwner&>(*effect).link_owner();
+        effect->set_actors(target, this);
         s32 ability = this->ability;
-        effect->attack_kind = 2;
-        effect->attack_index = ability;
+        effect->set_attack(2, ability);
         effect->position = point;
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
         bool has_failed = 1;
 
         if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -128,13 +115,9 @@ void BattlePeppitaActor::update_doqun_blast()
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((&ability_data[find_ability_slot(ability)]), 4));
 
@@ -226,13 +209,7 @@ void BattlePeppitaActor::update_doqun_blast()
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = this->sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

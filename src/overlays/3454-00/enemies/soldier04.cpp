@@ -14,7 +14,7 @@
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleGeneralAttack;
@@ -22,10 +22,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
-class Battle3B2750Object11;
 class Battle3B31B0Object2;
 extern u8 D_3E2750[];
 extern s32 D_3E2760[];
@@ -75,7 +72,7 @@ void BattleSoldier04Effect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
     u8 phase = self->state;
     float fade_time = self->timer;
 
@@ -334,7 +331,7 @@ void BattleSoldier04Actor::update_skill_2()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E2770, &position, &rotation, (s32)model, 0,
                                       0.0f);
@@ -345,7 +342,7 @@ void BattleSoldier04Actor::update_skill_2()
     case 1:
         Battle32C550Object2* timing2 = (Battle32C550Object2*)((s32)action_data[action] + 0x30);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32) * (u16*)((u8*)timing2 + 2)))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32) * (u16*)((u8*)timing2 + 2)))
         {
             action_step++;
             timing2 = (Battle32C550Object2*)new (0) BattleSoldier04Effect;
@@ -370,7 +367,7 @@ void BattleSoldier04Actor::update_skill_2()
                                              battle_get_indexed_entry((BattleIndexedData*)records, D_3E2764[0]), record_entry2, 1) &
                         0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, timing2, 1, 2);
+                        s32 slot = g_battle->app->effects->add(timing2, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -486,5 +483,5 @@ void BattleSoldier04Actor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

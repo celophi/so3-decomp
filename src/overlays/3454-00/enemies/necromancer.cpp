@@ -15,9 +15,6 @@
 
 class BattleActor;
 class BattleEffect;
-class BattleGeneralAttack;
-
-struct BattlePartSet;
 
 extern u8 D_3E1B50[];
 extern u8 D_3E1B60[];
@@ -27,8 +24,6 @@ extern u8 D_3E1BA0[];
 extern u8 D_3E1BB8[];
 extern u8 D_3E1BD0[];
 extern u8 D_3E3E50[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 class Battle34D010Object
 {
@@ -115,7 +110,7 @@ s32 shoot_necromancer_magic(BattleNecromancerActor* self, void* records, void* s
     FieldVec4A start;
     FieldVec4A direction;
     FieldVec4A goal;
-    Battle34D010Object* node = (Battle34D010Object*)func_00473390(self->model, D_3E3E50);
+    Battle34D010Object* node = (Battle34D010Object*)lib_find_named_entry(self->model, (const char*)D_3E3E50);
 
     if (node->unk61 == 0)
     {
@@ -129,7 +124,7 @@ s32 shoot_necromancer_magic(BattleNecromancerActor* self, void* records, void* s
     BattleActor* opponent = self->target;
     goal = opponent->position;
     goal.y -= 0.5f * opponent->height;
-    func_004CCBE0(&self->rotation, &direction);
+    ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
     turn_direction_by_yaw_pitch(&start, &goal, (FieldVec4A*)&direction, 30.0f, 30.0f);
     Battle34D010Object3* flight = (Battle34D010Object3*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)records, range,
                                                                                    &start, 0, (const FieldVec4A*)speed, 0);

@@ -13,7 +13,7 @@
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 
 class BattleActor;
 
@@ -21,15 +21,8 @@ struct BattlePartSet;
 
 class Battle2D5D20Object2;
 class Battle2D5D20Object3;
-struct Battle39FE30Object2;
-struct Battle39FE80Object2;
-struct Battle39FF00Object2;
-struct Battle39FF50Object3;
-struct Battle3A16D0Object3;
 struct Battle3A4380Object;
 struct ObjAAAA0;
-
-u32 func_0010CF80();
 
 class Battle2D5D20Object2
 {
@@ -518,7 +511,7 @@ void BattleMagneticFieldEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        func_003B2750((Battle3B2750Object11*)self);
+        ((BattleEffect*)self)->BattleEffect::update();
 
         if (self->is_finished != 0 || g_battle->status->phase >= 7)
         {
@@ -558,7 +551,7 @@ void BattleMagneticFieldEffect::update()
                 self->timer = 0.0f;
                 self->has_started = 1;
                 center = self->position;
-                void* sphere_memory = (void*)func_00100AC0(0x980, 0);
+                void* sphere_memory = operator new(0x980, 0);
 
                 if (sphere_memory != 0)
                 {
@@ -580,7 +573,7 @@ void BattleMagneticFieldEffect::update()
 
                     if (sphere->func_slot108() != 0)
                     {
-                        s32 sphere_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, sphere, (s32)0, (s32)2);
+                        s32 sphere_slot = g_battle->app->effects->add(sphere, (s32)0, (s32)2);
 
                         if (sphere_slot >= 0)
                         {
@@ -594,11 +587,11 @@ void BattleMagneticFieldEffect::update()
                     if (!is_sphere_added)
                     {
                         sphere->func_slot10();
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
 
-                void* waves_memory = (void*)func_00100AC0(0xA60, 0);
+                void* waves_memory = operator new(0xA60, 0);
 
                 if (waves_memory != 0)
                 {
@@ -623,7 +616,7 @@ void BattleMagneticFieldEffect::update()
 
                         if (waves->func_slot108() != 0)
                         {
-                            s32 waves_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, (s32)0, (s32)2);
+                            s32 waves_slot = g_battle->app->effects->add(waves, (s32)0, (s32)2);
 
                             if (waves_slot >= 0)
                             {
@@ -639,16 +632,11 @@ void BattleMagneticFieldEffect::update()
                     if (!are_waves_added)
                     {
                         waves->func_slot10();
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
 
-                void* rings_memory = (void*)func_00100AC0(0xAC0, 0);
-
-                if (rings_memory != 0)
-                {
-                    rings_memory = func_003977D0((Battle3977D0Object*)rings_memory);
-                }
+                void* rings_memory = new (0) BattleShockWaveModel;
 
                 Battle2D5D20Object6* rings = (Battle2D5D20Object6*)rings_memory;
 
@@ -679,7 +667,7 @@ void BattleMagneticFieldEffect::update()
 
                     if (rings->func_slot108(second_ring, first_ring) != 0)
                     {
-                        s32 rings_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, rings, (s32)0, (s32)2);
+                        s32 rings_slot = g_battle->app->effects->add(rings, (s32)0, (s32)2);
 
                         if (rings_slot >= 0)
                         {
@@ -692,7 +680,7 @@ void BattleMagneticFieldEffect::update()
                     if (!are_rings_added)
                     {
                         rings->func_slot10();
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
 
@@ -732,7 +720,7 @@ void BattleMagneticFieldEffect::update()
 
             if (growing_sphere != 0)
             {
-                float growth_time = self->timer + D_1B6688;
+                float growth_time = self->timer + g_frame_ticks;
 
                 if (!(growth_time < 4.0f))
                 {
@@ -768,9 +756,9 @@ void BattleMagneticFieldEffect::update()
                 {
                     extend_slow_time((ObjAAAA0*)field_actor, 10.0f);
 
-                    if (*hit_timer <= 0.0f && ((u8)func_0010CF80() & 0xFF) < 0x13u)
+                    if (*hit_timer <= 0.0f && ((u8)resident_next_random_word() & 0xFF) < 0x13u)
                     {
-                        *hit_timer = self->hit_interval + 25.0f * func_0010C8E0();
+                        *hit_timer = self->hit_interval + 25.0f * resident_random_fraction();
                         const FieldVec4A* field_actor_position = &field_actor->position;
                         later_hit_position = *field_actor_position;
                         later_hit_position.y -= 0.5f * get_height(field_actor);
@@ -783,7 +771,7 @@ void BattleMagneticFieldEffect::update()
                         later_hit_position.x += field_dx * field_actor_radius;
                         later_hit_position.z += field_dz * field_actor_radius;
                         battle_apply_attack_hit(self->attacker, field_actor, &later_hit_position, self->attack_kind, self->attack_index, &field_center,
-                                                (s32)(self->power_rate * (32.0f + 32.0f * func_0010C8E0())), 0, 0);
+                                                (s32)(self->power_rate * (32.0f + 32.0f * resident_random_fraction())), 0, 0);
                     }
                 }
 
@@ -810,7 +798,7 @@ void BattleMagneticFieldEffect::update()
 
             if (fading_sphere != 0)
             {
-                float fade_time = self->timer + D_1B6688;
+                float fade_time = self->timer + g_frame_ticks;
 
                 if (!(fade_time < 37.0f))
                 {
@@ -844,7 +832,7 @@ void BattleMagneticFieldEffect::update()
 
         if (self->waves != 0)
         {
-            float wave_time = self->wave_timer + D_1B6688;
+            float wave_time = self->wave_timer + g_frame_ticks;
             self->wave_timer = wave_time;
 
             if (!(wave_time < 12.0f))

@@ -149,7 +149,7 @@ void BattleMudmanActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         next_step = action_step + 1;
@@ -175,20 +175,13 @@ void BattleMudmanActor::update_skill_2()
     enemy_update_action();
 }
 
-class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattleIndexedDataBlock;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
-struct Battle27B490Object9;
-struct Battle27B870Object5;
 struct Battle27B870Object6;
 struct Battle27B870Object9;
 class Battle3146E0Object2;
@@ -197,16 +190,6 @@ class Battle3150A0Object5;
 class Battle3150A0Object6;
 class Battle315370Object;
 class Battle315370Object3;
-class Battle315670Object10;
-struct Battle315670Object3;
-struct Battle315670Object6;
-class Battle315DD0Object2;
-struct Battle315DD0Object5;
-struct Battle316140Object4;
-class Battle316560Object4;
-struct Battle317090Object2;
-struct Battle317090Object3;
-struct Battle3A4380Object;
 extern u8 D_15DAA0[];
 extern s32 D_1B6690;
 extern s32 D_3E6BF0[];
@@ -330,14 +313,6 @@ struct Battle3146E0Object4
     s8 unk2a6;
 };
 
-struct Battle3146E0Object6
-{
-    s32 unk00;
-    float unk04;
-    s32 unk08;
-    float unk0c;
-};
-
 /** @brief Run Mudman Punch: shoot two homing pieces of mud, one after the other. */
 void BattleMudmanActor::update_skill_1()
 {
@@ -374,18 +349,19 @@ void BattleMudmanActor::update_skill_1()
             node_position.z = joint->unkbc;
             node_position.w = 1.0f;
             Battle3146E0Object4* flight = (Battle3146E0Object4*)battle_enemy_create_flight_model(
-                (Battle27B870Object5*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E6CB0) + self->unk570 * 0x10)), 9000.0f,
+                (BattleEnemyActor*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E6CB0) + self->unk570 * 0x10)), 9000.0f,
                 (FieldVec4A*)&node_position, (FieldVec4A*)self->unk90, (Battle27B870Object9*)D_3E6CE0, 0);
 
             if (flight != 0)
             {
                 flight->unk2a6 = 0;
-                Battle3146E0Object6 homing;
-                homing.unk00 = 0x3C8EFA35;
-                homing.unk04 = 0.25f;
-                homing.unk08 = 0x3DD67750;
-                homing.unk0c = 1.0f;
-                set_flight_homing_speeds((Battle3C9A30Object*)flight->unk210, 2, (const FieldVec4A*)&homing, 20.0f);
+                FieldVec4A homing;
+                homing.x = 0.017453292f;
+                homing.y = 0.25f;
+                homing.z = 0.10471976f;
+                homing.w = 1.0f;
+                const FieldVec4A* turn_settings = &homing;
+                ((BattleFlightState*)flight->unk210)->set_homing(BattleFlightState::HOMING_DIRECT, turn_settings, 20.0f);
                 resident_sound_play_at(g_sound, 0x168, self->unk28c, 0, 0, 0x7F, -0x1B58);
             }
 
@@ -618,7 +594,7 @@ void BattleMudmanActor::update_attack()
                     if (this->action == 1)
                     {
                         FieldVec4A turn;
-                        func_004E8EE0(&turn, &FieldVec4A(0.0f, 1.5707964f, 0.0f, 0.0f));
+                        lib_quaternion_from_euler((FieldVec4B*)&turn, (const float*)&FieldVec4A(0.0f, 1.5707964f, 0.0f, 0.0f));
                         wave->set_orientation((const LibVector4*)&turn);
                     }
                 }
@@ -886,7 +862,7 @@ void BattleMudmanActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 class Battle315370Object

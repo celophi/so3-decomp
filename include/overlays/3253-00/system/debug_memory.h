@@ -18,7 +18,7 @@ static inline void free_battle_block(s32 block, s32 line, const char* file)
 {
     printf(D_3DF5E0, block);
     printf(D_3DF5F8, file, line);
-    func_00137038(block);
+    free((void*)block);
 }
 
 /**

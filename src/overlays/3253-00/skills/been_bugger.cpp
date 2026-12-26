@@ -17,7 +17,7 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -98,13 +98,7 @@ s32 BattleGeneralAttack::load_been_bugger_effect(void* model_data, s32 animation
 void BattleCliffActor::stop_cliff_been_bugger()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -135,264 +129,12 @@ void BattleCliffActor::stop_cliff_been_bugger()
 class BattleActor;
 struct BattleIndexedData;
 
-struct Battle2E0CF0Object10;
-class Battle2E0CF0Object2;
+class BattleBeenBuggerEffect;
 
 extern float D_3E1D60[];
 extern const u8 D_3E42F8[];
 
-u32 func_0010DA50();
-
 float func_004E7600(void* object0, void* object1);
-
-struct Battle2E0CF0Object7
-{
-    u8 unk00[0x8];
-};
-
-class Battle2E0CF0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    s32 unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[853];
-    u8 slows_in_air;
-
-    u8 is_ready;
-
-    u8 touches_ground;
-
-    u8 ignores_gravity;
-
-    u8 skips_state_update;
-
-    u8 has_vanished;
-
-    u8 unk545_2;
-
-    u8 aligns_to_model;
-
-    u8 is_landing;
-
-    u8 fades_when_blocking_view;
-
-    u8 snaps_to_standing;
-
-    u8 was_restarted;
-    u8 unk546[0x28];
-    u8 unk570;
-    u8 unk571;
-    u8 unk572[0x60D];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x125];
-    s8 unkcd1;
-    u8 unkcd2[0xC];
-    u8 unkcdf;
-    u8 unkce0[0xAD];
-    Battle2E0CF0Object7 unkda4[1059];
-    Battle2E0CF0Object2* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-    u8 unk2ec0_old[0x10];
-};
-
-struct Battle2E0CF0Object11
-{
-    s8 unk00;
-    u8 unk01[0x27];
-};
-
-class Battle2E0CF0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    Battle2E0CF0Object10* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[160];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleActor* unk334;
-    Battle2E0CF0Object5* unk338;
-    s32 unk33c;
-    u8 unk340[0x10];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    float unk360;
-    u8 unk364[0x24];
-    float unk394;
-    u8 unk398[0xA];
-    s8 unk3a2;
-    u8 unk3a3[0x5];
-    s8 unk3a9;
-    s8 unk3aa;
-    u8 unk3ab[0xD4];
-    Battle2E0CF0Object11 unk486[9];
-    u8 unk5ee[0xA];
-    s8 unk5f8;
-};
-
-struct Battle2E0CF0Object10
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
 
 /**
  * @brief Sets where a target comes from.
@@ -400,10 +142,9 @@ struct Battle2E0CF0Object10
  * @param kind The kind of the origin.
  * @param index The index of the origin.
  */
-static inline void set_origin(Battle2E0CF0Object2* target, s32 kind, s32 index)
+static inline void set_origin(BattleBeenBuggerEffect* target, s32 kind, s32 index)
 {
-    target->unk358 = kind;
-    target->unk35c = index;
+    target->set_attack(kind, index);
 }
 
 /**
@@ -419,11 +160,7 @@ void BattleCliffActor::update_cliff_been_bugger()
         set_motion_hold(&part_set, 1);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -436,8 +173,8 @@ void BattleCliffActor::update_cliff_been_bugger()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->model->linked = model;
             FieldVec4A position = this->position;
             effect->position = position;
@@ -450,8 +187,8 @@ void BattleCliffActor::update_cliff_been_bugger()
 
             if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -461,16 +198,16 @@ void BattleCliffActor::update_cliff_been_bugger()
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, (const char*)D_3E3390);
                     effect->hit_interval = 8.0f;
-                    add_attack_window(effect, 4, 39.0f, 43.0f);
-                    add_attack_window(effect, 4, 104.0f, 109.0f);
-                    add_attack_window(effect, 4, 170.0f, 176.0f);
-                    add_attack_window(effect, 4, 222.0f, 226.0f);
-                    add_attack_window(effect, 4, 238.0f, 242.0f);
-                    set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
-                    enable_attack_window(effect, 0);
+                    effect->add_window(4, 39.0f, 43.0f);
+                    effect->add_window(4, 104.0f, 109.0f);
+                    effect->add_window(4, 170.0f, 176.0f);
+                    effect->add_window(4, 222.0f, 226.0f);
+                    effect->add_window(4, 238.0f, 242.0f);
+                    effect->set_windows_enabled(0);
+                    effect->enable_window(0);
                     skill_effect.pool = 4;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -551,7 +288,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     }
                     else if (target_height <= 500.0f)
                     {
-                        if (!((s32)func_0010DA50() & 3))
+                        if (!((s32)resident_next_random_word() & 3))
                         {
                             section = 3;
                             sequence += 3;
@@ -567,7 +304,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                         section = 3;
                         sequence += 3;
                     }
-                    else if ((s32)func_0010DA50() & 1)
+                    else if ((s32)resident_next_random_word() & 1)
                     {
                         section = 1;
                         sequence += 2;
@@ -581,11 +318,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     float section_frame = D_3E1D60[section];
                     battle_set_part_frame(&part_set, section_frame);
 
-                    if (sequencer != 0)
-                    {
-                        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 20);
-                        sequencer = 0;
-                    }
+                    release_sequencer(20);
 
                     sequencer = battle_start_sequencer(
                         this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], sequence));
@@ -598,12 +331,12 @@ void BattleCliffActor::update_cliff_been_bugger()
                         if (is_loaded)
                         {
                             battle_set_part_frame(&effect->part_set, section_frame);
-                            set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
-                            enable_attack_window(effect, section);
+                            effect->set_windows_enabled(0);
+                            effect->enable_window(section);
 
                             if (section == 3)
                             {
-                                enable_attack_window(effect, section + 1);
+                                effect->enable_window(section + 1);
                             }
 
                             FieldVec4A position = this->position;
@@ -628,11 +361,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                     battle_actor_set_state((Battle2A0720Object4*)this, 0);
                     ability_active = 0;
 
-                    if (sequencer != 0)
-                    {
-                        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                        sequencer = 0;
-                    }
+                    release_sequencer(3);
 
                     BattleEffect* effect = skill_effect.object;
 
@@ -659,11 +388,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                 ability_active = 0;
                 battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    sequencer = 0;
-                }
+                release_sequencer(3);
             }
         }
 

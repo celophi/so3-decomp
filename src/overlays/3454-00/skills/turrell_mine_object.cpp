@@ -27,25 +27,6 @@ class LibTransform;
 
 struct Battle3ACB90Object2;
 
-struct Battle2C3720Object8
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    u8 unk38[0x8];
-};
-
 /**
  * @brief Play a sound at an object.
  * @param sound Sound number.
@@ -84,7 +65,7 @@ void BattleTurrellMine::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)this);
+    BattleEffect::update();
 
     if (is_finished == 0)
     {
@@ -135,28 +116,24 @@ void BattleTurrellMine::update()
     }
     else
     {
-        Battle2C3720Object8 settings;
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        settings.unk00 = ability_record;
-        settings.unk04 = 4;
-        settings.unk08 = 6;
-        settings.unk0c = 5;
+        BattleAttackSettings settings;
+        settings.data = (BattleIndexedData*)ability_record;
+        settings.model_entry = 4;
+        settings.animation_entry = 6;
+        settings.shape_entry = 5;
         FieldVec4A* position = &this->position;
-        settings.unk10 = (s32)position;
-        settings.unk24 = (s32)attacker;
-        settings.unk28 = (s32)target;
-        settings.unk2c = attack_kind;
-        settings.unk30 = attack_index;
-        settings.unk34 = 16.0f;
-        BattleEffect* effect = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        settings.position = position;
+        settings.attacker = (BattleActor*)attacker;
+        settings.target = (BattleActor*)target;
+        settings.attack_kind = attack_kind;
+        settings.attack_index = attack_index;
+        settings.hit_interval = 16.0f;
+        BattleGeneralAttack* effect = create_attack_from_settings(&settings);
 
         if (effect != 0)
         {
             effect->power_rate = power_rate;
-            add_attack_window((Battle3C8390Object2*)effect, (s32)4, (float)1.0f, (float)32.0f);
+            effect->add_window((s32)4, (float)1.0f, (float)32.0f);
 
             if (((BattleEffectOwner*)(&effect->pool))->allocate_sound_slots((s32)1) != 0)
             {
@@ -164,7 +141,7 @@ void BattleTurrellMine::update()
 
                 if ((s32*)effect->sounds != 0)
                 {
-                    *(s32*)effect->sounds = handle;
+                    effect->sounds[0] = handle;
                 }
             }
         }
@@ -174,7 +151,7 @@ void BattleTurrellMine::update()
     }
 
     float time = timer;
-    time += D_1B6688;
+    time += g_frame_ticks;
 
     if (time >= 60.0f)
     {
@@ -209,7 +186,7 @@ void BattleTurrellMine::update()
         phase -= 3.1415927f;
     }
 
-    float level = 1.0f + func_004CC690(phase);
+    float level = 1.0f + lib_sine_degree9(phase);
     FieldVec4A color;
     color.x = level;
     level = ee_min(level, 1.5f);

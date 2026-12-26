@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/pulse_emission.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -15,8 +14,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/faint_light_object.h"
 #include "overlays/3253-00/effects/general_laser_object.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -27,13 +25,7 @@
 void BattleMariaActor::stop_pulse_emission()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -77,11 +69,7 @@ void BattleMariaActor::update_maria_pulse_emission()
         set_motion_repeat(&part_set, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
@@ -99,8 +87,8 @@ void BattleMariaActor::update_maria_pulse_emission()
 
             if (particles->load((void*)battle_get_indexed_entry(data, 2), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, particles, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(particles, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -109,7 +97,7 @@ void BattleMariaActor::update_maria_pulse_emission()
                     has_failed = 0;
                     ability_effect.pool = 2;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    ability_effect.serial = manager->get_serial(2, slot);
                 }
             }
 
@@ -214,8 +202,8 @@ void BattleMariaActor::update_maria_pulse_emission()
 
             if (shot != 0)
             {
-                set_effect_actors(*shot, target, this);
-                set_effect_attack(*shot, 2, ability);
+                shot->set_actors(target, this);
+                shot->set_attack(2, ability);
                 shot->speed = 60.0f;
                 get_laser_aim(shot)->range = 1500.0f;
                 get_laser_aim(shot)->unk4 = 300.0f;
@@ -246,12 +234,12 @@ void BattleMariaActor::update_maria_pulse_emission()
                     float pitch = battle_get_angle_between(&zero, &direction, 1);
                     yaw += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
                     Battle2B17D0Object5 sine_cosine;
-                    func_004E6CF0(yaw, &sine_cosine);
+                    lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&sine_cosine);
                     direction.x = sine_cosine.unk08;
                     direction.z = sine_cosine.unk0c;
                     pitch += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
                     direction.y = func_004E70B0(pitch);
-                    func_004EA000(&direction);
+                    lib_normalize_vector3((float*)&direction);
                 }
 
                 shot->position = position;
@@ -260,7 +248,7 @@ void BattleMariaActor::update_maria_pulse_emission()
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
                 func_004E9850(&angles, &direction, 0.0f);
-                func_004E8EE0(&shot->rotation, &angles);
+                lib_quaternion_from_euler((FieldVec4B*)&shot->rotation, (const float*)&angles);
                 BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
                 s32 shape_data = battle_get_indexed_entry(data, 1);
                 shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(data, 2) - shape_data);
@@ -268,7 +256,7 @@ void BattleMariaActor::update_maria_pulse_emission()
 
                 if (shape_data != 0 && shot->load((void*)battle_get_indexed_entry(data, 0), shape_data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shot, 1, 2);
+                    s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -304,9 +292,9 @@ void BattleMariaActor::update_maria_pulse_emission()
                     glow->blend_mode = 1;
                     bool is_added = 0;
 
-                    if (glow->owner_slot08() != 0)
+                    if (glow->owner_slot08())
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, glow, 0, 2);
+                        s32 slot = g_battle->app->effects->add(glow, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -369,11 +357,7 @@ void BattleMariaActor::update_maria_pulse_emission()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

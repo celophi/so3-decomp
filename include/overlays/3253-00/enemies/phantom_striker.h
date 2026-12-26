@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-
 class BattleGeneralAttack;
 
 /** Battle object with vtable D_164F00 in main data. */

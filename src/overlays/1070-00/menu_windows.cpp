@@ -88,7 +88,6 @@
 #include "overlays/1067-00/track_actor.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/1067-00/field_light.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"
@@ -1301,14 +1300,14 @@ s32 FieldDictionaryTermWindow::create_widgets(u32 slot)
     lib_panel_set_colors(panel, &colors.colors);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     name = new (3164, D_3344B0) LibTextWidget;
-    lib_text_init_resource_rectangle(name, slot, MAIN_MENU_TEXT_DICTIONARY, 1, 17.0f, 0.0f, 556.0f, 64.0f);
+    lib_text_init_resource_rectangle(name, 17.0f, 0.0f, 556.0f, 64.0f, slot, MAIN_MENU_TEXT_DICTIONARY, 1);
     name->set_scale(1.4f, 1.4f);
     name->set_horizontal_align(0);
     name->set_vertical_align(1);
     name->set_glyph_spacing(-1.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, name);
     description = new (3173, D_3344B0) LibTextWidget;
-    lib_text_init_resource_rectangle(description, slot, MAIN_MENU_TEXT_DICTIONARY, 1, 14.0f, 0.0f, 556.0f, 64.0f);
+    lib_text_init_resource_rectangle(description, 14.0f, 0.0f, 556.0f, 64.0f, slot, MAIN_MENU_TEXT_DICTIONARY, 1);
     description->set_scale(1.4f, 1.4f);
     description->set_horizontal_align(2);
     description->set_vertical_align(1);

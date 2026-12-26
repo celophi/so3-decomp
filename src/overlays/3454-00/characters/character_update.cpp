@@ -8,7 +8,6 @@
 #include "overlays/3454-00/characters/character_collision.h"
 #include "overlays/3454-00/characters/character_condition.h"
 #include "overlays/3454-00/characters/character_element.h"
-#include "overlays/3454-00/characters/character_element_palette.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_placement.h"
 
@@ -222,8 +221,6 @@ public:
     virtual void func_slot50(float* value0, float value1);
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /** Read the frame the current motion has reached; zero without a motion. */
 static inline float motion_frame(Battle2A7900Object8* self)
 {
@@ -308,7 +305,7 @@ void BattleActor::update()
 
     if (level < limit)
     {
-        level += D_1B6688;
+        level += g_frame_ticks;
         level = ee_min(level, limit);
         self->unk6f8 = level;
         ((BattleActor*)self)->blend_tint();
@@ -331,7 +328,7 @@ void BattleActor::update()
             }
         }
 
-        ((BattleEffectBody*)((Battle2AE610Object3*)self))->BattleEffectBody::update();
+        ((BattleEffectBody*)self)->BattleEffectBody::update();
         return;
     }
 
@@ -340,7 +337,7 @@ void BattleActor::update()
         self->func_slot50();
     }
 
-    self->unk76c += D_1B6688;
+    self->unk76c += g_frame_ticks;
 
     if (self->tracks_with_head != 0)
     {
@@ -496,8 +493,8 @@ void BattleActor::update()
         if (!(x <= 0.001f) || !(z <= 0.001f))
         {
             clear_vector((LibVector4*)&angles);
-            func_004CEE30(&angles, &push, 0.0f);
-            func_004CE4C0(&self->unka00, &angles);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&push, 0.0f);
+            lib_quaternion_from_euler((FieldVec4B*)&self->unka00, (const float*)&angles);
             self->unka10 = self->unk90;
             self->unk688 = 0.25f;
             self->unk68c = 0;
@@ -562,7 +559,7 @@ void BattleActor::update()
     ((BattleActor*)self)->update_face();
     update_ground_contact((BattleActor*)self);
     update_trails((Battle2A2220Object5*)self);
-    ((BattleEffectBody*)((Battle2AE610Object3*)self))->BattleEffectBody::update();
+    ((BattleEffectBody*)self)->BattleEffectBody::update();
     clear_vector((LibVector4*)&self->unkb0);
     self->unkb0.w = 1.0f;
     self->unka60 = self->unka50;

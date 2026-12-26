@@ -5,7 +5,7 @@
 
 class Battle277C90Object4;
 class BattleActor;
-class Battle278710Object4;
+class BattlePlayerActor;
 class Battle278C40Object2;
 class BattleActor;
 class BattlePlayerActor;
@@ -25,7 +25,7 @@ s32 func_0027F830(Battle277C90Object4* self, BattleActor* target, s32 action);
  * @param buttons Buttons that count, or 0 to pick them.
  * @return True if an ability was started.
  */
-bool check_ability_cancel(Battle278710Object4* self, u8 buttons);
+bool check_ability_cancel(BattlePlayerActor* self, u8 buttons);
 
 /**
  * @brief Update a dodge: play its motion, jump off, and wait for the landing.

@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/flash_chariot.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -14,7 +13,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/flash_chariot_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -26,13 +25,7 @@
 void BattleCliffActor::stop_cliff_flash_chariot()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -75,11 +68,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
@@ -93,8 +82,8 @@ void BattleCliffActor::update_cliff_flash_chariot()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->model->linked = model;
             effect->emitter_count = 6;
             FieldVec4A position = this->position;
@@ -108,8 +97,9 @@ void BattleCliffActor::update_cliff_flash_chariot()
 
             if (shape_or_effects != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), (s32)shape_or_effects, 1) & 0xFF)
             {
-                shape_or_effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)shape_or_effects, effect, 1, 4);
+                s32 slot;
+                BattleEffectManager* effects = g_battle->app->effects;
+                slot = effects->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -119,12 +109,12 @@ void BattleCliffActor::update_cliff_flash_chariot()
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, (const char*)D_3E3600);
                     effect->hit_interval = 8.0f;
-                    add_attack_window(effect, 4, 18.0f, 165.0f);
-                    add_attack_window(effect, 4, 184.0f, 190.0f);
-                    add_attack_window(effect, 4, 225.0f, 230.0f);
+                    effect->add_window(4, 18.0f, 165.0f);
+                    effect->add_window(4, 184.0f, 190.0f);
+                    effect->add_window(4, 225.0f, 230.0f);
                     skill_effect.pool = 4;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 4, slot);
+                    skill_effect.serial = effects->get_serial(4, slot);
                 }
             }
 
@@ -150,7 +140,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
         {
             if (sequencer != 0)
             {
-                sequencer->signal7 = 1;
+                sequencer->signals[7] = 1;
             }
 
             action_step++;
@@ -164,11 +154,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

@@ -34,12 +34,9 @@ void BattleSoldier06Actor::update_special_attack_1()
     enemy_update_action();
 }
 
-class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle324870Object2;
 
@@ -181,7 +178,7 @@ void BattleSoldier06Actor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

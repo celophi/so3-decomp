@@ -19,7 +19,7 @@
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/enemies/earth_dragon.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 /**
@@ -31,7 +31,7 @@ void BattleBrassDragonActor::start_skill(s32 action, s32 opponent)
 {
     if (variant != 4)
     {
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
     }
 }
 
@@ -40,10 +40,6 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-
-struct Battle35BA00Object2;
-struct Battle35BA00Object3;
-struct Battle35C220Object4;
 
 extern u8 D_3E51A0[];
 extern const char D_3E7DB0[];
@@ -174,13 +170,8 @@ void* BattleBrassDragonActor::create_brass_dragon_effect(Battle35B6D0Object3* re
     s32 animation_index;
     void* records_table;
     s32 animation_data;
-    void* effects;
-    effect = (BattleEffect*)operator new(0x450, 438, D_3E7D70);
-
-    if (effect != 0)
-    {
-        effect = (BattleEffect*)func_003AE200(effect);
-    }
+    BattleEffectManager* effects;
+    effect = new (438, D_3E7D70) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -243,13 +234,13 @@ void* BattleBrassDragonActor::create_brass_dragon_effect(Battle35B6D0Object3* re
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)), animation_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
+            slot = effects->add(effect, 1, pool);
 
             if (slot >= 0)
             {
                 effect->pool = pool;
                 effect->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
+                serial = effects->get_serial(pool, slot);
                 has_failed = 0;
             }
         }
@@ -297,54 +288,6 @@ void BattleBrassDragonActor::update_skill_2()
         break;
     }
 }
-
-struct Battle35BA00Object9
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[0x37A];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571[0x67E];
-    s32 unkbf8[2279];
-    u8 unk2f94_old[0x10];
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    Battle35BA00Object2* unk2fa0;
-    u8 unk2fa4[0x8];
-    u8 unk2fac[0x4];
-};
-
-struct Battle35BA00Object2
-{
-    u8 unk00[0x290];
-    u8 unk290[176];
-    Battle35BA00Object3* unk340;
-};
-
-struct Battle35BA00Object3
-{
-    u8 unk00[0x1F7];
-    s8 unk1fb;
-};
-
-struct Battle35BA00Object4
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-};
-
-struct Battle35BA00Object5
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
 
 class Battle35BA00Object6
 {
@@ -491,77 +434,54 @@ public:
     s8 unk963;
 };
 
-struct Battle35BA00Object7
-{
-    u8 unk00[0x4];
-    u16 unk04;
-};
-
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
 /**
  * @brief Run skill 1: surround the dragon with an effect and a glow, and hit everyone near it while the hit window is open.
  */
 void BattleBrassDragonActor::update_skill_1()
 {
     bool is_added;
-    Battle35BA00Object5* timing;
-    Battle35BA00Object7* timing2;
+    BattleActionTiming* timing;
+    BattleActionTiming* timing2;
     FieldVec4A front;
     FieldVec4A direction;
     FieldVec4A glow_position;
     FieldVec4A center;
-    Battle35BA00Object9* self = (Battle35BA00Object9*)this;
+    BattleBrassDragonActor* self = (BattleBrassDragonActor*)this;
 
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
-        {
-            self->unk2f94 = -1;
-            self->unk2f98 = -1;
-            self->unk2f9c = -1;
-            self->unk2fa0 = 0;
-        }
-
-        Battle35BA00Object2* aura = self->unk2fa0;
+        BattleEffect* aura = self->aura.get();
 
         if (is_other_object(aura, 0) != 0)
         {
-            Battle35BA00Object3* sequencer = aura->unk340;
+            BattleSequencer* sequencer = aura->sequencer;
 
             if (sequencer != 0)
             {
-                sequencer->unk1fb = 1;
+                sequencer->signals[7] = 1;
             }
 
-            Battle35BA00Object4* aura_part = (Battle35BA00Object4*)self->unk2fa0->unk290;
-            void* part_sequencer = (void*)aura_part->unkb0;
+            self->aura.object->release_sequencer(20);
 
-            if (part_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, part_sequencer, 20);
-                aura_part->unkb0 = 0;
-            }
-
-            self->unk2fa0 = 0;
+            self->aura.object = 0;
         }
     }
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
-        timing = (Battle35BA00Object5*)(self->unkbf8[self->unk561] + 0x20);
+        timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
         {
-            self->unk570++;
+            self->action_step++;
             memset(self->unk2fac, 0, 0x2C);
-            func_004E7600(self->unk90, &direction);
-            vu0_move_along_xyz(&front, &self->unk60, &direction, 150.0f);
+            func_004E7600(&self->rotation, &direction);
+            vu0_move_along_xyz(&front, &self->position, &direction, 150.0f);
             front.y -= 200.0f;
-            ((BattleBrassDragonActor*)self)->create_brass_dragon_effect((Battle35B6D0Object3*)D_3E51A0, (FieldVec4A*)&front, 0, self->unk50,
-                                       (Battle35B6D0Object6*)&self->unk2f94, 0.0f);
-            Battle35BA00Object6* new_glow = (Battle35BA00Object6*)func_00100E70(0x970, 342, D_3E7D70);
+            ((BattleBrassDragonActor*)self)->create_brass_dragon_effect((Battle35B6D0Object3*)D_3E51A0, (FieldVec4A*)&front, 0, (s32)self->model,
+                                       (Battle35B6D0Object6*)&self->aura.slot, 0.0f);
+            Battle35BA00Object6* new_glow = (Battle35BA00Object6*)operator new(0x970, 342, D_3E7D70);
 
             if (new_glow != 0)
             {
@@ -572,7 +492,7 @@ void BattleBrassDragonActor::update_skill_1()
 
             if (glow != 0)
             {
-                glow_position = self->unk60;
+                glow_position = self->position;
                 glow_position.y -= 150.0f;
                 glow->func_slot20(&glow_position);
                 glow->unk938 = 1;
@@ -585,7 +505,7 @@ void BattleBrassDragonActor::update_skill_1()
 
                 if (glow->func_slot108() != 0)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), glow, 0, 2);
+                    s32 slot = g_battle->app->effects->add(glow, 0, 2);
 
                     if (slot >= 0)
                     {
@@ -602,7 +522,7 @@ void BattleBrassDragonActor::update_skill_1()
                 {
                     glow->func_slot10();
                     glow = 0;
-                    func_0013DAA0(0);
+                    FlushCache(0);
                 }
             }
 
@@ -614,44 +534,29 @@ void BattleBrassDragonActor::update_skill_1()
 
         break;
     case 1:
-        center = self->unk60;
+        center = self->position;
         center.y -= 150.0f;
         ((BattleBrassDragonActor*)self)->hit_actors_near_brass_dragon((FieldVec4A*)&center, 350.0f);
-        timing2 = (Battle35BA00Object7*)(self->unkbf8[self->unk561] + 0x20);
+        timing2 = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk04))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing2->end_frame))
         {
-            self->unk570++;
+            self->action_step++;
 
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
-            {
-                self->unk2f94 = -1;
-                self->unk2f98 = -1;
-                self->unk2f9c = -1;
-                self->unk2fa0 = 0;
-            }
-
-            Battle35BA00Object2* aura2 = self->unk2fa0;
+            BattleEffect* aura2 = self->aura.get();
 
             if (is_other_object(aura2, 0) != 0)
             {
-                Battle35BA00Object3* sequencer2 = aura2->unk340;
+                BattleSequencer* sequencer2 = aura2->sequencer;
 
                 if (sequencer2 != 0)
                 {
-                    sequencer2->unk1fb = 1;
+                    sequencer2->signals[7] = 1;
                 }
 
-                Battle35BA00Object4* aura_part2 = (Battle35BA00Object4*)self->unk2fa0->unk290;
-                void* part_sequencer2 = (void*)aura_part2->unkb0;
+                self->aura.object->release_sequencer(20);
 
-                if (part_sequencer2 != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, part_sequencer2, 20);
-                    aura_part2->unkb0 = 0;
-                }
-
-                self->unk2fa0 = 0;
+                self->aura.object = 0;
             }
         }
 
@@ -772,7 +677,7 @@ void BattleBrassDragonActor::update_attack()
                     }
                     else
                     {
-                        settings.unkb8 = get_effect_texture(g_battle->app->clut_changer);
+                        settings.unkb8 = g_battle->app->effect_textures->get_texture();
                     }
 
                     (&this->breath)[i] = battle_create_breath(this, &settings, node, 2, 1, 300.0f);
@@ -827,29 +732,6 @@ void BattleBrassDragonActor::update_attack()
     enemy_update_action();
 }
 
-struct Battle35C220Object3
-{
-    u8 unk00[0x290];
-    u8 unk290[176];
-    Battle35C220Object4* unk340;
-    u8 unk344[0x1C];
-    s32 unk360;
-    u8 unk364[0x38];
-    s8 unk3a9;
-};
-
-struct Battle35C220Object4
-{
-    u8 unk00[0x1F7];
-    s8 unk1fb;
-};
-
-struct Battle35C220Object5
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -882,29 +764,22 @@ void BattleBrassDragonActor::on_state_change(u8 new_state, u8 previous_state)
     }
     else if (old_state == 0xC)
     {
-        Battle35C220Object3* aura = this->aura.get();
+        BattleEffect* aura = this->aura.get();
 
         if (is_other_object(aura, 0) != 0)
         {
-            Battle35C220Object4* sequencer = aura->unk340;
+            BattleSequencer* sequencer = aura->sequencer;
 
             if (sequencer != 0)
             {
-                sequencer->unk1fb = 1;
+                sequencer->signals[7] = 1;
             }
 
-            Battle35C220Object5* aura_part = (Battle35C220Object5*)(this->aura.object)->unk290;
-            void* part_sequencer = (void*)aura_part->unkb0;
+            this->aura.object->release_sequencer(20);
 
-            if (part_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, part_sequencer, 20);
-                aura_part->unkb0 = 0;
-            }
-
-            Battle35C220Object3* fading_aura = this->aura.object;
-            fading_aura->unk3a9 = 1;
-            fading_aura->unk360 = 0x3D124925;
+            BattleEffect* fading_aura = this->aura.object;
+            fading_aura->is_fading = 1;
+            fading_aura->fade_rate = 1.0f / 28.0f;
             this->aura.object = 0;
         }
     }

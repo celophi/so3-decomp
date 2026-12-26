@@ -1,6 +1,3 @@
-
-class LibScene;
-
 #include "overlays/3454-00/skills/heat_whip.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -15,11 +12,13 @@ class LibScene;
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/roger.h"
-#include "overlays/3454-00/skills/star_fall.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+class Battle2C4690Object3;
+struct Battle2C4690Object5;
 
 struct Battle2C4560Object2
 {
@@ -198,7 +197,7 @@ void BattleHeatWhipEffect::update()
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
     float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
 
     switch (self->unk36c)
@@ -282,7 +281,7 @@ void BattleHeatWhipEffect::update()
                         vu0_sub_xyz_vf2_vf1_vf2();
                         vu0_store_decoded_quaternion_second(out);
                         velocity.y = 0.0f;
-                        func_004CF5E0(&velocity);
+                        lib_normalize_vector3((float*)&velocity);
                         velocity.x *= 32.0f;
                         velocity.z *= 32.0f;
                         knock_back_actor((BattleActor*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
@@ -309,9 +308,9 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 struct BattlePartSet;
-class BattlePlayerActor;
 
-class Battle2C4B60Object3;
+class BattleHeatWhipEffect;
+
 /** @brief Destroy the object. */
 BattleHeatWhipEffect::~BattleHeatWhipEffect()
 {
@@ -323,13 +322,7 @@ BattleHeatWhipEffect::~BattleHeatWhipEffect()
 void BattleRogerActor::stop_heat_whip()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -353,312 +346,80 @@ void BattleRogerActor::stop_heat_whip()
     }
 }
 
-class Battle2C4B60Object5
+/** @brief Update the ability that swings a whip of heat. */
+void BattleRogerActor::update_heat_whip_skill()
 {
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual u8 func_slotC8();
-
-    u8 unk04[0x4C];
-    LibEntryManager* unk50;
-    u8 unk54[0x19C];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571[0x617];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    s32 unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0x8];
-    s8 unkcda;
-    u8 unkcdb[0x4];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    BattleIndexedData unkda4[1059];
-    u8 unk2ebc[0x4];
-    Battle2C4B60Object3* unk2ec0;
-    s16 unk2ec4;
-    s16 unk2ec6;
-    s32 unk2ec8;
-    u8 unk2ecc[0x2C];
-    Battle2BF720Object9 unk2ef8[1];
-};
-
-class Battle2C4B60Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0x23C];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2C4B60Object5* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-};
-
-/**
- * @brief Update the ability that swings a whip of heat.
- * @param self Roger.
- */
-void update_heat_whip_skill(Battle2C4B60Object5* self)
-{
-    switch (self->unk570)
+    switch (action_step)
     {
     case 0:
-        self->unkcd1 = 0;
-        self->unkcda = 0;
-        void* sequencer = (void*)self->unkbb8;
-
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->unkbb8 = 0;
-        }
+        ability_active = 0;
+        has_placed_object = 0;
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
-            BattleEffect* old_effect = self->unk2ef8[i].unk00;
-
-            if (old_effect != 0)
-            {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->unk2ef8[i].unk06,
-                                                         (s32)self->unk2ef8[i].unk04, self->unk2ef8[i].unk08);
-
-                if (is_loaded)
-                {
-                    old_effect->is_fading = 1;
-                    old_effect->fade_rate = 0.035714287f;
-                }
-
-                self->unk2ef8[i].unk00 = 0;
-                self->unk2ef8[i].unk06 = -1;
-                self->unk2ef8[i].unk04 = -1;
-                self->unk2ef8[i].unk08 = -1;
-            }
+            mines[i].release(0.035714287f);
         }
 
-        ((BattleRogerActor*)self)->end_tri_funnel();
-        ((BattleRogerActor*)self)->stop_roger_skill_effects();
-        self->unkcd1 = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        void* sequencer2 = (void*)self->unkbb8;
+        end_tri_funnel();
+        stop_roger_skill_effects();
+        ability_active = 1;
+        set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        release_sequencer(3);
 
-        if (sequencer2 != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-            self->unkbb8 = 0;
-        }
-
-        void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
-        self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)4));
-        Battle2C4B60Object3* new_effect = (Battle2C4B60Object3*)new (0) BattleHeatWhipEffect;
-        Battle2C4B60Object3* effect = new_effect;
+        void* record = &ability_data[find_ability_slot(ability)];
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)4));
+        BattleHeatWhipEffect* new_effect = new (0) BattleHeatWhipEffect;
+        BattleHeatWhipEffect* effect = new_effect;
 
         if (effect != 0)
         {
-            effect->unk334 = self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
+            effect->set_actors(target, this);
             bool has_failed = 1;
-            s32 index = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = index;
-            effect->unk50->linked = self->unk50;
+            s32 index = ability;
+            effect->set_attack(2, index);
+            effect->model->linked = model;
 
-            if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0), battle_get_indexed_entry((BattleIndexedData*)record, (s32)1),
+            if (effect->load((void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)0), battle_get_indexed_entry((BattleIndexedData*)record, (s32)1),
                                     0, 0) &
                 0xFF)
             {
                 s32 slot;
-                void* manager = g_battle->app->effects;
-                slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
-                    float chain_rate = from_sixteenths(self->func_slotC8());
+                    float chain_rate = from_sixteenths(get_chain_bonus());
                     has_failed = 0;
-                    effect->unk394 = chain_rate;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
-                    effect->unk39a = 2;
-                    self->unk2ec6 = 4;
-                    self->unk2ec4 = slot;
-                    self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)4, slot);
+                    effect->power_rate = chain_rate;
+                    effect->pool = 4;
+                    effect->slot = slot;
+                    effect->hit_mode = 2;
+                    ability_effect.pool = 4;
+                    ability_effect.slot = slot;
+                    ability_effect.serial = manager->get_serial((s32)4, slot);
                 }
             }
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->unk2ec0 = effect;
+        ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished(&part_set))
         {
-            self->unkcd1 = 0;
-            self->unk2ec0 = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* sequencer3 = (void*)self->unkbb8;
-
-            if (sequencer3 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 3);
-                self->unkbb8 = 0;
-            }
+            ability_active = 0;
+            ability_effect.object = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

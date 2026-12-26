@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 
 class BattleDiscModel;
-class BattleNoiseFilter;
 
 class Battle29FD90Object2;
 class Battle343750Object3;
@@ -34,7 +33,7 @@ public:
      */
     void reset_battle_motion(s32 is_blending);
 
-    void* unk00;
+    u8 unk00[0x4];
     s32 root_node;
     s32 blend_time;
     s32 sections;
@@ -120,21 +119,13 @@ struct BattleActionTiming
 /** Data of one action an actor can take. */
 struct BattleActionData
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c;
-    u8 unk0d;
-    u8 unk0e[0x1];
+    u8 unk00[0xF];
     u8 down_chance;
     u8 hit_limit;
-    u8 unk11;
-    u8 unk12;
-    u8 unk13;
+    u8 unk11[0x3];
     u16 min_range;
     u16 max_range;
-    u16 unk18;
-    u16 unk1a;
+    u8 unk18[0x4];
     s16 knockback_forward;
     s16 knockback_up;
     BattleActionTiming timings[3];
@@ -230,37 +221,12 @@ public:
     u8 loops_endlessly;
     s8 motion_slots[10];
     s8 unkf7;
-    u8 unkf8[0x8];
-    s32 unk100;
-    float unk104;
-    s32 unk108;
-    u8 unk10c[0x1];
-    u8 unk10d;
-    u8 unk10e[0x2];
-    float unk110;
-    u8 unk114[0x5];
-    u8 unk119;
-    u8 unk11a[0x6];
-    u8 unk120;
-    s8 unk121;
-    u8 unk122[0x2];
-    float unk124;
-    float unk128;
-    float unk12c;
-    s32 unk130;
-    BattleNoiseFilter* unk134;
-    s32 unk138;
-    u8 unk13c[0x38];
-    s32 unk174;
-    s32 unk178;
-    s8 unk17c;
-    s8 unk17d;
-    u8 unk17e[0x1A];
-    s32 unk198;
-    s32 unk19c;
+    u8 unkf8[0xA8];
     float unk1a0;
 #ifdef SO3_BATTLE_3253
-    u8 unk1a4[0x2D];
+    u8 unk1a4[0x29];
+    u8 unk1cd;
+    u8 unk1ce[0x3];
 #else
     u8 unk1a4[0x8];
     s8 unk1ac;
@@ -273,7 +239,14 @@ public:
 #endif
     s8 unk1dd;
 #ifdef SO3_BATTLE_3253
-    u8 unk1de[0xA];
+    u8 unk1de[0x1];
+    s8 unk1df;
+    u8 unk1e0;
+    u8 unk1e1[0x1];
+    u8 unk1e2;
+    u8 unk1e3;
+    s8 unk1e4;
+    u8 unk1e5[0x3];
 #else
     u8 unk1de[0x1];
     s8 unk1df;
@@ -296,8 +269,7 @@ public:
     u8 unk224[0x8];
     LibTransform* right_step_joint;
     s32 position_joint;
-    u8 unk234;
-    u8 unk235[0x3];
+    u8 unk234[0x4];
     s32 divide_joint;
     u8 unk23c[0x4];
     Battle343750Object3* weapon_joint;
@@ -315,8 +287,7 @@ public:
     void* control_joint5;
     void* head_joint;
     Battle29FD90Object2* neck_joint;
-    float unk27c;
-    u8 unk280[0xC];
+    u8 unk27c[0x10];
     LibTransform* body_joint;
 };
 

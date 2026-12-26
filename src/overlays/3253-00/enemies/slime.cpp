@@ -11,15 +11,13 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
 struct BattleIndexedData;
 
 struct BattlePartSet;
-
-struct Battle34E280Object7;
 
 extern FieldVec4A D_3E5590[];
 extern u8 D_3E55A0[];
@@ -97,7 +95,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle34E280Object7* unk178;
+    BattleSlimeActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -115,17 +113,6 @@ public:
     s8 unk2b9;
     u8 unk2ba[0x6];
     s32 unk2c0;
-};
-
-struct Battle34E280Object7
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0xB34];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcc0[8924];
-    s32 unk2f9c;
 };
 
 class Battle34E280Object3
@@ -190,7 +177,7 @@ struct Battle34E280Object8
  * @param angle Direction to shoot in.
  * @param action Action that the hit counts for.
  */
-void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
+void shoot_slime_ball(BattleSlimeActor* self, float angle, s32 action)
 {
     Battle34E280Object2* ball;
     bool has_failed;
@@ -207,7 +194,7 @@ void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
 
         if (ball != 0)
         {
-            ball->unk174 = self->unkb88;
+            ball->unk174 = (s32)self->target;
             ball->unk178 = self;
             ((Battle34E280Object3*)&ball->unkd0)->func_slot2C();
             ball->unk198 = 1;
@@ -218,7 +205,7 @@ void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
             ball->unkd8 = 1;
             ball->unkdc = 300.0f;
             set_hit_flash((Battle3B4160Object*)&ball->unkd0, 0, 0);
-            LibTransform* node = (LibTransform*)func_004A0B70(self->unk50, D_3E7A50);
+            LibTransform* node = (LibTransform*)lib_find_named_entry(self->model, (const char*)D_3E7A50);
 
             if (node == 0)
             {
@@ -234,29 +221,29 @@ void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
             start.y = node->transform.m[1][3];
             start.z = node->transform.m[2][3];
             start.w = 1.0f;
-            func_004E6CF0(angle, &direction);
-            records = self->unkcc0;
+            lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
+            records = (u8*)&self->effect_records;
             direction.x = direction.w;
             direction.y = 0.0f;
             direction.w = 1.0f;
             ball->unk60 = start;
             ball->unkf0 = direction;
             ball->unk1e2 = 0;
-            record = (Battle34E280Object5*)((s32)D_3E55F0 + self->unk2f9c * 8);
+            record = (Battle34E280Object5*)((s32)D_3E55F0 + self->variant * 8);
             shape_data = battle_get_indexed_entry((BattleIndexedData*)records, record->unk04);
             s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records, record->unk04 + 1) - shape_data);
             has_failed = 1;
 
             if (copied_shape_data != 0 && ball->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), copied_shape_data, 1) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), ball, 1, 2);
+                s32 slot = g_battle->app->effects->add(ball, 1, 2);
 
                 if (slot >= 0)
                 {
                     ball->unk1da = 1;
                     ball->unkd0 = 2;
                     ball->unkd4 = slot;
-                    s32 variant = self->unk2f9c;
+                    s32 variant = self->variant;
 
                     Battle34E280Object6* tail_color = &((Battle34E280Object6*)D_3E55A0)[variant];
                     float red = tail_color->unk00;
@@ -285,7 +272,7 @@ void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
             {
                 ball->func_slot10();
                 ball = 0;
-                func_0013DAA0(0);
+                FlushCache(0);
             }
 
             if (ball == 0)
@@ -317,7 +304,7 @@ void BattleSlimeActor::update_skill_1()
 
             do
             {
-                shoot_slime_ball((Battle34E280Object7*)this, angle, 0x12);
+                shoot_slime_ball((BattleSlimeActor*)this, angle, 0x12);
                 i++;
                 angle += 0.3926991f;
             } while (i < 0x10);
@@ -462,4 +449,3 @@ void BattleSlimeActor::on_model_created()
     texture_scrolls[2] = 0.0f;
     find_model_joints((Battle2A1390Object4*)this);
 }
-

@@ -15,6 +15,19 @@ struct BattleImageRegion
     u8 unk0d[0x3];
 };
 
+/** GIF tag and registers of one textured sprite. */
+struct BattleSpritePacket
+{
+    s64 tag[2];
+    s64 primitive;
+    u32 color;
+    float texture_divisor;
+    float uv_start[2];
+    s64 start;
+    float uv_end[2];
+    s64 end;
+};
+
 /**
  * @brief Find an image of the battle's first image table.
  * @param index Image index.

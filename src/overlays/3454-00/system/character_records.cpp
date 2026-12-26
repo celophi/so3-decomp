@@ -1096,18 +1096,6 @@ s16 lib_character_set_character_id(void* record, s16 character_id)
     return fields[0];
 }
 
-struct Battle1E5920Object
-{
-    u8 unk00[0x11722];
-    u16 unk11722;
-};
-
-struct Battle1E5920Object5
-{
-    u8 unk00[0xD0];
-    Battle1E5920Object10* unkd0;
-};
-
 struct Battle1E5920Object10
 {
     u8 unk00[0x1C];
@@ -1140,14 +1128,14 @@ struct Battle1E5920Object9
  *        order.
  * @param self Battle setup.
  */
-void copy_party_records(Battle1E5920Object5* self)
+void copy_party_records(BattleSetup* self)
 {
     s32 order[3];
     s32 copy_kinds[2];
     Battle1E5920Object8* records;
     Battle1E5920Object9* equipment;
-    u16 random_seed = D_1B64F8->unk11722;
-    void* spare = (void*)func_00100B00(((random_seed & 0xFFFF) + func_0011DF70(func_001012D0(func_0010D8E0()))) % 0x52u + 0x10, 0);
+    u16 random_seed = g_game_state->unsellable_count;
+    void* spare = operator new[](((random_seed & 0xFFFF) + (s32)resident_input_get_seconds((const ResidentInputSystem*)(s32)resident_system_get_input((ResidentSystem*)(s32)resident_get_system()))) % 0x52u + 0x10, 0);
     s32* member_order = order;
     s32 shuffle = 0;
     records = (Battle1E5920Object8*)g_battle->party_records;
@@ -1158,7 +1146,7 @@ void copy_party_records(Battle1E5920Object5* self)
 
     for (; shuffle < 30; shuffle++)
     {
-        s32 other = func_0010CAA0(3);
+        s32 other = resident_random_below(3);
         s32 swapped = order[0];
         order[0] = order[other];
         order[other] = swapped;
@@ -1181,7 +1169,7 @@ void copy_party_records(Battle1E5920Object5* self)
 
         if ((resident_next_random_word() & 0xFFF) <= 0x5BA && spare != 0)
         {
-            func_00100B40(spare);
+            operator delete(spare);
             spare = 0;
         }
 
@@ -1189,20 +1177,20 @@ void copy_party_records(Battle1E5920Object5* self)
         {
             if (copy_kinds[copy_index] == 0)
             {
-                self->unkd0->unk1c[member] = func_00100AC0(0xC4, 0);
-                memcpy((void*)self->unkd0->unk1c[member], &records->unk00[member], 0xC4);
+                ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 0);
+                memcpy(self->app->party_records[member], &records->unk00[member], 0xC4);
             }
             else
             {
-                self->unkd0->unk28[member] = func_00100AC0(0x114, 0);
-                memcpy((void*)self->unkd0->unk28[member], &equipment->unk00[member], 0x114);
+                ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 0);
+                memcpy(self->app->party_equipment[member], &equipment->unk00[member], 0x114);
             }
         }
     }
 
     if (spare != 0)
     {
-        func_00100B40(spare);
+        operator delete(spare);
     }
 }
 
@@ -1302,8 +1290,6 @@ struct Battle1E5B90Object
     s16 unk2f80;
 };
 
-u16 func_00457470(u16 value0, const void* object1, s32 value2);
-
 /**
  * @brief Set a character's base critical rate if its checksum is right.
  * @param record Character record.
@@ -1374,7 +1360,7 @@ static inline u8 read_difficulty(const BattleState* world)
 {
     const LibSystemSettings* settings = (const LibSystemSettings*)world->settings;
 
-    if (settings->checksum != (func_00457470(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
+    if (settings->checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
     {
         return 0;
     }

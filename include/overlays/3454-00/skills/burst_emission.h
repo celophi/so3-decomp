@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2D5870Object5;
 class BattleMariaActor;
 struct Battle2D5500Object;
 
@@ -36,11 +35,5 @@ public:
     u8 is_canceled;
     u8 unk47a[0x6];
 };
-
-/**
- * @brief Update Burst Emission. The firing part repeats as long as the button is pressed again in time and the fury can be paid.
- * @param self Maria.
- */
-void update_burst_emission_skill(Battle2D5870Object5* self);
 
 #endif

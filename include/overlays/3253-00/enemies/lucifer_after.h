@@ -116,7 +116,7 @@ public:
     float follow_change_time;
     s32 death_step;
     s32 sound;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     u8 unk3044[0xC];
 };
 

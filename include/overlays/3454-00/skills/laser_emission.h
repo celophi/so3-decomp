@@ -8,7 +8,7 @@
 
 struct Battle2D85C0Object;
 struct Battle2D89B0Object;
-class Battle2D8AD0Object4;
+class BattleMariaActor;
 class BattleEffect;
 class BattleMariaActor;
 
@@ -55,11 +55,5 @@ public:
 void cancel_laser_emission(Battle2D85C0Object* self);
 
 void* func_002D89B0(Battle2D89B0Object* self);
-
-/**
- * @brief Update Laser Emission: create the beam at Maria's place and wait for the end of the motion.
- * @param self Maria.
- */
-void update_laser_emission_skill(Battle2D8AD0Object4* self);
 
 #endif

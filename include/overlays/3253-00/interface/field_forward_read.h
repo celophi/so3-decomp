@@ -16,7 +16,12 @@ struct Battle251B40Object;
 struct BattleFieldFileEntry
 {
     s8 unk0;
-    u8 unk1[0x17];
+    u8 unk1;
+    u8 unk2[0x2];
+    s16 unk4;
+    u8 unk6[0x6];
+    s32 unkc;
+    u8 unk10[0x8];
 };
 
 /** List object that loads eight files, with vtable D_159FD0 in main data. */

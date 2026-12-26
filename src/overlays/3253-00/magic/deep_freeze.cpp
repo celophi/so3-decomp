@@ -1,4 +1,3 @@
-#include "overlays/3253-00/magic/deep_freeze.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -7,8 +6,7 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 /**
@@ -24,8 +22,7 @@ void BattleMagicScript::create_deep_freeze_attack()
         attack->target = target_actor;
         attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
-        attack->attack_kind = 0;
-        attack->attack_index = 9;
+        attack->set_attack(0, 9);
         attack->unk458[0] = 0;
         FieldVec4A position = target_actor->position;
         position.y = get_ground_height(&position);
@@ -36,7 +33,7 @@ void BattleMagicScript::create_deep_freeze_attack()
 
         if (attack->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 2), shape_data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+            s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
@@ -47,7 +44,7 @@ void BattleMagicScript::create_deep_freeze_attack()
                 attack->releases_at_end = 0;
                 attack->hit_mode = 2;
                 attack->hit_interval = 45.0f;
-                add_attack_window((Battle3C8390Object2*)attack, 4, 95.0f, 314.0f);
+                attack->add_window(4, 95.0f, 314.0f);
                 has_failed = false;
             }
         }
@@ -95,7 +92,7 @@ void BattleMagicScript::update_deep_freeze_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 2.0f);
+            create_magic_start_rings(2.0f);
             create_deep_freeze_attack();
             step = 1;
             break;
@@ -110,7 +107,7 @@ void BattleMagicScript::update_deep_freeze_spell()
                 {
                     if (effect->is_finished != 0)
                     {
-                        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, entry->pool, entry->slot);
+                        g_battle->app->effects->remove(entry->pool, entry->slot);
                         first_entry->effect = 0;
                         step = 2;
                     }
@@ -126,7 +123,7 @@ void BattleMagicScript::update_deep_freeze_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

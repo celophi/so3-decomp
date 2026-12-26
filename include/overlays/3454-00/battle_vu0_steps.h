@@ -356,7 +356,7 @@ static inline void vu0_sub_xyz_vf2_vf1_vf2()
 
 /**
  * @brief Battle VU0 arithmetic on vf2, vf0, vf1, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_cannon_missile_homing in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleCannonShieldMissile::update_homing in 3454-00.
  */
 static inline void vu0_mulaw_xyz_acc_vf2_one_maddx_xyz_vf1_vf1_vf3x()
 {
@@ -767,7 +767,7 @@ static inline void vu0_battle_step47()
  * @brief Set the x lanes of vf30, vf31.
  * @param value0 New x of vf30.
  * @param value1 New x of vf31.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_set_vf30_vf31(float value0, float value1)
 {
@@ -783,7 +783,7 @@ static inline void vu0_set_vf30_vf31(float value0, float value1)
 
 /**
  * @brief Battle VU0 arithmetic on vf28, vf0, starting with vaddw.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_addw_x_vf28_vf0_one()
 {
@@ -793,7 +793,7 @@ static inline void vu0_addw_x_vf28_vf0_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf28, vf0, starting with vsubw.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_subw_x_vf28_vf0_one()
 {
@@ -803,7 +803,7 @@ static inline void vu0_subw_x_vf28_vf0_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf28, vf0, starting with vaddw.y.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_addw_y_vf28_vf0_one()
 {
@@ -813,7 +813,7 @@ static inline void vu0_addw_y_vf28_vf0_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf28, vf0, starting with vsubw.y.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_subw_y_vf28_vf0_one()
 {
@@ -823,7 +823,7 @@ static inline void vu0_subw_y_vf28_vf0_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf28, vf0, starting with vaddw.z.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_addw_z_vf28_vf0_one()
 {
@@ -833,7 +833,7 @@ static inline void vu0_addw_z_vf28_vf0_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf28, vf0, starting with vsubw.z.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_subw_z_vf28_vf0_one()
 {
@@ -843,7 +843,7 @@ static inline void vu0_subw_z_vf28_vf0_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf0, vf30, vf29, vf31, starting with vaddax.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_addax_xyz_acc_vf0_vf30x_maddx_xyz_vf30_vf29_vf31x()
 {
@@ -854,7 +854,7 @@ static inline void vu0_addax_xyz_acc_vf0_vf30x_maddx_xyz_vf30_vf29_vf31x()
 
 /**
  * @brief Battle VU0 arithmetic on vf30, vf28, starting with vmul.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_mul_xyz_vf30_vf30_vf28()
 {
@@ -864,7 +864,7 @@ static inline void vu0_mul_xyz_vf30_vf30_vf28()
 
 /**
  * @brief Battle VU0 arithmetic on vf30, vf31, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); choose_thunder_offset in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderCell::choose_offset in 3454-00.
  */
 static inline void vu0_sub_xyz_vf30_vf30_vf31()
 {
@@ -874,7 +874,7 @@ static inline void vu0_sub_xyz_vf30_vf30_vf31()
 
 /**
  * @brief Battle VU0 arithmetic on vf2, vf1, vf3, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_mulx_xyz_vf2_vf1_vf3x()
 {
@@ -884,7 +884,7 @@ static inline void vu0_mulx_xyz_vf2_vf1_vf3x()
 
 /**
  * @brief Battle VU0 arithmetic on vf2, vf10, vf3, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_mulx_xyz_vf2_vf10_vf3x()
 {
@@ -894,7 +894,7 @@ static inline void vu0_mulx_xyz_vf2_vf10_vf3x()
 
 /**
  * @brief Battle VU0 arithmetic on vf3, vf0, vf1, starting with vsubw.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_subw_x_vf3_vf0_one_mulx_xyz_vf1_vf1_vf3x()
 {
@@ -905,7 +905,7 @@ static inline void vu0_subw_x_vf3_vf0_one_mulx_xyz_vf1_vf1_vf3x()
 
 /**
  * @brief Battle VU0 arithmetic on vf3, vf2, vf5, vf0, starting with vadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_add_xyz_vf3_vf2_vf5_mulaw_xyz_acc_vf2_one()
 {
@@ -916,7 +916,7 @@ static inline void vu0_add_xyz_vf3_vf2_vf5_mulaw_xyz_acc_vf2_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf4, vf1, vf6, starting with vmaddx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_maddx_xyz_vf4_vf1_vf6x()
 {
@@ -926,7 +926,7 @@ static inline void vu0_maddx_xyz_vf4_vf1_vf6x()
 
 /**
  * @brief Battle VU0 arithmetic on vf3, vf2, vf0, vf4, vf5, starting with vmulw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_mulw_xyz_vf3_vf2_one_mulw_xyz_vf4_vf5_one()
 {
@@ -937,7 +937,7 @@ static inline void vu0_mulw_xyz_vf3_vf2_one_mulw_xyz_vf4_vf5_one()
 
 /**
  * @brief Battle VU0 arithmetic on vf13, vf10, vf12, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_mulx_xyz_vf13_vf10_vf12x()
 {
@@ -947,7 +947,7 @@ static inline void vu0_mulx_xyz_vf13_vf10_vf12x()
 
 /**
  * @brief Battle VU0 arithmetic on vf10, vf11, vf13, starting with vmadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_thunder_strands in 3454-00.
+ * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
  */
 static inline void vu0_madd_xyz_vf10_vf11_vf13()
 {

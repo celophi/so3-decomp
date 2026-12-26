@@ -16,7 +16,6 @@ class BattleActor;
 class BattleEnemyActor;
 class BattlePlayerActor;
 struct ConstantByteSetterOwnertext_002AF470;
-struct ObjectPointer04;
 
 class Battle2B0950Object2;
 struct Battle2B0C90Object;
@@ -313,20 +312,22 @@ s32 BattlePooledEffect::get_default_list_kind()
     return 4;
 }
 
-/** @brief Count the live cells of the image model. */
-void BattleImageModelOwner::count_live_cells()
+/**
+ * @brief Count the live cells of the grid.
+ * @return Number of live cells.
+ */
+s32 BattleImageModelOwner::count_live_cells()
 {
-    ObjectPointer04* self = (ObjectPointer04*)this;
-    count_live_image_cells(self->unk04);
+    return count_live_image_cells(grid);
 }
 
 /**
- * @brief Test whether the image model still has a live cell.
- * @param self Part of an effect that owns the image model.
+ * @brief Test whether the grid still has a live cell.
+ * @return Whether it has one.
  */
-void func_002B5A00(ObjectPointer04* self)
+s32 BattleImageModelOwner::has_live_cells()
 {
-    has_live_image_cell(self->unk04);
+    return has_live_image_cell(grid);
 }
 
 /** @brief Empty hook of the model effects. */
@@ -383,7 +384,7 @@ void func_002B5A70(N57Word14And178* self)
 }
 
 /** @brief Empty hook of the effect owners. */
-void BattleFlightState::update_homing()
+void BattleFlightState::update_homing(const FieldVec4A* position, const FieldVec4A* goal, FieldVec4A* direction)
 {
 }
 
@@ -597,48 +598,9 @@ s32 sample_flat_ground(void* self, const void* position, float* height_out, floa
     return 0;
 }
 
-struct FieldVtableB5D80
+/** @brief Destroy the equipment change; it has nothing of its own to free. */
+BattleEquipmentChange::~BattleEquipmentChange()
 {
-    const void* vtable;
-};
-
-/**
- * @brief Destroy a list object that has nothing of its own to free.
- * @param receiver Object to destroy.
- * @param free_memory Positive to free the memory.
- * @return The object.
- */
-void* func_002B5D80(void* receiver, s16 free_memory)
-{
-    FieldVtableB5D80* self = (FieldVtableB5D80*)receiver;
-
-    if (receiver != 0)
-    {
-        self->vtable = D_15A5E0;
-
-        if (receiver != 0)
-        {
-            self->vtable = D_157610;
-            lib_object_detach_owner(receiver);
-
-            if (receiver != 0)
-            {
-                self->vtable = D_157600;
-
-                if (receiver != 0)
-                {
-                    self->vtable = D_1575F0;
-                }
-            }
-        }
-
-        if (free_memory > 0)
-        {
-            operator delete(receiver);
-        }
-    }
-
-    return receiver;
 }
 
 struct Battle2B0C90Object2
@@ -862,54 +824,15 @@ void func_002B6260(ConstantByteSetterOwnertext_002AF470* self)
     self->unk04 = 0x1;
 }
 
-/**
- * @brief Destroy a list object that has nothing of its own to free.
- * @param receiver Object to destroy.
- * @param free_memory Positive to free the memory.
- * @return The object.
- */
-void* func_002B6270(void* receiver, s16 free_memory)
+/** @brief Destroy the limits; they have nothing of their own to free. */
+BattleActorLimits::~BattleActorLimits()
 {
-    FieldVtableB5D80* self = (FieldVtableB5D80*)receiver;
-
-    if (receiver != 0)
-    {
-        self->vtable = D_15ACC0;
-
-        if (receiver != 0)
-        {
-            self->vtable = D_157610;
-            lib_object_detach_owner(receiver);
-
-            if (receiver != 0)
-            {
-                self->vtable = D_157600;
-
-                if (receiver != 0)
-                {
-                    self->vtable = D_1575F0;
-                }
-            }
-        }
-
-        if (free_memory > 0)
-        {
-            operator delete(receiver);
-        }
-    }
-
-    return receiver;
 }
 
-/**
- * @brief Return one stored number of the object.
- * @param self Object to read.
- * @return The number.
- */
-s16 func_002B6300(const void* self)
+/** @brief Return the kind of update list the object belongs to. */
+s32 BattleActorLimits::get_default_list_kind()
 {
-    const HalfwordGetterOwnertext_002AF470* receiver = (const HalfwordGetterOwnertext_002AF470*)self;
-    return receiver->unk18;
+    return (s16)list_kind;
 }
 
 /** @brief Most characters have no effect that follows their ability. */

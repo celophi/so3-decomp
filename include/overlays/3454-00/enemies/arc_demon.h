@@ -7,7 +7,7 @@
 
 class BattleArcDemonActor;
 class BattleGeneralAttack;
-struct Battle367A10Object4;
+class BattleArcDemonActor;
 struct Battle367A10Object5;
 struct Battle367E00Object;
 struct Battle368280Object3;
@@ -68,6 +68,13 @@ public:
      */
     void set_arc_demon_attack_windows(BattleGeneralAttack* attack, s32 first_frame, s32 last_frame);
 
+    /**
+     * @brief Hit every character within a radius of a point, each one again only after 30 ticks.
+     * @param position Middle of the area.
+     * @param radius Radius of the area.
+     */
+    void hit_actors_near_arc_demon(Battle367A10Object5* position, float radius);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     Battle368980Object4* waves;
@@ -75,21 +82,13 @@ public:
     float target_opacity;
     float fade_speed;
     float skill_time;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     float unk2fbc[1];
     u8 unk2fc0[0x28];
     u8 move_result;
     u8 current_render_mode;
     u8 unk2fea[0x6];
 };
-
-/**
- * @brief Hit every character within a radius of a point, each one again only after 30 ticks.
- * @param self Enemy that acts.
- * @param position Middle of the area.
- * @param radius Radius of the area.
- */
-void hit_actors_near_arc_demon(Battle367A10Object4* self, Battle367A10Object5* position, float radius);
 
 /**
  * @brief Pick a random character that is still standing.

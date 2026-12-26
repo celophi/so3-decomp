@@ -2,13 +2,7 @@
 #define SO3_OVERLAYS_3253_00_INTERFACE_ITEM_LIST_H
 
 #include "types.h"
-
-struct Battle226C00Object;
-struct Battle226F00Object6;
-struct Battle226F00Object7;
-class LibMovingWidget;
-struct Battle2273A0Object;
-struct Battle227580Object2;
+#include "overlays/3454-00/battle_widgets.h"
 
 /**
  * @brief Open the item list with room for the item's name and up to ten rows. It stands in the middle, or on the
@@ -20,7 +14,7 @@ struct Battle227580Object2;
  * @param entry_count Number of items.
  * @param for_equipment Whether the list belongs to the equipment page.
  */
-void open_item_list(Battle226C00Object* self, void* parent, s8 starts_at_parent, u16 item_type, s32 entry_count, u8 for_equipment);
+void open_item_list(BattleCampItemList* self, BattleMenuList* parent, s8 starts_at_parent, u16 item_type, s32 entry_count, u8 for_equipment);
 
 /**
  * @brief Put a cursor at a position at once, without letting it move there.
@@ -35,21 +29,14 @@ void snap_list_cursor(LibMovingWidget* self, float x, float y);
  * @param self List.
  * @param point Receives the position.
  */
-void get_list_cursor_position(Battle226F00Object6* self, Battle226F00Object7* point);
-
-/**
- * @brief Set a point to zero.
- * @param self Point.
- * @return The point.
- */
-void* clear_point(Battle2273A0Object* self);
+void get_list_cursor_position(const BattleMenuList* self, BattleScreenPoint* point);
 
 /**
  * @brief Set the opacity of a list's cursor.
  * @param self List.
  * @param alpha Opacity, 128 for opaque.
  */
-void set_list_cursor_alpha(Battle226F00Object6* self, float alpha);
+void set_list_cursor_alpha(BattleMenuList* self, float alpha);
 
 /**
  * @brief Set the item list up with its eleven names, cursor and scroll bar, all hidden.
@@ -57,12 +44,20 @@ void set_list_cursor_alpha(Battle226F00Object6* self, float alpha);
  * @param windows Menu windows that own the list.
  * @return One on success, else zero.
  */
-s32 init_item_list(Battle227580Object2* self, void* windows);
+s32 init_item_list(BattleCampItemList* self, BattleMenuWindows* windows);
 
-/** Store the byte at receiver offset 0x3D. */
-void func_0022E000(void* object, u8 value);
+/**
+ * @brief Turn a widget on or off.
+ * @param widget Widget.
+ * @param is_enabled One to draw the widget.
+ */
+void set_widget_enabled(LibWidget* widget, u8 is_enabled);
 
-/** Return the receiver address at byte offset 0x20. */
-const float* get_transform_translation(const void* object);
+/**
+ * @brief Get the position of a transform.
+ * @param transform Transform.
+ * @return Position.
+ */
+const LibVector4* get_transform_translation(const LibPositionTransform& transform);
 
 #endif

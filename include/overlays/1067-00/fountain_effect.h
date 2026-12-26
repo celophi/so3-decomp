@@ -399,9 +399,9 @@ public:
 
     // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
     // under other names, so they are declared without definitions.
-    virtual void func_slot0c();
+    virtual void update(void* model);
 
-    virtual void func_slot20();
+    virtual s32 func_slot20(s32 index);
 
     virtual void after_rebuild();
 

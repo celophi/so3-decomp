@@ -1,4 +1,5 @@
 #include "overlays/3253-00/characters/character_collision.h"
+#include "overlays/3454-00/battle_data.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -61,6 +62,20 @@ void BattleActorBody::release_effects()
 
 #include "overlays/lib/shape.h"
 #include "overlays/lib/vector_inlines.h"
+
+class Battle26FE50Object;
+
+/** Box with the sphere around it and its half size. */
+struct BattleBoxBounds
+{
+    void set_box(const FieldVec4A* min, const FieldVec4A* max);
+
+    FieldVec4B min;
+    FieldVec4B max;
+    FieldVec4B sphere;
+    FieldVec4B half_size;
+};
+
 /** Spheres of one body part. */
 struct Battle26FB60Object
 {
@@ -224,17 +239,6 @@ void build_body_shapes(Battle26FB60Object7* self)
     }
 }
 
-/** Box with the sphere around it and its half size. */
-struct BattleBoxBounds
-{
-    void set_box(const FieldVec4A* min, const FieldVec4A* max);
-
-    FieldVec4B min;
-    FieldVec4B max;
-    FieldVec4B sphere;
-    FieldVec4B half_size;
-};
-
 struct Battle26FE50Object3
 {
     FieldVec4B unk00[4];
@@ -289,11 +293,11 @@ void set_up_body_shapes(Battle26FE50Object2* self, void* shape_data, s32 buffer)
     if (shape_data != 0)
     {
         load_collision_shape(self, shape_data, buffer);
-        s32 bounds = self->unk290->unk00;
+        FieldVec4A* bounds = (FieldVec4A*)self->unk290->unk00;
 
         for (s32 i = 0; i < 2; i++)
         {
-            func_002774E0((void*)(s32)&self->unk420[i], (void*)(bounds + 0x10), (void*)(bounds + 0x20));
+            ((BattleBoxBounds*)&self->unk420[i])->set_box(&bounds[1], &bounds[2]);
             set_body_spheres(&self->unk420[i], self, i);
         }
 

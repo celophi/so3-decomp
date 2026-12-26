@@ -19,7 +19,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/ring_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
@@ -28,8 +28,6 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle330370Object5;
 extern float D_1B6120;
@@ -235,7 +233,7 @@ void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, Field
         bomb->unk37c = action;
         bomb->unk515 = 1;
         bomb->unk3ba = 1;
-        set_flight_homing((Battle3C9A30Object*)&bomb->unk480, 0, 0, 0.0f);
+        ((BattleFlightState*)&bomb->unk480)->set_homing(0, 0, 0.0f);
         records = (void*)((s32)this + 0xCD0);
         bomb->unk80 = (*position);
         bomb->unkb0 = (*rotation);
@@ -251,8 +249,8 @@ void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, Field
 
         if (((Battle330370Object4*)&bomb->unk20)->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), 0, shape_data, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, (Battle330370ObjectBase20*)bomb, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add((Battle330370ObjectBase20*)bomb, 1, 2);
 
             if (slot >= 0)
             {
@@ -307,7 +305,7 @@ void BattleMachine06Actor::hit_actors_near_machine06_point(const FieldVec4A* cen
                     other_position.y -= 0.5f * member->height;
                     direction = other_position;
                     subtract_xyz(&direction, &center_position, &direction);
-                    func_004EA000(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     scale_vector(direction, member->radius);
                     direction.x += other_position.x;
                     direction.y += other_position.y;
@@ -319,7 +317,7 @@ void BattleMachine06Actor::hit_actors_near_machine06_point(const FieldVec4A* cen
             }
             else
             {
-                hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= g_frame_ticks;
             }
         }
     }
@@ -525,7 +523,7 @@ void* create_machine06_heat_ring(void* self, void* position, FieldVec4A* rotatio
 
         if (heat_ring2->func_slot108((s32)ring_settings2, (s32)ring_settings) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, heat_ring2, 0, 2);
+            s32 slot = g_battle->app->effects->add(heat_ring2, 0, 2);
 
             if (slot >= 0)
             {
@@ -800,10 +798,8 @@ void BattleMachine06Actor::on_state_change(u8 new_state, u8 previous_state)
     }
 
     bomb_count = 0;
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
-
-float func_004E8EE0(void* object0, const void* object1);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -869,7 +865,7 @@ void BattleMachine06Actor::update()
                     angles.y = angle;
                     angles.z = 0.0f;
                     angles.w = 1.0f;
-                    func_004E8EE0(&orientation, &angles);
+                    lib_quaternion_from_euler((FieldVec4B*)&orientation, (const float*)&angles);
                     spinning_nodes[i]->set_orientation((LibVector4*)&orientation);
                     angle += D_1B6124 * g_frame_ticks;
 

@@ -2,7 +2,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/interface/battle_camp.h"
 #include "overlays/3454-00/characters/character_element.h"
-#include "overlays/3454-00/system/battle_app.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/outside_functions.h"
@@ -10,17 +9,16 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_player_actor.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class BattleActor;
 
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-struct Battle1DF530Object;
 struct Battle220D50Object7;
 struct Battle2212A0Object;
 struct Battle221920Object;
-struct Battle290CB0Object;
 
 extern u8 D_15DA70[];
 
@@ -62,11 +60,11 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
         return;
     }
 
-    s32 packet_heap = g_battle->app->packet_heap;
+    ResidentHeap* packet_heap = g_battle->app->packet_heap;
 
     if (packet_heap != 0)
     {
-        buffer = (s32)resident_heap_allocate((void*)packet_heap, 0x455C8);
+        buffer = (s32)resident_heap_allocate(packet_heap, 0x455C8);
 
         if (buffer != 0)
         {
@@ -78,7 +76,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
 
     if (buffer == 0)
     {
-        s32 low_block = allocate_low_block((Battle1DF530Object*)g_battle->app, 0x45548, 0x80);
+        s32 low_block = g_battle->app->allocate_low_block(0x45548, 0x80);
 
         if (low_block != 0)
         {
@@ -219,15 +217,15 @@ void start_escape(Battle2212A0Object* self)
 
             if (walk_speed <= 0.9f)
             {
-                escape_delay = base_delay + (70.0f + 60.0f * func_0010C8E0());
+                escape_delay = base_delay + (70.0f + 60.0f * resident_random_fraction());
             }
             else if (walk_speed <= 1.05f)
             {
-                escape_delay = base_delay + (25.0f + 45.0f * func_0010C8E0());
+                escape_delay = base_delay + (25.0f + 45.0f * resident_random_fraction());
             }
             else
             {
-                escape_delay = base_delay + 20.0f * func_0010C8E0();
+                escape_delay = base_delay + 20.0f * resident_random_fraction();
             }
 
             if (escape_delay < 15.0f)
@@ -282,7 +280,7 @@ void update_blocked_commands(Battle2212A0Object* self)
             blocked |= 0xF;
         }
 
-        if (((BattleEnemyActor*)((Battle290CB0Object*)member))->can_enemy_cast() == 0 || member->func_00290C00())
+        if (((BattleEnemyActor*)member)->can_enemy_cast() == 0 || member->func_00290C00())
         {
             blocked |= 1;
         }
@@ -295,12 +293,6 @@ void update_blocked_commands(Battle2212A0Object* self)
         member->disabled_menu_commands = blocked;
     }
 }
-
-struct Battle221250Object2
-{
-    u8 unk00[0x20];
-    BattleMenuWindows* unk20;
-};
 
 struct Battle221250ObjectBase
 {
@@ -332,10 +324,10 @@ public:
  * @param self Menu control.
  * @param text_slot Resource slot of the battle texts.
  */
-void create_menu_windows(Battle221250Object2* self, s32 text_slot)
+void create_menu_windows(BattleMenuControl* self, s32 text_slot)
 {
-    self->unk20->init_menu_windows(text_slot, 0xFFF861, 1);
-    ((Battle221250Object*)g_update_list)->func_slot24((s32)self->unk20, -1);
+    self->windows->init_menu_windows(text_slot, 0xFFF861, 1);
+    ((Battle221250Object*)g_update_list)->func_slot24((s32)self->windows, -1);
 }
 
 struct Battle2212A0Menu
@@ -369,11 +361,11 @@ struct Battle2212A0Menu
 
     void open(s32 flags)
     {
-    func_0044B190(unk1338, 320.0f, 170.0f);
+    ((LibCallbackTransform*)unk1338)->set_position(320.0f, 170.0f);
     unk1364 = 1;
     unk135c = 1;
     unk1360 = 0;
-    g_battle->app->kernel->unkf4_bits.can_switch_member = 0;
+    g_battle->app->kernel->can_switch_member = 0;
     unk139b = flags;
     unk13a1 = 0;
     unk13a2 = 0;
@@ -390,8 +382,6 @@ struct Battle2212A0Object
     u8 unk1c[0x4];
     Battle2212A0Menu* unk20;
 };
-
-void queue_notice(void* self, s32 value, s32 value2, s32 value3);
 
 /**
  * @brief Return a character of the list.
@@ -478,7 +468,7 @@ void update_menu_control(Battle2212A0Object* self)
                     }
                     else
                     {
-                        resident_sound_play(((ResidentSound*)D_1B65F8), 3, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play((g_sound), 3, 0, 0, 0x7F, 0x40, 0);
                     }
 
                     break;
@@ -490,8 +480,8 @@ void update_menu_control(Battle2212A0Object* self)
                     s32 ignored;
                     s32 ignored2;
                     s32 ignored3;
-                    func_00408EA0((void*)actor->get_equipment(), actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
-                    actor->start_cast_on_target(g_battle->app->kernel->item_target, skill);
+                    ((LibCharacterEquipment*)actor->get_equipment())->get_skill_mastery(actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
+                    actor->start_cast_on_target(g_battle->app->kernel->item_targets[0], skill);
                     break;
                 }
                 case 3:
@@ -532,7 +522,7 @@ void update_menu_control(Battle2212A0Object* self)
                     }
                     else if (choice == 1)
                     {
-                        queue_notice(g_battle->app->notices, g_battle->app->kernel->item_target, 1, -1);
+                        g_battle->app->notices->queue_notice(g_battle->app->kernel->item_targets[0], 1, -1);
                     }
 
                     if (choice == 0 || choice == 1)

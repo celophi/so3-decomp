@@ -37,28 +37,10 @@ struct Battle22F120Object2;
 struct Battle22F120Object3;
 struct Battle22F120Object4;
 struct Battle22F190Object;
-struct Battle22F460Object2;
-struct Battle22F460Object3;
-struct Battle22F460Object4;
 struct Battle22F9C0Object;
-struct Battle230440Object4;
 extern void* D_3DC980[];
 extern u16 D_3DF6AE[];
 extern Battle22BA60Object4 D_3DF790[];
-
-s32 func_00100B00(u32 value0, s32 value1);
-
-void func_0040F110(void* object0, u16 value1, u16 value2);
-
-s16 func_0040FAE0(void* object0);
-
-void func_0044B110(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, float value5);
-
-void func_00465B20(void* object0, void* object1);
-
-s32 func_00466440(void* object0, s32 value1, u32 value2);
-
-s32 func_00466AD0(s32 value0, s32 value1, s32 value2, s32 value3, float value4, float value5, float value6, float value7);
 
 float func_004C67C0(void* object0, s32 value1, s32 value2);
 
@@ -125,7 +107,7 @@ void update_result_window(Battle22CAD0Object3* self)
 
     if (sound >= 0)
     {
-        func_00112400(D_1B65F8, sound, 0, 0, 0x7F, 0x40, 0);
+        resident_sound_play(g_sound, sound, 0, 0, 0x7F, 0x40, 0);
         self->unk180 = -1;
     }
 }
@@ -265,8 +247,6 @@ struct Battle22CC10Object11
 
 extern Battle22CC10Object11 D_3DF6E0[];
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Set up the scroll arrows of the list.
  * @param arrows Scroll arrows.
@@ -275,20 +255,20 @@ s32 func_00100AC0(u32 value0, s32 value1);
  */
 static inline bool create_arrows(Battle22CC10Object3* arrows, s32 layer)
 {
-    lib_container_init((LibContainer*)arrows, 0, 0.0f, 0.0f, 9, 0.0f, layer);
+    lib_container_init((LibContainer*)arrows, 0.0f, 0.0f, 0, 9, 0.0f, layer);
     arrows->unk8c = 0x7FFC;
 
     Battle22CC10Object13* arrow = arrows->unkf0;
 
     for (s32 i = 0; i < 2; i++, arrow++)
     {
-        if (func_00467800(arrow, i + 0x4D, 0, 0, 0, 0, 112.0f, 94.0f + 212.0f * i) == 0)
+        if (lib_image_widget_init((LibImageWidget*)arrow, i + 0x4D, 0, 0, 0, 0, 112.0f, 94.0f + 212.0f * i) == 0)
         {
             return false;
         }
 
         arrow->unk3f = 0;
-        func_004C6190(arrows, arrow);
+        lib_container_attach_widget((LibContainer*)arrows, (LibWidget*)arrow);
     }
 
     return true;
@@ -380,7 +360,7 @@ void update_trophy_page(Battle22CC10Object12* self)
         clear_result_page((Battle22F190Object*)self);
         Battle22CC10Object* header = (Battle22CC10Object*)create_widget<BattleResultHeading>();
         init_result_heading((Battle22BA60Object6*)header, self->unk18, 2, 0, 80.0f);
-        func_00465B20(g_field_runtime, (Battle22CC10ObjectBase20*)header);
+        lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22CC10ObjectBase20*)header);
         header->unk260 = 1;
         self->unk10c = header;
         self->unk148 = 15.0f;
@@ -406,7 +386,7 @@ void update_trophy_page(Battle22CC10Object12* self)
         {
             self->unk138 = (Battle22CC10Object3*)new (0) BattleScrollArrows;
             create_arrows(self->unk138, self->unk18);
-            func_00465B20(g_field_runtime, (Battle22CC10Object3Base20*)self->unk138);
+            lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22CC10Object3Base20*)self->unk138);
         }
 
         self->unk158++;
@@ -541,7 +521,7 @@ void update_trophy_page(Battle22CC10Object12* self)
 
             if (self->unk144->result > 0)
             {
-                func_0040F110(self->unk1c, self->unk184, 6);
+                lib_system_save_start((LibSystemSaveTask*)self->unk1c, self->unk184, 6);
                 self->unk158 = 6;
             }
             else if (self->unk144->result < 0)
@@ -558,10 +538,10 @@ void update_trophy_page(Battle22CC10Object12* self)
     case 6:
         if (self->unk1c->unk87a == 1)
         {
-            switch (func_0040FAE0(self->unk1c))
+            switch (lib_system_save_take_outcome(self->unk1c))
             {
             case 2:
-                func_0040F110(self->unk1c, self->unk184, 10);
+                lib_system_save_start((LibSystemSaveTask*)self->unk1c, self->unk184, 10);
                 self->unk158 = -0xD;
                 break;
             case -10:
@@ -592,7 +572,7 @@ void update_trophy_page(Battle22CC10Object12* self)
     case 0xD:
         if (is_settled(self) && self->unk1c->unk87a == 1)
         {
-            switch (func_0040FAE0(self->unk1c))
+            switch (lib_system_save_take_outcome(self->unk1c))
             {
             case 0:
                 self->unk180 = 4;
@@ -670,8 +650,6 @@ void update_trophy_page(Battle22CC10Object12* self)
 void operator delete(void* object);
 
 #pragma inline_depth(4)
-
-extern void func_4C4960(void* object);
 
 struct HalfwordSetterOwnertext_0022D9B0
 {
@@ -843,8 +821,6 @@ struct Battle22DBE0Object5 : public Battle22DBE0Object5Base, public Battle22DBE0
 {
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Pick the heading message of a row.
  * @param self Window.
@@ -881,7 +857,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
         Battle22DBE0Object* title = (Battle22DBE0Object*)create_widget<BattleResultHeading>();
 
         init_result_heading((Battle22BA60Object6*)title, self->unk18, 1, self->unk58, 80.0f);
-        func_00465B20(g_field_runtime, (Battle22DBE0ObjectBase20*)title);
+        lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0ObjectBase20*)title);
         title->unk260 = 1;
         self->unk10c = title;
         self->unk148 = 15.0f;
@@ -909,7 +885,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
                 }
 
                 init_result_number((Battle22C790Object2*)total, (float)(u32)entry->unk00, self->unk18, message, number, &self->unk14c);
-                func_00465B20(g_field_runtime, (Battle22DBE0Object3Base20*)total);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0Object3Base20*)total);
                 total->unk26c = 1;
                 self->unk130[self->unk168] = total;
                 self->unk168++;
@@ -924,7 +900,7 @@ void update_level_up_page(Battle22DBE0Object7* self)
                 s32 skill = self->unk68[row];
                 init_result_line((Battle22C360Object*)skill_row, self->unk18, message, self->unk14, skill > 0 ? skill : 0x520 - skill, &self->unk14c,
                                  300.0f - 32.0f * row);
-                func_00465B20(g_field_runtime, (Battle22DBE0Object5Base20*)skill_row);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22DBE0Object5Base20*)skill_row);
                 skill_row->unk319 = 1;
                 self->unk110[self->unk160] = skill_row;
                 self->unk160++;
@@ -1118,8 +1094,6 @@ struct Battle22E040Object12 : Battle22E040Object12Base00, Battle22E040Object12Ba
 {
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Run the page of the rewards: show the money and the experience, the obtained items, and a label for every bonus that applied.
  * @param self Result window.
@@ -1133,7 +1107,7 @@ void update_win_page(Battle22E040Object16* self)
         Battle22E040Object* header = (Battle22E040Object*)create_widget<BattleResultHeading>();
 
         init_result_heading((Battle22BA60Object6*)header, self->unk18, 0, 0, 80.0f);
-        func_00465B20(g_field_runtime, (Battle22E040ObjectBase20*)header);
+        lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040ObjectBase20*)header);
         header->unk260 = 1;
         self->unk10c = header;
         self->unk148 = 15.0f;
@@ -1156,7 +1130,7 @@ void update_win_page(Battle22E040Object16* self)
                 const Battle22E040Object4* place = &D_3DF6C8[self->unk168];
                 init_result_number((Battle22C790Object2*)((void*)bar), (float)(static_cast<u32>(place->unk00)), self->unk18, (s32)place->unk02,
                                    (self->unk168 == 0 ? self->unk28 : self->unk20), &self->unk14c);
-                func_00465B20(g_field_runtime, (Battle22E040Object3Base20*)bar);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object3Base20*)bar);
                 bar->unk26c = 1;
                 self->unk130[self->unk168] = bar;
                 self->unk168++;
@@ -1183,7 +1157,7 @@ void update_win_page(Battle22E040Object16* self)
                 }
 
                 init_result_line((Battle22C360Object*)line, self->unk18, kind, self->unk14, self->unk38[index] + 0x543, &self->unk14c, 300.0f - 32.0f * index);
-                func_00465B20(g_field_runtime, (Battle22E040Object5Base20*)line);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object5Base20*)line);
                 line->unk319 = 1;
                 self->unk110[self->unk160] = line;
                 self->unk160++;
@@ -1205,21 +1179,21 @@ void update_win_page(Battle22E040Object16* self)
             {
                 Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleResultBonus;
                 init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 230.0f, self->unk18 + 1, self->unk24);
-                func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
             }
 
             if (self->unk2c > 0)
             {
                 Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleResultBonus;
                 init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 280.0f, self->unk18 + 1, self->unk2c);
-                func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
             }
 
             if (self->unk34 != 0)
             {
                 Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleResultBonus;
                 init_bonus_label((Battle22F9C0Object*)amount, 78.0f, 280.0f, self->unk18 + 1, 0);
-                func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
+                lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E040Object12Base20*)amount);
             }
 
             self->unk158++;
@@ -1433,8 +1407,6 @@ struct Battle22E9E0Object2
     s32 unk1c;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Open the window that asks for a memory card slot.
  * @param self Result window.
@@ -1454,7 +1426,7 @@ s32 create_card_slot_window(Battle22E9E0Object2* self)
         return 0;
     }
 
-    func_0044B110((s32)&window->unk20, 0, 9, self->unk18 + 0x10, 0, 0.0f);
+    ((LibCallbackTransform*)&window->unk20)->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);
     lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22E9E0ObjectBase20*)window);
     return (s32)window;
 }
@@ -1498,8 +1470,6 @@ struct Battle22EB00Object2
     s32 unk94;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Open the window with the choices Yes and No.
  * @param self Result window.
@@ -1514,7 +1484,7 @@ s32 create_yes_no_window(Battle22EB00Object3* self)
         return 0;
     }
 
-    if (func_00466AD0((s32)window, 2, 0x12, 0, 264.0f, 256.0f, 112.0f, 88.0f) == 0)
+    if (((LibTextLinesContainer*)window)->init(264.0f, 256.0f, 112.0f, 88.0f, 2, 0x12, 0) == 0)
     {
         return 0;
     }
@@ -1523,14 +1493,14 @@ s32 create_yes_no_window(Battle22EB00Object3* self)
 
     do
     {
-        Battle22EB00Object2* text = (Battle22EB00Object2*)func_00466440(window, self->unk14, line + 0xA5B);
+        Battle22EB00Object2* text = (Battle22EB00Object2*)((LibTextLinesContainer*)window)->add_item(self->unk14, line + 0xA5B);
         line++;
         text->unk94 = 0x288080;
         text->unk3c = 1;
     } while (line < 2);
 
-    func_0044B110((s32)&window->unk20, 0, 9, self->unk18 + 0x10, 0, 0.0f);
-    func_00420D20(window->unk250, 0x288080);
+    ((LibCallbackTransform*)&window->unk20)->set_codes_and_z(0, 9, 0.0f, self->unk18 + 0x10, 0);
+    ((LibMarker*)window->unk250)->set_bright_color(0x288080);
     lib_queue_display_object(g_field_runtime, (LibTransformOwner*)(Battle22EB00ObjectBase20*)window);
     return (s32)window;
 }
@@ -1593,7 +1563,7 @@ LibMessageWindow* open_result_message(Battle22ECB0Object* self, s32 message)
     {
         LibTextWidget label;
 
-        if (lib_text_init_resource_rectangle(&label, self->unk14, key, 0, 0.0f, 0.0f, 0.0f, 0.0f) == 0)
+        if (lib_text_init_resource_rectangle(&label, 0.0f, 0.0f, 0.0f, 0.0f, self->unk14, key, 0) == 0)
         {
             return 0;
         }

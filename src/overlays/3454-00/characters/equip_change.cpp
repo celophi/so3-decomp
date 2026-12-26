@@ -8,12 +8,24 @@
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/animation_manager.h"
 #include "overlays/3454-00/characters/base_polygon.h"
-#include "overlays/3454-00/characters/character_element_palette.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_status.h"
-#include "overlays/3454-00/interface/data_read_manager.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_items.h"
+
+class Battle263530Object3;
+struct Battle263530Object8;
+class Battle2639A0Object2;
+class Battle2639A0Object3;
+struct Battle2705C0Object6;
+
+struct Battle2AE820Object4;
+
+extern Battle2AE820Object4 D_3DCA90[];
+extern u16 D_3DD620[];
+extern u8 D_3DD638[];
 
 class Battle263530Object7
 {
@@ -161,10 +173,10 @@ void BattleWeaponChanger::update()
         } while (joint_index < 0x19);
 
         joint->unk00 = 0;
-        load_model_data((Battle270F90Object2*)actor, (void*)self->unk24, 1);
+        load_model_data((BattleStage*)actor, (void*)self->unk24, 1);
         create_battle_model((BattleStage*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (LibRenderer*)g_renderer, 1, 2, 0);
-        ((BattleEffectBody*)((Battle270410Object*)actor))->set_model_fog(g_battle->app->camera->camera->fog_enabled);
+        ((BattleEffectBody*)actor)->set_model_fog(g_battle->app->camera->camera->fog_enabled);
         shape_data = (void*)battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 2);
         memcpy(shape_data, (void*)actor->unkd54, battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 3) - (s32)shape_data);
 
@@ -204,7 +216,7 @@ void BattleWeaponChanger::update()
                     }
 
                     motions->unk00[i].unk08 = 0;
-                    func_004BDC00((s32)&motions->unk00[i] + 0xB0);
+                    ((LibAnimation*)((s32)&motions->unk00[i] + 0xB0))->lib_animation_clear_targets();
                 }
 
                 lib_animation_bind_targets((void*)((s32)&motions->unk00[i] + 0xB0), model);
@@ -236,11 +248,11 @@ void BattleWeaponChanger::update()
         actor->unkd4 = -1;
         actor->func_slot20(0, 0.0f, 1, 0);
         advance_motion((BattlePartSet*)actor->unk1f0, 0, 0, 0.0f);
-        find_face_parts((Battle2A2070Object3*)actor);
+        find_face_parts((BattlePlayerActor*)actor);
         ((BattleEffectBody*)actor)->func_002709E0(0, 1);
         lib_scene_set_part_markers(actor->unk50);
         actor->unk54 = 1;
-        reattach_model_effects((Battle243C70Object2*)g_battle->app->effects, (Battle243C70Object3*)actor);
+        g_battle->app->effects->reattach_model_effects((BattleModelObject*)actor);
         FieldVec4A color = actor->unk30;
         ((BattleEffectBody*)actor)->set_visible(1);
         color.w = 0.001f;
@@ -249,28 +261,6 @@ void BattleWeaponChanger::update()
         self->unk28 = 0;
     }
 }
-
-class Battle2639A0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x10];
-    Battle2639A0Object* unk14;
-    void* unk18;
-    Battle2639A0Object5* unk1c;
-    s32 unk20;
-    s32 unk24;
-    s8 unk28;
-    s8 unk29;
-    s8 unk2a;
-    u8 unk2b;
-    u16 unk2c;
-};
 
 struct Battle2639A0ObjectBitsf
 {
@@ -479,21 +469,20 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
  * Poison is taken off before the swap and put back afterward. Two step counters run side by side, one for the
  * actor and one for the file.
  *
- * @param self Equipment change in progress.
  */
-void update_equipment_change(Battle2639A0Object4* self)
+void BattleEquipmentChange::update()
 {
     FieldVec4A fade_color;
     FieldVec4A appear_color;
 
-    switch (self->unk28)
+    switch (unk28)
     {
     case 0:
-        ((BattleModelObject*)self->unk14)->set_model_render_mode(2);
-        self->unk28++;
+        ((BattleModelObject*)unk14)->set_model_render_mode(2);
+        unk28++;
         break;
     case 1:
-        Battle2639A0Object* fading_actor = self->unk14;
+        Battle2639A0Object* fading_actor = unk14;
         fade_color.x = fading_actor->unk30.x;
         fade_color.y = fading_actor->unk30.y;
         fade_color.z = fading_actor->unk30.z;
@@ -518,34 +507,34 @@ void update_equipment_change(Battle2639A0Object4* self)
 
             if (character_flags(fading_actor->unkb84) & 8)
             {
-                self->unk2b = 1;
+                unk2b = 1;
                 ((BattleActor*)fading_actor)->cure_poison(1);
             }
             else
             {
-                self->unk2b = 0;
+                unk2b = 0;
             }
 
-            self->unk28++;
+            unk28++;
         }
 
         break;
     case 2:
-        self->unk2a++;
+        unk2a++;
 
-        if (self->unk2a >= 2)
+        if (unk2a >= 2)
         {
-            Battle2639A0Object* hidden_actor = self->unk14;
+            Battle2639A0Object* hidden_actor = unk14;
             hidden_actor->unk0f |= 1;
-            self->unk2a = 0;
-            self->unk28++;
+            unk2a = 0;
+            unk28++;
         }
 
         break;
     case 3:
-        if (self->unk29 >= 2)
+        if (unk29 >= 2)
         {
-            Battle2639A0Object* stripped_actor = self->unk14;
+            Battle2639A0Object* stripped_actor = unk14;
 
             for (s32 i = 0; i < 4; i++)
             {
@@ -574,34 +563,34 @@ void update_equipment_change(Battle2639A0Object4* self)
             }
 
             ((BattleModelObject*)stripped_actor)->release_battle_model();
-            self->unk1c->unk28 = 1;
-            self->unk28++;
+            unk1c->unk28 = 1;
+            unk28++;
         }
 
         break;
     case 4:
-        self->unk2a++;
+        unk2a++;
 
-        if (self->unk2a >= 4)
+        if (unk2a >= 4)
         {
-            self->unk14->unk0f &= ~1;
-            ((BattleActor*)self->unk14)->create_tint_palettes();
-            self->unk14->func_slot64();
-            self->unk2a = 0;
-            self->unk28++;
+            unk14->unk0f &= ~1;
+            ((BattleActor*)unk14)->create_tint_palettes();
+            unk14->func_slot64();
+            unk2a = 0;
+            unk28++;
         }
 
         break;
     case 5:
-        if (self->unk2b != 0)
+        if (unk2b != 0)
         {
-            ((BattleActor*)self->unk14)->poison_actor(1);
+            ((BattleActor*)unk14)->poison_actor(1);
         }
 
-        self->unk28++;
+        unk28++;
         break;
     case 6:
-        Battle2639A0Object* appearing_actor = self->unk14;
+        Battle2639A0Object* appearing_actor = unk14;
         appear_color = appearing_actor->unk30;
 
         if (appear_color.w < 1.0f)
@@ -619,38 +608,38 @@ void update_equipment_change(Battle2639A0Object4* self)
         if (!(appear_color.w < 1.0f))
         {
             ((BattleModelObject*)appearing_actor)->set_model_render_mode(0);
-            self->unk28++;
+            unk28++;
         }
 
         break;
     default:
-        lib_object_detach_owner(self->unk1c);
-        self->unk1c->func_slot10();
+        lib_object_detach_owner(unk1c);
+        unk1c->func_slot10();
         BattleStatus* status = g_battle->status;
         status->unk08_bits.is_changing_equipment = 0;
-        self->unk14->func_slot10C((s32)status);
-        self->unk14->is_changing_equipment = 0;
-        lib_object_detach_owner(self);
-        self->func_slot10();
+        unk14->func_slot10C((s32)status);
+        unk14->is_changing_equipment = 0;
+        lib_object_detach_owner(this);
+        destroy();
         return;
     }
 
-    switch (self->unk29)
+    switch (unk29)
     {
     case 0:
-        self->unk24 = queue_file_read((Battle2584D0Object3*)self->unk18, self->unk2c, self->unk20, 0, 0, 0, 0, 0x34BC0, 1);
+        unk24 = ((BattleDataReadManager*)file_reader)->queue_request(unk2c, unk20, 0, 0, 0, 0, 0x34BC0, 1);
 
-        if (self->unk24 >= 0)
+        if (unk24 >= 0)
         {
-            self->unk29++;
+            unk29++;
         }
 
         break;
     case 1:
-        if (get_file_read_state((Battle258B00Object2*)self->unk18, self->unk24) == 0)
+        if (((BattleDataReadManager*)file_reader)->get_request_state(unk24) == 0)
         {
-            take_file_read_data((Battle258A30Object3*)self->unk18, self->unk24);
-            self->unk29++;
+            ((BattleDataReadManager*)file_reader)->take_data(unk24);
+            unk29++;
         }
 
         break;
@@ -833,35 +822,6 @@ struct Battle263ED0Object14
     s16 unk2c;
 };
 
-void* func_00100AC0(s32 value0, s32 value1);
-
-/**
- * @brief Test whether an item number is valid.
- * @param number Item number, starting at 1.
- * @return True if it is valid.
- */
-static inline bool is_item_number(s16 number)
-{
-    u8 valid = number > 0 && number <= 3000;
-    return valid;
-}
-
-/**
- * @brief Return the record of an item.
- * @param records Item records.
- * @param number Item number, starting at 1.
- * @return Record, or 0 for a bad number.
- */
-static inline ItemCreationAllocationRecord* item_record(ItemCreationAllocationRecord* records, s16 number)
-{
-    if (is_item_number(number))
-    {
-        return &records[number - 1];
-    }
-
-    return 0;
-}
-
 /**
  * @brief Compute the checksum of an item record.
  * @param record Record to read.
@@ -943,7 +903,7 @@ static inline void start(Battle263ED0Object10* target, Battle263ED0Object15* obj
  */
 static inline u16 weapon_kind(u16 index)
 {
-    return D_1B64F0[index].weapon_variant;
+    return g_item_catalog[index].weapon_variant;
 }
 
 /**
@@ -966,7 +926,7 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
     }
 
     s32 item_id = equipment_item_id(equipment, 0);
-    ItemCreationAllocationRecord* item = item_record(D_1B64F8, item_id);
+    ItemCreationAllocationRecord* item = find_item_record(g_game_state, item_id);
     g_battle->status->unk07_bits.commands_on_cooldown |= 4;
 
     if (item == 0)
@@ -1047,9 +1007,8 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
 /** @brief Construct an equipment change that has not started. */
 BattleEquipmentChange::BattleEquipmentChange()
 {
-    BattleEquipmentChange* self = (BattleEquipmentChange*)this;
-    self->unk18 = (void*)(*(s32*)&g_battle->app->file_reader);
-    self->unk28 = 0;
-    self->unk29 = 0;
-    self->unk2a = 0;
+    file_reader = g_battle->app->file_reader;
+    unk28 = 0;
+    unk29 = 0;
+    unk2a = 0;
 }

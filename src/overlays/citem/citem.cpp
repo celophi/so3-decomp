@@ -3266,7 +3266,7 @@ s32 ItemInstanceListWindow::create_list_widgets(u32 associated)
     FieldMenuWindow::create_placed_container(associated, 0, 9, 2400, 20.0f, 83.0f, 0.0f);
     FieldMenuListNavigator::marker_tracks = 1;
     detail_container = new (0) LibContainer;
-    lib_container_init(detail_container, 14, 20.0f, 83.0f, 0, 0.0f, 0);
+    lib_container_init(detail_container, 20.0f, 83.0f, 14, 0, 0.0f, 0);
     lib_queue_display_object(g_field_runtime, detail_container);
     LibScissorWidget* clip = new (0) LibScissorWidget;
     LibScissorWidget* reset = new (0) LibScissorWidget;

@@ -4,7 +4,6 @@
 #include "types.h"
 #include "overlays/3454-00/battle_emitters.h"
 
-struct Battle3AA510Object2;
 class BattleActor;
 
 struct Battle3A9940Object;

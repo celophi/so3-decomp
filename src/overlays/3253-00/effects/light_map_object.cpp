@@ -5,7 +5,6 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/effects/effect_global.h"
 
-struct Battle265660Object2;
 struct Battle3A3620Object;
 struct Battle3A36F0Object2;
 struct Battle3A3890Object8;
@@ -31,13 +30,13 @@ void BattleLightMapModel::update()
             return;
         }
 
-        func_003949F0((Battle39B180Object2*)self);
+        BattleBufferedModel::update();
         Battle3A3620Object* light = (Battle3A3620Object*)self->light;
 
         if (light != 0)
         {
             FieldVec4A position = light->unk20;
-            ((BattleStage*)((Battle265660Object2*)g_battle->app->stage_holder->stage))->sample_ground_height(&position, (Battle265660Object3*)&position.y);
+            ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&position.y);
             self->set_translation_vector((const LibVector4*)&position);
         }
 
@@ -364,69 +363,43 @@ void draw_light_map(Battle3A3890Object8* self)
     self->unk797_bits.bit1 = 1;
 }
 
-struct Battle3A4100ObjectBits59d
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-struct Battle3A4100Object
-{
-    u8 unk00[0x590];
-    s32 unk590;
-    u8 unk594[0x9];
-    union
-    {
-        u8 unk59d;
-        Battle3A4100ObjectBits59d unk59d_bits;
-    };
-    u8 unk59e[0x29E];
-    u8 unk83c[232];
-    LibImageResource* unk924;
-    u8 unk928[0x28];
-    s32 unk950;
-    u8 unk954[0x10];
-    s32 unk964;
-};
-
 /**
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleLightMapModel::owner_slot08()
+bool BattleLightMapModel::owner_slot08()
 {
-    Battle3A4100Object* self = (Battle3A4100Object*)this;
-    self->unk59d_bits.bit1 = 1;
-    self->unk59d_bits.bit0 = 1;
+    BattleLightMapModel* self = (BattleLightMapModel*)this;
+    self->sets_alpha_bit = 1;
+    self->header_dirty = 1;
 
-    if (self->unk590 == 0)
+    if (self->light_mask == 0)
     {
-        self->unk590 = 4;
+        self->light_mask = 4;
     }
 
-    if (!(((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c) & 0xFF))
+    if (!(((LibModelBase*)self)->set_resource((LibResourceBuffer*)&self->draw_buffer) & 0xFF))
     {
         return 0;
     }
 
-    s32 value964 = self->unk964;
-    void* state3 = self->unk83c;
+    s32 value964 = self->segment_count;
+    void* state3 = (u8*)&self->draw_buffer;
     s32 state2 = value964 + 1;
     s32 state = state2 * state2;
-    self->unk950 = func_00147180((s32) operator new[](state * 0x10 + 0x10, 98, D_3E9FE0), D_1FCD80, 0, 0x10, state);
+    self->points = (FieldVec4A*)(func_00147180((s32) operator new[](state * 0x10 + 0x10, 98, D_3E9FE0), D_1FCD80, 0, 0x10, state));
 
-    if (self->unk950 == 0)
+    if ((s32)self->points == 0)
     {
         return 0;
     }
 
-    if (!(func_0046A590(state3, 2, (!self->unk924 ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
+    if (!(func_0046A590(state3, 2, (!(LibImageResource*)self->texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
     {
         return 0;
     }
 
-    if (lib_draw_buffer_add_texture((LibDrawBuffer*)state3, self->unk924) < 0)
+    if (lib_draw_buffer_add_texture((LibDrawBuffer*)state3, (LibImageResource*)self->texture) < 0)
     {
         return 0;
     }

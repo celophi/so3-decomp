@@ -11,68 +11,44 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_status.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_behavior.h"
-#include "overlays/3253-00/characters/magic_manager.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/interface/technique_name.h"
 #include "overlays/3253-00/system/character_records.h"
-
-struct Battle264D50Object2;
-
-struct Battle354320Object6
-{
-    u8 unk00[0xA];
-    s16 unk0a;
-    u8 unk0c[0x4];
-};
-
-struct Battle354320Object5
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-};
 
 /**
  * @brief Find a character that is casting an attack spell.
  * @param position Receives the place of the caster, or null.
  * @return One if there is one, otherwise zero.
  */
-s32 BattleDemonImpActor::find_casting_character(Battle354320Object5* position)
+s32 BattleDemonImpActor::find_casting_character(FieldVec4A* position)
 {
-    Battle354320Object6 magic_settings;
-    BattleCharacterManager* character_entry = (BattleCharacterManager*)owner;
-    s32 i = 0;
+    BattleMagicSettings magic_settings;
+    BattleCharacterManager* characters = (BattleCharacterManager*)owner;
 
-    do
+    for (s32 i = 0; i < BattleCharacterManager::ACTOR_COUNT; i++)
     {
-        BattleActor* actor = character_entry->actors[0];
+        BattleActor* actor = characters->actors[i];
 
         if (actor != 0 && actor->is_enemy != 1 && !actor->is_down() && actor->state == 0xB &&
-            read_magic_settings((s32)g_battle->app->magic, actor->cast_ability, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
+            g_battle->app->magic->read_settings(actor->cast_ability, &magic_settings) != 0 && magic_settings.is_support == 0)
         {
             if (position != 0)
             {
                 LibTransform* node = actor->sound_emitter;
-                position->unk00 = node->transform.m[0][3];
-                position->unk04 = node->transform.m[1][3];
-                position->unk08 = node->transform.m[2][3];
-                position->unk0c = 1.0f;
+                position->x = node->transform.m[0][3];
+                position->y = node->transform.m[1][3];
+                position->z = node->transform.m[2][3];
+                position->w = 1.0f;
             }
 
             return 1;
         }
-
-        i++;
-        character_entry = (BattleCharacterManager*)((u8*)character_entry + 4);
-    } while (i < 0xB);
+    }
 
     return 0;
 }
-
-float func_004E8EE0(void* object0, const void* object1);
 
 /**
  * @brief Get a row of a node's matrix.
@@ -115,7 +91,7 @@ void BattleDemonImpActor::update_skill_2()
         float delta_z = unk2fb8 - get_translation(node, 2);
         func_004CDA40(&angles, &this->rotation);
         new_angles = angles;
-        new_angles.y = 1.5707964f - func_00133158(delta_z, delta_x);
+        new_angles.y = 1.5707964f - atan2f(delta_z, delta_x);
         new_angles.w = 1.0f;
         float yaw = new_angles.y;
 
@@ -124,7 +100,7 @@ void BattleDemonImpActor::update_skill_2()
             new_angles.y = yaw - 6.2831855f;
         }
 
-        func_004E8EE0(&rotation, (const void*)&new_angles);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&new_angles);
         this->rotation = rotation;
         action_step++;
         return;
@@ -288,7 +264,7 @@ void BattleDemonImpActor::update()
                         show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, this, 0xBC, 1);
                     }
                     else if (hp_rate <= 0.5f && battle_random_fraction() < 0.001f * hp_rate &&
-                             find_casting_character((Battle354320Object5*)&unk2fb0) != 0)
+                             find_casting_character((FieldVec4A*)&unk2fb0) != 0)
                     {
                         enemy_play_voice(0x11F5);
                         battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
@@ -304,7 +280,7 @@ void BattleDemonImpActor::update()
                         if ((s32)record2->hp_checksum !=
                             ((s32)record2->checksum_salt ^ ((s32)record2->encoded_hp ^ (s32)record2->encoded_base_hp + (s32)record2->encoded_max_hp)))
                         {
-                            func_001EC090(record2, 1);
+                            lib_character_add_flags(record2, 1);
                         }
                         else
                         {
@@ -318,12 +294,12 @@ void BattleDemonImpActor::update()
 
                             if (new_hp == 0)
                             {
-                                func_001EC090(record2, 1);
+                                lib_character_add_flags(record2, 1);
                             }
 
                             if (new_hp != 0 && ((s32)record2->encoded_mp ^ 0x7DE3F7E3) != 0)
                             {
-                                func_001EBF90(record2, -2);
+                                lib_character_mask_flags(record2, -2);
                             }
 
                             record2->encoded_hp = new_hp ^ 0x7DE3F7E3;

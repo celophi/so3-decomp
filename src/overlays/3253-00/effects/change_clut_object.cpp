@@ -1,15 +1,13 @@
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
 struct Battle270810Object6;
-
-extern u8 D_168FE0[];
 
 struct Battle3AF290Object3
 {
@@ -54,92 +52,44 @@ s32 BattlePolygonObject::load_effect_textures(Battle3AF290Object* model_data, s3
     color.unk0c = 0;
     battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&color);
     set_model_render_mode(2);
-    unk220 = (s32)model_data->unk780;
+    texture = (s32)model_data->unk780;
     unk224 = (s32)model_data->unk1d780;
     return 1;
 }
 
 /**
  * @brief Get the texture shared by the ring and sphere effects.
- * @param object Table that owns the texture.
  * @return The texture.
  */
-u32 get_effect_texture(void* object)
+u32 BattleEffectTextures::get_texture()
 {
-    u32* table = *(u32**)object;
-    return table[0x210 / 4];
+    return model->texture;
 }
 
-struct Battle3AF370Object
+/** @brief Take the model out of the effects. */
+BattleEffectTextures::~BattleEffectTextures()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-};
+    s32 slot = model_slot;
 
-/**
- * @brief Destroy the holder of the common effect textures and remove its model.
- * @param self Holder to destroy.
- * @param flags Positive to also free the memory.
- * @return The holder.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003A9A70(Battle3AF370Object* self, s16 flags)
-{
-    if (self != 0)
+    if (slot >= 0)
     {
-        self->unk10 = (s32)D_168FE0;
-        s32 slot = self->unk04;
-
-        if (slot >= 0)
-        {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, 2, slot);
-            self->unk00 = 0;
-        }
-
-        s32 debug_slot = self->unk0c;
-
-        if (debug_slot >= 0)
-        {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, 2, debug_slot);
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
+        g_battle->app->effects->remove(2, slot);
+        model = 0;
     }
 
-    return self;
+    s32 debug_slot = debug_text_slot;
+
+    if (debug_slot >= 0)
+    {
+        g_battle->app->effects->remove(2, debug_slot);
+    }
 }
 
-struct Battle3AF3F0Object2
+/** @brief Load the model and keep it with the effects. */
+BattleEffectTextures::BattleEffectTextures()
 {
-    BattlePolygonObject* unk00;
-    s32 unk04;
-    BattleDebugTextLayer* unk08;
-    s32 unk0c;
-    s32 unk10;
-};
-
-struct Battle3AF3F0Object3
-{
-    u8 unk00[0x8];
-};
-
-/**
- * @brief Construct the holder of the common effect textures and load its model.
- * @param self Holder to construct.
- * @return The holder.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003A9B10(Battle3AF3F0Object2* self)
-{
-    Battle3AF3F0Object3 file_list;
-    self->unk10 = (s32)D_168FE0;
-    self->unk04 = -1;
+    BattleIndexedData file_list;
+    model_slot = -1;
     bool is_loaded = false;
     BattlePolygonObject* textures = new (36, D_3EA2E0) BattlePolygonObject;
 
@@ -147,14 +97,14 @@ void* func_003A9B10(Battle3AF3F0Object2* self)
     {
         set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-        if (textures->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0)), 0, 0) & 0xFF)
+        if (textures->load((void*)battle_get_indexed_entry(&file_list, 0), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect_entry(g_battle->app->effects, textures, 1, 2);
+            s32 slot = g_battle->app->effects->add_without_leak_check(textures, 1, 2);
 
             if (slot >= 0)
             {
-                self->unk00 = textures;
-                self->unk04 = slot;
+                model = textures;
+                model_slot = slot;
                 is_loaded = true;
             }
             else
@@ -173,12 +123,12 @@ void* func_003A9B10(Battle3AF3F0Object2* self)
 
     if (debug_texts != 0)
     {
-        s32 debug_slot = battle_add_effect_entry(g_battle->app->effects, debug_texts, 1, 2);
+        s32 debug_slot = g_battle->app->effects->add_without_leak_check(debug_texts, 1, 2);
 
         if (debug_slot >= 0)
         {
-            self->unk08 = debug_texts;
-            self->unk0c = debug_slot;
+            this->debug_texts = debug_texts;
+            debug_text_slot = debug_slot;
         }
         else
         {
@@ -189,8 +139,6 @@ void* func_003A9B10(Battle3AF3F0Object2* self)
     {
         func_115C20(79, D_3EA2E0, 0x18A94, 0, 0, 0, 0);
     }
-
-    return self;
 }
 
 struct Battle3AF510Object6
@@ -271,7 +219,7 @@ s32 build_disc_fan(Battle3AF510Object6* self)
     for (; i < segment_count - 1; i++)
     {
         FieldVec4A sine_and_cosine;
-        func_004E6CF0(angle, &sine_and_cosine);
+        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_and_cosine);
         next_edge_point.x = radius * sine_and_cosine.z;
         next_edge_point.y = radius * sine_and_cosine.w;
         lib_draw_buffer_begin_primitive(buffer, 3);
@@ -445,7 +393,7 @@ public:
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleDiscModel::owner_slot08()
+bool BattleDiscModel::owner_slot08()
 {
     Battle3AF9B0Object* self = (Battle3AF9B0Object*)this;
     self->unk59d_bits.bit1 = 1;

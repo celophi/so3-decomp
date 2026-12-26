@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/shockwave_swirl.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -30,16 +29,12 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -52,8 +47,8 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, target, this);
-            set_effect_attack(*attack, 2, ability);
+            attack->set_actors(target, this);
+            attack->set_attack(2, ability);
             FieldVec4A position = this->position;
             attack->position = position;
             FieldVec4A rotation = this->rotation;
@@ -65,8 +60,9 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
 
             if (shape_or_effects != 0 && attack->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 2), (s32)shape_or_effects, 1) & 0xFF)
             {
-                shape_or_effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)shape_or_effects, attack, 1, 2);
+                s32 slot;
+                BattleEffectManager* effects = g_battle->app->effects;
+                slot = effects->add(attack, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -74,11 +70,11 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
                     attack->slot = slot;
                     attack->hit_interval = 9.0f;
                     has_failed = 0;
-                    add_attack_window(attack, 4, 61.0f, 97.0f);
-                    add_attack_window(attack, 8, 66.0f, 90.0f);
+                    attack->add_window(4, 61.0f, 97.0f);
+                    attack->add_window(8, 66.0f, 90.0f);
                     skill_effect.pool = 2;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    skill_effect.serial = effects->get_serial(2, slot);
                 }
             }
 
@@ -107,11 +103,7 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

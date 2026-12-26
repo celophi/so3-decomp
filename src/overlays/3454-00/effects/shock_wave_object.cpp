@@ -9,36 +9,15 @@
 #include "overlays/3454-00/effects/effect_global.h"
 
 class BattleActor;
-class LibImageModel;
 
 struct Battle395230Object2;
 struct Battle396210Object;
 struct Battle3968D0Actors;
 struct Battle3968D0Object;
 class Battle397480Object;
-struct Battle3980B0Object;
-struct Battle398260Object3;
-struct Battle398260Object4;
-struct Battle398340Object4;
-struct Battle398340Object5;
-struct Battle3984E0Object6;
-struct Battle3984E0Object7;
-struct Battle3984E0Object9;
-struct Battle399010Object2;
-struct Battle399320Object;
-struct Battle3993A0Object4;
-struct Battle39A370Object;
-struct Battle39A370Object2;
-struct Battle3ADD30Object;
-struct Battle3D2410Object2;
 
-extern u8 D_16DE20[];
-extern u8 D_16DEE4[];
-extern u8 D_16DF00[];
-extern u8 D_16DFC4[];
 extern u8 D_16E140[];
 extern u8 D_16E160[];
-extern u8 D_16E224[];
 
 // TODO: the listed objects made in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
@@ -61,8 +40,6 @@ struct FieldArgumentStore12
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
-s32 func_00100AC0(u32 value0, s32 value1);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -209,7 +186,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
         size += size >> 1;
     }
 
-    if (func_00455EB0(buffer, 1, size, 2, 8) == 0)
+    if ((u8)buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }
@@ -290,7 +267,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
                 if (vertex_index != vertex_count - 2)
                 {
                     FieldVec4A direction;
-                    func_004CC2D0(angle, &direction);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                     position.x = outer_radius * direction.z;
                     position.y = outer_radius * direction.w;
                 }
@@ -319,7 +296,7 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
                 if (vertex_index != vertex_count - 1)
                 {
                     FieldVec4A direction;
-                    func_004CC2D0(angle, &direction);
+                    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                     position.x = inner_radius * direction.z;
                     position.y = inner_radius * direction.w;
                 }
@@ -1264,7 +1241,7 @@ static inline void set_xyz(FieldVec4A* out, float x, float y, float z)
  */
 void advance_shock_wave(Battle3968D0Object* self)
 {
-    float elapsed_time = self->unk930 + D_1B6688;
+    float elapsed_time = self->unk930 + g_frame_ticks;
     BattleWaveMotion* outer = &self->unk970;
     float seconds = 0.016666668f * elapsed_time;
     float seconds_squared = seconds * seconds;
@@ -1339,7 +1316,7 @@ void advance_shock_wave(Battle3968D0Object* self)
     if (self->unkab8 != 0 && g_battle->status->phase < 5)
     {
         Battle3968D0Hit* hit_data = &self->unka90;
-        self->unka90.unk1c += D_1B6688;
+        self->unka90.unk1c += g_frame_ticks;
 
         if (!(self->unka90.unk1c < self->unka90.unk0c))
         {
@@ -1421,10 +1398,10 @@ void advance_shock_wave(Battle3968D0Object* self)
                 if (actor != 0 && other_side == battle_get_side((BattleActor*)actor, hit_data->unk00) && !((BattleActor*)actor)->is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
                 {
-                    if (func_0045DA90(actor->unk294, &bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
+                    if (collision_hits_box(actor->unk294, (const LibVector4*)&bounds, self->unka10, self->unka50, self->unka90.unk18) & 0xFF)
                     {
                         FieldVec4A hits[2];
-                        s32 hit_count = func_0045DCC0(hits);
+                        s32 hit_count = shape_hit_contact_points((LibVector4*)hits);
                         const FieldVec4A* center = &bounds.unk20;
                         FieldVec4A position = *center;
                         s32 nearest_hit = find_nearest_point(&position, hits, hit_count, (s32)0);
@@ -1679,7 +1656,7 @@ void BattleShockWaveModel::update()
 
     if (!(self->unk6a & 1))
     {
-        if (!has_missing_bits(g_battle->status->pause_flags, self->unk834) && (func_0039B180((BattleBufferedModel*)self), self->unk920 != 0))
+        if (!has_missing_bits(g_battle->status->pause_flags, self->unk834) && (((BattleBufferedModel*)self)->BattleBufferedModel::update(), self->unk920 != 0))
         {
             if (self->unkab5 == 0)
             {
@@ -1700,7 +1677,7 @@ void BattleShockWaveModel::update()
 
                     float time_offset = self->unk934;
                     float elapsed_time = self->unk930;
-                    float seconds = 0.016666668f * (D_1B6688 + (elapsed_time + time_offset));
+                    float seconds = 0.016666668f * (g_frame_ticks + (elapsed_time + time_offset));
                     vu0_load_scaled_pair(self->unk9f0, self->unka00, seconds, seconds * seconds);
                     vu0_mulaw_xyz_acc_vf1_one_maddax_xyz_acc_vf2_vf4x_maddx_xyz_vf1_vf3_vf5x();
                     vu0_store_grid_frame_vector(&angles);
@@ -1718,7 +1695,7 @@ void BattleShockWaveModel::update()
 
                     if (self->unkab8 != 0)
                     {
-                        self->unkaa8 = func_0045DAC0(self, self->unka10, self->unka50);
+                        self->unkaa8 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unka10, (LibMatrix44Value*)self->unka50);
                     }
                 }
             }
@@ -1949,7 +1926,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
         self->unk590 = 4;
     }
 
-    if (func_004D6380(self, self->unk83c) == 0)
+    if (((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c) == 0)
     {
         is_built = 0;
     }
@@ -1979,7 +1956,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
         return 0;
     }
 
-    func_004A8DE0(entry, self, g_update_list);
+    ((LibModelEntry*)entry)->attach((LibModel*)self, g_update_list);
 
     if (self->unk9f0 != 0.0f || self->unk9f4 != 0.0f || self->unk9f8 != 0.0f || self->unka00 != 0.0f || self->unka04 != 0.0f || self->unka08 != 0.0f)
     {
@@ -1990,7 +1967,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
     {
         clear_vector((LibVector4*)&angles);
         facing = self->unk910;
-        func_004CEE30(&angles, &facing, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&facing, 0.0f);
 
         if (self->unkab6 == 0)
         {
@@ -1998,7 +1975,7 @@ s32 set_up_shock_wave(Battle397480Object* self)
 
             if (self->unkab8 != 0)
             {
-                self->unkaa8 = func_0045DAC0(self, self->unka10, self->unka50);
+                self->unkaa8 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unka10, (LibMatrix44Value*)self->unka50);
             }
         }
         else

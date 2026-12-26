@@ -21,8 +21,10 @@
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+struct Battle3368F0Object;
 
 /**
  * @brief Hit an actor, but keep the shot flying.
@@ -80,7 +82,7 @@ void BattleLesserDemonShot::update()
         return;
     }
 
-    func_003C8B30((Battle3C8B30Object4*)self);
+    BattleGeneralFlight::update();
     color_high.x = 0.0f;
     color_high.w = 1.0f;
     color_high.y = 0.0f;
@@ -140,8 +142,6 @@ void BattleLesserDemonShot::update()
     }
 }
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Load the shot and find its animated node.
  * @param model_data Model file.
@@ -156,7 +156,7 @@ s32 BattleLesserDemonShot::load_lesser_demon_shot(void* model_data, s32 animatio
 
     if (has_loaded != 0)
     {
-        animated_node = (void*)(func_00473940(model, (const char*)D_3E3B38));
+        animated_node = (void*)((s32)lib_find_renderable_entry(model, (const char*)D_3E3B38));
     }
 
     return has_loaded;
@@ -167,20 +167,10 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-class LibTransform;
 
 class BattleEnemyActor;
 class BattleLesserDemonActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
-
-struct Battle338840Object3;
-struct Battle39FE30Object2;
-struct Battle39FE80Object2;
-struct Battle39FF00Object2;
-struct Battle39FF50Object3;
-struct Battle3A16D0Object3;
 
 extern u8 D_3E2478[];
 extern u8 D_3E2490[];
@@ -189,15 +179,6 @@ extern u8 D_3E24B0[];
 extern u8 D_3E24C0[];
 extern u8 D_3E24D0[];
 extern u8 D_3E24E0[];
-
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle336AF0Object
-{
-    FieldVec4A unk00;
-    u8 unk10[0x5];
-    s8 unk15;
-};
 
 /**
  * @brief Start a ring around the enemy.
@@ -267,9 +248,9 @@ void* create_lesser_demon_waves(void* actor)
             wave_model->end_limit = 0.0f;
             wave_model->follows_ground = 1;
 
-            if (wave_model->owner_slot08() != 0)
+            if (wave_model->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, wave_model, 0, 2);
+                s32 slot = g_battle->app->effects->add(wave_model, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -451,8 +432,8 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
         s32 action = self->action;
         shot2->unk358 = 1;
         shot2->unk35c = action;
-        set_flight_homing((Battle3C9A30Object*)&shot2->unk460, 0, 0, 0.0f);
-        void* records = (void*)((s32)self + 0xCC0);
+        ((BattleFlightState*)&shot2->unk460)->set_homing(0, 0, 0.0f);
+        BattleIndexedData* records = &self->effect_records;
         shot2->unk4f5 = 1;
         shot2->unk60 = position->unk00;
         shot2->unk2b0 = velocity->unk00;
@@ -465,8 +446,8 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
 
         if (loaded != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, shot2, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(shot2, 1, 2);
 
             if (slot >= 0)
             {
@@ -474,7 +455,7 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
                 shot2->unk294 = slot;
                 shot2->unk39a = 2;
                 shot2->unk350 = 16.0f;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 has_failed = 0;
             }
         }
@@ -654,11 +635,11 @@ void BattleLesserDemonActor::update_skill_3()
         if (is_other_object(attack, 0) != 0)
         {
             attack->hit_interval = 30.0f;
-            add_attack_window((Battle3C8390Object2*)this->attack.object, 4, 45.0f, 58.0f);
-            add_attack_window((Battle3C8390Object2*)this->attack.object, 4, 102.0f, 115.0f);
-            add_attack_window((Battle3C8390Object2*)this->attack.object, 4, 135.0f, 148.0f);
-            add_attack_window((Battle3C8390Object2*)this->attack.object, 8, 85.0f, 119.0f);
-            add_attack_window((Battle3C8390Object2*)this->attack.object, 0x10, 122.0f, 147.0f);
+            this->attack.object->add_window(4, 45.0f, 58.0f);
+            this->attack.object->add_window(4, 102.0f, 115.0f);
+            this->attack.object->add_window(4, 135.0f, 148.0f);
+            this->attack.object->add_window(8, 85.0f, 119.0f);
+            this->attack.object->add_window(0x10, 122.0f, 147.0f);
             ((BattleActor*)this->attack.object)->loop_motion_section(roll, 1, 1, 0);
         }
 
@@ -675,7 +656,7 @@ void BattleLesserDemonActor::update_skill_3()
 
                 if (is_other_object(attack2, 0) != 0)
                 {
-                    set_attack_windows_enabled(attack2, 1);
+                    attack2->set_windows_enabled(1);
                 }
             }
 
@@ -720,7 +701,7 @@ void BattleLesserDemonActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x34), 0);
+            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x34), 0);
         }
 
         action_step++;
@@ -864,7 +845,7 @@ void BattleLesserDemonActor::update_skill_1()
 
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
         {
             self->unk2fa4 = -1;
             self->unk2fa8 = -1;
@@ -881,7 +862,7 @@ void BattleLesserDemonActor::update_skill_1()
             self->unk2fb0 = 0;
         }
 
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fbc, self->unk2fb4, self->unk2fb8) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fbc, self->unk2fb4, self->unk2fb8) == 0)
         {
             self->unk2fb4 = -1;
             self->unk2fb8 = -1;
@@ -908,7 +889,7 @@ void BattleLesserDemonActor::update_skill_1()
             (BattleLesserDemonShot*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E24C0, (FieldVec4A*)self->unk60,
                                                             (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fb4, (float)0.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fbc, self->unk2fb4, self->unk2fb8) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fbc, self->unk2fb4, self->unk2fb8) == 0)
         {
             self->unk2fb4 = -1;
             self->unk2fb8 = -1;
@@ -938,8 +919,8 @@ void BattleLesserDemonActor::update_skill_1()
             }
 
             shot_position = func_004DA6F0(part);
-            func_004CBAC0(&rotation, (void*)(self->unk58 + 0x90));
-            func_004CCBE0(&rotation, &forward);
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)(self->unk58 + 0x90));
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&forward);
             self->unk2fb0 = (Battle337800Object2*)shoot_lesser_demon_shot(self, D_3E24B0, &shot_position, &forward, &self->unk2fa4, (float)700.0f);
             self->unk570++;
         }
@@ -973,7 +954,7 @@ void BattleLesserDemonActor::update_skill_1()
             self->unk678 -= 10.0f;
         }
 
-        self->unk678 += D_1B6688;
+        self->unk678 += g_frame_ticks;
         Battle337800Object6* timing2 = (Battle337800Object6*)(self->unkbf8[self->unk561] + 40);
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk04))
@@ -1028,13 +1009,13 @@ void BattleLesserDemonActor::update_special_attack_1()
                 float window_start = (float)(u32)first_frame;
                 s32 last_frame = entry->end_frame;
                 float window_end = (float)(u32)last_frame;
-                add_attack_window((Battle3C8390Object2*)this->attack.object, (i + 4) & 0xFF, window_start, window_end);
+                this->attack.object->add_window((i + 4) & 0xFF, window_start, window_end);
                 i++;
                 timing = (BattleActionData*)((u8*)timing + 8);
             } while (i < 2);
 
             BattleGeneralAttack* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack2))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 50), 0);
+            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 50), 0);
         }
 
         action_step++;
@@ -1078,16 +1059,16 @@ void BattleLesserDemonActor::update_attack()
                 attack->shape_follows_node = 1;
                 attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3A50);
                 this->attack.object->hit_interval = 18.0f;
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 4, 24.0f, 42.0f);
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 8, 45.0f, 67.0f);
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 4, 71.0f, 89.0f);
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 0x20, 89.0f, 110.0f);
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 0x10, 120.0f, 164.0f);
-                s32 window_index = add_attack_window((Battle3C8390Object2*)this->attack.object, 0x40, 133.0f, 147.0f);
-                set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window_index, 30.0f, 30.0f);
-                set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window_index, 0);
-                set_attack_window_knockback_power((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window_index, 0x30);
-                set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window_index, 0xFF);
+                this->attack.object->add_window(4, 24.0f, 42.0f);
+                this->attack.object->add_window(8, 45.0f, 67.0f);
+                this->attack.object->add_window(4, 71.0f, 89.0f);
+                this->attack.object->add_window(0x20, 89.0f, 110.0f);
+                this->attack.object->add_window(0x10, 120.0f, 164.0f);
+                s32 window_index = this->attack.object->add_window(0x40, 133.0f, 147.0f);
+                this->attack.object->set_window_knockback(window_index, 30.0f, 30.0f);
+                this->attack.object->set_window_knockback_resistance(window_index, 0);
+                this->attack.object->set_window_knockback_power(window_index, 0x30);
+                this->attack.object->set_window_down_chance(window_index, 0xFF);
             }
 
             action_step++;
@@ -1183,15 +1164,7 @@ void BattleLesserDemonActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 0xC)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shot.pool, this->shot.slot, this->shot.serial) == 0)
-        {
-            this->shot.slot = -1;
-            this->shot.serial = -1;
-            this->shot.pool = -1;
-            this->shot.object = 0;
-        }
-
-        shot = this->shot.object;
+        shot = this->shot.get();
 
         if (is_other_object(shot, 0) != 0)
         {

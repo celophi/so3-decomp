@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_debug.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 
 class BattleEffectOwner;
 struct Battle3B4160Object;
@@ -185,7 +185,7 @@ static inline void release_effect(BattleModelSettingsData* self)
 
         if (slot >= 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->pool, slot);
+            g_battle->app->effects->remove(self->pool, slot);
         }
         else
         {

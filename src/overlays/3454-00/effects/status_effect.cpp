@@ -1,7 +1,7 @@
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/effects/inline_methods.h"
 #include "overlays/3454-00/effects/spark_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -12,6 +12,8 @@
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_spark_settings.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 class BattleActor;
 struct BattleIndexedData;
@@ -21,12 +23,8 @@ struct BattleIndexedDataBlock;
 struct Battle3BADF0Object2;
 struct Battle3BBBB0Object4;
 struct Battle3BBBB0Object5;
-class Battle3BBDC0Object5;
 struct Battle3BBF90Object2;
 struct Battle3BBF90Object3;
-class Battle3BC1D0Object10;
-class Battle3BC1D0Object5;
-struct Battle3BC1D0Object6;
 struct Battle3BC3C0Object2;
 struct Battle3BC3C0Object3;
 struct Battle3BC3C0Object5;
@@ -37,16 +35,10 @@ class Battle3BC680Object;
 struct Battle3BC680Object3;
 class Battle3BC680Object4;
 class Battle3BCA60Object;
-struct Battle3BCA60Object3;
 struct Battle3BCE80Object2;
-class Battle3BCE80Object4;
 struct Battle3BD070Object;
-struct Battle3CD880Object;
-struct Battle3CF6A0Object;
 
 extern u8 D_16CD18[];
-
-u8 func_0045BD20(void* map, void* start, void* end);
 
 struct Battle3BADF0Object3
 {
@@ -77,55 +69,6 @@ struct Battle3BADF0Object4
     u8 unk00[0x8];
 };
 
-struct Battle3BADF0ObjectLayout
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    u8 unkd0[24];
-    s32 unke8;
-    u8 unkec[0x134];
-    s32 unk220;
-    s32 unk224;
-    s32 unk228;
-    s32 unk22c;
-    s32 unk230;
-    u8 unk234[0xC];
-};
-
-struct Battle3BADF0ObjectLayoutInit : Battle3BADF0ObjectLayout
-{
-    Battle3BADF0ObjectLayoutInit()
-    {
-    construct_battle_model_object(this);
-    }
-};
-
-struct Battle3BADF0ObjectLayoutBase : Battle3BADF0ObjectLayoutInit
-{
-    Battle3BADF0ObjectLayoutBase()
-    {
-    func_003B60D0((Battle3B60D0Object2*)unkd0);
-    unk00 = (s32)D_16F5E0;
-    unke8 = (s32)D_16F600;
-    }
-
-    ~Battle3BADF0ObjectLayoutBase();
-};
-
-struct Battle3BADF0ObjectLayoutMade : Battle3BADF0ObjectLayoutBase
-{
-    Battle3BADF0ObjectLayoutMade()
-    {
-    unk00 = (s32)D_16E720;
-    unke8 = (s32)D_16E740;
-    unk224 = 0;
-    unk220 = 0;
-    unk228 = 0;
-    unk22c = 0;
-    unk230 = 0;
-    }
-};
-
 /**
  * @brief Stop the growing ice and start the pieces that fly off when it breaks.
  *
@@ -139,7 +82,7 @@ void shatter_freeze_effect(Battle3BADF0Object3* self)
     Battle3BADF0Object4 resources;
     FieldVec4A color;
     self->unk78 = 1;
-    BattleRootParticle* shards = (BattleRootParticle*)new (0) Battle3BADF0ObjectLayoutMade;
+    BattleRootParticle* shards = new (0) BattleRootParticle(0);
 
     if (shards != 0)
     {
@@ -148,7 +91,7 @@ void shatter_freeze_effect(Battle3BADF0Object3* self)
 
         if (shards->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&resources, (s32)0x34)), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shards, 1, 2);
+            s32 slot = g_battle->app->effects->add(shards, 1, 2);
 
             if (slot >= 0)
             {
@@ -516,7 +459,7 @@ void BattleFreezeEffect::update()
 
     if (!self->unk78)
     {
-        self->unk20 += D_1B6688;
+        self->unk20 += g_frame_ticks;
 
         if (!(self->unk20 < self->unk24))
         {
@@ -544,7 +487,7 @@ void BattleFreezeEffect::update()
                 vu0_link_load_segment(&start, &end);
                 float step = 0.2f * vector_distance(&start, &end);
                 vu0_store_vf2_minus_vf1(&direction);
-                func_004CF5E0(&direction);
+                lib_normalize_vector3((float*)&direction);
 
                 for (s32 j = 0; j < 5; j++)
                 {
@@ -553,12 +496,12 @@ void BattleFreezeEffect::update()
                     vu0_load_vf1_direction_and_scale(&direction, step);
                     vu0_store_step_back_vf2(&from, &to);
 
-                    if (func_0045BD20(actor->unk290, &from, &to))
+                    if (collision_hits_segment(actor->unk290, &from, &to))
                     {
                         FieldVec4A contacts[2];
-                        s32 nearest = find_nearest_point(&from, contacts, func_0045DCC0(contacts), 0);
+                        s32 nearest = find_nearest_point(&from, contacts, shape_hit_contact_points((LibVector4*)contacts), 0);
                         point_down(&direction);
-                        func_004CF5E0(&direction);
+                        lib_normalize_vector3((float*)&direction);
                         self->unk30.unk00->unkb40 = contacts[nearest];
                         self->unk30.unk00->unkb50 = direction;
                         break;
@@ -615,7 +558,7 @@ void BattleFreezeEffect::update()
                 vu0_link_load_segment(&start, &end);
                 float step = 0.2f * vector_distance(&start, &end);
                 vu0_store_vf2_minus_vf1(&direction);
-                func_004CF5E0(&direction);
+                lib_normalize_vector3((float*)&direction);
 
                 for (s32 j = 0; j < 5; j++)
                 {
@@ -624,10 +567,10 @@ void BattleFreezeEffect::update()
                     vu0_load_vf1_direction_and_scale(&direction, step);
                     vu0_store_step_back_vf2(&from, &to);
 
-                    if (func_0045BD20(actor->unk290, &from, &to))
+                    if (collision_hits_segment(actor->unk290, &from, &to))
                     {
                         FieldVec4A contacts[2];
-                        s32 nearest = find_nearest_point(&from, contacts, func_0045DCC0(contacts), 0);
+                        s32 nearest = find_nearest_point(&from, contacts, shape_hit_contact_points((LibVector4*)contacts), 0);
                         FieldVec4A position;
                         vu0_move_along_xyz(&position, &contacts[nearest], &direction, 20.0f);
                         effect->func_slot5C(&position, 2);
@@ -755,7 +698,7 @@ bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
     self->unk64 = actor;
     set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
     memcpy(&settings, (void*)(battle_get_indexed_entry((BattleIndexedData*)&resources, 60)), 0x160);
-    settings.unkb8 = (s32)g_battle->app->clut_changer->unk00->unk220;
+    settings.unkb8 = g_battle->app->effect_textures->model->texture;
     settings.unk124 = actor;
     float radius = ee_min(actor->radius, 200.0f);
 
@@ -806,7 +749,7 @@ bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
     if (self->func_slot48(&settings) != 0)
     {
         self->unk30->unka80->unk3c = 2;
-        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+        s32 slot = g_battle->app->effects->add(self, 1, 2);
 
         if (slot >= 0)
         {
@@ -827,85 +770,6 @@ struct Battle3BBDC0Object8
     FieldVec4A unk20;
 };
 
-class Battle3BBDC0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, s32 value5, s32 value6, s32 value7, s32 value8, s32 value9,
-                         s32 value10);
-
-    u8 unk04[0x37C];
-    float unk380;
-    float unk384;
-};
-
 /**
  * @brief Follow the poisoned actor and emit bubbles over it, or end after the last one.
  *
@@ -914,19 +778,19 @@ public:
  */
 void BattlePoisonEffect::update()
 {
-    Battle3BBDC0Object5* emitter;
+    LibParticleEmitter* emitter;
     FieldVec4A center = (actor)->position;
     FieldVec4A camera_position;
     float height = (actor)->height;
     center.y -= 0.9f * height;
     position = center;
-    func_003B3710((Battle3B3710Object4*)this);
+    BattleModelEffect::update();
 
-    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) && (emitter = (Battle3BBDC0Object5*)this->emitter, emitter != 0))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) && (emitter = (LibParticleEmitter*)this->emitter, emitter != 0))
     {
         if (is_ending == 0)
         {
-            float time = emission_time + D_1B6688;
+            float time = emission_time + g_frame_ticks;
             emission_time = time;
             float interval = emission_interval;
 
@@ -939,12 +803,12 @@ void BattlePoisonEffect::update()
                 size_scale = ee_max(size_scale, 1.0f);
                 size_scale = ee_min(size_scale, 3.0f);
                 size_scale *= particle_scale;
-                emitter->unk380 = size_scale;
-                emitter->unk384 = size_scale;
-                emitter->func_slot90(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                emitter->unk380.x = size_scale;
+                emitter->unk380.y = size_scale;
+                emitter->emit_entries(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             }
         }
-        else if (has_emitter_particles((Battle3AD010Object4*)emitter) == 0)
+        else if (has_emitter_particles((LibParticleEmitter*)emitter) == 0)
         {
             ((BattleModelSettings*)&pool)->release();
         }
@@ -997,13 +861,13 @@ s32 BattlePoisonEffect::start_poison_effect(BattleActor* actor)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         position = origin;
-        this->emitter = (void*)((Battle3BBF90Object2*)func_00473040(this->model, D_3E4B60));
+        this->emitter = (LibParticleEmitter*)(func_00473040(this->model, D_3E4B60));
         is_loaded = 1;
     }
 
     if (is_loaded & 0xFF)
     {
-        s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), this, 1, 2);
+        s32 slot = g_battle->app->effects->add(this, 1, 2);
 
         if (slot >= 0)
         {
@@ -1075,130 +939,6 @@ struct Battle3BC1D0Object9
     FieldVec4A unk20;
 };
 
-class Battle3BC1D0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, s32 value5, s32 value6, s32 value7, s32 value8, s32 value9,
-                         s32 value10);
-
-    u8 unk04[0x3E0];
-    Battle3BC1D0Object6* unk3e4;
-};
-
-struct Battle3BC1D0Object6
-{
-    u8 unk00[0xA80];
-    Battle3BC1D0Object10* unka80;
-};
-
-class Battle3BC1D0Object10
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C(s32 value0, float value1);
-};
-
 /**
  * @brief Follow the paralyzed actor and emit sparks on it, or end after the last one.
  *
@@ -1209,22 +949,22 @@ void BattleParalysisEffect::update()
 {
     FieldVec4A actor_position;
     FieldVec4A camera_position;
-    Battle3BC1D0Object5* emitter;
+    LibParticleEmitter* emitter;
     float new_sparks;
     float spark_count;
     s32 whole_count;
     float camera_distance;
     float size_scale;
-    Battle3BC1D0Object6* particles;
+    LibImageModel* particles;
     actor_position = (actor)->unk60;
     position = actor_position;
-    func_003B3710((Battle3B3710Object4*)this);
+    BattleModelEffect::update();
 
-    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) && (emitter = (Battle3BC1D0Object5*)this->emitter, emitter != 0))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) && (emitter = (LibParticleEmitter*)this->emitter, emitter != 0))
     {
         if (is_ending == 0)
         {
-            new_sparks = emission_rate * D_1B6688;
+            new_sparks = emission_rate * g_frame_ticks;
             spark_count = emission_count + new_sparks;
             whole_count = spark_count;
             emission_count = spark_count;
@@ -1238,17 +978,17 @@ void BattleParalysisEffect::update()
                 size_scale = ee_max(size_scale, 0.75f);
                 camera_distance = size_scale;
                 camera_distance = ee_min(camera_distance, 2.5f);
-                particles = emitter->unk3e4;
+                particles = emitter->source;
 
                 if (particles != 0)
                 {
-                    particles->unka80->func_slot4C((s32)&actor_position, 16.0f * camera_distance);
+                    particles->reference->set_particle_size(16.0f * camera_distance);
                 }
 
-                emitter->func_slot90(whole_count, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                emitter->emit_entries(whole_count, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             }
         }
-        else if (has_emitter_particles((Battle3AD010Object4*)emitter) == 0)
+        else if (has_emitter_particles((LibParticleEmitter*)emitter) == 0)
         {
             ((BattleModelSettings*)&pool)->release();
         }
@@ -1311,13 +1051,13 @@ s32 start_paralysis_effect(void* effect, void* actor)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         self->position = origin;
-        self->emitter = ((Battle3BC3C0Object2*)func_00473040(self->model, D_3E4B60));
+        self->emitter = (LibParticleEmitter*)(func_00473040(self->model, D_3E4B60));
         is_loaded = 1;
     }
 
     if (is_loaded & 0xFF)
     {
-        s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), self, 1, 2);
+        s32 slot = g_battle->app->effects->add(self, 1, 2);
 
         if (slot >= 0)
         {
@@ -1394,14 +1134,6 @@ struct Battle3BC5C0Object2
     s32 unkb0c;
 };
 
-struct Battle3BC5C0Object5
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    u8 unk0c[0x4];
-};
-
 struct Battle3BC5C0Object3
 {
     u8 unk00[0x80];
@@ -1417,7 +1149,7 @@ struct Battle3BC5C0Object3
  */
 void end_stun_effect(Battle3BC5C0Object4* self)
 {
-    Battle3BC5C0Object5 speed;
+    FieldVec4A speed;
     FieldVec4A center;
     FieldVec4A bend;
     self->unk30 = 1;
@@ -1426,21 +1158,21 @@ void end_stun_effect(Battle3BC5C0Object4* self)
     if (emitter != 0)
     {
         Battle3BC5C0Object2* spark_model = emitter->unk00;
-        speed.unk00 = 100.0f;
-        speed.unk08 = 100.0f;
-        speed.unk04 = 250.0f;
+        speed.x = 100.0f;
+        speed.z = 100.0f;
+        speed.y = 250.0f;
         clear_vector((LibVector4*)&center);
-        set_spark_velocity((Battle39C3A0Object*)spark_model, (FieldVec4A*)&speed, &center, 1);
+        ((BattleSparkModel*)spark_model)->set_motion(&speed, &center, 1);
         clear_vector((LibVector4*)&bend);
         bend.y = -1.5f;
 
         if (spark_model->unkb0c != 0)
         {
-            bend_tiled_sparks((Battle3CD880Object*)spark_model->unka80, &bend);
+            ((BattleSparkTiledGrid*)spark_model->unka80)->bend_directions(&bend);
         }
         else
         {
-            bend_sparks((Battle3CF6A0Object*)spark_model->unka80, &bend);
+            ((BattleSparkGrid*)spark_model->unka80)->bend_directions(&bend);
         }
 
         Battle3BC5C0Object3* sparks = spark_model->unka80;
@@ -1545,84 +1277,6 @@ void update_stun_effect(Battle3BC680Object2* self)
         }
     }
 }
-
-struct Battle3BC740Params
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x4];
-    float unk40;
-    float unk44;
-    float unk48;
-    u8 unk4c[0x4];
-    float unk50;
-    float unk54;
-    float unk58;
-    u8 unk5c[0x4];
-    float unk60;
-    float unk64;
-    float unk68;
-    u8 unk6c[0x4];
-    float unk70;
-    float unk74;
-    float unk78;
-    float unk7c;
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    u8 unk98[0x4];
-    float unk9c;
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    float unkac;
-    u8 unkb0[0x4];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    float unkc4;
-    float unkc8;
-    u8 unkcc[0x4];
-    s32 unkd0;
-    float unkd4;
-    float unkd8;
-    s32 unkdc;
-    s32 unke0;
-    float unke4;
-    u8 unke8[0x8];
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
-    float unk108;
-    float unk10c;
-    float unk110;
-    float unk114;
-    s32 unk118;
-    u8 unk11c;
-    u8 unk11d;
-    u8 unk11e;
-    u8 unk11f;
-    u8 unk120;
-    u8 unk121;
-    u8 unk122;
-    u8 unk123;
-    u8 unk124;
-    u8 unk125;
-    u8 unk126;
-    u8 unk127;
-    u8 unk128[0x8];
-};
 
 class Battle3BC740Effect
 {
@@ -1782,7 +1436,7 @@ struct Battle3BC740Object3
  */
 s32 start_stun_effect(Battle3BC740Object3* self)
 {
-    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    s32 slot = g_battle->app->effects->add(self, 1, 2);
 
     if (slot < 0)
     {
@@ -1795,18 +1449,18 @@ s32 start_stun_effect(Battle3BC740Object3* self)
 
     if (emitter != 0)
     {
-        Battle3BC740Params params;
+        BattleSparkSettings params;
         float radius;
         float limit;
         float height;
         float y;
         emitter->set_default_settings(&params);
-        params.unk00 = self->unk28->unk60;
-        y = params.unk00.y;
+        params.position = self->unk28->unk60;
+        y = params.position.y;
         height = self->unk28->unk698;
-        params.unk00.y = y - (25.0f + height);
-        params.unk20.z = 24.0f;
-        params.unk88 = 0x80;
+        params.position.y = y - (25.0f + height);
+        params.color.z = 24.0f;
+        params.emission_flags = 0x80;
         radius = self->unk28->unk520;
         limit = 200.0f;
         radius = ee_min(radius, limit);
@@ -1834,41 +1488,41 @@ s32 start_stun_effect(Battle3BC740Object3* self)
             scale = 1.5f;
         }
 
-        params.unk8c = count;
-        params.unk94 = 3;
-        params.unk9c = 0.5f * radius;
+        params.emission_rate = count;
+        params.primitive = 3;
+        params.start_radius = 0.5f * radius;
         BattleState* battle = g_battle;
-        params.unk80 = (int)battle->app->clut_changer->unk00->unk220;
-        params.unka0 = 0x28;
+        params.image_file = battle->app->effect_textures->model->texture;
+        params.image_index = 0x28;
         float size = 5.714286f * radius;
-        params.unk30 = size;
-        params.unk34 = size;
-        params.unk38 = size;
-        params.unk54 = 3.1415927f;
-        params.unkbc = scale;
-        params.unkc0 = scale;
-        params.unkd8 = 0.75f * radius;
-        params.unkd0 = 3;
-        params.unkd4 = 1.0f;
-        params.unkdc = count;
-        params.unke0 = 1;
-        params.unkf0 = 128.0f;
-        params.unkf4 = 128.0f;
-        params.unkf8 = 64.0f;
-        params.unkfc = 96.0f;
-        params.unk100 = 128.0f;
-        params.unk104 = 128.0f;
-        params.unk108 = 64.0f;
-        params.unk10c = 0;
-        params.unk110 = 2.2f;
-        params.unk114 = 1.4f;
-        params.unk118 = 20;
-        params.unk11d = 1;
-        params.unk11e = 2;
-        params.unk120 = 1;
-        params.unk124 = 1;
-        params.unk125 = 1;
-        params.unk127 = 2;
+        params.velocity.x = size;
+        params.velocity.y = size;
+        params.velocity.z = size;
+        params.spin_speed.y = 3.1415927f;
+        params.width = scale;
+        params.height = scale;
+        params.max_distance = 0.75f * radius;
+        params.trail_kind = 3;
+        params.trail_step = 1.0f;
+        params.spark_count = count;
+        params.trail_length = 1;
+        params.tail_line.start_color.x = 128.0f;
+        params.tail_line.start_color.y = 128.0f;
+        params.tail_line.start_color.z = 64.0f;
+        params.tail_line.start_color.w = 96.0f;
+        params.tail_line.end_color.x = 128.0f;
+        params.tail_line.end_color.y = 128.0f;
+        params.tail_line.end_color.z = 64.0f;
+        params.tail_line.end_color.w = 0;
+        params.tail_line.start_width = 2.2f;
+        params.tail_line.end_width = 1.4f;
+        params.tail_line.point_count = 20;
+        params.tail_line.scales_with_distance = 1;
+        params.tail_line.pause_mask = 2;
+        params.has_tail_lines = 1;
+        params.animates_tiles = 1;
+        params.scales_with_camera_distance = 1;
+        params.effect_pause_mask = 2;
 
         if (emitter->create_model(&params) != 0)
         {
@@ -1879,23 +1533,13 @@ s32 start_stun_effect(Battle3BC740Object3* self)
             delete emitter;
 
             emitter = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
     self->unk2c = emitter;
     return 1;
 }
-
-struct Battle3BCA60Object2
-{
-    s32 unk00;
-    u8 unk04[0x18];
-    Battle3BCA60Object3* unk1c;
-    s32 unk20;
-    u8 unk24[0x8];
-    Battle3BCA60Object* unk2c;
-};
 
 struct Battle3BCA60ObjectBase
 {
@@ -1906,11 +1550,6 @@ class Battle3BCA60Object : public Battle3BCA60ObjectBase
 {
 public:
     virtual void func_slot08(s32 value0);
-};
-
-struct Battle3BCA60Object3
-{
-    s32 unk00[1];
 };
 
 /** @brief Free the stars and the sounds of a stun effect. */
@@ -2076,87 +1715,6 @@ public:
     s32 unk40;
 };
 
-class Battle3BCE80Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90(s32 value0, void* value1, s32 value2, s32 value3, s32 value4, s32 value5, s32 value6, s32 value7, s32 value8, s32 value9,
-                         s32 value10);
-
-    u8 unk04[0x22C];
-    float unk230;
-    u8 unk234[0x16C];
-    float unk3a0;
-    float unk3a4;
-};
-
 struct Battle3BCE80Object2
 {
     u8 unk00[0x8];
@@ -2167,14 +1725,14 @@ struct Battle3BCE80Object2
 void BattleGroundDust::update()
 {
     BattleGroundDust* self = (BattleGroundDust*)this;
-    Battle3BCE80Object4* emitter;
+    LibParticleEmitter* emitter;
     bool has_deleted;
     Battle3BCE80Object5* burst;
     Battle3BCE80Object5* next_burst;
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        emitter = (Battle3BCE80Object4*)self->emitter;
+        emitter = (LibParticleEmitter*)self->emitter;
 
         if (emitter != 0)
         {
@@ -2187,10 +1745,10 @@ void BattleGroundDust::update()
                 {
                     func_0043AEE0(emitter, burst->unk20, 0.0f);
                     float size = burst->unk34;
-                    emitter->unk3a0 = size;
-                    emitter->unk3a4 = size;
-                    emitter->unk230 = burst->unk38;
-                    emitter->func_slot90(burst->unk30, burst->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                    emitter->unk3a0.x = size;
+                    emitter->unk3a0.y = size;
+                    emitter->unk230.x = burst->unk38;
+                    emitter->emit_entries(burst->unk30, (const LibVector4*)burst->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
                     next_burst = burst->unk08;
                     burst->unk40++;
 
@@ -2226,7 +1784,7 @@ void BattleGroundDust::update()
 
             if (has_deleted)
             {
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
     }
@@ -2301,13 +1859,13 @@ s32 BattleGroundDust::start_ground_dust(FieldVec4A* color)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         position = origin;
-        this->emitter = ((Battle3BD070Object*)((LibScene*)model)->func_00473040((char*)D_3E4B60));
+        this->emitter = (LibParticleEmitter*)(((LibScene*)model)->func_00473040((char*)D_3E4B60));
         is_loaded = 1;
     }
 
     if (is_loaded)
     {
-        s32 slot = battle_add_effect_entry(g_battle->app->effects, this, 1, 2);
+        s32 slot = g_battle->app->effects->add_without_leak_check(this, 1, 2);
 
         if (slot >= 0)
         {

@@ -1,9 +1,8 @@
-#include "overlays/3454-00/skills/explosion_skill.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/magic_manager.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -40,13 +39,7 @@ void BattleSophiaActor::update_sophia_explosion()
         Battle2E8B00Object* skill_data = (Battle2E8B00Object*)((s32)this + find_ability_slot(ability) * 8 + 0xDA4);
         set_indexed_data((CachedDescriptorF2520*)&resource, skill_data->unk00);
         set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&resource, 0));
-        void* old_sequencer = (void*)(s32)sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resource, 3));
         return;
@@ -57,7 +50,7 @@ void BattleSophiaActor::update_sophia_explosion()
         }
 
         action_step++;
-        start_magic_on_target(g_battle->app->magic, ability, this, (s32)target,
+        g_battle->app->magic->start_on_target(ability, this, target,
                               (void*)*(s32*)((u8*)this + 8 * find_ability_slot(ability) + 0xDA4), 0);
         return;
     default:
@@ -65,13 +58,7 @@ void BattleSophiaActor::update_sophia_explosion()
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* finished_sequencer = (void*)(s32)sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

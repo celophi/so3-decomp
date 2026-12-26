@@ -5,7 +5,6 @@
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/effects/effect_global.h"
 
-struct Battle265660Object2;
 struct Battle3A3620Object;
 struct Battle3A36F0Object2;
 struct Battle3A3890Object8;
@@ -31,13 +30,13 @@ void BattleLightMapModel::update()
             return;
         }
 
-        func_0039B180((BattleBufferedModel*)self);
+        BattleBufferedModel::update();
         Battle3A3620Object* light = self->light;
 
         if (light != 0)
         {
             FieldVec4A position = light->unk20;
-            ((BattleStage*)((Battle265660Object2*)g_battle->app->stage_holder->stage))->sample_ground_height(&position, (Battle265660Object3*)&position.y);
+            ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&position.y);
             self->set_translation_vector((const LibVector4*)&position);
         }
 
@@ -364,14 +363,7 @@ void draw_light_map(Battle3A3890Object8* self)
     self->unk797_bits.bit1 = 1;
 }
 
-struct Battle3A4100ObjectBits59d
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-s32 BattleLightMapModel::owner_slot08()
+bool BattleLightMapModel::owner_slot08()
 {
     BattleLightMapModel* self = (BattleLightMapModel*)this;
     self->sets_alpha_bit = 1;
@@ -398,7 +390,7 @@ s32 BattleLightMapModel::owner_slot08()
         return 0;
     }
 
-    if (!(func_00455EB0(state3, 2, (!(LibImageResource*)self->texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
+    if (!((u8)((LibDrawBuffer*)state3)->allocate_storage(2, (!(LibImageResource*)self->texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
     {
         return 0;
     }

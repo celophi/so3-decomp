@@ -15,7 +15,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleGeneralAttack;
@@ -24,9 +24,7 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle323900Object6;
 struct Battle323C80Object6;
 class Battle323C80Object8;
 struct Battle323F00Object6;
@@ -111,7 +109,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle323900Object6* unk178;
+    BattleRobinwindActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -125,21 +123,6 @@ public:
     s8 unk2b5;
     u8 unk2b6[0xA];
     s32 unk2c0;
-};
-
-struct Battle323900Object6
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x516];
-    u8 unk561;
-    u8 unk562[0x61D];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcc0[8912];
-    s32 unk2f90;
-    u8 unk2f94[0x2C];
-    FieldVec4A unk2fc0;
 };
 
 class Battle323900Object2
@@ -202,10 +185,6 @@ struct Battle323900Object8
     u8 unk30[0x10];
 };
 
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
-float func_004E8EE0(void* object0, const void* object1);
-
 /**
  * @brief Subtract one position from another.
  * @param position Position to change.
@@ -239,7 +218,7 @@ static inline void set_size(Battle323900Size* out, float x, float y, float z)
  * @param unused Unused.
  * @param duration Life time in ticks.
  */
-void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* files, float unused, float duration)
+void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* files, float unused, float duration)
 {
     LibTransform* muzzle_node;
     void* effect_records;
@@ -253,19 +232,19 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
 
     if (flight != 0)
     {
-        flight->unk174 = self->unkb88;
+        flight->unk174 = (s32)self->target;
         flight->unk178 = self;
         ((Battle323900Object2*)&flight->unkd0)->func_slot2C();
-        u8 named15 = self->unk561;
+        u8 named15 = self->action;
         flight->unk198 = 1;
         flight->unk19c = named15;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk220, 0, 0, 0.0f);
+        ((BattleFlightState*)&flight->unk220)->set_homing(0, 0, 0.0f);
         flight->unkd8 = 1;
         flight->unkdc = duration;
         flight->unk2b5 = 1;
         flight->unk220 = D_3E67A0[0];
         set_hit_flash((Battle3B4160Object*)&flight->unkd0, 2, 0);
-        muzzle_node = (LibTransform*)func_004A0B70(self->unk50, D_3E58B0);
+        muzzle_node = (LibTransform*)lib_find_named_entry(self->model, (const char*)D_3E58B0);
 
         if (muzzle_node->matrix_ready == 0)
         {
@@ -277,14 +256,14 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
         joint_position.z = muzzle_node->transform.m[2][3];
         joint_position.w = 1.0f;
         flight->unk60 = joint_position;
-        aim_position = self->unk2fc0;
+        aim_position = self->aim_position;
         subtract_position(&aim_position, &joint_position);
         aim_position2 = aim_position;
-        func_004EA000(&aim_position);
+        lib_normalize_vector3((float*)&aim_position);
         flight->unkf0 = aim_position;
         flight->unk1e2 = 0;
-        func_004E8EE0(&rotation, &aim_position);
-        effect_records = self->unkcc0;
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&aim_position);
+        effect_records = (u8*)&self->effect_records;
         flight->unk90 = rotation;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)effect_records, files->unk04);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)effect_records, files->unk04 + 1) - record_entry);
@@ -292,14 +271,14 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
 
         if (record_entry2 != 0 && flight->func_slot50(battle_get_indexed_entry((BattleIndexedData*)effect_records, files->unk00), record_entry2, 1) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), flight, 1, 2);
+            s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
             if (slot >= 0)
             {
                 flight->unkd0 = 2;
                 flight->unkd4 = slot;
                 flight->unk1da = 1;
-                Battle323900Object5* row = &D_3E6720[self->unk2f90];
+                Battle323900Object5* row = &D_3E6720[self->variant];
                 set_size(&trail_settings.unk00, row->unk00.unk00, row->unk00.unk04, row->unk00.unk08);
                 trail_settings.unk0c = 96.0f;
                 set_size(&trail_settings.unk10, row->unk00.unk00, row->unk00.unk04, row->unk00.unk08);
@@ -317,7 +296,7 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
         if (has_failed)
         {
             flight->func_slot10();
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 }
@@ -442,7 +421,7 @@ void BattleRobinwindActor::update_skill_2()
         clear_vector((LibVector4*)&forward);
         forward.z = 1.0f;
         vu0_dot_matrix_rows(&emitter_rotation, &forward, &forward);
-        func_004EA000(&forward);
+        lib_normalize_vector3((float*)&forward);
         BattleState* battle = g_battle;
         position = this->position;
         move_position(position, scale_copy(forward, 400.0f));
@@ -540,7 +519,7 @@ void BattleRobinwindActor::update_skill_1()
 
         if (sound_handle >= 0)
         {
-            func_001114E0(D_1B6624, sound_handle, 60);
+            resident_sound_stop(g_sound, sound_handle, 60);
             this->sound_handle = -1;
         }
 
@@ -548,7 +527,7 @@ void BattleRobinwindActor::update_skill_1()
         clear_vector((LibVector4*)&forward);
         forward.z = 1.0f;
         vu0_dot_matrix_rows(&emitter_rotation, &forward, &forward);
-        func_004EA000(&forward);
+        lib_normalize_vector3((float*)&forward);
         BattleState* battle = g_battle;
         position = this->position;
         move_position(position, scale_copy(forward, 400.0f));
@@ -617,7 +596,7 @@ void BattleRobinwindActor::update_attack()
 
             if (!(result < scale) && this->target != 0)
             {
-                shoot_robinwind_flight((Battle323900Object6*)this, (Battle323900Object7*)D_3E6708, 0.0f, 700.0f);
+                shoot_robinwind_flight((BattleRobinwindActor*)this, (Battle323900Object7*)D_3E6708, 0.0f, 700.0f);
                 action_step++;
             }
 
@@ -657,7 +636,7 @@ void BattleRobinwindActor::update_attack()
 
             if (!(frame < hit_frame))
             {
-                shoot_robinwind_flight((Battle323900Object6*)this, (Battle323900Object7*)D_3E6710, 0.0f, 700.0f);
+                shoot_robinwind_flight((BattleRobinwindActor*)this, (Battle323900Object7*)D_3E6710, 0.0f, 700.0f);
                 next_step = action_step + 1;
                 action_step = next_step;
                 break;
@@ -701,7 +680,7 @@ void BattleRobinwindActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the enemy and stop the sound of skill 1 when its attack is gone. */

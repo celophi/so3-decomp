@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/mugen_kuhazan.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -11,7 +10,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/kuhazan.h"
@@ -43,17 +42,13 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
         action_counter2 = 0;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 6));
 
@@ -105,7 +100,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
                     if (smoke->load((void*)battle_get_indexed_entry(data, 2), battle_get_indexed_entry(data, 3), 0, 0) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, smoke, 1, 2);
+                        s32 slot = g_battle->app->effects->add(smoke, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -134,8 +129,8 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
                 if (wave != 0)
                 {
-                    set_effect_actors(*wave, target, this);
-                    set_effect_attack(*wave, 2, ability);
+                    wave->set_actors(target, this);
+                    wave->set_attack(2, ability);
                     wave->position = position;
                     wave->rotation = rotation;
                     s32 shape_source = battle_get_indexed_entry(data, 1);
@@ -144,7 +139,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
                     if (shape_data != 0 && wave->load((void*)battle_get_indexed_entry(data, 0), shape_data, 1) & 0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, wave, 1, 2);
+                        s32 slot = g_battle->app->effects->add(wave, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -259,11 +254,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

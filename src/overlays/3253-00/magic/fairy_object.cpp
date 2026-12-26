@@ -9,7 +9,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/faint_light_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/inline_methods.h"
 #include "overlays/3253-00/magic/fairy_light.h"
 
@@ -58,130 +58,11 @@ void fade_out_fairy_light(Battle38DFF0Object* self)
     self->unk364 += g_frame_ticks;
 }
 
-class Battle38E0A0Object2;
 class Battle38E0A0Object12;
 class Battle38E0A0Object3;
-struct Battle38E0A0Object5;
-struct Battle38E0A0Object6;
 struct BattleResetFields69020;
 
-void func_0047EF10(void* object0);
-
 float func_004E7600(void* object0, void* object1);
-
-struct Battle38E0A0Object7
-{
-    u8 unk00[0x40];
-    FieldVec4A unk40;
-    u8 unk50[0x10];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[512];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0x8F];
-    Battle38E0A0Object6* unk334;
-    void* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x8];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d;
-    u8 unk36e[0x16];
-    s32 unk390;
-    float unk394;
-    u8 unk398[0x5];
-    s8 unk39d;
-    u8 unk39e[0xBE];
-    FieldVec4A unk460;
-    FieldVec4A unk470;
-    FieldVec4A unk480;
-    Battle38E0A0Object5* unk490;
-    Battle38E0A0Object12* unk494;
-    Battle38E0A0Object3* unk498;
-    LibLight* unk49c;
-    u8 unk4a0[0x4];
-    Battle38E0A0Object2* unk4a4;
-    s32 unk4a8;
-    float unk4ac;
-    u8 unk4b0;
-};
-
-class Battle38E0A0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x10];
-    FieldVec4A unk70;
-    u8 unk80[0x50];
-    u8 unkd0[24];
-    s32 unke8;
-    u8 unkec[0x88];
-    Battle38E0A0Object6* unk174;
-};
-
-struct Battle38E0A0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-
-    /** @brief Get unk698. */
-    float get_unk698() const
-    {
-        return unk698;
-    }
-
-    /** @brief Get unk520. */
-    float get_unk520() const
-    {
-        return unk520;
-    }
-};
 
 class Battle38E0A0Object3
 {
@@ -219,13 +100,6 @@ public:
     virtual void func_slot20(const FieldVec4A* position, float time, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent);
 };
 
-struct Battle38E0A0Object5
-{
-    u8 unk00[0x1F6];
-    s8 unk1fa;
-    s8 unk1fb;
-};
-
 /**
  * @brief Wrap an angle that passed a full turn.
  * @param angle Angle in radians.
@@ -247,10 +121,10 @@ static inline float wrap_turn(float angle)
  * @param t Place along the curve from 0 to 1.
  * @return New middle point.
  */
-static inline FieldVec4A update_middle(Battle38E0A0Object7* self, float t)
+static inline FieldVec4A update_middle(BattleFairyLightEffect* self, float t)
 {
-    FieldVec4A point = ((LibVectorCurveTrack*)self->unk494)->sample_once(t);
-    return self->unk460 = point;
+    FieldVec4A point = ((LibVectorCurveTrack*)(Battle38E0A0Object12*)self->curve)->sample_once(t);
+    return self->middle_point = point;
 }
 
 /**
@@ -291,33 +165,33 @@ void BattleFairyLightEffect::create_fairy_light_particles()
  */
 void BattleFairyLightEffect::update()
 {
-    Battle38E0A0Object7* self = (Battle38E0A0Object7*)this;
+    BattleFairyLightEffect* self = (BattleFairyLightEffect*)this;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((BattleEffect*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
 
-    if (self->unk4a4 != 0)
+    if (self->hit_effect != 0)
     {
-        self->unk4a4->unk58->set_translation_vector((const LibVector4*)&self->unk334->unk60);
+        self->hit_effect->sound_emitter->set_translation_vector((const LibVector4*)&((BattleActorBody*)self->target)->position);
     }
 
-    if (self->unk498 != 0)
+    if ((Battle38E0A0Object3*)self->glow != 0)
     {
-        self->unk498->func_slot20(&self->unk60);
+        ((Battle38E0A0Object3*)self->glow)->func_slot20(&self->position);
     }
 
-    if (self->unk49c != 0)
+    if (self->light != 0)
     {
-        self->unk49c->set_translation_vector((const LibVector4*)&self->unk60);
+        self->light->set_translation_vector((const LibVector4*)&self->position);
     }
 
-    if (self->unk4b0 != 0)
+    if (self->is_fading_in != 0)
     {
-        FieldVec4A tint = self->unk40;
+        FieldVec4A tint = self->scale;
         float opacity = tint.x;
         opacity += 0.05f;
         opacity = ee_min_tied(opacity, 1.0f);
@@ -327,99 +201,99 @@ void BattleFairyLightEffect::update()
         tint.w = opacity;
         battle_effect_body_set_color((Battle270810Object6*)self, &tint);
 
-        if (self->unk498 != 0)
+        if ((Battle38E0A0Object3*)self->glow != 0)
         {
             u8 alpha = (u8)(64.0f * opacity);
-            set_faint_light_color((u8*)self->unk498, alpha << 24, 0x81);
+            set_faint_light_color((u8*)(Battle38E0A0Object3*)self->glow, alpha << 24, 0x81);
         }
 
-        if (self->unk49c != 0)
+        if (self->light != 0)
         {
-            self->unk49c->color.w = opacity;
+            self->light->color.w = opacity;
         }
 
         if (opacity == 1.0f)
         {
             ((BattleModelObject*)self)->set_model_render_mode((u8)0);
-            self->unk4b0 = 0;
+            self->is_fading_in = 0;
         }
     }
 
-    float time = self->unk368;
+    float time = self->timer;
 
-    switch (self->unk36c)
+    switch (self->state)
     {
     case 0:
     {
-        float angle = battle_get_angle_between(&self->unk334->unk60, &self->unk60, 0);
+        float angle = battle_get_angle_between(&((BattleActorBody*)self->target)->position, &self->position, 0);
         angle += 1.5707964f;
         FieldVec4A turn;
-        func_004E6CF0((wrap_turn(angle)), &turn);
-        float reach = 50.0f + self->unk334->get_unk520();
+        lib_compute_sine_cosine_pair_degree9((wrap_turn(angle)), (LibVector4*)&turn);
+        float reach = 50.0f + ((BattleActorBody*)self->target)->get_radius();
         FieldVec4A offset;
         offset.x = reach * turn.z;
-        offset.y = -0.5f * self->unk334->get_unk698();
+        offset.y = -0.5f * ((BattleActorBody*)self->target)->get_height();
         offset.z = reach * turn.w;
         offset.w = 1.0f;
-        self->unk470 = offset;
-        self->unk36c = 1;
+        self->goal = offset;
+        self->state = 1;
     }
     case 1:
     {
-        vu0_load_sum_vf1(&self->unk334->unk60, &self->unk470);
+        vu0_load_sum_vf1(&((BattleActorBody*)self->target)->position, &self->goal);
         FieldVec4A middle;
 
         if (time != 0.0f)
         {
-            middle = self->unk460;
+            middle = self->middle_point;
         }
         else
         {
-            vu0_load_vf2_and_scale(&self->unk60, 0.5f);
+            vu0_load_vf2_and_scale(&self->position, 0.5f);
             vu0_store_scaled_sum_vf2(&middle);
         }
 
         FieldVec4A end;
         vu0_store_grid_frame_vector(&end);
-        reset_trail_state((BattleResetFields69020*)self->unk494);
+        reset_trail_state((BattleResetFields69020*)(Battle38E0A0Object12*)self->curve);
         FieldVec4A tangent;
         clear_vector((LibVector4*)&tangent);
-        self->unk494->func_slot20(&self->unk60, 0.0f, &tangent, &tangent);
-        self->unk494->func_slot20(&middle, 0.5f, &tangent, &tangent);
-        self->unk494->func_slot20(&end, 1.0f, &tangent, &tangent);
-        func_0047EF10(self->unk494);
+        ((Battle38E0A0Object12*)self->curve)->func_slot20(&self->position, 0.0f, &tangent, &tangent);
+        ((Battle38E0A0Object12*)self->curve)->func_slot20(&middle, 0.5f, &tangent, &tangent);
+        ((Battle38E0A0Object12*)self->curve)->func_slot20(&end, 1.0f, &tangent, &tangent);
+        ((LibVectorCurveTrackBase*)self->curve)->compute_tangents();
         float step = 1.0f / (60.0f - time);
-        FieldVec4A place = ((LibVectorCurveTrack*)self->unk494)->sample_once(step);
-        self->unk60 = place;
+        FieldVec4A place = ((LibVectorCurveTrack*)(Battle38E0A0Object12*)self->curve)->sample_once(step);
+        self->position = place;
         update_middle(self, 0.5f + 0.5f * step);
-        FieldVec4A ahead = ((LibVectorCurveTrack*)self->unk494)->sample_once(0.01f + step);
+        FieldVec4A ahead = ((LibVectorCurveTrack*)(Battle38E0A0Object12*)self->curve)->sample_once(0.01f + step);
         func_004E9850(&place, &ahead, 0.0f);
-        func_004E8EE0(self->unk90, &place);
+        lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&place);
 
         if (!(time < 40.0f))
         {
-            void* matrix = self->unk90;
+            void* matrix = (u8*)&self->rotation;
             FieldVec4A rotation;
             func_004CDA40(&rotation, matrix);
             rotation.z = 0.5235988f;
-            func_004E8EE0(matrix, &rotation);
+            lib_quaternion_from_euler((FieldVec4B*)matrix, (const float*)&rotation);
 
-            if (!(time + D_1B66B4 < 60.0f))
+            if (!(time + g_frame_ticks < 60.0f))
             {
-                self->unk36c = 2;
+                self->state = 2;
                 time = 0.0f;
-                self->unk480 = end;
-                FieldVec4A center = self->unk334->unk60;
-                FieldVec4A position = self->unk60;
-                self->unk4ac = battle_get_angle_between(&center, &position, 0);
+                self->next_position = end;
+                FieldVec4A center = ((BattleActorBody*)self->target)->position;
+                FieldVec4A position = self->position;
+                self->circle_angle = battle_get_angle_between(&center, &position, 0);
                 create_fairy_light_particles();
 
-                if (self->unk490 != 0)
+                if (self->light_sequencer != 0)
                 {
-                    self->unk490->unk1fb = 1;
+                    self->light_sequencer->signals[7] = 1;
                 }
 
-                battle_apply_attack_hit(self->unk338, self->unk334, &self->unk60, self->unk358, self->unk35c, 0, 0x100, 0, 0);
+                battle_apply_attack_hit(self->attacker, (BattleActorBody*)self->target, &self->position, self->attack_kind, self->attack_index, 0, 0x100, 0, 0);
             }
         }
 
@@ -432,29 +306,29 @@ void BattleFairyLightEffect::update()
             time = 120.0f;
         }
 
-        FieldVec4A place = self->unk480;
-        self->unk60 = place;
-        float angle = self->unk4ac;
-        angle += 0.10471976f * D_1B66B4;
+        FieldVec4A place = self->next_position;
+        self->position = place;
+        float angle = self->circle_angle;
+        angle += 0.10471976f * g_frame_ticks;
         angle = wrap_turn(angle);
         FieldVec4A turn;
-        func_004E6CF0(angle, &turn);
-        self->unk4ac = angle;
-        float reach = 50.0f + self->unk334->get_unk520();
-        FieldVec4A point = self->unk334->unk60;
+        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&turn);
+        self->circle_angle = angle;
+        float reach = 50.0f + ((BattleActorBody*)self->target)->get_radius();
+        FieldVec4A point = ((BattleActorBody*)self->target)->position;
         point.x += reach * turn.z;
-        point.y -= (0.5f + 0.0055555557f * time) * self->unk334->get_unk698();
+        point.y -= (0.5f + 0.0055555557f * time) * ((BattleActorBody*)self->target)->get_height();
         point.z += reach * turn.w;
-        self->unk480 = point;
+        self->next_position = point;
         func_004E9850(&place, &point, 0.0f);
 
         if (!(time < 120.0f))
         {
-            self->unk36c = 3;
+            self->state = 3;
 
-            if (self->unk4a4 != 0)
+            if (self->hit_effect != 0)
             {
-                stop_effect_emitters(self->unk4a4->unkd0);
+                stop_effect_emitters(&self->hit_effect->pool);
             }
         }
         else
@@ -462,39 +336,39 @@ void BattleFairyLightEffect::update()
             place.z = 0.5235988f;
         }
 
-        func_004E8EE0(self->unk90, &place);
+        lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&place);
         break;
     }
     case 3:
     {
-        self->unk36c = 4;
+        self->state = 4;
         time = 0.0f;
-        vu0_subtract_xyz(&self->unk480, &self->unk60, &self->unk334->unk60);
+        vu0_subtract_xyz(&self->next_position, &self->position, &((BattleActorBody*)self->target)->position);
         FieldVec4A direction;
-        func_004E7600(self->unk90, &direction);
+        func_004E7600(&self->rotation, &direction);
         vu0_load_direction_scale_height(&direction, 2000.0f, 400.0f + 600.0f * battle_random_fraction());
-        vu0_store_moved_back_xz_lowered_vf5(&self->unk470);
+        vu0_store_moved_back_xz_lowered_vf5(&self->goal);
 
-        if (self->unk490 != 0)
+        if (self->light_sequencer != 0)
         {
-            self->unk490->unk1fa = 1;
+            self->light_sequencer->signals[6] = 1;
         }
     }
     case 4:
     {
-        FieldVec4A position = self->unk60;
-        FieldVec4A goal = self->unk470;
+        FieldVec4A position = self->position;
+        FieldVec4A goal = self->goal;
         FieldVec4A direction;
-        func_004E7600(self->unk90, &direction);
-        float turn = 0.08726646f * D_1B66B4;
+        func_004E7600(&self->rotation, &direction);
+        float turn = 0.08726646f * g_frame_ticks;
         turn_direction_by_yaw_pitch(&position, &goal, (FieldVec4A*)&direction, turn, turn);
         FieldVec4A rotation;
         clear_vector((LibVector4*)&rotation);
         func_004E9850(&rotation, &direction, 0.0f);
-        func_004E8EE0(self->unk90, &rotation);
-        vu0_move_along_xyz(&position, &position, &direction, D_1B66B4 * (0.10471976f * (2.0f * time + (50.0f + self->unk334->get_unk520()))));
-        self->unk60 = position;
-        s32 fade_step = self->unk36d;
+        lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&rotation);
+        vu0_move_along_xyz(&position, &position, &direction, g_frame_ticks * (0.10471976f * (2.0f * time + (50.0f + ((BattleActorBody*)self->target)->get_radius()))));
+        self->position = position;
+        s32 fade_step = self->second_step;
 
         if (fade_step > 0)
         {
@@ -507,28 +381,28 @@ void BattleFairyLightEffect::update()
             tint.w = opacity;
             battle_effect_body_set_color((Battle270810Object6*)self, &tint);
 
-            if (self->unk498 != 0)
+            if ((Battle38E0A0Object3*)self->glow != 0)
             {
                 u8 alpha = (u8)(64.0f * opacity);
-                set_faint_light_color((u8*)self->unk498, alpha << 24, 0x81);
+                set_faint_light_color((u8*)(Battle38E0A0Object3*)self->glow, alpha << 24, 0x81);
             }
 
-            if (self->unk49c != 0)
+            if (self->light != 0)
             {
-                self->unk49c->color.w = opacity;
+                self->light->color.w = opacity;
             }
 
             if (opacity <= 0.0f)
             {
                 time = 0.0f;
-                self->unk36c++;
+                self->state++;
             }
         }
         else if (fade_step == 0 && !(time <= 60.0f))
         {
             ((BattleModelObject*)self)->set_model_render_mode((u8)2);
-            self->unk36d = 1;
-            stop_effect_emitters(self->unk290);
+            self->second_step = 1;
+            stop_effect_emitters(&self->pool);
         }
 
         break;
@@ -536,19 +410,19 @@ void BattleFairyLightEffect::update()
     default:
         if (!(time < 60.0f))
         {
-            self->unk39d = 1;
+            self->is_finished = 1;
 
-            if (self->unk490 != 0)
+            if (self->light_sequencer != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, self->unk490, 0);
-                self->unk490 = 0;
+                g_battle->app->sequencers->schedule_release(self->light_sequencer, 0);
+                self->light_sequencer = 0;
             }
         }
 
         break;
     }
 
-    self->unk368 = time + D_1B66B4;
+    self->timer = time + g_frame_ticks;
 }
 
 struct Battle38EBB0Object5
@@ -599,9 +473,9 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
         faint_light->blend_mode = 1;
         bool was_added = false;
 
-        if (faint_light->owner_slot08() != 0)
+        if (faint_light->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), faint_light, 0, 2);
+            s32 slot = g_battle->app->effects->add(faint_light, 0, 2);
 
             if (slot >= 0)
             {
@@ -616,7 +490,7 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
         {
             faint_light->destroy();
             faint_light = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -632,59 +506,20 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
         self->unk49c = light;
         light->set_translation_vector((const LibVector4*)self->unk60);
         light->kind = 5;
-        light->falloff = 2;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float falloff_start = light->cutoff_distance;
-            float range = light->range;
-            light->cutoff_attenuation = range * range / (falloff_start * falloff_start);
-            break;
-        }
+        light->set_falloff(2);
 
         light->color.x = 0.85f;
         light->color.y = 0.6f;
         light->color.z = 0.0f;
         light->color.w = 0.0f;
-        light->range = 200.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float falloff_start2 = light->cutoff_distance;
-            float range2 = light->range;
-            light->cutoff_attenuation = range2 * range2 / (falloff_start2 * falloff_start2);
-            break;
-        }
+        light->set_range(200.0f);
 
         light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
         light->has_cutoff = 1;
-        light->cutoff_distance = 500.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float falloff_start3 = light->cutoff_distance;
-            float range3 = light->range;
-            light->cutoff_attenuation = range3 * range3 / (falloff_start3 * falloff_start3);
-            break;
-        }
+        light->set_cutoff_distance(500.0f);
 
         g_light_list->append_node(light, -1);
     }

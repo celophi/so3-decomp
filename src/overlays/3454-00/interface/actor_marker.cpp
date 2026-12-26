@@ -151,12 +151,12 @@ void draw_actor_marker(Battle25E910Object* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_0011F140(buffer, *(s64*)0x4ED330);
+    resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
-    func_0011F020(buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
-    func_0011F020(buffer, (u64)page | 0x626C20000ULL | (u64)block << 37);
-    Battle25E910Sprite* sprite = (Battle25E910Sprite*)func_0011F860(buffer, 3);
+    resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
+    resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)page | 0x626C20000ULL | (u64)block << 37);
+    Battle25E910Sprite* sprite = (Battle25E910Sprite*)resident_packet_reserve((ResidentPacket*)buffer, 3);
     sprite->unk00 = self->unk110;
     sprite->unk08 = self->unk118;
     alpha = self->unkb8;
@@ -175,7 +175,7 @@ void draw_actor_marker(Battle25E910Object* self)
     set_uv(uv2, image->uv_end);
     sprite->unk38 = pack_position_25E910((float)left + (float)(u32)image->width * scale_x, (float)top + (float)(u32)image->height / 2.0f * scale_y);
     sprite++;
-    func_0011F830(buffer, sprite);
+    resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)sprite);
     width = 33.0f;
     s32 ticks = g_battle->frame_ticks;
 
@@ -211,7 +211,7 @@ void draw_actor_marker(Battle25E910Object* self)
 
             if (*timer <= 0)
             {
-                *timer = func_00137250(*timer);
+                *timer = abs(*timer);
                 self->unk130[i]--;
             }
         }
@@ -220,7 +220,7 @@ void draw_actor_marker(Battle25E910Object* self)
     }
 
     width = 33.0f;
-    Battle25E910Shadow* shadow = (Battle25E910Shadow*)func_0011F860(buffer, 6);
+    Battle25E910Shadow* shadow = (Battle25E910Shadow*)resident_packet_reserve((ResidentPacket*)buffer, 6);
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -237,8 +237,8 @@ void draw_actor_marker(Battle25E910Object* self)
         shadow++;
     }
 
-    func_0011F830(buffer, shadow);
-    Battle25E910Strip* strip = (Battle25E910Strip*)func_0011F860(buffer, 15);
+    resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)shadow);
+    Battle25E910Strip* strip = (Battle25E910Strip*)resident_packet_reserve((ResidentPacket*)buffer, 15);
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -259,7 +259,7 @@ void draw_actor_marker(Battle25E910Object* self)
         width = next_width;
     }
 
-    func_0011F830(buffer, strip);
+    resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)strip);
     self->unkbc[self->unkbf] = 1;
 }
 #pragma pop
@@ -397,32 +397,6 @@ void BattleActorMarker::update()
         self->unkbe = 0;
     }
 }
-
-struct Battle25F8D0Object
-{
-    s32 unk00;
-    u8 unk04[0x68];
-    s16 unk6c;
-    u8 unk6e[0x62];
-    s32 unkd0;
-    u8 unkd4[0xC];
-    s8 unke0;
-    s8 unke1;
-    s8 unke2;
-    s8 unke3;
-    u8 unke4[0xC];
-    u8 unkf0[16];
-    u8 unk100[16];
-    u8 unk110[16];
-    s32 unk120;
-    s32 unk124;
-    s32 unk128;
-    s32 unk12c;
-    s8 unk130;
-    s8 unk131;
-    s8 unk132;
-    s8 unk133;
-};
 
 /** @brief Construct the marker without an actor. */
 BattleActorMarker::BattleActorMarker()

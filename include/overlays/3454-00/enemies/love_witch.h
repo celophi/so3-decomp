@@ -63,7 +63,21 @@ public:
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleGeneralAttack> stars[4];
-    s32 sequencer;
+
+    /**
+     * @brief Forget the sequencer of the skill and let it end after a delay.
+     * @param delay Time in ticks.
+     */
+    inline void release_skill_sequencer(s32 delay)
+    {
+        if (skill_sequencer != 0)
+        {
+            g_battle->app->sequencers->schedule_release(skill_sequencer, delay);
+            skill_sequencer = 0;
+        }
+    }
+
+    BattleSequencer* skill_sequencer;
     u8 unk2fe8[0x8];
 };
 

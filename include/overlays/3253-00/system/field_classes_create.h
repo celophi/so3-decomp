@@ -4,6 +4,7 @@
 #include "types.h"
 
 class BattleSetup;
+
 /**
  * @brief Create the stage for the battle's place, then the actors of the party, the battle kernel, the menu, the
  *        trophies and the notices. The game hangs here on purpose when a character is in the party twice.

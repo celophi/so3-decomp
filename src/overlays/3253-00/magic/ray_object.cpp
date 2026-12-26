@@ -5,6 +5,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_emitters.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -13,56 +14,18 @@
 #include "overlays/3253-00/effects/laser_object.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/3454-00/battle_laser_grid.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 
-struct FieldArgumentStore12;
-
-struct Battle3A5C30Object2;
 struct Battle3B5870Object;
 
 extern u8 D_3E8120[];
 extern const u8 D_3E8618[];
 
 u32 func_4A0FC0(u32 value, const void* data);
-
-struct Battle382610Object9
-{
-    FieldVec4A unk00;
-    u8 unk10[0x20];
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x4];
-    float unk40;
-    float unk44;
-    float unk48;
-    u8 unk4c[0x34];
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    u8 unk98[0x4];
-    float unk9c;
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    u8 unkac[0x8];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    u8 unkc4[0xC];
-    s32 unkd0;
-    float unkd4;
-    u8 unkd8[0x4];
-    s32 unkdc;
-    s32 unke0;
-    u8 unke4[0x4C];
-};
 
 class Battle382610Object2
 {
@@ -71,9 +34,9 @@ public:
 
     virtual void func_slot08();
 
-    virtual s32 func_slot0C(Battle382610Object9* params);
+    virtual s32 func_slot0C(BattleSparkSettings* params);
 
-    virtual void func_slot10(Battle382610Object9* params);
+    virtual void func_slot10(BattleSparkSettings* params);
 };
 
 /**
@@ -85,38 +48,38 @@ void BattleRayBullet::create_ray_bullet_burst()
 
     if (object != 0)
     {
-        Battle382610Object9 settings;
+        BattleSparkSettings settings;
         ((Battle382610Object2*)&object->model)->func_slot10(&settings);
         BattleState* battle = g_battle;
-        settings.unk00 = position;
-        settings.unk88 = 3;
-        settings.unk8c = 50.0f;
-        settings.unk90 = 25.0f;
-        settings.unk94 = 3;
-        settings.unk9c = 20.0f;
-        settings.unk80 = get_effect_texture(battle->app->clut_changer);
-        settings.unka0 = 0xD;
-        settings.unka8 = 1.4f;
-        settings.unk30 = 1000.0f;
-        settings.unk34 = 1000.0f;
-        settings.unk38 = 1000.0f;
-        settings.unk40 = -700.0f;
-        settings.unk44 = -700.0f;
-        settings.unk48 = -700.0f;
-        settings.unkb4 = -200.0f;
-        settings.unkb8 = -350.0f;
+        settings.position = position;
+        settings.emission_flags = 3;
+        settings.emission_rate = 50.0f;
+        settings.offscreen_emission_rate = 25.0f;
+        settings.primitive = 3;
+        settings.start_radius = 20.0f;
+        settings.image_file = battle->app->effect_textures->get_texture();
+        settings.image_index = 0xD;
+        settings.velocity_spread = 1.4f;
+        settings.velocity.x = 1000.0f;
+        settings.velocity.y = 1000.0f;
+        settings.velocity.z = 1000.0f;
+        settings.acceleration.x = -700.0f;
+        settings.acceleration.y = -700.0f;
+        settings.acceleration.z = -700.0f;
+        settings.alpha_speed = -200.0f;
+        settings.alpha_acceleration = -350.0f;
         bool has_failed = true;
-        settings.unkbc = 2.4f;
-        settings.unkc0 = 2.4f;
-        settings.unkd0 = 3;
-        settings.unkd4 = 1.0f;
-        settings.unkdc = 50;
-        settings.unke0 = 3;
+        settings.width = 2.4f;
+        settings.height = 2.4f;
+        settings.trail_kind = 3;
+        settings.trail_step = 1.0f;
+        settings.spark_count = 50;
+        settings.trail_length = 3;
         object->lifetime = 1.0f;
 
         if (((Battle382610Object2*)&object->model)->func_slot0C(&settings) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), object, 1, 2);
+            s32 slot = g_battle->app->effects->add(object, 1, 2);
 
             if (slot >= 0)
             {
@@ -130,7 +93,7 @@ void BattleRayBullet::create_ray_bullet_burst()
         {
             object->destroy();
             object = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -164,9 +127,9 @@ void BattleRayBullet::create_ray_bullet_burst()
         wave->segment_count = 0xC;
         bool was_added = false;
 
-        if (wave->owner_slot08() != 0)
+        if (wave->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave, 0, 2);
+            s32 slot = g_battle->app->effects->add(wave, 0, 2);
 
             if (slot >= 0)
             {
@@ -199,7 +162,7 @@ void BattleRayBullet::fade_out_ray_bullet()
     fade_out_effect((Battle3B24E0Object6*)this);
 }
 
-void turn_direction_toward(void* self, void* object, FieldVec4A* object2, float amount, s32 value);
+void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
 
 /** @brief Turn the bullet toward its goal, faster every tick, and move it on. It bursts within 150 of the goal. */
 void BattleRayBullet::update()
@@ -212,7 +175,7 @@ void BattleRayBullet::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)this);
+    BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     position = this->position;
     direction = this->direction;
@@ -327,19 +290,6 @@ struct Battle382E70Object2
     float unk22c;
 };
 
-class Battle3832B0Object
-{
-public:
-    Battle3A5C30Object2* unk00;
-    u8 unk04[0x8];
-
-    virtual ~Battle3832B0Object();
-
-    virtual s32 func_slot0C(void* value0);
-
-    virtual void func_slot10(void* value0);
-};
-
 /** Place and settings of one wave. */
 struct BattleRayWave
 {
@@ -396,9 +346,9 @@ void BattleRaySkyCircle::start_ray_explosions()
                 sphere->ring_count = 4;
                 bool was_added = false;
 
-                if (sphere->owner_slot08() != 0)
+                if (sphere->owner_slot08())
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, sphere, 0, 2);
+                    s32 slot = g_battle->app->effects->add(sphere, 0, 2);
 
                     if (slot >= 0)
                     {
@@ -527,7 +477,7 @@ void BattleRaySkyCircle::update()
                     end.x += 200.0f - 400.0f * lib_light_random_fraction();
                     end.y = 1000.0f;
                     end.z += 200.0f - 400.0f * lib_light_random_fraction();
-                    emit_laser_trail(lasers->unk00, (FieldVec4A*)&start, (FieldVec4A*)&end);
+                    ((BattleLaserModel*)lasers->model)->emit_trail(&start, &end);
                 }
 
                 pattern_index = pattern;
@@ -620,34 +570,6 @@ void BattleRaySkyCircle::update()
     }
 }
 
-struct Battle3832B0Object3
-{
-    u8 unk00[0x4];
-    float unk04;
-    u8 unk08[0x18];
-    s32 unk20;
-    s32 unk24;
-    u8 unk28[0x4];
-    float unk2c;
-    u8 unk30[0x4];
-    s32 unk34;
-    u8 unk38[0xC];
-    s32 unk44;
-    float unk48;
-    s32 unk4c;
-    s32 unk50;
-    float unk54;
-    float unk58;
-    s32 unk5c;
-    float unk60;
-    s32 unk64;
-    float unk68;
-    s32 unk6c;
-    s32 unk70;
-    s32 unk74;
-    u8 unk78[0x8];
-};
-
 /**
  * @brief Load the circle 1200 above its target and make the objects that draw its lasers and its waves.
  * @param model_data Model file.
@@ -659,8 +581,7 @@ struct Battle3832B0Object3
 s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     FieldVec4A position;
-    Battle3832B0Object3 settings;
-    FieldVec4A settings_position;
+    BattleLaserSettings settings;
 
     if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
@@ -670,38 +591,33 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
     position = ((BattleActor*)target)->position;
     position.y = -1200.0f;
     this->position = position;
-    Battle3832B0Object* lasers = (Battle3832B0Object*)operator new(0x10, 149, D_3E85C8);
+    BattleLaserEmitter* lasers = new (149, D_3E85C8) BattleLaserEmitter;
 
     if (lasers != 0)
     {
-        lasers = (Battle3832B0Object*)func_0039ECA0((FieldArgumentStore12*)lasers);
-    }
+        lasers->set_default_settings(&settings);
+        settings.position = this->position;
+        settings.direction.y = 1.0f;
+        lib_normalize_vector3((float*)&settings.direction);
+        settings.spread = 1.0471976f;
+        settings.turn_time = 3.0f;
+        settings.image_file = laser_texture;
+        settings.emission_rate = 1.0f;
+        settings.blend_mode = 1;
+        settings.speed = 600.0f;
+        settings.alpha_speed = -2500.0f;
+        settings.alpha_acceleration = -3200.0f;
+        settings.width = 12.0f;
+        settings.turn_speed = 0.61086524f;
+        settings.max_distance = 1500.0f;
+        settings.step_unit = 2;
+        settings.step_time = 0.25f;
+        settings.trail_count = 0x24;
+        settings.points_per_trail = 0xF;
+        settings.image_index = 0;
+        settings.acceleration = 0;
 
-    if (lasers != 0)
-    {
-        lasers->func_slot10(&settings_position);
-        settings_position = this->position;
-        settings.unk04 = 1.0f;
-        func_004EA000(&settings);
-        settings.unk44 = 0x3F860A92;
-        settings.unk68 = 3.0f;
-        settings.unk20 = laser_texture;
-        settings.unk2c = 1.0f;
-        settings.unk34 = 1;
-        settings.unk48 = 600.0f;
-        settings.unk50 = 0xC51C4000;
-        settings.unk54 = -3200.0f;
-        settings.unk58 = 12.0f;
-        settings.unk6c = 0x3F1C61AA;
-        settings.unk64 = 0x44BB8000;
-        settings.unk5c = 2;
-        settings.unk60 = 0.25f;
-        settings.unk70 = 0x24;
-        settings.unk74 = 0xF;
-        settings.unk24 = 0;
-        settings.unk4c = 0;
-
-        if (lasers->func_slot0C(&settings_position) != 0)
+        if (lasers->create_model(&settings) != 0)
         {
             this->lasers = lasers;
         }
@@ -735,9 +651,9 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
             waves->end_mode = 0;
             waves->end_limit = 24.0f;
 
-            if (waves->owner_slot08() != 0)
+            if (waves->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
+                s32 slot = g_battle->app->effects->add(waves, 0, 2);
 
                 if (slot >= 0)
                 {

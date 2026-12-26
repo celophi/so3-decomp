@@ -5,8 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle35DB90Object2;
-
 /** Battle object with vtable D_1643C0 in main data. */
 class BattleThievingScumbagActor : public BattleEnemyActor
 {
@@ -39,6 +37,6 @@ public:
  * @param self Enemy that asks.
  * @return One if there is one, otherwise zero.
  */
-s32 is_character_casting(Battle35DB90Object2* self);
+s32 is_character_casting(BattleActor* self);
 
 #endif

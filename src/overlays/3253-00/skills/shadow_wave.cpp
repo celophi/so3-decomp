@@ -1,4 +1,6 @@
-#include "overlays/3253-00/skills/shadow_wave.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -37,13 +39,7 @@ void BattleNelActor::update_shadow_wave_skill()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
@@ -57,12 +53,9 @@ void BattleNelActor::update_shadow_wave_skill()
 
         if (attack != 0)
         {
-            attack->target = target;
-            attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*attack).link_owner();
+            attack->set_actors(target, this);
             s32 ability = this->ability;
-            attack->attack_kind = 2;
-            attack->attack_index = ability;
+            attack->set_attack(2, ability);
             start_position = position;
             attack->position = start_position;
             start_rotation = rotation;
@@ -75,8 +68,8 @@ void BattleNelActor::update_shadow_wave_skill()
             {
                 if (attack->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 2), shape, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 slot = battle_add_effect(effects, attack, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 slot = effects->add(attack, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -84,10 +77,10 @@ void BattleNelActor::update_shadow_wave_skill()
                         attack->slot = slot;
                         attack->hit_interval = 12.0f;
                         has_failed = 0;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 38.0f, 77.0f);
+                        attack->add_window(4, 38.0f, 77.0f);
                         ability_effect.pool = 2;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        ability_effect.serial = effects->get_serial(2, slot);
                     }
                 }
             }
@@ -120,13 +113,7 @@ void BattleNelActor::update_shadow_wave_skill()
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

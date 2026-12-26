@@ -1,6 +1,5 @@
 #include "overlays/3253-00/characters/character_status.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_element_palette.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3253-00/effects/counter_aura_object.h"
@@ -28,10 +27,6 @@ extern u8 D_169410[];
 extern u8 D_16943C[];
 extern u8 D_169750[];
 extern u8 D_16977C[];
-
-u32 func_0010D570(s32 value0);
-
-s32 func_0010DA50();
 
 struct Battle292CD0Object
 {
@@ -326,12 +321,12 @@ void petrify_actor(BattleActor* self, s32 force)
                 return;
             }
 
-            if (((BattleActor*)self)->is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->get_status_resistance() > func_0010D570(0xFF))
+            if (((BattleActor*)self)->is_actor_invincible() != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->get_status_resistance() > resident_random_below(0xFF))
             {
                 return;
             }
 
-            if (self->get_tactical_skill_state(7) != 0 && (func_0010DA50() & 0xFFFF) >= 0x8000)
+            if (self->get_tactical_skill_state(7) != 0 && ((s32)resident_next_random_word() & 0xFFFF) >= 0x8000)
             {
                 return;
             }
@@ -465,8 +460,6 @@ public:
     s8 unk79;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
 struct Battle293B60Object3Layout
 {
     s32 unk00;
@@ -521,7 +514,7 @@ void BattleActor::freeze_actor(s32 force)
                 return;
             }
 
-            if (is_actor_invincible() != 0 || status_resistance > func_0010D570(0xFF))
+            if (is_actor_invincible() != 0 || status_resistance > resident_random_below(0xFF))
             {
                 return;
             }
@@ -536,12 +529,12 @@ void BattleActor::freeze_actor(s32 force)
                 state = 1;
             }
 
-            if (force != 0 || !state || (func_0010DA50() & 0xFFFF) < 0x8000)
+            if (force != 0 || !state || ((s32)resident_next_random_word() & 0xFFFF) < 0x8000)
             {
                 if (force != 0 || freeze_timer <= 0.0f)
                 {
                     add_character_flags(record, 0x20);
-                    freeze_timer = 320.0f + 60.0f * func_0010D3B0();
+                    freeze_timer = 320.0f + 60.0f * resident_random_fraction();
 
                     if (force == 0)
                     {
@@ -982,8 +975,6 @@ public:
     s8 unk30;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
 struct Battle294AA0Object2Layout
 {
     s32 unk00;
@@ -1059,7 +1050,7 @@ void BattleActor::stun_actor(bool force, bool scripted)
 
     value5f0 = factor_flags;
 
-    if ((scripted || force || (!(value5f0 & 0x400) && (stun_resistance <= func_0010D570(0xFF)))) && stun_timer <= 0.0f)
+    if ((scripted || force || (!(value5f0 & 0x400) && (stun_resistance <= resident_random_below(0xFF)))) && stun_timer <= 0.0f)
     {
         if (((BattleActor*)this)->unkc9b == 0)
         {
@@ -1067,7 +1058,7 @@ void BattleActor::stun_actor(bool force, bool scripted)
         }
 
         disable_flags |= 1;
-        stun_timer = 250.0f + 60.0f * func_0010D3B0();
+        stun_timer = 250.0f + 60.0f * resident_random_fraction();
 
         if (!scripted)
         {

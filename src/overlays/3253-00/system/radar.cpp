@@ -379,7 +379,7 @@ void BattleRadar::update()
             break;
         default:
             self->unkbe = 0;
-            func_004D7EB0(self);
+            resident_thread_wakeup(self);
             self->func_slot10();
             return;
         }

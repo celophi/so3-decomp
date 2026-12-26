@@ -4,22 +4,20 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
 #include "overlays/3454-00/interface/camera_motion.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/interface/screen_mask.h"
 
 struct BattlePartSet;
 
-struct Battle24FE90Object;
-struct Battle24FFF0Object;
 struct Battle38F8C0Object;
 struct Battle38FA60Object2;
-class Battle38FB60Object8;
 extern const u8 D_3E41A8[];
 
 u32 func_473040(u32 value, const void* data);
@@ -134,7 +132,7 @@ void fade_out_explosion(BattleExplosionEffect* self)
     float opacity = 1.0f - 0.035714287f * self->fade_timer;
     opacity = ee_max(opacity, 0.0f);
     void* model = (void*)(s32)self->model;
-    Battle38F8C0Object2* node = (Battle38F8C0Object2*)func_00473940(model, 0);
+    Battle38F8C0Object2* node = (Battle38F8C0Object2*)lib_find_renderable_entry((LibEntryManager*)model, 0);
 
     while (node != 0)
     {
@@ -226,35 +224,6 @@ void hit_actor_with_explosion(Battle38FA60Object* self, void* hit_shape, s32 hit
     hit_position.y -= 0.4f * target->unk698;
     battle_apply_attack_hit(self->unk338, target, &hit_position, self->unk358, self->unk35c, hit_shape, amount, 0, 0);
 }
-
-struct Battle38FB60Object15
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0xAB];
-    float unk350;
-    u8 unk354[0x14];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d[0x30];
-    s8 unk39d;
-    u8 unk39e[0xC2];
-    s32 unk460[11];
-    Battle38FB60Object8* unk48c;
-    s16 unk490;
-    s16 unk492;
-    u8 unk494[0x4];
-    BattleMultiWaveModel* unk498;
-    float unk49c;
-    s32 unk4a0;
-    s8 unk4a4;
-    s8 unk4a5;
-    u8 unk4a6;
-};
 
 class Battle38FB60Object2
 {
@@ -546,43 +515,6 @@ public:
     BattleWaveMotion unk9b0;
 };
 
-struct Battle38FB60Object8Bits126
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-class Battle38FB60Object8
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    u8 unk04[0x122];
-    union
-    {
-    u8 unk126;
-    Battle38FB60Object8Bits126 unk126_bits;
-    };
-};
-
-struct Battle38FB60Object16
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    u8 unk0d[0x3];
-    s32 unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-    s32 unk20;
-    u8 unk24[0xC];
-};
-
-void* func_0024FFF0(Battle24FFF0Object* self);
-
 static inline FieldVec4A* make_scale(FieldVec4A* out, float scale)
 {
     out->x = scale;
@@ -604,59 +536,54 @@ static inline void add_flash(void* flashes, const FieldVec4A* place, float scale
  */
 void BattleExplosionEffect::update()
 {
-    Battle38FB60Object15* self = (Battle38FB60Object15*)this;
+    BattleExplosionEffect* self = (BattleExplosionEffect*)this;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
         return;
     }
 
-    func_003B2750((Battle3B2750Object11*)self);
-    float time = self->unk368;
+    ((BattleEffect*)self)->BattleEffect::update();
+    float time = self->timer;
 
-    switch (self->unk36c)
+    switch (self->state)
     {
     case 0:
         if (time >= 34.0f)
         {
-            self->unk4a5 = 1;
-            self->unk36c = 1;
-            self->unk350 = 40.0f;
-            FieldVec4A place = self->unk60;
+            self->is_burning = 1;
+            self->state = 1;
+            self->hit_interval = 40.0f;
+            FieldVec4A place = self->position;
             add_flash(g_battle->app->camera, &place, 3.5f, 255.0f, 0.0f);
         }
 
         break;
     case 1:
-        if (self->unk4a6 == 0)
+        if (self->is_cut_short == 0)
         {
-            FieldVec4A place = self->unk60;
-            test_effect_hit((BattleEffectOwner*)self->unk290, &place, 0xF, 4);
+            FieldVec4A place = self->position;
+            test_effect_hit((BattleEffectOwner*)&self->pool, &place, 0xF, 4);
         }
 
         if (time >= 271.0f)
         {
-            self->unk4a5 = 0;
-            self->unk36c = 2;
+            self->is_burning = 0;
+            self->state = 2;
         }
 
         break;
     case 2:
-        if (self->unk4a6 == 0)
+        if (self->is_cut_short == 0)
         {
-            void* ring_memory = (void*)func_00100AC0(0xAC0, 0);
-
-            if (ring_memory != 0)
-            {
-                ring_memory = (void*)(s32)func_003977D0((Battle3977D0Object*)ring_memory);
-            }
+            void* ring_memory = new (0) BattleShockWaveModel;
 
             Battle38FB60Object2* ring = (Battle38FB60Object2*)ring_memory;
 
             if (ring != 0)
             {
                 ring->unk96c = 0x24;
-                FieldVec4A place = self->unk60;
+                FieldVec4A place = self->position;
                 place.y -= 100.0f;
                 ring->func_slot20(&place);
                 set_ring_shape((Battle3AE210Object*)ring, 0x70FFFFFF, 0, 1200.0f, 700.0f, 0.0f);
@@ -678,7 +605,7 @@ void BattleExplosionEffect::update()
 
                 if (ring->func_slot108() != 0)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                    s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                     if (slot >= 0)
                     {
@@ -691,31 +618,26 @@ void BattleExplosionEffect::update()
                 if (!started)
                 {
                     ring->func_slot10();
-                    func_00121FE0(0);
+                    FlushCache(0);
                 }
             }
         }
 
-        self->unk36c = 3;
+        self->state = 3;
         break;
     case 3:
         if (time >= 289.0f)
         {
-            if (self->unk4a6 == 0)
+            if (self->is_cut_short == 0)
             {
-                void* ring_memory = (void*)func_00100AC0(0xAC0, 0);
-
-                if (ring_memory != 0)
-                {
-                    ring_memory = (void*)(s32)func_003977D0((Battle3977D0Object*)ring_memory);
-                }
+                void* ring_memory = new (0) BattleShockWaveModel;
 
                 Battle38FB60Object5* ring = (Battle38FB60Object5*)ring_memory;
 
                 if (ring != 0)
                 {
                     ring->unk96c = 0x24;
-                    FieldVec4A place = self->unk60;
+                    FieldVec4A place = self->position;
                     place.y -= 100.0f;
                     ring->func_slot20(&place);
                     set_ring_shape((Battle3AE210Object*)ring, 0x70FFFFFF, 0, 200.0f, 0.0f, 0.0f);
@@ -738,7 +660,7 @@ void BattleExplosionEffect::update()
 
                     if (ring->func_slot108() != 0)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                        s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -751,44 +673,37 @@ void BattleExplosionEffect::update()
                     if (!started)
                     {
                         ring->func_slot10();
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
 
-                void* flash_memory = (void*)func_00100AC0(0x130, 0);
-
-                if (flash_memory != 0)
-                {
-                    flash_memory = (void*)(s32)func_0024FFF0((Battle24FFF0Object*)flash_memory);
-                }
-
-                Battle38FB60Object8* flash = (Battle38FB60Object8*)flash_memory;
+                BattleScreenFade* flash = new (0) BattleScreenFade();
 
                 if (flash != 0)
                 {
-                    Battle38FB60Object16 fade_settings;
-                    fade_settings.unk00 = 2;
-                    fade_settings.unk04 = 0;
-                    fade_settings.unk08 = 0x68FFFFFF;
+                    BattleScreenFadeSettings fade_settings;
+                    fade_settings.blend_mode = 2;
+                    fade_settings.start_color = 0;
+                    fade_settings.end_color = 0x68FFFFFF;
                     bool started = false;
-                    fade_settings.unk10 = 0;
-                    fade_settings.unk14 = 2.0f;
-                    fade_settings.unk20 = 0;
-                    fade_settings.unk18 = 60.0f;
-                    fade_settings.unk0c = 0;
-                    fade_settings.unk1c = 10.0f;
+                    fade_settings.start_delay = 0;
+                    fade_settings.fade_in_time = 2.0f;
+                    fade_settings.end_delay = 0;
+                    fade_settings.fade_out_time = 60.0f;
+                    fade_settings.skips_fade_in = 0;
+                    fade_settings.hold_time = 10.0f;
 
-                    if (set_up_screen_fade((Battle24FE90Object*)flash, &fade_settings, 0xFFEE6B, 3) != 0)
+                    if (flash->start(&fade_settings, 0xFFEE6B, 3) != 0)
                     {
                         BattleEffectManager* tasks = g_battle->app->effects;
                         tasks->inserts_first = 1;
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flash, 0, 2);
+                        s32 slot = g_battle->app->effects->add(flash, 0, 2);
 
                         if (slot >= 0)
                         {
-                            self->unk490 = slot;
+                            self->flash_slot = slot;
                             started = true;
-                            self->unk492 = 2;
+                            self->flash_pool = 2;
                         }
 
                         g_battle->app->effects->inserts_first = 0;
@@ -796,21 +711,18 @@ void BattleExplosionEffect::update()
 
                     if (!started)
                     {
-                        if (flash != 0)
-                        {
-                            flash->func_slot08(1);
-                        }
+                        delete flash;
 
                         flash = 0;
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
 
-                self->unk48c = flash;
+                self->flash = flash;
             }
 
-            self->unk36c = 4;
-            FieldVec4A place = self->unk60;
+            self->state = 4;
+            FieldVec4A place = self->position;
             BattleState* battle = g_battle;
             add_flash(battle->app->camera, &place, 15.0f, 202.0f, 0.92f);
         }
@@ -819,9 +731,9 @@ void BattleExplosionEffect::update()
     case 4:
         if (308.0f <= time)
         {
-            if (self->unk4a6 == 0)
+            if (self->is_cut_short == 0)
             {
-                void* grid_memory = (void*)func_00100AC0(0xA60, 0);
+                void* grid_memory = operator new(0xA60, 0);
 
                 if (grid_memory != 0)
                 {
@@ -839,15 +751,15 @@ void BattleExplosionEffect::update()
                     {
                         grid->blend_mode = 1;
                         set_shared_texture((Battle39B040Object2*)grid, 0x2C, 1);
-                        FieldVec4A place = self->unk60;
+                        FieldVec4A place = self->position;
                         place.y = -30.0f;
                         grid->set_translation_vector((const LibVector4*)&place);
                         grid->end_mode = 0;
                         grid->end_limit = 0.0f;
 
-                        if (grid->owner_slot08() != 0)
+                        if (grid->owner_slot08())
                         {
-                            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, grid, 0, 2);
+                            s32 slot = g_battle->app->effects->add(grid, 0, 2);
 
                             if (slot >= 0)
                             {
@@ -862,40 +774,40 @@ void BattleExplosionEffect::update()
                     {
                         grid->destroy();
                         grid = 0;
-                        func_00121FE0(0);
+                        FlushCache(0);
                     }
                 }
 
-                self->unk498 = grid;
+                self->ground_rings = (void*)grid;
             }
 
-            self->unk36c = 5;
-            self->unk49c = 15.0f;
-            self->unk350 = 30.0f;
+            self->state = 5;
+            self->ring_timer = 15.0f;
+            self->hit_interval = 30.0f;
         }
 
         break;
     case 5:
-        if (self->unk4a6 == 0)
+        if (self->is_cut_short == 0)
         {
-            self->unk4a0 = 0;
+            self->hit_count = 0;
 
             for (s32 actor_index = 0; actor_index < 11; actor_index++)
             {
-                self->unk460[actor_index] = 0;
+                self->hit_actors[actor_index] = 0;
             }
 
-            self->unk4a4 = 1;
-            FieldVec4A place = self->unk60;
-            test_effect_hit((BattleEffectOwner*)self->unk290, &place, 0xF, 8);
-            self->unk4a4 = 0;
-            test_effect_hit((BattleEffectOwner*)self->unk290, &place, 0xF, 0x10);
-            self->unk49c += D_1B6688;
+            self->is_inner_hit = 1;
+            FieldVec4A place = self->position;
+            test_effect_hit((BattleEffectOwner*)&self->pool, &place, 0xF, 8);
+            self->is_inner_hit = 0;
+            test_effect_hit((BattleEffectOwner*)&self->pool, &place, 0xF, 0x10);
+            self->ring_timer += g_frame_ticks;
 
-            if (self->unk49c >= 15.0f)
+            if (self->ring_timer >= 15.0f)
             {
-                self->unk49c -= 15.0f;
-                BattleMultiWaveModel* grid = self->unk498;
+                self->ring_timer -= 15.0f;
+                BattleMultiWaveModel* grid = (BattleMultiWaveModel*)self->ground_rings;
 
                 if (grid != 0)
                 {
@@ -967,40 +879,40 @@ void BattleExplosionEffect::update()
 
         if (450.0f <= time)
         {
-            self->unk36c = 6;
+            self->state = 6;
         }
 
         break;
     case 6:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            BattleMultiWaveModel* grid = self->unk498;
+            BattleMultiWaveModel* grid = (BattleMultiWaveModel*)self->ground_rings;
 
             if (grid != 0)
             {
                 grid->ends_when_idle = 1;
-                self->unk498 = 0;
+                self->ground_rings = 0;
             }
 
-            self->unk36c = 7;
+            self->state = 7;
         }
 
         break;
     case 7:
-        if (!((BattleEffectOwner*)self->unk290)->has_live_particles())
+        if (!((BattleEffectOwner*)&self->pool)->has_live_particles())
         {
-            self->unk39d = 1;
+            self->is_finished = 1;
         }
 
         break;
     }
 
-    self->unk368 += D_1B6688;
+    self->timer += g_frame_ticks;
 
-    if (self->unk48c != 0 && self->unk48c->unk126_bits.bit2 != 0)
+    if (self->flash != 0 && self->flash->is_finished != 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk492, self->unk490);
-        self->unk48c = 0;
+        g_battle->app->effects->remove(self->flash_pool, self->flash_slot);
+        self->flash = 0;
     }
 }
 
@@ -1057,7 +969,7 @@ BattleExplosionEffect::~BattleExplosionEffect()
 
     if (flash != 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, flash_pool, flash_slot);
+        g_battle->app->effects->remove(flash_pool, flash_slot);
         flash = 0;
     }
 }

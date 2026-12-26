@@ -199,7 +199,7 @@ lib_item_code_init_rectangle__FP17LibItemCodeWidgetffffUsUcUc = 0x00413F70; // t
 lib_detail_code_init_rectangle__FP19LibDetailCodeWidgetUsUcUcffff = 0x004143F0; // type:func size:0x98
 lib_draw_state_init__17LibImageAnimationFv = 0x00453FF0; // type:func size:0x64
 lib_object_detach_owner = 0x004D65C0; // type:func size:0x44
-lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func size:0x5C
+lib_text_init_resource_rectangle__FP13LibTextWidgetffffiiUc = 0x004C7FE0; // type:func size:0x5C
 lib_release_resource_slot__FPvi = 0x00465430; // type:func size:0x68
 FlushCache = 0x00121FE0; // type:func absolute:True
 DisableDmac = 0x00122910; // type:func absolute:True
@@ -276,7 +276,7 @@ set_translation_vector__20LibOrientedTransformFPC10LibVector4 = 0x003EEE90; // t
 set_translation__20LibOrientedTransformFfff = 0x003EEEB0; // type:func size:0x20
 __ct__20LibOrientedTransformFv = 0x004E0FC0; // type:func
 
-lib_container_init__FP12LibContaineriffifi = 0x004C6510; // type:func size:0xC8
+lib_container_init__FP12LibContainerffiifi = 0x004C6510; // type:func size:0xC8
 
 lib_panel_init_rectangle__FP8LibPanelifffff = 0x004C5A80; // type:func size:0xD8
 
@@ -376,7 +376,7 @@ func_004CC1A0 = 0x004CC1A0; // type:func absolute:True allow_duplicated:True
 lib_compute_sine_cosine_pair__FfP10LibVector4 = 0x004CC1A0; // type:func allow_duplicated:True
 
 func_004CC2D0 = 0x004CC2D0; // type:func absolute:True allow_duplicated:True
-lib_compute_sine_cosine_pair_degree9__FP10LibVector4f = 0x004CC2D0; // type:func allow_duplicated:True
+lib_compute_sine_cosine_pair_degree9__FfP10LibVector4 = 0x004CC2D0; // type:func allow_duplicated:True
 
 func_004CC3E0 = 0x004CC3E0; // type:func absolute:True allow_duplicated:True
 lib_cosine__Ff = 0x004CC3E0; // type:func allow_duplicated:True
@@ -516,7 +516,7 @@ file_buffer_owned__14LibBattleSetupFi = 0x003F4AD0; // type:func absolute:True a
 get_file_buffer__14LibBattleSetupFi = 0x003F4B10; // type:func absolute:True allow_duplicated:True
 get_file_key__14LibBattleSetupFi = 0x003F4B50; // type:func absolute:True allow_duplicated:True
 set_music__14LibBattleSetupFi = 0x003F4B90; // type:func absolute:True allow_duplicated:True
-set_file_buffer__14LibBattleSetupFiUiUc = 0x003F4BC0; // type:func absolute:True allow_duplicated:True
+set_file_buffer__14LibBattleSetupFiUii = 0x003F4BC0; // type:func absolute:True allow_duplicated:True
 set_orientation__20LibOrientedTransformFPC10LibVector4 = 0x003EEF10; // type:func absolute:True allow_duplicated:True
 copy_orientation__20LibOrientedTransformFPC10LibVector4 = 0x003EEEF0; // type:func absolute:True allow_duplicated:True
 set_orientation_components__20LibOrientedTransformFffff = 0x003EEED0; // type:func absolute:True allow_duplicated:True
@@ -2667,7 +2667,7 @@ func_00451B90__Fi = 0x00451B90; // type:func size:0x70
 find_key_before__29LibPooledQuaternionCurveTrackFf = 0x00448E80; // type:func size:0x78
 func_004D9030__FPvPv = 0x004D9030; // type:func size:0x78
 func_004D90B0__FPvPv = 0x004D90B0; // type:func size:0x78
-func_004654A0__FPvPv = 0x004654A0; // type:func size:0x80
+lib_bind_resource_slot__FP12FieldRuntimePv = 0x004654A0; // type:func size:0x80
 func_004C67C0__13LibTextWidgetFii = 0x004C67C0; // type:func size:0x80
 build_from_shadow__18LibShadowModelCopyFP13LibUpdateListP14LibShadowModel = 0x004C8680; // type:func size:0x9C
 build_from__18LibShadowModelCopyFP13LibUpdateListP18LibShadowModelCopy = 0x004C8720; // type:func size:0xE4

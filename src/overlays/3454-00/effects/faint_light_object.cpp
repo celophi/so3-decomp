@@ -2,9 +2,6 @@
 #include "overlays/3454-00/outside_functions.h"
 
 struct Battle3AA8D0Object;
-class Battle3AAD70Object;
-class Battle3AADD0Object;
-class Battle3AADD0Object3;
 
 /**
  * @brief Get one channel of the first or second color of a faint light.
@@ -258,7 +255,7 @@ void BattleFaintLightModel::update()
 
     if ((*(u16*)(object + 0x6A) & 1) == 0)
     {
-        func_0039B180((BattleBufferedModel*)object);
+        BattleBufferedModel::update();
     }
 }
 
@@ -427,7 +424,7 @@ public:
     s32 unk958;
 };
 
-s32 BattleFaintLightModel::owner_slot08()
+bool BattleFaintLightModel::owner_slot08()
 {
     Battle3AAA40Object* self = (Battle3AAA40Object*)this;
     u8 state;

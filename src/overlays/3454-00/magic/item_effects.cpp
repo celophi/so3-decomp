@@ -1,4 +1,3 @@
-#include "overlays/3454-00/magic/item_effects.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -6,6 +5,7 @@
 struct BattleIndexedDataBlock;
 
 struct CachedDescriptorF2520;
+
 /**
  * @brief Make the index of the file with the item effects.
  * @param file File to index.

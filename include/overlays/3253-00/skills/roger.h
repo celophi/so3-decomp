@@ -133,8 +133,8 @@ public:
 
     BattleEffectHandle<BattleGeneralAttack> ability_effect;
     u8 unk2ecc[0x24];
-    s32 first_sound_sequencer;
-    s32 second_sound_sequencer;
+    BattleSequencer* first_sound_sequencer;
+    BattleSequencer* second_sound_sequencer;
     BattleEffectHandle<BattleEffect> mines[10];
     BattleEffectHandle<BattleTriFunnelFish> tri_funnel_fish;
     BattleEffectHandle<BattleTriFunnelBall> tri_funnel_ball;

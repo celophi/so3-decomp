@@ -13,8 +13,6 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 extern u8 D_3E5110[];
 extern u8 D_3E5120[];
 extern u8 D_3E5130[];
@@ -36,14 +34,14 @@ void BattleFirstLutherActor::update_special_attack_1()
             (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5140, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
-        void* attack = this->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
             BattleActionData* action_data = this->action_data[action];
             BattleActionTiming* window_timing = &action_data->timings[1];
-            add_attack_window((Battle3C8390Object2*)attack, 8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window(8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
+            this->attack.object->set_window_sound(1, action_data->unk54);
         }
 
         action_step++;
@@ -107,8 +105,8 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
         {
             BattleActionData* action_data = this->action_data[action];
             BattleActionTiming* window_timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
-            add_attack_window((Battle3C8390Object2*)attack, (s8)8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window((s8)8, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame);
+            this->attack.object->set_window_sound(1, action_data->unk54);
         }
 
         action_step++;
@@ -174,5 +172,5 @@ void BattleFirstLutherActor::on_state_change(u8 new_state, u8 previous_state)
         attack_sound = -1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

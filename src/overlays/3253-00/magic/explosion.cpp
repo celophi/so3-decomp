@@ -6,13 +6,11 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleEffect;
 class BattleGeneralAttack;
-class LibTransform;
 
 extern u8 D_166500[];
 extern u8 D_166524[];
@@ -81,8 +79,7 @@ void BattleMagicScript::create_explosion()
         effect->target = target_actor;
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
-        effect->attack_kind = 0;
-        effect->attack_index = 0xC;
+        effect->set_attack(0, 0xC);
         effect->unk458[0] = 0;
         FieldVec4A position = target_actor->position;
         position.y = get_ground_height(&position);
@@ -93,7 +90,7 @@ void BattleMagicScript::create_explosion()
 
         if (effect->load((void*)battle_get_indexed_entry(&data, 1), battle_get_indexed_entry(&data, 2), shape_data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -151,7 +148,7 @@ void BattleMagicScript::update_explosion_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                ::create_magic_start_rings(this, 2.0f);
+                create_magic_start_rings(2.0f);
             }
             else
             {
@@ -170,7 +167,7 @@ void BattleMagicScript::update_explosion_spell()
             {
                 if (effects[0].effect->is_finished != 0)
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, entry->pool, entry->slot);
+                    g_battle->app->effects->remove(entry->pool, entry->slot);
                     first_entry->effect = 0;
                     step = 2;
                 }
@@ -185,7 +182,7 @@ void BattleMagicScript::update_explosion_spell()
             if (state.is_caster_free != 0)
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

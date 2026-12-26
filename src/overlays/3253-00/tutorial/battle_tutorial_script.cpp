@@ -67,7 +67,7 @@ void BattleTutorial::show_tutorial_marker(float x, float y, float angle)
         this->marker = new (966, D_3EA970) BattleTutorialMarker;
         BattleTutorialMarker* marker = this->marker;
 
-        if (func_004D7C30(marker, &marker->buffer))
+        if (marker->set_resource(&marker->buffer))
         {
             marker->display_manager = (LibDisplayManager*)D_1B665C;
 
@@ -348,8 +348,8 @@ void BattleTutorial::run_tutorial_script()
             break;
         case 40:
             script++;
-            g_battle->app->party_equipment[0]->unk38 = 5;
-            g_battle->app->party_equipment[1]->unk38 = 5;
+            g_battle->app->party_equipment[0]->battle_strategy = 5;
+            g_battle->app->party_equipment[1]->battle_strategy = 5;
             break;
         case 41:
             script++;

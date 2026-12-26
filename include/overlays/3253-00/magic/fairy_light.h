@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle38E0A0Object2;
+class BattleModelEffect;
 class LibLight;
 class BattleMagicScript;
 struct Battle38EF70Object3;
@@ -30,7 +30,7 @@ public:
     FieldVec4A middle_point;
     FieldVec4A goal;
     FieldVec4A next_position;
-    void* sequencer;
+    BattleSequencer* light_sequencer;
     void* curve;
     void* glow;
     LibLight* light;

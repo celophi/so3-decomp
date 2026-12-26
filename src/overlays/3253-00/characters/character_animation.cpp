@@ -11,6 +11,8 @@
 #include "overlays/3253-00/characters/animation_kernel.h"
 #include "overlays/3253-00/characters/animation_manager.h"
 
+class Battle2AE820Object2;
+
 /** @brief Look up the node named DIVIDE once the model has been created. */
 void BattleEffectBody::on_model_created()
 {
@@ -256,19 +258,9 @@ struct Battle2AE610Object3
     u8 unkeb;
     u8 unkec;
     u8 unked[0x103];
-    Battle2AE610Object* unk1f0[8];
+    BattleBodyPart* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
-};
-
-struct Battle2AE610Object
-{
-    u8 unk00[0x90];
-    float unk90;
-    u8 unk94[0x170];
-    s8 unk204;
-    u8 unk205[0x4];
-    s8 unk209;
 };
 
 /**
@@ -276,11 +268,11 @@ struct Battle2AE610Object
  * @param target Motion to change, or null.
  * @param time Frame to go to.
  */
-static inline void set_time(Battle2AE610Object* target, float time)
+static inline void set_time(BattleBodyPart* target, float time)
 {
     if (target != 0)
     {
-        target->unk90 = time;
+        target->frame = time;
     }
 }
 
@@ -297,7 +289,7 @@ void BattleEffectBody::update()
 
     if (self->unke8 != 0)
     {
-        Battle2AE610Object* motion = self->unk1f0[self->unk213];
+        BattleBodyPart* motion = self->unk1f0[self->unk213];
 
         if (motion == 0)
         {
@@ -305,7 +297,7 @@ void BattleEffectBody::update()
         }
         else
         {
-            scale = motion->unk90;
+            scale = motion->frame;
         }
 
         if (!(scale < self->unke4))
@@ -326,18 +318,18 @@ void BattleEffectBody::update()
 
                 if (self->unkea != 0 && self->unkdc <= 0)
                 {
-                    Battle2AE610Object* motion2 = self->unk1f0[self->unk213];
+                    BattleBodyPart* motion2 = self->unk1f0[self->unk213];
 
                     if (motion2 != 0)
                     {
-                        motion2->unk204 = 0;
+                        motion2->is_held = 0;
                     }
 
-                    Battle2AE610Object* motion3 = self->unk1f0[self->unk213];
+                    BattleBodyPart* motion3 = self->unk1f0[self->unk213];
 
                     if (motion3 != 0)
                     {
-                        motion3->unk209 = 1;
+                        motion3->holds_at_section_end = 1;
                     }
                 }
             }
@@ -508,14 +500,14 @@ u8 BattleGeneralAttack::load_motion(s32 data, u32 slot, u8 motion, s32 replace)
             if (target3->unkf0 != 0)
             {
                 func_0048DD00(target3->unkb0);
-                func_00100CB0(target3->unkf0);
+                operator delete[](target3->unkf0);
             }
 
             target3->unk11e = 0;
 
             if (target3->unk118 == 0)
             {
-                func_00100D60(target3->unke0);
+                operator delete(target3->unke0);
             }
 
             target3->unk118 = 1;

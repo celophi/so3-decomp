@@ -13,18 +13,7 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 
-struct Battle344350Object3;
 float func_004E7600(void* object0, void* object1);
-
-struct Battle344350Object3
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 /**
  * @brief Return the position of an actor's body.
@@ -162,8 +151,6 @@ void BattleKillerWaspActor::update_attack()
     self->enemy_update_action();
 }
 
-float func_004E8EE0(void* object0, const void* object1);
-
 /**
  * @brief Return the position of an actor's body.
  * @param out Receives the position.
@@ -213,7 +200,7 @@ void BattleKillerWaspActor::update()
                 }
 
                 angles.y = angle;
-                func_004E8EE0(&new_rotation, &angles);
+                lib_quaternion_from_euler((FieldVec4B*)&new_rotation, (const float*)&angles);
                 rotation = new_rotation;
                 subtract_xyz(&offset, &offset, &own_position);
                 float distance = vector_length(&offset);

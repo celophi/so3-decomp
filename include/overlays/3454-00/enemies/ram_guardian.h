@@ -7,7 +7,7 @@
 
 class LibTransform;
 
-struct Battle3250E0Object4;
+class BattleRamGuardianActor;
 class FieldVec4A;
 struct Battle325660Object3;
 class FieldVec4A;
@@ -48,6 +48,16 @@ public:
      */
     void* create_ram_guardian_effect(Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation, s32 parent, Battle325660Object6* handle, float duration);
 
+    /**
+     * @brief Hit every opponent near a point.
+     *
+     * Each one can be hit again only after a delay.
+     *
+     * @param center Center of the blast.
+     * @param radius Radius of the blast.
+     */
+    void hit_actors_in_ram_guardian_blast(FieldVec4A* center, float radius);
+
     s32 variant;
     LibTransform* blast_node;
     float hit_delays[1];
@@ -56,17 +66,6 @@ public:
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fe4[0xC];
 };
-
-/**
- * @brief Hit every opponent near a point.
- *
- * Each one can be hit again only after a delay.
- *
- * @param self Enemy.
- * @param center Center of the blast.
- * @param radius Radius of the blast.
- */
-void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* center, float radius);
 
 /**
  * @brief Shoot a flying attack.

@@ -18,7 +18,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/skills/kuhazan.h"
 #include "overlays/3253-00/system/battle_setup.h"
@@ -34,7 +34,6 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 class BattleActor;
 
@@ -43,8 +42,6 @@ class BattleActor;
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-
-float func_004E8EE0(void* object0, const void* object1);
 
 struct Battle290590Object3;
 
@@ -91,12 +88,9 @@ void BattleEnemyAlbelActor::create_enemy_albel_dash_effect()
 
     if (effect != 0)
     {
-        effect->target = this;
-        effect->attacker = this;
-        static_cast<BattleEffectOwner&>(*effect).link_owner();
+        effect->set_actors(this, this);
         s32 action = this->action;
-        effect->attack_kind = 1;
-        effect->attack_index = action;
+        effect->set_attack(1, action);
         effect->rotation = rotation;
         float center_offset = -0.5f * height;
         position = this->position;
@@ -122,8 +116,8 @@ void BattleEnemyAlbelActor::create_enemy_albel_dash_effect()
             0xFF)
         {
             s32 slot;
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -141,7 +135,7 @@ void BattleEnemyAlbelActor::create_enemy_albel_dash_effect()
                 has_failed = 0;
                 dash_effect.pool = 2;
                 dash_effect.slot = slot;
-                dash_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                dash_effect.serial = effects->get_serial(2, slot);
             }
         }
 
@@ -149,7 +143,7 @@ void BattleEnemyAlbelActor::create_enemy_albel_dash_effect()
         {
             effect->destroy();
             effect = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -204,7 +198,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             velocity.y = 0.0f;
             velocity.z *= 50.0f;
             velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)this, &velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, &velocity, 0, 1);
             create_enemy_albel_dash_effect();
 
             if (dash_effect.object == 0)
@@ -236,7 +230,7 @@ void BattleEnemyAlbelActor::update_skill_2()
                 end_velocity.y = 0.0f;
                 end_velocity.z *= 25.0f;
                 end_velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, &end_velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, &end_velocity, 0, 1);
             }
         }
         else
@@ -246,7 +240,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             dash_velocity.y = 0.0f;
             dash_velocity.z *= 50.0f;
             dash_velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)this, &dash_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, &dash_velocity, 0, 1);
         }
 
         break;
@@ -322,7 +316,7 @@ void BattleEnemyAlbelActor::update_skill_1()
 
                 if (smoke->load((void*)battle_get_indexed_entry(records, 0x1B), battle_get_indexed_entry(records, 0x1C), 0, 0) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, smoke, 1, 2);
+                    s32 slot = g_battle->app->effects->add(smoke, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -337,14 +331,14 @@ void BattleEnemyAlbelActor::update_skill_1()
                     {
                         delete smoke;
                         smoke = 0;
-                        func_0013DAA0(0);
+                        FlushCache(0);
                     }
                 }
                 else
                 {
                     delete smoke;
                     smoke = 0;
-                    func_0013DAA0(0);
+                    FlushCache(0);
                 }
             }
 
@@ -357,12 +351,9 @@ void BattleEnemyAlbelActor::update_skill_1()
 
             if (shot != 0)
             {
-                shot->target = this->target;
-                shot->attacker = this;
-                static_cast<BattleEffectOwner&>(*shot).link_owner();
+                shot->set_actors(this->target, this);
                 s32 action = this->action;
-                shot->attack_kind = 1;
-                shot->attack_index = action;
+                shot->set_attack(1, action);
                 shot->position = start;
                 func_004E7600(&rotation, &direction);
                 turn_direction_by_yaw_pitch(&start, &this->target->position, (FieldVec4A*)&direction, 0.05235988f, 0.0f);
@@ -370,14 +361,14 @@ void BattleEnemyAlbelActor::update_skill_1()
                 shot->takes_rotation_direction = 0;
                 clear_vector((LibVector4*)&angles);
                 func_004E9850(&angles, &direction, 0.0f);
-                func_004E8EE0(&shot->rotation, &angles);
+                lib_quaternion_from_euler((FieldVec4B*)&shot->rotation, (const float*)&angles);
                 s32 data_start = battle_get_indexed_entry(records, 0x1A);
                 s32 data = battle_copy_aligned(data_start, battle_get_indexed_entry(records, 0x1B) - data_start);
                 bool has_failed = 1;
 
                 if (data != 0 && shot->load((void*)battle_get_indexed_entry(records, 0x19), data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shot, 1, 2);
+                    s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -392,7 +383,7 @@ void BattleEnemyAlbelActor::update_skill_1()
                 {
                     shot->destroy();
                     shot = 0;
-                    func_0013DAA0(0);
+                    FlushCache(0);
                 }
             }
 
@@ -409,13 +400,9 @@ void BattleEnemyAlbelActor::update_skill_1()
         if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer = this->sequencer;
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -454,7 +441,7 @@ s32 BattleEnemyAlbelActor::update_enemy_albel_side_step()
 
         if (!(marker < 1.0f))
         {
-            knock_back_actor((Battle2928D0Object2*)this, &dodge_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, &dodge_velocity, 0, 1);
             set_fall_motion_speed();
             motion_speed = reaction_motion_speed;
             action_step++;
@@ -503,16 +490,16 @@ s32 choose_open_side(void* actor, void* side_direction, float angle)
     func_004E7600(&self->rotation, &facing);
     clear_vector((LibVector4*)&reference);
     float facing_angle = battle_get_angle_between(&reference, &facing, 0);
-    func_004E6CF0(facing_angle - angle, &sine_cosine);
+    lib_compute_sine_cosine_pair_degree9(facing_angle - angle, (LibVector4*)&sine_cosine);
     clear_vector((LibVector4*)&right);
     right.x = sine_cosine.z;
     right.z = sine_cosine.w;
-    func_004EA000(&right);
-    func_004E6CF0(facing_angle + angle, &sine_cosine);
+    lib_normalize_vector3((float*)&right);
+    lib_compute_sine_cosine_pair_degree9(facing_angle + angle, (LibVector4*)&sine_cosine);
     clear_vector((LibVector4*)&left);
     left.x = sine_cosine.z;
     left.z = sine_cosine.w;
-    func_004EA000(&left);
+    lib_normalize_vector3((float*)&left);
     g_ground_test_radius = 5.0f;
     float right_distance = cast_battle_ray(&start, &right, &hit_point, 1, self, 1, 500.0f, 100.0f);
     float left_distance = cast_battle_ray(&start, &left, &hit_point, 1, self, 1, 500.0f, 100.0f);
@@ -626,7 +613,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
             resume_motion(&part_set);
 
             if (has_hit_target == 0 && !(distance <= 170.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((Battle3AD460Object*)this, (Battle3AD460Object2*)target) <= 1.5707964f)
+                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.5707964f)
             {
                 stops = 0;
                 battle_set_part_frame(&part_set, 72.0f);
@@ -636,11 +623,11 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
                 clear_vector((LibVector4*)&forward);
                 float angle = battle_get_angle_between(&forward, &to_target, 0);
                 angle += 0.43633232f;
-                func_004E6CF0(angle, &turned_direction);
+                lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&turned_direction);
                 clear_vector((LibVector4*)&direction);
                 direction.x = turned_direction.unk08;
                 direction.z = turned_direction.unk0c;
-                func_004EA000(&direction);
+                lib_normalize_vector3((float*)&direction);
                 clear_vector((LibVector4*)&angles);
                 func_004E9850(&angles, &direction, 0.0f);
                 turn_to(&direction, 0.1f);
@@ -669,7 +656,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
             resume_motion(&part_set);
 
             if (has_hit_target == 0 && !(distance2 <= 200.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((Battle3AD460Object*)this, (Battle3AD460Object2*)target) <= 1.4835298f)
+                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.4835298f)
             {
                 stops2 = 0;
                 battle_set_part_frame(&part_set, 46.0f);
@@ -679,11 +666,11 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
                 clear_vector((LibVector4*)&forward2);
                 float angle2 = battle_get_angle_between(&forward2, &to_target2, 0);
                 angle2 -= 0.5235988f;
-                func_004E6CF0(angle2, &turned_direction2);
+                lib_compute_sine_cosine_pair_degree9(angle2, (LibVector4*)&turned_direction2);
                 clear_vector((LibVector4*)&direction2);
                 direction2.x = turned_direction2.unk08;
                 direction2.z = turned_direction2.unk0c;
-                func_004EA000(&direction2);
+                lib_normalize_vector3((float*)&direction2);
                 clear_vector((LibVector4*)&angles2);
                 func_004E9850(&angles2, &direction2, 0.0f);
                 turn_to(&direction2, 0.1f);
@@ -736,7 +723,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_counter_attack()
         u8 target_state = target->state;
 
         if ((target_state == 5 || target_state == 12) &&
-            battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)this) <= 0.43633232f)
+            battle_get_angle_to((BattleEffectBody*)target, (BattleActor*)this) <= 0.43633232f)
         {
             if (choose_open_side(this, &step, 0.7853982f) == 0)
             {
@@ -802,21 +789,13 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
     switch (action_step)
     {
     case 0:
-        BattleGeneralAttack* new_attack = (BattleGeneralAttack*)operator new(0x5D0, 217, D_3E8058);
+        BattleGeneralAttack* new_attack = new (217, D_3E8058) BattleGeneralAttack;
 
         if (new_attack != 0)
         {
-            new_attack = (BattleGeneralAttack*)func_003C3BC0(new_attack);
-        }
-
-        if (new_attack != 0)
-        {
-            new_attack->target = target;
-            new_attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*new_attack).link_owner();
+            new_attack->set_actors(target, this);
             s32 action = this->action;
-            new_attack->attack_kind = 1;
-            new_attack->attack_index = action;
+            new_attack->set_attack(1, action);
             new_attack->position = position;
             new_attack->rotation = rotation;
             BattleIndexedData* records = &effect_records;
@@ -827,8 +806,8 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
             if (data != 0 && new_attack->load((void*)battle_get_indexed_entry(records, 0x16), battle_get_indexed_entry(records, 0x18), data, 1) & 0xFF)
             {
                 s32 slot;
-                void* effects = g_battle->app->effects;
-                slot = battle_add_effect((Battle243E90Object3*)effects, new_attack, 1, 2);
+                BattleEffectManager* effects = g_battle->app->effects;
+                slot = effects->add(new_attack, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -836,12 +815,12 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
                     new_attack->slot = slot;
                     new_attack->hit_interval = 30.0f;
                     has_failed = 0;
-                    s32 window = add_attack_window((Battle3C8390Object2*)new_attack, 4, 24.0f, 48.0f);
-                    set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)new_attack, 0, 0x14D);
-                    make_hit_window_silent((IndexedRecordTableOwnertext_003C1A40*)new_attack, window);
+                    s32 window = new_attack->add_window(4, 24.0f, 48.0f);
+                    new_attack->set_window_sound(0, 0x14D);
+                    new_attack->silence_window(window);
                     this->attack.pool = 2;
                     this->attack.slot = slot;
-                    this->attack.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                    this->attack.serial = effects->get_serial(2, slot);
                 }
             }
 
@@ -849,7 +828,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
             {
                 new_attack->destroy();
                 new_attack = 0;
-                func_0013DAA0(0);
+                FlushCache(0);
             }
         }
 
@@ -881,7 +860,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
                 velocity.x *= 10.0f;
                 velocity.y = -5.0f;
                 velocity.z *= 10.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
                 return 1;
             }
 
@@ -949,7 +928,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_repeat_attack()
 
                     for (s32 i = 0; i < 11; i++)
                     {
-                        (&hit_timers)[i] = 0.0f;
+                        hit_timers[i] = 0.0f;
                     }
 
                     stops = 0;
@@ -1033,7 +1012,7 @@ void BattleEnemyAlbelActor::update_attack()
                 velocity.y = -22.0f;
                 velocity.z *= 16.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&velocity, 0, 1);
+                knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             }
 
             break;
@@ -1052,13 +1031,9 @@ void BattleEnemyAlbelActor::update_attack()
  */
 void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     stop_dash_effect(this);
 
@@ -1069,4 +1044,3 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
 
     reset_enemy_plan_on_state_change(new_state, previous_state);
 }
-

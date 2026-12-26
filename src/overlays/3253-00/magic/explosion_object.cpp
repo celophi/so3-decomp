@@ -11,15 +11,13 @@
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
 #include "overlays/3253-00/interface/camera_motion.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/screen_mask.h"
 
 struct BattlePartSet;
 
-struct Battle24FE90Object;
 struct Battle38F8C0Object;
 struct Battle38FA60Object2;
-class Battle38FB60Object8;
 struct Battle3B5870Object;
 
 extern const u8 D_3E8F28[];
@@ -202,7 +200,7 @@ struct Battle38FB60Object15
     s8 unk39d;
     u8 unk39e[0xBE];
     s32 unk460[11];
-    Battle38FB60Object8* unk48c;
+    BattleScreenFade* unk48c;
     s16 unk490;
     s16 unk492;
     u8 unk494[0x4];
@@ -212,41 +210,6 @@ struct Battle38FB60Object15
     s8 unk4a4;
     s8 unk4a5;
     u8 unk4a6;
-};
-
-struct Battle38FB60Object8Bits126
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-class Battle38FB60Object8
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    u8 unk04[0x122];
-    union
-    {
-        u8 unk126;
-        Battle38FB60Object8Bits126 unk126_bits;
-    };
-};
-
-struct Battle38FB60Object16
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    u8 unk0d[0x3];
-    s32 unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-    s32 unk20;
-    u8 unk24[0xC];
 };
 
 /**
@@ -291,7 +254,7 @@ void BattleExplosionEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
     float time = self->unk368;
 
     switch (self->unk36c)
@@ -348,9 +311,9 @@ void BattleExplosionEffect::update()
                 second->set(speed, force, 0.0f, 0.0f);
                 started = false;
 
-                if (ring->owner_slot08() != 0)
+                if (ring->owner_slot08())
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                    s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                     if (slot >= 0)
                     {
@@ -407,9 +370,9 @@ void BattleExplosionEffect::update()
 
                     bool started = false;
 
-                    if (ring->owner_slot08() != 0)
+                    if (ring->owner_slot08())
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                        s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -436,23 +399,23 @@ void BattleExplosionEffect::update()
 
                 if (flash != 0)
                 {
-                    Battle38FB60Object16 fade_settings;
-                    fade_settings.unk00 = 2;
-                    fade_settings.unk04 = 0;
-                    fade_settings.unk08 = 0x68FFFFFF;
-                    fade_settings.unk10 = 0;
-                    fade_settings.unk14 = 2.0f;
-                    fade_settings.unk18 = 60.0f;
-                    fade_settings.unk1c = 10.0f;
-                    fade_settings.unk20 = 0;
-                    fade_settings.unk0c = 0;
+                    BattleScreenFadeSettings fade_settings;
+                    fade_settings.blend_mode = 2;
+                    fade_settings.start_color = 0;
+                    fade_settings.end_color = 0x68FFFFFF;
+                    fade_settings.start_delay = 0;
+                    fade_settings.fade_in_time = 2.0f;
+                    fade_settings.fade_out_time = 60.0f;
+                    fade_settings.hold_time = 10.0f;
+                    fade_settings.end_delay = 0;
+                    fade_settings.skips_fade_in = 0;
                     bool started = false;
 
-                    if (set_up_screen_fade((Battle24FE90Object*)flash, &fade_settings, 0xFFEE6B, 2) != 0)
+                    if (flash->start(&fade_settings, 0xFFEE6B, 2) != 0)
                     {
                         BattleEffectManager* tasks = g_battle->app->effects;
                         tasks->inserts_first = 1;
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flash, 0, 2);
+                        s32 slot = g_battle->app->effects->add(flash, 0, 2);
 
                         if (slot >= 0)
                         {
@@ -477,7 +440,7 @@ void BattleExplosionEffect::update()
                     battle_show_debug_text(new (279, D_3E8F40) BattleDebugText, D_3E8FA0);
                 }
 
-                self->unk48c = (Battle38FB60Object8*)flash;
+                self->unk48c = (BattleScreenFade*)flash;
             }
 
             self->unk36c = 4;
@@ -509,9 +472,9 @@ void BattleExplosionEffect::update()
                         grid->end_mode = 0;
                         grid->end_limit = 0;
 
-                        if (grid->owner_slot08() != 0)
+                        if (grid->owner_slot08())
                         {
-                            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, grid, 0, 2);
+                            s32 slot = g_battle->app->effects->add(grid, 0, 2);
 
                             if (slot >= 0)
                             {
@@ -554,7 +517,7 @@ void BattleExplosionEffect::update()
             test_effect_hit((Battle3B5870Object*)self->unk290, &place, 0xF, 8);
             self->unk4a4 = 0;
             test_effect_hit((Battle3B5870Object*)self->unk290, &place, 0xF, 0x10);
-            self->unk49c += D_1B66B4;
+            self->unk49c += g_frame_ticks;
 
             if (self->unk49c >= 15.0f)
             {
@@ -659,11 +622,11 @@ void BattleExplosionEffect::update()
         break;
     }
 
-    self->unk368 += D_1B66B4;
+    self->unk368 += g_frame_ticks;
 
-    if (self->unk48c != 0 && self->unk48c->unk126_bits.bit2 != 0)
+    if (self->unk48c != 0 && self->unk48c->is_finished != 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk492, self->unk490);
+        g_battle->app->effects->remove(self->unk492, self->unk490);
         self->unk48c = 0;
     }
 }
@@ -713,7 +676,7 @@ BattleExplosionEffect::~BattleExplosionEffect()
 
     if (flash != 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, flash_pool, flash_slot);
+        g_battle->app->effects->remove(flash_pool, flash_slot);
         flash = 0;
     }
 }

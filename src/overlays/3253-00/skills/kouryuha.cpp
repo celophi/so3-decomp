@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/kouryuha.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -28,17 +27,13 @@ void BattleAlbelActor::update_albel_kouryuha()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
         loop_motion_section(6, 3, 3, 0);
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -51,8 +46,8 @@ void BattleAlbelActor::update_albel_kouryuha()
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, target, this);
-            set_effect_attack(*attack, 2, ability);
+            attack->set_actors(target, this);
+            attack->set_attack(2, ability);
             FieldVec4A position = this->position;
             attack->position = position;
             FieldVec4A rotation = this->rotation;
@@ -64,8 +59,9 @@ void BattleAlbelActor::update_albel_kouryuha()
 
             if (shape_or_effects != 0 && attack->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 2), (s32)shape_or_effects, 1) & 0xFF)
             {
-                shape_or_effects = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)shape_or_effects, attack, 1, 2);
+                s32 slot;
+                BattleEffectManager* effects = g_battle->app->effects;
+                slot = effects->add(attack, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -73,19 +69,19 @@ void BattleAlbelActor::update_albel_kouryuha()
                     attack->slot = slot;
                     attack->hit_interval = 8.0f;
                     has_failed = 0;
-                    add_attack_window(attack, 8, 115.0f, 149.0f);
-                    add_attack_window(attack, 16, 136.0f, 163.0f);
-                    add_attack_window(attack, 8, 163.0f, 192.0f);
-                    add_attack_window(attack, 16, 176.0f, 207.0f);
-                    add_attack_window(attack, 8, 203.0f, 231.0f);
-                    add_attack_window(attack, 16, 215.0f, 244.0f);
-                    add_attack_window(attack, 4, 145.0f, 175.0f);
-                    add_attack_window(attack, 4, 185.0f, 220.0f);
-                    add_attack_window(attack, 4, 226.0f, 260.0f);
-                    set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
+                    attack->add_window(8, 115.0f, 149.0f);
+                    attack->add_window(16, 136.0f, 163.0f);
+                    attack->add_window(8, 163.0f, 192.0f);
+                    attack->add_window(16, 176.0f, 207.0f);
+                    attack->add_window(8, 203.0f, 231.0f);
+                    attack->add_window(16, 215.0f, 244.0f);
+                    attack->add_window(4, 145.0f, 175.0f);
+                    attack->add_window(4, 185.0f, 220.0f);
+                    attack->add_window(4, 226.0f, 260.0f);
+                    attack->set_all_windows_resistance(0x20);
                     skill_effect.pool = 2;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_or_effects, 2, slot);
+                    skill_effect.serial = effects->get_serial(2, slot);
                 }
             }
 
@@ -136,11 +132,7 @@ void BattleAlbelActor::update_albel_kouryuha()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

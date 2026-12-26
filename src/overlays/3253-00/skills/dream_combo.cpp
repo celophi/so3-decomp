@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/dream_combo.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -13,21 +12,17 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/dream_combo_object.h"
 #include "overlays/3253-00/skills/peppita.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3454-00/battle_random.h"
 
-class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleDreamComboEffect;
-struct BattlePartSet;
-class BattlePlayerActor;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 extern float D_3E1E70[];
 
@@ -50,13 +45,9 @@ void BattlePeppitaActor::update_dream_combo_skill()
         action_step++;
         action_counter2 = 0;
         action_counter3 = 0;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 7));
@@ -71,12 +62,9 @@ void BattlePeppitaActor::update_dream_combo_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             s32 ability = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             effect->unk458[0] = 0;
             effect->model->linked = (LibEntryManager*)model;
             effect->holder = this;
@@ -92,8 +80,8 @@ void BattlePeppitaActor::update_dream_combo_skill()
                 if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 2), copy, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* manager = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    slot = manager->add(effect, 1, 4);
 
                     if (slot >= 0)
                     {
@@ -103,7 +91,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
                         ability_effect.pool = 4;
                         has_failed = 0;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                        ability_effect.serial = manager->get_serial(4, slot);
                     }
                 }
             }
@@ -163,7 +151,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
 
             if (effect2 != 0)
             {
-                bool alive = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), ability_effect.pool, ability_effect.slot,
+                bool alive = g_battle->app->effects->is_loaded(ability_effect.pool, ability_effect.slot,
                                                      ability_effect.serial);
 
                 if (alive)
@@ -186,13 +174,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = this->sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -215,13 +197,9 @@ void BattlePeppitaActor::func_002C6FC0()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(this->ability)], 7));
 
@@ -234,12 +212,9 @@ void BattlePeppitaActor::func_002C6FC0()
 
         if (attack != 0)
         {
-            attack->target = target;
-            attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*attack).link_owner();
+            attack->set_actors(target, this);
             s32 ability = this->ability;
-            attack->attack_kind = 2;
-            attack->attack_index = ability;
+            attack->set_attack(2, ability);
             FieldVec4A position = this->position;
             attack->position = position;
             FieldVec4A rotation = this->rotation;
@@ -254,8 +229,8 @@ void BattlePeppitaActor::func_002C6FC0()
                 if (attack->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 2), shape_data, 1) & 0xFF)
                 {
                     s32 slot;
-                    Battle243E90Object3* effects = get_effect_manager();
-                    slot = battle_add_effect(effects, attack, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    slot = effects->add(attack, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -264,15 +239,15 @@ void BattlePeppitaActor::func_002C6FC0()
                         has_failed = 0;
                         attack->slot = slot;
                         attack->hit_interval = 10.0f;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 46.0f, 105.0f);
-                        s32 window = add_attack_window((Battle3C8390Object2*)attack, 8, 101.0f, 150.0f);
-                        set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x20);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0xFF);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window, 50.0f, 30.0f);
-                        set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x145);
+                        attack->add_window(4, 46.0f, 105.0f);
+                        s32 window = attack->add_window(8, 101.0f, 150.0f);
+                        attack->set_window_knockback_resistance(window, 0x20);
+                        attack->set_window_down_chance(window, 0xFF);
+                        attack->set_window_knockback(window, 50.0f, 30.0f);
+                        attack->set_window_sound(window, 0x145);
                         ability_effect.pool = 2;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        ability_effect.serial = effects->get_serial(2, slot);
                     }
                 }
             }
@@ -330,13 +305,7 @@ void BattlePeppitaActor::func_002C6FC0()
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = this->sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

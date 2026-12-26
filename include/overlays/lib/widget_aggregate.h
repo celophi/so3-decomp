@@ -163,6 +163,7 @@ public:
      * @return Positive when an entry was chosen, negative when the selection was cancelled, otherwise zero.
      */
     s32 poll_choice();
+
     void poll_choice_buttons(s32& result);
 
     /**

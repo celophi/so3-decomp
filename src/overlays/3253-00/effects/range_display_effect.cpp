@@ -1,9 +1,10 @@
 #include "overlays/3253-00/effects/range_display_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -15,8 +16,6 @@ struct Battle39F2E0Object6;
 struct Battle39F2E0Object7;
 struct Battle39F5E0Object11;
 struct Battle39F8A0Object2;
-struct Battle39FE80Object2;
-struct Battle3A16D0Object3;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
@@ -554,7 +553,7 @@ s32 create_range_display_models(void* display)
     Battle39F5E0Object6 layout;
     FieldVec4A position;
     Battle39F5E0Object4* self = (Battle39F5E0Object4*)display;
-    void* circle_memory = (void*)func_00100E70(0x980, 106, D_3E9E40);
+    void* circle_memory = operator new(0x980, 106, D_3E9E40);
 
     if (circle_memory != 0)
     {
@@ -586,7 +585,7 @@ s32 create_range_display_models(void* display)
 
         if (circle->func_slot108(ring_count) != 0)
         {
-            s32 circle_slot = battle_add_effect_entry(g_battle->app->effects, circle, 0, 2);
+            s32 circle_slot = g_battle->app->effects->add_without_leak_check(circle, 0, 2);
 
             if (circle_slot >= 0)
             {
@@ -601,7 +600,7 @@ s32 create_range_display_models(void* display)
         {
             circle->func_slot10();
             circle = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -610,7 +609,7 @@ s32 create_range_display_models(void* display)
         battle_show_debug_text(new (139, D_3E9E40) BattleDebugText, D_3E9E60);
     }
 
-    void* waves_memory = (void*)func_00100E70(0xA60, 145, D_3E9E40);
+    void* waves_memory = operator new(0xA60, 145, D_3E9E40);
 
     if (waves_memory != 0)
     {
@@ -626,7 +625,7 @@ s32 create_range_display_models(void* display)
 
         if (((BattleMultiWaveModel*)waves)->allocate_waves(2) != 0)
         {
-            s32 texture = (s32)g_battle->app->clut_changer->unk00->unk220;
+            s32 texture = g_battle->app->effect_textures->model->texture;
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
             func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
             s32 uv_end = layout.unk04->unk1c4;
@@ -643,7 +642,7 @@ s32 create_range_display_models(void* display)
 
             if (waves->func_slot108() != 0)
             {
-                s32 waves_slot = battle_add_effect_entry(g_battle->app->effects, waves, 0, 2);
+                s32 waves_slot = g_battle->app->effects->add_without_leak_check(waves, 0, 2);
 
                 if (waves_slot >= 0)
                 {
@@ -659,7 +658,7 @@ s32 create_range_display_models(void* display)
         {
             waves->func_slot10();
             waves = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 

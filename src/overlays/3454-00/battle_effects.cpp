@@ -48,7 +48,6 @@
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/render_buffer.h"
-#include "overlays/3454-00/battle_object_inlines.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/height_grid.h"
 #include "overlays/lib/ripple_vu0.h"

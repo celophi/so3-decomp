@@ -39,7 +39,7 @@ static inline void find_contact_point(FieldVec4A* contact, const FieldVec4A* poi
     contact->y = point->y - contact->y;
     contact->z = point->z - contact->z;
     contact->w = point->w;
-    func_004EA000(contact);
+    lib_normalize_vector3((float*)contact);
     scale_vector(*contact, radius);
     contact->x += middle->x;
     contact->y += middle->y;

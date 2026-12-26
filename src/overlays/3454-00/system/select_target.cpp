@@ -3,7 +3,7 @@
 #include "overlays/3454-00/effects/range_display_effect.h"
 #include "overlays/3454-00/system/packet_helpers.h"
 #include "overlays/3454-00/characters/character_manager.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/system/screen_pass.h"
 #include "overlays/3454-00/characters/character_element3.h"
@@ -43,8 +43,6 @@ struct BattleObjectB84;
 extern u8 D_1B6020[4];
 extern u8 D_1B6024[4];
 extern u32 D_3DC080[][2];
-
-s32 func_004C69B0(void* object0);
 
 typedef struct N66Vector4Source
 {
@@ -367,13 +365,6 @@ void BattleTargetSelector::draw_target_name_bar(s32 buffer)
     resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)packet);
 }
 
-struct Battle20DE80Point
-{
-    float unk00;
-    float unk04;
-    u8 unk08[0x8];
-};
-
 struct Battle20DE80Cursor
 {
     u8 unk00[0xA8];
@@ -397,7 +388,7 @@ struct Battle20DE80Cursor
     u8 unk1df[0x2];
     u8 unk1e1;
     u8 unk1e2[0x4E];
-    Battle20DE80Point unk230[1];
+    FieldVec4A unk230[1];
 };
 
 struct Battle20DE80Shadow
@@ -516,7 +507,7 @@ void draw_target_cursors(Battle20DE80Cursor* self, s32 buffer)
 
             if (*step <= 0)
             {
-                *step = func_00137250(*step);
+                *step = abs(*step);
                 falling--;
             }
         }
@@ -526,8 +517,8 @@ void draw_target_cursors(Battle20DE80Cursor* self, s32 buffer)
 
     for (s32 row = 0; row < self->unk1b4; row++)
     {
-        float x = self->unk230[row].unk00;
-        float y = self->unk230[row].unk04;
+        float x = self->unk230[row].x;
+        float y = self->unk230[row].y;
         s32 left[4];
         s32 top[4];
 
@@ -1280,7 +1271,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
         if (label != 0)
         {
-            func_004C6DF0(label, ((Battle20EFD0Object*)g_battle)->unk68->unk108, message, 0);
+            lib_text_set_resource((LibTextWidget*)label, ((Battle20EFD0Object*)g_battle)->unk68->unk108, message, 0);
             float scale = 1.1f;
             s32 width = func_004C6A40(label);
 
@@ -1295,7 +1286,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
             label->unk80 = 0.9166667f * scale;
             label->unk3c = 1;
-            self->unk1b8 = *(float*)((u8*)func_004C69B0(label) + 8);
+            self->unk1b8 = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)label) + 8);
         }
 
         Battle20EFD0Object6* radar = ((Battle20EFD0Object*)g_battle)->unk18->unk80;
@@ -1312,20 +1303,9 @@ void move_target_selection(Battle20EFD0Object2* self)
 
     if (moved)
     {
-        func_00112400(D_1B65F8, 0, 0, 0, 0x7F, 0x40, 0);
+        resident_sound_play(g_sound, 0, 0, 0, 0x7F, 0x40, 0);
     }
 }
-
-struct Battle20F850Object
-{
-    s32 unk00;
-};
-
-struct Battle20F850Object3
-{
-    s32 unk00;
-    u8 unk04[0x12C];
-};
 
 /**
  * @brief Close the selector once a result is there: store the chosen targets and clear every highlight.
@@ -1351,46 +1331,34 @@ void BattleTargetSelector::finish_target_selection()
             radar->highlighted_sides = 0;
         }
 
-        Battle20F850Object* chosen = (Battle20F850Object*)&chosen_targets;
         g_battle->shown_target = 0;
         g_battle->target_flags = 0;
 
-        for (s32 i = 0; i < 0xB; i++)
+        BattleActor** chosen = chosen_targets;
+
+        for (s32 i = 0; i < 11; i++)
         {
-            chosen->unk00 = 0;
-            chosen++;
+            *chosen++ = 0;
         }
 
         s32 count = 0;
 
         if (selects_all != 0)
         {
-            s32 index = 0;
-            BattleTargetSelector* source = this;
-            BattleTargetSelector* destination = this;
-
-            do
+            for (s32 i = 0; i < 11; i++)
             {
-                s32 actor = source->selectable_targets[0];
+                BattleActor* actor = selectable_targets[i];
 
                 if (actor != 0)
                 {
-                    destination->chosen_targets = actor;
-                    count++;
-                    destination = (BattleTargetSelector*)((u8*)destination + 4);
+                    chosen_targets[count++] = actor;
                 }
-
-                index++;
-                source = (BattleTargetSelector*)((u8*)source + 4);
-            } while (index < 0xB);
+            }
         }
         else
         {
             count++;
-            Battle20F850Object3* selected_entry = (Battle20F850Object3*)(selected_index * 4);
-            selected_entry = (Battle20F850Object3*)((s32)selected_entry + (s32)this);
-            selected_entry++;
-            chosen_targets = selected_entry->unk00;
+            chosen_targets[0] = selectable_targets[selected_index];
         }
 
         chosen_count = count;
@@ -1398,14 +1366,6 @@ void BattleTargetSelector::finish_target_selection()
         reset_target_brightness();
     }
 }
-
-struct Battle20F990Object14
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    u8 unk0c[0x4];
-};
 
 struct Battle20F990Object6
 {
@@ -1455,7 +1415,7 @@ struct Battle20F990Object6
     u8 unk1f8[0xC];
     float unk204;
     u8 unk208[0x8];
-    Battle20F990Object14 unk210[1];
+    FieldVec4A unk210[1];
 };
 
 struct Battle20F990Object13
@@ -1541,7 +1501,7 @@ void BattleTargetSelector::update()
             {
                 self->unk1e9 = 1;
                 self->unk1e0 = 0;
-                func_00112400(D_1B65F8, 2, 0, 0, 0x7F, 0x40, 0);
+                resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
             }
             else
             {
@@ -1574,7 +1534,7 @@ void BattleTargetSelector::update()
 
                     if (g_battle->status->phase == 4)
                     {
-                        func_00112400(D_1B65F8, 0, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play(g_sound, 0, 0, 0, 0x7F, 0x40, 0);
                     }
 
                     if (self->unk168 != 0)
@@ -1639,7 +1599,7 @@ void BattleTargetSelector::update()
                     if (target != 0 && (pressed & self->unk1d8))
                     {
                         self->unk1e0 = 1;
-                        func_00112400(D_1B65F8, 1, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play(g_sound, 1, 0, 0, 0x7F, 0x40, 0);
 
                         if (g_battle->status->trophies != 0)
                         {
@@ -1649,7 +1609,7 @@ void BattleTargetSelector::update()
                     else if (target != 0 && (pressed & self->unk1da))
                     {
                         self->unk1e0 = 2;
-                        func_00112400(D_1B65F8, 1, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play(g_sound, 1, 0, 0, 0x7F, 0x40, 0);
 
                         if (g_battle->status->trophies != 0)
                         {
@@ -1659,7 +1619,7 @@ void BattleTargetSelector::update()
                     else if (pressed & self->unk1dc)
                     {
                         self->unk1e0 = 0;
-                        func_00112400(D_1B65F8, 2, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
                     }
                 }
                 else if (self->unk1e1 == 1 || self->unk1e1 == 2)
@@ -1670,18 +1630,18 @@ void BattleTargetSelector::update()
 
                         if (target != 0 && (battle_get_side((BattleActor*)((void*)target), (void*)0) == 0 || !(character_flags(target->record) & 1)))
                         {
-                            func_00112400(D_1B65F8, 1, 0, 0, 0x7F, 0x40, 0);
+                            resident_sound_play(g_sound, 1, 0, 0, 0x7F, 0x40, 0);
                             self->unk1e0 = 1;
                         }
                         else
                         {
-                            func_00112400(D_1B65F8, 3, 0, 0, 0x7F, 0x40, 0);
+                            resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
                         }
                     }
                     else if (pressed & self->unk1da)
                     {
                         self->unk1e0 = 0;
-                        func_00112400(D_1B65F8, 2, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
                     }
                 }
                 else
@@ -1735,7 +1695,7 @@ void BattleTargetSelector::update()
                     self->unk1d0 = 0.0f;
                 }
 
-                self->unk1d4 = 1.4f + 0.55f * func_004CC690(self->unk1d0);
+                self->unk1d4 = 1.4f + 0.55f * lib_sine_degree9(self->unk1d0);
             }
 
             ((BattleTargetSelector*)((void*)self))->finish_target_selection();
@@ -1810,18 +1770,18 @@ void BattleTargetSelector::update()
                 }
 
                 difference = followed;
-                difference.x -= self->unk210[j].unk00;
-                difference.y -= self->unk210[j].unk04;
-                difference.z -= self->unk210[j].unk08;
+                difference.x -= self->unk210[j].x;
+                difference.y -= self->unk210[j].y;
+                difference.z -= self->unk210[j].z;
                 movement = difference;
                 movement_copy2 = movement;
                 movement_copy = movement;
                 movement.x /= 3.0f * ratio;
                 movement.y /= 3.0f * ratio;
                 movement.z /= 3.0f * ratio;
-                self->unk210[j].unk00 += movement.x;
-                self->unk210[j].unk04 += movement.y;
-                self->unk210[j].unk08 += movement.z;
+                self->unk210[j].x += movement.x;
+                self->unk210[j].y += movement.y;
+                self->unk210[j].z += movement.z;
             }
 
             float size = 1.8f * followed_actor->radius;
@@ -2141,7 +2101,7 @@ void list_selectable_targets(Battle210530Object2* self)
 
     if (name_text != 0)
     {
-        func_004C6DF0(name_text, g_battle->status->character_names, message, 0);
+        lib_text_set_resource((LibTextWidget*)name_text, g_battle->status->character_names, message, 0);
         float text_scale = 1.1f;
         s32 glyph_count = func_004C6A40(name_text);
 
@@ -2156,7 +2116,7 @@ void list_selectable_targets(Battle210530Object2* self)
 
         name_text->unk80 = 0.9166667f * text_scale;
         name_text->unk3c = 1;
-        self->unk1b8 = *(float*)((u8*)func_004C69B0(name_text) + 8);
+        self->unk1b8 = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)name_text) + 8);
         name_text->unk3d = 1;
     }
 
@@ -2678,7 +2638,7 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
 
         if (index >= 2)
         {
-            func_00121FE0(0);
+            FlushCache(0);
             break;
         }
     }
@@ -2735,7 +2695,7 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
             name_text->unk88 = 0.8f;
             name_text->needs_redraw = 1;
             name_text->enabled = 0;
-            func_004C6190(g_battle->app->back_layer, name_text);
+            lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], name_text);
             self->unk160 = name_text;
         }
     }
@@ -2761,7 +2721,7 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
             hint_text->draw_color = 0x2C1206;
             hint_text->needs_redraw = 1;
             hint_text->enabled = 0;
-            func_004C6190(g_battle->app->back_layer, hint_text);
+            lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], hint_text);
             self->unk164 = hint_text;
         }
     }
@@ -2779,9 +2739,9 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
         set_range_display_speed((Battle39EF80Object2*)range_marker, 0.5f);
         range_marker->unk58 = 0.0f;
         set_range_display_color((Battle39EF50Object2*)range_marker, 0x80FFFFFF);
-        range_marker->unk60 = 0x18;
-        range_marker->unk61 = 10;
-        s32 effect_slot = battle_add_effect_entry(g_battle->app->effects, range_marker, 1, 2);
+        range_marker->side_count = 0x18;
+        range_marker->ring_count = 10;
+        s32 effect_slot = g_battle->app->effects->add_without_leak_check(range_marker, 1, 2);
 
         if (effect_slot >= 0)
         {

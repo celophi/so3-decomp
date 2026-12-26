@@ -12,7 +12,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/enemies/giant_bat.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
@@ -22,7 +22,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle350230Object;
 struct Battle350230Object5;
@@ -36,8 +35,6 @@ extern float D_3E1A00[];
 extern float D_3E1A04[];
 extern const float D_3E1A08;
 extern u8 D_3E1A30[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 class Battle34FBC0Object
 {
@@ -155,8 +152,6 @@ struct Battle34FBC0Object6
     s32 unk04;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Send out a sound wave that grows while it flies.
  * @param self Enemy that acts.
@@ -185,7 +180,7 @@ void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, Fie
 
         wave->unkd8 = 1;
         wave->unkdc = range;
-        set_flight_homing((Battle3C9A30Object*)&wave->unk220, 0, 0, 0.0f);
+        ((BattleFlightState*)&wave->unk220)->set_homing(0, 0, 0.0f);
         wave->unk60 = (*position);
         void* records = (u8*)&self->effect_records;
         wave->unkf0 = direction->unk00;
@@ -209,7 +204,7 @@ void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, Fie
 
         if (copied_shape_data != 0 && wave->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), copied_shape_data, 1) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave, 1, 2);
+            s32 slot = g_battle->app->effects->add(wave, 1, 2);
 
             if (slot >= 0)
             {
@@ -223,7 +218,7 @@ void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, Fie
         {
             wave->func_slot10();
             wave = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
@@ -337,8 +332,8 @@ void BattleBatActor::update_skill_1()
             start.y = node->transform.m[1][3];
             start.z = node->transform.m[2][3];
             start.w = 1.0f;
-            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
-            func_004CCBE0(&rotation, &direction);
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)&sound_emitter->transform);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
             shoot_bat_sound_wave((BattleBatActor*)this, (Battle34FBC0Object6*)D_3E19D0, &start, &direction, 500.0f);
         }
 
@@ -515,7 +510,7 @@ void BattleBatActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

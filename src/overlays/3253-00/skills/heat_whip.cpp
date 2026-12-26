@@ -12,9 +12,8 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/roger.h"
-#include "overlays/3253-00/skills/star_fall.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -208,10 +207,10 @@ void BattleHeatWhipEffect::update()
                     vu0_sub_xyz_vf2_vf1_vf2();
                     vu0_store_decoded_quaternion_second(out);
                     velocity.y = 0.0f;
-                    func_004EA000(&velocity);
+                    lib_normalize_vector3((float*)&velocity);
                     velocity.x *= 32.0f;
                     velocity.z *= 32.0f;
-                    knock_back_actor((Battle2928D0Object2*)hit_actor, (FieldVec4A*)&velocity, 0, 1);
+                    knock_back_actor((BattleActor*)hit_actor, (FieldVec4A*)&velocity, 0, 1);
                 }
             }
         }
@@ -239,13 +238,9 @@ BattleHeatWhipEffect::~BattleHeatWhipEffect()
 void BattleRogerActor::stop_heat_whip()
 {
     ability_active = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -282,13 +277,9 @@ void BattleRogerActor::update_heat_whip_skill()
     case 0:
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
@@ -300,13 +291,7 @@ void BattleRogerActor::update_heat_whip_skill()
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* last_sequencer = this->sequencer;
-
-        if (last_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* record = &ability_data[find_ability_slot(ability)];
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 4));
@@ -320,20 +305,17 @@ void BattleRogerActor::update_heat_whip_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             bool has_failed = 1;
             s32 index = ability;
-            effect->attack_kind = 2;
-            effect->attack_index = index;
+            effect->set_attack(2, index);
             effect->model->linked = (LibEntryManager*)model;
 
             if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), 0, 0) & 0xFF)
             {
                 s32 slot;
-                Battle243E90Object3* effects = get_effect_manager();
-                slot = battle_add_effect(effects, effect, 1, 4);
+                BattleEffectManager* effects = get_effect_manager();
+                slot = effects->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -343,7 +325,7 @@ void BattleRogerActor::update_heat_whip_skill()
                     effect->hit_mode = 2;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
-                    ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                    ability_effect.serial = effects->get_serial(4, slot);
                 }
             }
 
@@ -368,13 +350,7 @@ void BattleRogerActor::update_heat_whip_skill()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer3 = this->sequencer;
-
-            if (sequencer3 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

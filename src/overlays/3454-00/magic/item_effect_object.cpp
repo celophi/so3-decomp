@@ -5,21 +5,17 @@
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
 
 class BattleActor;
 
-struct Battle243E90Object3;
 struct Battle377190Object;
 struct Battle377550Object3;
 struct Battle377550Object4;
-struct Battle3977D0Object;
 struct Battle39B040Object2;
 struct Battle3AE210Object;
-class Battle3B2750Object11;
-
 extern FieldVec4A D_3DDD30[];
 extern FieldVec4A D_3DDD60[];
 extern float D_3DDD90[];
@@ -58,7 +54,7 @@ struct Battle375FA0Object : public Battle375FA0ObjectBase, public Battle375FA0Ob
  */
 void update_item_status_blast(Battle375FA0Object* self)
 {
-    func_003B2750((Battle3B2750Object11*)self);
+    func_003B2750((BattlePolygonFilter*)self);
 
     if (g_battle->status->pause_flags == 0)
     {
@@ -245,16 +241,6 @@ public:
     float unk9e4;
 };
 
-struct Battle376050Object9
-{
-    u8 unk00[0x10];
-};
-
-struct Battle376050Object6
-{
-    Battle376050Object9 unk00[1];
-};
-
 /**
  * @brief Start the blast of poison or stunning on an actor and spread a ring of light over the ground. Stunning colors the emitters differently.
  * @param blast Blast to work on.
@@ -344,12 +330,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
         ring_color = 0x8046FFFF;
     }
 
-    Battle376050Object4* allocated_ring = (Battle376050Object4*)operator new(0xAC0, 0);
-
-    if (allocated_ring != 0)
-    {
-        allocated_ring = (Battle376050Object4*)func_003977D0((Battle3977D0Object*)allocated_ring);
-    }
+    Battle376050Object4* allocated_ring = (Battle376050Object4*)new (0) BattleShockWaveModel;
 
     Battle376050Object4* ring = allocated_ring;
 
@@ -376,7 +357,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
 
         if (ring->func_slot108(start_shape, end_shape) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {
@@ -451,12 +432,7 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
     blast->unk494 = height;
     blast->unk4ac = 0;
     s32 ring_color = D_3DDDF0[damage_kind];
-    Battle376050Object4* allocated_ring = (Battle376050Object4*)operator new(0xAC0, 0);
-
-    if (allocated_ring != 0)
-    {
-        allocated_ring = (Battle376050Object4*)func_003977D0((Battle3977D0Object*)allocated_ring);
-    }
+    Battle376050Object4* allocated_ring = (Battle376050Object4*)new (0) BattleShockWaveModel;
 
     Battle376050Object4* ring = allocated_ring;
 
@@ -483,7 +459,7 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
 
         if (ring->func_slot108(start_shape, end_shape) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {
@@ -523,7 +499,7 @@ static inline float random_between(float low, float high)
         return low;
     }
 
-    return low + range * func_0010C8E0();
+    return low + range * resident_random_fraction();
 }
 
 /**
@@ -543,7 +519,7 @@ void apply_item_blast_hit(void* blast, void* hit_actor)
     direction.y -= 0.5f * height;
     FieldVec4A offset;
     offset = subtract_vector(direction, center);
-    func_004CF5E0(&direction);
+    lib_normalize_vector3((float*)&direction);
     FieldVec4A push = scale_vector(direction, self->unk4ac);
     float spread = 0.3f * self->unk4ac;
     direction.x += random_between(-spread, spread);
@@ -585,7 +561,7 @@ struct Battle3768E0Object : public Battle3768E0ObjectBase, public Battle3768E0Ob
  */
 void update_item_blast(Battle3768E0Object* self)
 {
-    func_003B2750((Battle3B2750Object11*)self);
+    func_003B2750((BattlePolygonFilter*)self);
 
     if (g_battle->status->pause_flags == 0)
     {
@@ -664,12 +640,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
     blast->unk4ac = D_3DDDB0[size];
     blast->unk498 = 3;
     ring_color = D_3DDDD0[damage_kind];
-    Battle376050Object4* allocated_ring = (Battle376050Object4*)operator new(0xAC0, 0);
-
-    if (allocated_ring != 0)
-    {
-        allocated_ring = (Battle376050Object4*)func_003977D0((Battle3977D0Object*)allocated_ring);
-    }
+    Battle376050Object4* allocated_ring = (Battle376050Object4*)new (0) BattleShockWaveModel;
 
     ring = allocated_ring;
 
@@ -697,7 +668,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
 
         if (ring->func_slot108(start_shape, end_shape) != 0)
         {
-            slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {

@@ -13,7 +13,6 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_placement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
@@ -23,7 +22,6 @@
 #include "overlays/3253-00/enemies/enemy_inlines.h"
 
 class LibTransform;
-struct Obj27E060;
 extern u8 D_3E4E80[];
 extern u8 D_3E4E90[];
 extern u8 D_3E4EA0[];
@@ -56,7 +54,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
     FieldVec4A contact;
     FieldVec4A node_position;
     FieldVec4A unused_copy;
-    LibTransform* node = (LibTransform*)func_004A0B70(self->unk301c->model, D_3E7F38);
+    LibTransform* node = (LibTransform*)lib_find_named_entry(self->unk301c->model, (const char*)D_3E7F38);
 
     if (node == 0)
     {
@@ -98,7 +96,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
 
                 if (distance < 0.0f)
                 {
-                    func_004EA000(&contact);
+                    lib_normalize_vector3((float*)&contact);
                     float actor_radius = actor->radius;
                     contact.x *= actor_radius;
                     contact.y *= actor_radius;
@@ -213,7 +211,7 @@ void BattleProclaimerActor::update_skill_4()
                     direction.z = place.z - origin->z;
                     direction.y = 0.0f;
                     direction.w = place.w;
-                    func_004EA000(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     turn_to(&direction, 0.0f);
                     this->position = place;
                 }
@@ -300,7 +298,7 @@ void BattleProclaimerActor::update_skill_1()
 
             if (!(time < 6.0f))
             {
-                LibTransform* node = (LibTransform*)func_004A0B70(this->effect.object->model, D_3E7F38);
+                LibTransform* node = (LibTransform*)lib_find_named_entry(this->effect.object->model, (const char*)D_3E7F38);
 
                 if (node != 0)
                 {
@@ -450,7 +448,7 @@ void BattleProclaimerActor::on_state_change(u8 new_state, u8 previous_state)
         this->ground_effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

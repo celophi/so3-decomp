@@ -1,11 +1,7 @@
-#include "overlays/3454-00/characters/character_element_palette.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 
 class BattleActor;
-
-
-void* func_00100B00(u32 value0, s32 value1);
 
 /**
  * @brief Set the colors of the tint palettes of an actor to a point between the old and the new tint.
@@ -256,8 +252,6 @@ struct Battle281180Part
     BattleTintTexture* tint_textures[1];
 };
 
-s32 func_00473940(void* object0, const char* name);
-
 void memcpy_guess(void* object0, const void* object1, s32 value2);
 
 #define PICTURE_MAGIC 0x534946
@@ -365,7 +359,7 @@ static inline void make_gray(BattleTintPalette* tint, s32 count)
 void BattleActor::create_tint_palettes()
 {
     void* scene = this->model;
-    Battle281180Part* part = (Battle281180Part*)func_00473940(scene, 0);
+    Battle281180Part* part = (Battle281180Part*)lib_find_renderable_entry((LibEntryManager*)scene, 0);
 
     while (part != 0)
     {
@@ -373,7 +367,7 @@ void BattleActor::create_tint_palettes()
 
         if (model->unk38 == 0)
         {
-            part = (Battle281180Part*)func_00472EB0(scene, part);
+            part = (Battle281180Part*)lib_find_next_renderable_entry((const LibEntryManager*)scene, part);
             continue;
         }
 
@@ -447,7 +441,7 @@ void BattleActor::create_tint_palettes()
                             }
 
                             entry->palette_count = count;
-                            entry->palettes = (BattleTintPalette*)func_00100B00(count * sizeof(BattleTintPalette), 0);
+                            entry->palettes = (BattleTintPalette*)operator new[](count * sizeof(BattleTintPalette), 0);
                             break;
                         }
 
@@ -492,7 +486,7 @@ void BattleActor::create_tint_palettes()
                                 size = end - (u8*)image;
                             }
 
-                            palette->memory = func_00100B00(size + 0x80, 0);
+                            palette->memory = operator new[](size + 0x80, 0);
 
                             BattleTextureImage* source = image;
 
@@ -505,9 +499,9 @@ void BattleActor::create_tint_palettes()
 
                             s32 color_count = image->color_count;
 
-                            palette->gray_colors = (BattlePaletteColor*)func_00100B00(color_count * 4, 0);
-                            palette->old_colors = (BattlePaletteColor*)func_00100B00(color_count * 4, 0);
-                            palette->new_colors = (BattlePaletteColor*)func_00100B00(color_count * 4, 0);
+                            palette->gray_colors = (BattlePaletteColor*)operator new[](color_count * 4, 0);
+                            palette->old_colors = (BattlePaletteColor*)operator new[](color_count * 4, 0);
+                            palette->new_colors = (BattlePaletteColor*)operator new[](color_count * 4, 0);
                             make_gray(palette, color_count);
                             picture = next_picture(picture);
 
@@ -527,7 +521,7 @@ void BattleActor::create_tint_palettes()
             node = (Battle281180Node*)((u8*)model + node->next_offset);
         }
 
-        part = (Battle281180Part*)func_00472EB0(scene, part);
+        part = (Battle281180Part*)lib_find_next_renderable_entry((const LibEntryManager*)scene, part);
     }
 }
 

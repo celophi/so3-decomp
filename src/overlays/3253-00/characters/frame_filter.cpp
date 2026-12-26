@@ -5,7 +5,9 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_item_effects.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
+
+struct Battle26DE60Object3;
 
 struct Battle26D3E0Object2
 {
@@ -128,7 +130,7 @@ void submit_frame_filter(Battle26D6A0Object* self)
  */
 void complete_frame_filter(void* self)
 {
-    func_4EABF0(self);
+    lib_finish_packet((LibTransformOwner*)self);
 }
 
 /**
@@ -190,8 +192,6 @@ struct Battle26D740Registers
     u64 unused : 48;
 };
 
-s32 func_00122E30(s32 value0);
-
 /**
  * @brief Add a number to x, y and z of a vector.
  * @param left Vector; its w is kept.
@@ -228,7 +228,7 @@ void BattleFrameFilter::build_packet(const void*, void*)
     s32 height = self->unkbc;
     list->unk08 = list->unk00 + 0x40;
     list->unk0c = list->unk08;
-    u64* cursor = (u64*)func_001231C0(self->unkb4, 0);
+    u64* cursor = (u64*)resident_packet_reserve((ResidentPacket*)self->unkb4, 0);
     *cursor++ = 0;
     u32* words = (u32*)cursor;
     *words = 0x06008000;
@@ -269,7 +269,7 @@ void BattleFrameFilter::build_packet(const void*, void*)
     ((Battle26D740Registers*)cursor)->register3 = 5;
     cursor++;
     direction.set(self->unkf0);
-    func_004EA000(&direction);
+    lib_normalize_vector3((float*)&direction);
     direction *= -1.0f;
     direction = direction * 0.5f + 0.5f;
 
@@ -296,8 +296,8 @@ void BattleFrameFilter::build_packet(const void*, void*)
     *cursor++ = 9;
     *cursor++ = self->unkb0->unk250;
     *cursor++ = 0x48;
-    func_00123130(self->unkb4, cursor);
-    self->unkb8 = func_00122E30((s32)self->unkb4);
+    resident_packet_align_cursor((ResidentPacket*)self->unkb4, (u8*)cursor);
+    self->unkb8 = (s32)resident_packet_end_unmask_path3((ResidentPacket*)self->unkb4);
     *size = (self->unkb8 - 2) | 0x51000000;
     self->unk63 = 1;
 }
@@ -351,8 +351,6 @@ struct Battle26DE60Object3
     s32 unk18;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
 /**
  * @brief Prepare the filter for a display and register it as an effect.
  * @param self Frame filter.
@@ -389,7 +387,7 @@ s32 set_up_frame_filter(Battle26DE60Object4* self, Battle26DE60Object* display)
     self->unkc8 =
         height_log << 30 | (width_log << 26 | (((u64)self->unkb0->unk163 & 0x3F) << 20 | (buffer_width << 14 | (u32)((self->unkb0->unk160 & 0x1FF) << 5))));
     self->unkd0 = (((s64)width2 - 1) << 14 | 10) | ((s64)height2 - 1) << 34;
-    s32 handle = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), self, 0, 2);
+    s32 handle = g_battle->app->effects->add(self, 0, 2);
 
     if (handle < 0)
     {
@@ -398,14 +396,14 @@ s32 set_up_frame_filter(Battle26DE60Object4* self, Battle26DE60Object* display)
 
     self->unk94 = 2;
     self->unk98 = handle;
-    Battle26DE60Object3* packet = (Battle26DE60Object3*)func_00100E70(0x1C, 95, D_3E1530);
+    Battle26DE60Object3* packet = (Battle26DE60Object3*)operator new(0x1C, 95, D_3E1530);
 
     if (packet != 0)
     {
         packet->unk18 = (s32)D_1575D0;
         packet->unk04 = 0;
         packet->unk15 = 0;
-        func_00123230((s32)packet, 0x400);
+        resident_packet_allocate((ResidentPacket*)packet, 0x400);
     }
 
     self->unkb4 = packet;
@@ -419,28 +417,6 @@ s32 set_up_frame_filter(Battle26DE60Object4* self, Battle26DE60Object* display)
 }
 #pragma pop
 
-class BattleActor;
-struct BattleIndexedData;
-
-struct BattleIndexedDataBlock;
-
-class Battle26E1D0Object4;
-struct Battle26E1D0Object5;
-struct Battle26E1D0Object6;
-struct Battle26E1D0Object7;
-struct Battle26E1D0Object8;
-class Battle26E1D0Object9;
-struct Battle26E380Object;
-struct Battle26E380Object2;
-struct Battle26E380Object3;
-struct Battle26E450Object3;
-struct Battle26E450Object4;
-struct Battle26E5D0Object2;
-class Battle26E5D0Object4;
-class Battle26E960Object;
-struct Battle26E960Object3;
-struct Battle377190Object;
-struct Battle377190Object2;
 extern u8 D_15AA30[];
 extern u8 D_15AAA8[];
 extern u8 D_15AAB8[];
@@ -451,8 +427,6 @@ extern u8 D_3E1568[];
 
 // TODO: the effect destructors in this file only match with an inline depth of 7; I haven't worked out what the original did.
 #pragma inline_depth(7)
-
-struct Battle2AE610Object3;
 
 struct ByteGetterOwnertext_0026E060
 {

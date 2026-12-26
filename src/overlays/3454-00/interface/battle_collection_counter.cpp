@@ -5,6 +5,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class BattleActor;
 
@@ -16,12 +17,6 @@ struct Battle23DAE0Object2;
 struct Battle23DAE0Object3;
 extern u8 D_15D788[];
 extern u8 D_15E430[];
-
-s32 func_00100B00(u32 value0, s32 value1);
-
-s32 func_0010CF80();
-
-void queue_notice(void* self, s32 value, s32 value2, s32 value3);
 
 /**
  * @brief Award a trophy and take its picture around a position.
@@ -76,15 +71,11 @@ void award_trophy_at(BattleTrophies* self, s32 trophy, FieldVec4A* position, s32
             lib_trophy_flags_update_checksum(self->trophy_flags);
             s32 state3 = trophy - 0x3BD9;
             self->awarded[self->awarded_count] = state3;
-            queue_notice(g_battle->app->notices, 0, 2, state3);
+            g_battle->app->notices->queue_notice(0, 2, state3);
             self->awarded_count++;
         }
     }
 }
-
-s32 func_00100AC0(u32 value0, s32 value1);
-
-void queue_notice(void* self, s32 value, s32 value2, s32 value3);
 
 struct Battle23C1B0Rect
 {
@@ -116,7 +107,7 @@ static inline bool is_sealed(LibTrophyFlags* flags)
     s32 value = flags->checksum_seed;
     s32 seal;
 
-    func_00457670(flags, &value, &seal);
+    lib_trophy_flags_checksum(flags, (const u32*)&value, (u32*)&seal);
     return flags->checksum == seal ? true : false;
 }
 
@@ -238,9 +229,9 @@ void award_trophy_in_area(BattleTrophies* self, s32 trophy, s32 x, s32 y, s32 wi
 
     g_update_list->append_node(task, -1);
     mark_message(self->trophy_flags, trophy);
-    func_00457520(self->trophy_flags);
+    lib_trophy_flags_update_checksum(self->trophy_flags);
     self->awarded[self->awarded_count] = trophy;
-    queue_notice(g_battle->app->notices, 0, 2, trophy);
+    g_battle->app->notices->queue_notice(0, 2, trophy);
     self->awarded_count++;
 }
 
@@ -288,8 +279,6 @@ struct Battle23C590Object4
     u8 unk00[0x21];
     u8 unk21;
 };
-
-u16 func_00457470(u16 value0, const void* object1, s32 value2);
 
 /**
  * @brief Test whether a message was already shown or cannot be shown now.
@@ -406,8 +395,6 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
     }
 }
 
-u16 func_00457470(u16 value0, const void* object1, s32 value2);
-
 /**
  * @brief Read a play statistic stored as a plain float.
  * @param record Encoded record.
@@ -419,7 +406,7 @@ static inline float checked_float(LibSealedRecord* record, const float& stored)
     s32 checksum = record->checksum;
     float value;
 
-    if (checksum != func_00457470(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u32)&record->checksum - (u32)record))
+    if (checksum != lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u32)&record->checksum - (u32)record))
     {
         value = 0.0f;
     }
@@ -439,10 +426,10 @@ static inline float checked_float(LibSealedRecord* record, const float& stored)
  */
 static inline void set_checked_float(LibSealedRecord* record, float& stored, float value)
 {
-    if (record->checksum == func_00457470(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
+    if (record->checksum == lib_compute_checksum(record->key * LIB_RECORD_CHECKSUM_KEY_FACTOR, record, (u8*)&record->checksum - (u8*)record))
     {
         stored = value;
-        record->key = func_0010CF80();
+        record->key = (s32)resident_next_random_word();
         record->checksum = record_checksum(record);
     }
 }
@@ -477,13 +464,13 @@ void update_battle_trophies(BattleTrophies* self)
 
     if (g_battle->status->phase >= 4)
     {
-        self->battle_seconds += D_1B6690;
+        self->battle_seconds += g_frame_seconds;
 
         if (!(g_battle->status->pause_flags & 0x3B))
         {
-            self->unpaused_seconds += D_1B6690;
-            self->idle_seconds += D_1B6690;
-            self->second_fraction += D_1B6690;
+            self->unpaused_seconds += g_frame_seconds;
+            self->idle_seconds += g_frame_seconds;
+            self->second_fraction += g_frame_seconds;
 
             float played = checked_float(record, ((float*)record->unk5C)[0]);
 
@@ -794,10 +781,6 @@ struct Battle23DAE0Object3
     s32 unk1c;
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
-u16 func_00457470(u16 value0, const void* object1, s32 value2);
-
 struct Battle23DAE0ObjectInit : Battle23DAE0Object
 {
     Battle23DAE0ObjectInit()
@@ -824,7 +807,7 @@ struct Battle23DAE0ObjectMade : Battle23DAE0ObjectInit
  */
 static inline u8 setting_value(Battle23DAE0Object2* settings)
 {
-    if (settings->unka4 != func_00457470(settings->unka6, settings->unk26, (u8*)&settings->unka4 - settings->unk26))
+    if (settings->unka4 != lib_compute_checksum(settings->unka6, settings->unk26, (u8*)&settings->unka4 - settings->unk26))
     {
         return 0;
     }
@@ -852,7 +835,7 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
     trophies->unk0f = 0;
     trophies->unk10 = 0;
     trophies->unk00 = (s32)D_15E430;
-    trophies->unk24 = func_00142F10(func_00100B00(0x1E210, 0), 0, 0, 0xF10, 0x20);
+    trophies->unk24 = func_00142F10((s32)operator new[](0x1E210, 0), 0, 0, 0xF10, 0x20);
     Battle23DAE0Object* new_flags = new (0) Battle23DAE0ObjectMade;
 
     trophies->unkd0 = new_flags;
@@ -860,11 +843,11 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
     trophies->unkb8 = 0;
     trophies->unk28 = 0;
     trophies->unk15 = 0;
-    trophies->unk1c = (Battle23DAE0Object2*)func_00101440(func_00101290(func_0010D8E0()), 1);
+    trophies->unk1c = (Battle23DAE0Object2*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), 1);
     trophies->unk20 = (Battle23DAE0Object3*)trophies->unk1c->unk1a8;
     Battle23DAE0Object3* saved_flags = trophies->unk20;
     seed = saved_flags->unk18;
-    func_00457670(saved_flags, &seed, &seal);
+    lib_trophy_flags_checksum((LibTrophyFlags*)saved_flags, (const u32*)&seed, (u32*)&seal);
 
     if (saved_flags->unk1c == seal)
     {
@@ -872,12 +855,12 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
 
         if (own_flags->unk0c == 0)
         {
-            func_00100BE0(own_flags->unk08);
+            operator delete[](own_flags->unk08);
         }
 
         own_flags->unk00 = 300;
         own_flags->unk04 = 0x26;
-        own_flags->unk08 = (u8*)func_00100B00((s32)own_flags->unk04, 0);
+        own_flags->unk08 = (u8*)operator new[]((s32)own_flags->unk04, 0);
         own_flags->unk0c = 0;
         Battle23DAE0Object* cleared_flags = trophies->unkd0;
         s32 byte_count = cleared_flags->unk04;
@@ -896,12 +879,12 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
             copied_flags->unk08[i] = source_flags->unk08[i];
         }
 
-        func_00457520(trophies->unkd0);
+        lib_trophy_flags_update_checksum((LibTrophyFlags*)trophies->unkd0);
     }
 
     Battle23DAE0Object3* checked_flags = trophies->unk20;
     second_seed = checked_flags->unk18;
-    func_00457670(checked_flags, &second_seed, &second_seal);
+    lib_trophy_flags_checksum((LibTrophyFlags*)checked_flags, (const u32*)&second_seed, (u32*)&second_seal);
 
     if (checked_flags->unk1c != second_seal || setting_value(trophies->unk1c) == 0 || trophies->unk1c->unk18d == 0 || trophies->unk1c->unk25_bits.bit6 == 0)
     {

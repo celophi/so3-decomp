@@ -59,7 +59,7 @@ public:
     float unk2b0;
     float unk2b4;
     float frame_step;
-    s32 unk2bc;
+    s32 depth_offset;
     u8* unk2c0;
     u8 unk2c4_0 : 1;
     u8 unk2c4_1 : 1;
@@ -138,11 +138,41 @@ public:
      */
     void func_003F1330(s32 mode);
 
+    /**
+     * @brief Set how far the effect and its rings advance per update.
+     * @param step Ticks per update; zero stops them.
+     */
+    void set_frame_step(float step)
+    {
+        frame_step = step;
+        LibExpandingRings* rings = held;
+
+        if (rings != 0)
+        {
+            rings->frame_step = step;
+        }
+    }
+
+    /**
+     * @brief Set how far below the overlay depth the effect and its rings are drawn.
+     * @param offset Depth offset.
+     */
+    void set_depth_offset(s32 offset)
+    {
+        depth_offset = offset;
+        LibExpandingRings* rings = held;
+
+        if (rings != 0)
+        {
+            rings->depth_offset = offset;
+        }
+    }
+
     LibDisplay* display;
     LibPacketBuffer* packet;
     void* unk9c;
     LibScreenGridPoint* unka0;
-    LibListObject* held;
+    LibExpandingRings* held;
     LibClass171F40* capture;
     u8 unkac[4];
     float unkb0;
@@ -157,7 +187,7 @@ public:
     float unkd4;
     float unkd8;
     float unkdc;
-    u32 unke0;
+    u32 depth_offset;
     s32 unke4;
     float frame_step;
     u32* unkec;

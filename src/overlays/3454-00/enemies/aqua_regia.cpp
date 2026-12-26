@@ -13,13 +13,16 @@
 #include "overlays/3454-00/characters/character_element2.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+class Battle35A620Object11;
+struct Battle35A620Object3;
+struct Battle35A620Object4;
 
 /**
  * @brief Hit an actor. While nobody is held, a hit actor that can act is held by the attack.
@@ -35,7 +38,7 @@ void BattleAquaRegiaAttack::hit_actor_with_aqua_regia_attack(void* origin, void*
         held_actor = (Battle2AAA10Object*)((s32)hit_actor);
     }
 
-    apply_attack_window_hit((Battle3C7E70Object3*)this, origin, point, hit_actor);
+    apply_attack_window_hit((BattleGeneralAttack*)this, origin, point, hit_actor);
 }
 
 void battle_set_part_frame(BattlePartSet* object, float value);
@@ -168,8 +171,6 @@ struct Battle35A620Object9
     u8 unk00[0x10];
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Set the angles of a turn around the vertical axis.
  * @param axis Receives the angles.
@@ -275,7 +276,7 @@ void BattleAquaRegiaAttack::update()
                 if (!(length <= 20.0f))
                 {
                     length = 20.0f;
-                    func_004CF5E0(&pull);
+                    lib_normalize_vector3((float*)&pull);
                     FieldVec4A unused_copy = scale_vector(pull, length);
                 }
 
@@ -284,7 +285,7 @@ void BattleAquaRegiaAttack::update()
         }
     }
 
-    func_003C83D0((Battle3C83D0Object6*)self);
+    BattleGeneralAttack::update();
     BattleStatus* status2 = g_battle->status;
 
     if (status2->pause_flags == 0 && status2->phase <= 8 && self->unk60c != 0)
@@ -315,28 +316,27 @@ void BattleAquaRegiaAttack::update()
 
         Battle35A620Object10 angles;
 
-        func_004CE4C0(&rotation, set_axis(&angles, self->unk610));
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)set_axis(&angles, self->unk610));
         self->unk60c->func_slot34((s32)&rotation);
     }
 }
 
 /**
  * @brief Load the attack and look up its spinning node.
- * @param self Attack to load.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the attack.
  * @return Whether loading worked.
  */
-s32 load_aqua_regia_attack(BattleActor* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleAquaRegiaAttack::load_aqua_regia_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    s32 is_loaded = ((BattleGeneralAttack*)self)->load_general_attack(model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
+    s32 is_loaded = ((BattleGeneralAttack*)this)->load_general_attack(model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
 
     if (is_loaded != 0)
     {
-        self->unk60c = (s32)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E3EE8);
-        self->unk614 = 0x3CD67750;
+        spinning_node = lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3EE8);
+        spin_speed = 0.02617994f;
     }
 
     return is_loaded;
@@ -347,7 +347,6 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle35AB20Object5;
 extern u8 D_3E16C0[];
@@ -361,35 +360,6 @@ struct Battle35AB20Object5
     u8 unkb8c[0x6C];
     BattleActionData* unkbf8[50];
     u8 unkcc0[1];
-};
-
-struct Battle35AB20Object2Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle35AB20Object2 : public Battle35AB20Object2Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
 };
 
 struct Battle35AB20Object6
@@ -444,12 +414,9 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
 
     if (attack != 0)
     {
-        attack->target = (void*)self->unkb88;
-        attack->attacker = self;
-        ((Battle35AB20Object2*)&attack->pool)->func_slot2C();
+        attack->set_actors((void*)self->unkb88, self);
         s32 action = self->unk561;
-        attack->attack_kind = 1;
-        attack->attack_index = action;
+        attack->set_attack(1, action);
         attack->emitter_count = record_data->unk0c;
         attack->unk458[0] = 0;
         attack->waits_for_particles = 1;
@@ -484,21 +451,19 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
 
         if (attack->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk00)), animation_data, copied_shape_data, 1) & 0xFF)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, attack, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
                 attack->pool = 2;
                 attack->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 has_failed = 0;
                 BattleActionData* action_data = self->unkbf8[self->unk561];
                 BattleActionTiming* timing = (BattleActionTiming*)action_data->timings;
                 attack->hit_interval = (float)(s32)action_data->hit_interval;
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack,
-                                        add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame),
-                                        action_data->hit_sound);
+                attack->set_window_sound(attack->add_window(4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame), action_data->hit_sound);
             }
         }
 
@@ -537,7 +502,7 @@ void BattleAquaRegiaActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
+        if (!(battle_get_part_frame(&part_set) < 40.0f))
         {
             action_step++;
             drained_count = 0;
@@ -579,7 +544,7 @@ void BattleAquaRegiaActor::update_skill_2()
             characters = (BattleCharacterManager*)((u8*)characters + 4);
         } while (i < 0xB);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 110.0f))
+        if (!(battle_get_part_frame(&part_set) < 110.0f))
         {
             action_step++;
             return;
@@ -587,7 +552,7 @@ void BattleAquaRegiaActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -616,7 +581,7 @@ void BattleAquaRegiaActor::update_skill_1()
         position.y = 0.0f;
         position.z = 150.0f;
         position.w = 1.0f;
-        vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &position, &position);
+        vu0_dot_matrix_rows(&sound_emitter->transform, &position, &position);
         position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&position, 0);
         this->attack.object = (BattleGeneralAttack*)create_aqua_regia_attack(this, D_3E16C0, &position, (void*)(s32)&rotation, &this->attack.slot);
         enemy_play_voice(0x1694);

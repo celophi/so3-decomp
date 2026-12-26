@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/makousen.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -8,7 +7,7 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/makousen_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -27,15 +26,11 @@ void BattleAlbelActor::update_albel_makousen()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 4));
@@ -49,9 +44,9 @@ void BattleAlbelActor::update_albel_makousen()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
+            effect->set_actors(target, this);
             bool has_failed = 1;
-            set_effect_attack(*effect, 2, ability);
+            effect->set_attack(2, ability);
             effect->model->linked = model;
             effect->unk458[0] = 0;
             FieldVec4A position = this->position;
@@ -61,8 +56,8 @@ void BattleAlbelActor::update_albel_makousen()
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -71,7 +66,7 @@ void BattleAlbelActor::update_albel_makousen()
                     effect->slot = slot;
                     skill_effect.pool = 4;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -156,11 +151,7 @@ void BattleAlbelActor::update_albel_makousen()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

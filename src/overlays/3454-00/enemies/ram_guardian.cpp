@@ -20,7 +20,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
@@ -30,11 +30,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
-class Battle326ED0Object2;
-class Battle326ED0Object3;
 struct Battle39AFD0Object;
 struct ObjAAAA0;
 
@@ -48,17 +44,6 @@ extern FieldVec4A D_3E2BD0[];
 extern u8 D_3E2BE0[];
 extern u8 D_3E3CE0[];
 
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle3250E0Object4
-{
-    u8 unk00[0x561];
-    u8 unk561;
-    u8 unk562[0x696];
-    BattleActionData* unkbf8[2280];
-    float unk2f98[1];
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -66,17 +51,16 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  *
  * Each one can be hit again only after a delay.
  *
- * @param self Enemy.
  * @param center Center of the blast.
  * @param radius Radius of the blast.
  */
-void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* center, float radius)
+void BattleRamGuardianActor::hit_actors_in_ram_guardian_blast(FieldVec4A* center, float radius)
 {
     FieldVec4A center_position;
     FieldVec4A direction;
     FieldVec4A other_position;
     center_position = (*center);
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
+    float hit_delay = (float)(s32)action_data[action]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -93,7 +77,7 @@ void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* cen
         if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !member->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
-            float hit_delay2 = self->unk2f98[i];
+            float hit_delay2 = hit_delays[i];
 
             if (hit_delay2 <= 0.0f)
             {
@@ -106,95 +90,21 @@ void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* cen
                     direction.y = center_position.y - direction.y;
                     direction.z = center_position.z - direction.z;
                     direction.w = center_position.w;
-                    func_004CF5E0(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
-                    self->unk2f98[i] = hit_delay;
+                    battle_apply_attack_hit(this, member, &direction, 1, action, 0, 0x100, 0, 0);
+                    hit_delays[i] = hit_delay;
                 }
             }
             else
             {
-                self->unk2f98[i] = hit_delay2 - D_1B6688;
+                hit_delays[i] = hit_delay2 - g_frame_ticks;
             }
         }
 
         i++;
     }
 }
-
-class Battle325300Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    BattleRamGuardianActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    FieldVec4A unk460;
-    u8 unk470[0x85];
-    s8 unk4f5;
-    u8 unk4f6[0xA];
-    s32 unk500;
-};
 
 struct Battle325300Object4
 {
@@ -229,58 +139,57 @@ struct Battle325300Object3
  */
 void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data, void* direction_data, void* rotation_data, float duration)
 {
-    Battle325300Object* flight;
+    BattleGeneralFlight* flight;
     BattleRamGuardianActor* self = (BattleRamGuardianActor*)actor;
     Battle325300Object3* files = (Battle325300Object3*)file_data;
     Battle325300Object4* position = (Battle325300Object4*)position_data;
     Battle325300Object5* direction = (Battle325300Object5*)direction_data;
     Battle325300Object6* rotation = (Battle325300Object6*)rotation_data;
-    flight = (Battle325300Object*)new (0) BattleGeneralFlight;
+    flight = new (0) BattleGeneralFlight;
 
     if (flight != 0)
     {
-        flight->unk334 = (s32)self->target;
-        flight->unk338 = self;
-        ((BattleEffectOwner*)&flight->unk290)->link_owner();
+        flight->target = self->target;
+        flight->attacker = self;
+        ((BattleEffectOwner*)&flight->pool)->link_owner();
         s32 action = self->action;
-        flight->unk358 = 1;
-        flight->unk35c = action;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk460, 0, 0, 0.0f);
-        flight->unk298 = 1;
-        flight->unk29c = duration;
-        flight->unk4f5 = 1;
-        set_hit_flash((BattleEffectOwner*)&flight->unk290, 0x12, 0);
-        void* records = (void*)((s32)self + 0xCC0);
-        flight->unk460 = D_3E2BD0[0];
-        flight->unk60 = position->unk00;
-        flight->unk90 = rotation->unk00;
-        flight->unk2b0 = direction->unk00;
-        flight->unk3a2 = 0;
+        flight->set_attack(1, action);
+        flight->set_homing(0, 0, 0.0f);
+        flight->end_mode = 1;
+        flight->end_limit = duration;
+        flight->deletes_itself = 1;
+        set_hit_flash((BattleEffectOwner*)&flight->pool, 0x12, 0);
+        BattleIndexedData* records = &self->effect_records;
+        flight->speed = D_3E2BD0[0];
+        flight->position = position->unk00;
+        flight->rotation = rotation->unk00;
+        flight->direction = direction->unk00;
+        flight->takes_rotation_direction = 0;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk08);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk08 + 1) - record_entry);
         bool has_failed = 1;
 
         if (record_entry2 != 0)
         {
-            if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00),
+            if (flight->load((void*)battle_get_indexed_entry((BattleIndexedData*)records, files->unk00),
                                     battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), record_entry2, 1) &
                 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+                s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
                 if (slot >= 0)
                 {
-                    flight->unk39a = 1;
-                    flight->unk290 = 2;
+                    flight->hit_mode = 1;
+                    flight->pool = 2;
                     has_failed = 0;
-                    flight->unk294 = slot;
+                    flight->slot = slot;
                 }
             }
         }
 
         if (has_failed)
         {
-            flight->func_slot10();
+            flight->destroy();
             FlushCache(0);
         }
     }
@@ -468,7 +377,7 @@ void create_ram_guardian_sphere(void* self, s32 color, void* position, float gro
 
         if (target->func_slot108() != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, target, 0, 2);
+            s32 slot = g_battle->app->effects->add(target, 0, 2);
 
             if (slot >= 0)
             {
@@ -487,35 +396,6 @@ void create_ram_guardian_sphere(void* self, s32 color, void* position, float gro
         }
     }
 }
-
-struct Battle325660Object2Base
-{
-    u8 unk00[0x18];
-};
-
-class Battle325660Object2 : public Battle325660Object2Base
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
 
 struct Battle325660Object3
 {
@@ -559,13 +439,8 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
     s32 shape_index;
     void* records;
     s32 shape_data;
-    void* effects;
-    effect = (BattleEffect*)operator new(0x460, 0);
-
-    if (effect != 0)
-    {
-        effect = (BattleEffect*)func_003B3430(effect);
-    }
+    BattleEffectManager* effects;
+    effect = new (0) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -574,9 +449,7 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
-        effect->attacker = this;
-        ((Battle325660Object2*)&effect->pool)->func_slot2C();
+        effect->set_actors(target, this);
         effect->emitter_count = files->unk08;
 
         if (parent == 0)
@@ -628,13 +501,13 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00)), shape_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
+            slot = effects->add(effect, 1, pool);
 
             if (slot >= 0)
             {
                 effect->pool = pool;
                 effect->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
+                serial = effects->get_serial(pool, slot);
                 has_failed = 0;
             }
         }
@@ -675,9 +548,9 @@ void BattleRamGuardianActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             clear_vector((LibVector4*)&angles);
             angles.z = 1.0f;
@@ -716,7 +589,7 @@ void BattleRamGuardianActor::update_skill_2()
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 130.0f))
+        if (!(battle_get_part_frame(&part_set) < 130.0f))
         {
             action_step++;
         }
@@ -735,14 +608,14 @@ void BattleRamGuardianActor::update_skill_2()
             joint_position.y = blast_node->transform.m[1][3];
             joint_position.z = blast_node->transform.m[2][3];
             joint_position.w = 1.0f;
-            hit_actors_in_ram_guardian_blast((Battle3250E0Object4*)this, &joint_position, 300.0f);
+            hit_actors_in_ram_guardian_blast(&joint_position, 300.0f);
         }
 
         break;
     case 2:
-        BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
         {
             action_step++;
             extend_attack_boost((ObjAAAA0*)this, 0x180, 1200.0f);
@@ -815,8 +688,8 @@ void BattleRamGuardianActor::update_skill_1()
 
         if (!(frame < hit_frame))
         {
-            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)(((s32)sound_emitter + 0x90)));
-            func_004CCBE0(&rotation, &forward);
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)&sound_emitter->transform);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&forward);
             position = this->position;
             position.y -= 50.0f;
             shoot_ram_guardian_flight(this, D_3E2BC0, &position, &forward, &this->rotation, 700.0f);
@@ -924,7 +797,7 @@ void BattleRamGuardianActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the node of the blast. */

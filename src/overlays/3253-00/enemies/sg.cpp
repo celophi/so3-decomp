@@ -14,7 +14,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
@@ -25,16 +25,8 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
-struct Battle350EB0Object13;
-class Battle350EB0Object4;
-struct Battle350EB0Object9;
 struct Battle351350Object;
-struct Battle3516D0Object10;
-class Battle3516D0Object4;
-
 extern FieldVec4A D_3E5380[];
 extern FieldVec4A D_3E5390[];
 extern s32 D_3E53A0[];
@@ -116,7 +108,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle350EB0Object9* unk178;
+    BattleSgActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -138,21 +130,6 @@ public:
     s8 unk2b9;
     u8 unk2ba[0x6];
     s32 unk2c0;
-};
-
-struct Battle350EB0Object9
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0x214];
-    Battle350EB0Object4* unk268;
-    u8 unk26c[0x2FE];
-    u8 unk561;
-    u8 unk562[0x61D];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcc0[8912];
-    s32 unk2f90;
 };
 
 class Battle350EB0Object3
@@ -181,66 +158,6 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle350EB0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x2E];
-    u8 unk90[12];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle350EB0Object5
 {
     s32 unk00;
@@ -251,12 +168,6 @@ struct Battle350EB0Object5
 extern Battle350EB0Object5 D_3E5410[];
 
 extern Battle350EB0Object5 D_3E5420[];
-
-struct Battle350EB0Object13
-{
-    u8 unk00[0x208];
-    Battle350EB0Object4* unk208;
-};
 
 struct Battle350EB0Object7
 {
@@ -328,7 +239,7 @@ static inline void set_range(float* out, float first, float second, float third)
  * @param self Enemy that acts.
  * @param kind 0 for the shot of attack 0, 1 for the shot of attack 6.
  */
-void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
+void shoot_sg_bullet(BattleSgActor* self, s32 kind)
 {
     Battle350EB0Object2* bullet;
     FieldVec4A start;
@@ -344,41 +255,41 @@ void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
 
         if (bullet != 0)
         {
-            bullet->unk174 = self->unkb88;
+            bullet->unk174 = (s32)self->target;
             bullet->unk178 = self;
             ((Battle350EB0Object3*)&bullet->unkd0)->func_slot2C();
-            s32 action = self->unk561;
+            s32 action = self->action;
             bullet->unk198 = 1;
             bullet->unk19c = action;
             init_flight_homing((FlightHoming*)&bullet->unk220, 0, 0, 0.0f);
-            float range = ((float*)D_3E53B0)[self->unk2f90];
+            float range = ((float*)D_3E53B0)[self->variant];
             bullet->unkd8 = 1;
             bullet->unkdc = range;
             bullet->unk2b5 = 1;
-            Battle350EB0Object4* node = self->unk268;
+            LibTransform* node = self->control_joint3;
 
             if (node == 0)
             {
                 func_115C20(408, D_3E7AC8, 0x18A89, 0, 0, 0, 0);
             }
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            start.x = node->unk9c;
-            start.y = node->unkac;
-            start.z = node->unkbc;
+            start.x = node->transform.m[0][3];
+            start.y = node->transform.m[1][3];
+            start.z = node->transform.m[2][3];
             start.w = 1.0f;
             bullet->unk60 = start;
             set_vector((LibVector4*)&direction, 0.0f, -1.0f, 0.0f, 0.0f);
-            vu0_dot_matrix_rows(node->unk90, &direction, &direction);
-            func_004EA000(&direction);
+            vu0_dot_matrix_rows(&node->transform, &direction, &direction);
+            lib_normalize_vector3((float*)&direction);
             bullet->unkf0 = direction;
             bullet->unk1e2 = 0;
             resident_sound_play_at(g_sound, 0x16F, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
-            void* records = self->unkcc0;
+            void* records = (u8*)&self->effect_records;
 
             switch (kind)
             {
@@ -396,7 +307,7 @@ void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
 
             if (shape_data != 0 && bullet->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), shape_data, 1) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, bullet, (s32)1, (s32)2);
+                s32 slot = g_battle->app->effects->add(bullet, (s32)1, (s32)2);
 
                 if (slot >= 0)
                 {
@@ -409,16 +320,16 @@ void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
                     clear_vector((LibVector4*)&flash_position);
                     clear_vector((LibVector4*)&flash_rotation);
                     BattleEffectBody* flash = (BattleEffectBody*)(s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E5440, (FieldVec4A*)&flash_position, (FieldVec4A*)&flash_rotation,
-                        self->unk50, (Battle27BD10Object6*)0, (float)D_3E53A0[0]);
+                        (s32)self->model, (Battle27BD10Object6*)0, (float)D_3E53A0[0]);
 
                     if (flash != 0)
                     {
-                        ((Battle350EB0Object13*)flash->sound_emitter)->unk208 = self->unk268;
+                        ((LibTransform*)flash->sound_emitter)->parent_transform = self->control_joint3;
                     }
 
                     if (kind != 0)
                     {
-                        const Battle350EB0Object7* tail_color = &D_3E53D0[self->unk2f90];
+                        const Battle350EB0Object7* tail_color = &D_3E53D0[self->variant];
                         set_range(&tail_settings.unk00, tail_color->unk00, tail_color->unk04, tail_color->unk08);
                         tail_settings.unk0c = 96.0f;
                         set_range(&tail_settings.unk10, tail_color->unk00, tail_color->unk04, tail_color->unk08);
@@ -466,7 +377,7 @@ void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
             {
                 bullet->func_slot10();
                 bullet = 0;
-                func_0013DAA0(0);
+                FlushCache(0);
             }
         }
 
@@ -522,7 +433,7 @@ void BattleSgActor::update_sg_burst_attack()
 
             if (!(frame < (float)(u32)timing->unk02))
             {
-                shoot_sg_bullet((Battle350EB0Object9*)this, 1);
+                shoot_sg_bullet((BattleSgActor*)this, 1);
                 action_step++;
             }
         }
@@ -595,7 +506,7 @@ void BattleSgActor::update_attack()
 
                 if (!(frame < (float)(u32)timing->unk02))
                 {
-                    shoot_sg_bullet((Battle350EB0Object9*)this, 0);
+                    shoot_sg_bullet((BattleSgActor*)this, 0);
                     action_step++;
                 }
             }
@@ -717,72 +628,6 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle3516D0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x2E];
-    u8 unk90[12];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle3516D0Object10
-{
-    u8 unk00[0x208];
-    Battle3516D0Object4* unk208;
-};
-
 /**
  * @brief Create the muzzle flash of the gun without moving or turning it.
  * @param self Enemy that shoots.
@@ -838,26 +683,26 @@ void BattleSgActor::update_skill_1()
                     float range = D_3E53B0[variant];
                     flight->unk298 = 1;
                     flight->unk29c = range;
-                    Battle3516D0Object4* node = (Battle3516D0Object4*)control_joint3;
+                    LibTransform* node = (LibTransform*)control_joint3;
 
                     if (node == 0)
                     {
                         func_115C20(217, D_3E7AC8, 0x18A89, 0, 0, 0, 0);
                     }
 
-                    if (node->unk61 == 0)
+                    if (node->matrix_ready == 0)
                     {
-                        node->func_slot60();
+                        node->update_transform_matrix();
                     }
 
-                    start.x = node->unk9c;
-                    start.y = node->unkac;
-                    start.z = node->unkbc;
+                    start.x = node->transform.m[0][3];
+                    start.y = node->transform.m[1][3];
+                    start.z = node->transform.m[2][3];
                     start.w = 1.0f;
                     flight->unk60 = start;
                     set_vector((LibVector4*)&direction2, 0.0f, -1.0f, 0.0f, 0.0f);
-                    vu0_dot_matrix_rows(node->unk90, &direction2, &direction2);
-                    func_004EA000(&direction2);
+                    vu0_dot_matrix_rows(&node->transform, &direction2, &direction2);
+                    lib_normalize_vector3((float*)&direction2);
                     flight->unk2b0 = direction2;
                     flight->unk3a2 = 0;
                     resident_sound_play_at(g_sound, 0x16F, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
@@ -872,7 +717,7 @@ void BattleSgActor::update_skill_1()
                         if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, D_3E5430[0]),
                                                 battle_get_indexed_entry((BattleIndexedData*)records, D_3E5434[0]), shape_data, 1) != 0)
                         {
-                            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+                            s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
                             if (slot >= 0)
                             {
@@ -897,7 +742,7 @@ void BattleSgActor::update_skill_1()
 
                                         if (flash != 0)
                                         {
-                                            ((Battle3516D0Object10*)flash->sound_emitter)->unk208 = (Battle3516D0Object4*)control_joint3;
+                                            ((LibTransform*)flash->sound_emitter)->parent_transform = (LibTransform*)control_joint3;
                                         }
                                     }
                                 }
@@ -948,8 +793,8 @@ void BattleSgActor::update_special_attack_1()
         {
             BattleActionData* action_data = this->action_data[action];
             BattleActionTiming* target5 = &action_data->timings[1];
-            add_attack_window((Battle3C8390Object2*)attack, 8, (float)(u32)target5->start_frame, (float)(u32)target5->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window(8, (float)(u32)target5->start_frame, (float)(u32)target5->end_frame);
+            this->attack.object->set_window_sound(1, action_data->unk54);
         }
 
         action_step++;
@@ -991,7 +836,7 @@ void BattleSgActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Look up the joints and the weapon node, and pick the variant from the character id. */

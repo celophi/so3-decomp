@@ -7,6 +7,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_laser.h"
 
+class BattleScreenFade;
 class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
@@ -77,7 +78,7 @@ public:
     u8 unk2f90[0x4];
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> star_effect;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     s32 star_nodes[2][12];
     float star_glow_times[12];
     float star_hit_delays[12];
@@ -86,7 +87,7 @@ public:
     void* cylinder_node;
     void* wave_node;
     s32 binding_result;
-    void* screen_fade;
+    BattleScreenFade* screen_fade;
     s16 screen_fade_slot;
     s16 screen_fade_pool;
     BattleActor* bound_actor;

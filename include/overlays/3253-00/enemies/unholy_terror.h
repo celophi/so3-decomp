@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle335240Object2;
+class BattleUnholyTerrorActor;
 class BattleUnholyTerrorActor;
 class BattleEffect;
 
@@ -54,6 +54,6 @@ public:
  * @param self Enemy.
  * @param kind Zero for HP, one for MP.
  */
-void drain_unholy_terror_target(Battle335240Object2* self, s32 kind);
+void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind);
 
 #endif

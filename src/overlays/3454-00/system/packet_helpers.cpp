@@ -2,8 +2,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
-void func_004DC4F0(void* object0, u32 value1, u32 value2, void* object3, u32 value4, void* object5);
-
 /**
  * @brief Set up a GIF tag for four textured vertices, each with its own color.
  * @param tag Tag.
@@ -183,77 +181,77 @@ public:
  * the last transfer.
  * @param texture Texture file.
  * @param allocation Block to free afterwards.
- * @param palette_format Pixel format of the palette.
- * @param palette_address Address for the palette, or zero.
+ * @param image_format Pixel format of the image.
  * @param image_address Address for the image, or zero.
- * @param palette_x X position of the palette.
- * @param palette_y Y position of the palette.
+ * @param palette_address Address for the palette, or zero.
  * @param image_x X position of the image.
  * @param image_y Y position of the image.
- * @param palette_buffer_width Buffer width of the palette in pixels, or zero for the one in the file.
+ * @param palette_x X position of the palette.
+ * @param palette_y Y position of the palette.
  * @param image_buffer_width Buffer width of the image in pixels, or zero for the one in the file.
+ * @param palette_buffer_width Buffer width of the palette in pixels, or zero for the one in the file.
  */
-void upload_battle_texture(s32 texture, s32 allocation, s16 palette_format, s32 palette_address, s32 image_address, s16 palette_x, s32 palette_y, s16 image_x,
-                           s16 image_y, s32 palette_buffer_width, s32 image_buffer_width)
+void upload_battle_texture(s32 texture, s32 allocation, s32 image_format, s32 image_address, s32 palette_address, s32 image_x, s32 image_y, s32 palette_x,
+                           s16 palette_y, s32 image_buffer_width, s32 palette_buffer_width)
 {
     s32 state3;
     s32 state2;
     Battle1F2A80Object* target8 = (Battle1F2A80Object*)(texture + 0x10);
 
-    if (image_address != 0)
+    if (palette_address != 0)
     {
-        Battle1F2A80Object2* target2 = (Battle1F2A80Object2*)func_00100AC0(0x70, 0);
-        func_00121FE0(0);
+        Battle1F2A80Object2* target2 = (Battle1F2A80Object2*)operator new(0x70, 0);
+        FlushCache(0);
         Battle1F2A80Object3* target6 = (Battle1F2A80Object3*)((s32)target8 + target8->unk14);
 
-        if (image_buffer_width <= 0)
+        if (palette_buffer_width <= 0)
         {
             state3 = (target6->unk20 >> 0x30) & 0x3F;
         }
         else
         {
-            state3 = image_buffer_width / 0x40;
+            state3 = palette_buffer_width / 0x40;
         }
 
         u64 value40 = target6->unk40;
-        func_0012F868(target2, (s16)image_address, (s16)state3, target8->unk18, image_x, image_y, (s16)(value40 & 0xFFF), (s16)((value40 >> 0x20) & 0xFFF));
+        sceGsSetDefLoadImage((GsLoadImage*)target2, (s16)palette_address, (s16)state3, target8->unk18, palette_x, palette_y, (s16)(value40 & 0xFFF), (s16)((value40 >> 0x20) & 0xFFF));
         BattleTextureUpload* target5 = 0;
         target2->unk60 = (s32)target6->unk80;
 
-        if (palette_address == 0)
+        if (image_address == 0)
         {
             BattleTextureUpload* target3 = new (0) BattleTextureUpload((void*)allocation);
 
             target5 = target3;
         }
 
-        func_00121FE0(0);
-        func_004DC4F0(D_1B65DC, 1, 1, target2, 0, target5);
+        FlushCache(0);
+        g_packet_queue->enqueue(1, 1, target2, 0, target5);
     }
 
     Battle1F2A80Object5* target7 = (Battle1F2A80Object5*)((s32)target8 + target8->unk0c);
 
-    if (palette_address != 0)
+    if (image_address != 0)
     {
-        Battle1F2A80Object6* target = (Battle1F2A80Object6*)func_00100AC0(0x70, 0);
-        func_00121FE0(0);
+        Battle1F2A80Object6* target = (Battle1F2A80Object6*)operator new(0x70, 0);
+        FlushCache(0);
         Battle1F2A80Object7* target9 = (Battle1F2A80Object7*)((s32)target8 + target7->unk08);
 
-        if (palette_buffer_width <= 0)
+        if (image_buffer_width <= 0)
         {
             state2 = (target9->unk20 >> 0x30) & 0x3F;
         }
         else
         {
-            state2 = palette_buffer_width / 0x40;
+            state2 = image_buffer_width / 0x40;
         }
 
-        func_0012F868(target, (s16)palette_address, (s16)state2, palette_format, palette_x, (s16)palette_y, target7->unk00, target7->unk02);
+        sceGsSetDefLoadImage((GsLoadImage*)target, (s16)image_address, (s16)state2, image_format, image_x, (s16)image_y, target7->unk00, target7->unk02);
         target->unk60 = (s32)target9->unk80;
         BattleTextureUpload* target4 = new (0) BattleTextureUpload((void*)allocation);
 
-        func_00121FE0(0);
-        func_004DC4F0(D_1B65DC, 1, 1, target, 0, target4);
+        FlushCache(0);
+        g_packet_queue->enqueue(1, 1, target, 0, target4);
     }
 }
 

@@ -56,7 +56,7 @@ void BattleDashEffect::update()
             third_step++;
         }
 
-        func_003AD2A0((BattleEffect*)this);
+        BattleEffect::update();
 
         if (third_step <= 2 && g_battle->status->phase <= 4)
         {

@@ -5,12 +5,7 @@
 #include "overlays/3454-00/battle_models.h"
 
 struct BattleWaveHitSettings;
-struct Battle39FE30Object2;
-struct Battle39FE80Object2;
-struct Battle39FF00Object2;
-struct Battle39FF50Object3;
 struct Battle3A05E0Object17;
-struct Battle3A16D0Object3;
 class BattleMultiWaveModel;
 
 /**

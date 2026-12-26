@@ -14,7 +14,7 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/enemy_helpers.h"
 
@@ -24,7 +24,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 class Battle3B31B0Object2;
 struct Battle3B5210Object;
@@ -34,30 +33,6 @@ extern s32 D_3E6240[];
 extern s32 D_3E6244[];
 extern s32 D_3E6248[];
 extern u8 D_3E6250[];
-
-struct Battle32C070Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    u8 unk290[8];
-    s32 unk298;
-    u8 unk29c[0x4];
-    float unk2a0;
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    u8 unk2b0[136];
-    void* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x8];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d;
-    u8 unk36e[0xE2];
-    u8 unk460[0x10];
-};
 
 struct Battle32C070Object3
 {
@@ -88,7 +63,7 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
 /** @brief Move the effect, hit what it meets and fade it out at its end. */
 void BattleSoldier04Effect::update()
 {
-    Battle32C070Object2* self = (Battle32C070Object2*)this;
+    BattleSoldier04Effect* self = (BattleSoldier04Effect*)this;
     void* hit_actor;
     FieldVec4A color;
     FieldVec4A new_position;
@@ -96,29 +71,29 @@ void BattleSoldier04Effect::update()
     Battle32C070Object3 hit_query;
     s32 hit_kind;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleEffect::update();
     ((BattleEffectOwner*)(&(BattleEffectOwner&)*this))->update_effect_shape_lines();
-    u8 phase = self->unk36c;
-    float fade_time = self->unk368;
+    u8 phase = self->state;
+    float fade_time = self->timer;
 
     switch (phase)
     {
     case 2:
-        if (((BattleEffectOwner*)self->unk290)->has_live_particles() == 0)
+        if (((BattleEffectOwner*)&self->pool)->has_live_particles() == 0)
         {
-            self->unk36c = 4;
+            self->state = 4;
         }
 
         break;
     case 3:
         if (!(fade_time < 56.0f))
         {
-            self->unk36c = 4;
+            self->state = 4;
         }
 
         float brightness = ee_max(1.0f - 0.055555556f * fade_time, 0.0f);
@@ -127,23 +102,23 @@ void BattleSoldier04Effect::update()
         color.z = brightness;
         color.w = brightness;
         battle_effect_body_set_color((Battle270810Object6*)self, &color);
-        const void* point = &self->unk60;
-        const void* direction = self->unk2b0;
+        const void* point = &self->position;
+        const void* direction = (u8*)&self->direction;
         vu0_move_along_xyz_scale_first(&new_position, point, direction, 50.0f * g_frame_ticks);
         g_battle->app->stage_holder->stage->sample_ground_height(&new_position, (Battle265660Object3*)&new_position.y);
-        self->unk60 = new_position;
+        self->position = new_position;
         break;
     case 0:
         if (!(fade_time < 20.0f) && 1.0f - 0.16666667f * (fade_time - 20.0f) <= 0.0f)
         {
-            self->unk36c = 3;
+            self->state = 3;
         }
 
-        const void* point2 = &self->unk60;
-        const void* facing = self->unk2b0;
+        const void* point2 = &self->position;
+        const void* facing = (u8*)&self->direction;
         vu0_move_along_xyz_scale_first(&ray_end, point2, facing, 50.0f * g_frame_ticks);
 
-        if (self->unk36d == 0)
+        if (self->second_step == 0)
         {
             u8 one = 1;
             hit_query.unk0c = one;
@@ -154,7 +129,7 @@ void BattleSoldier04Effect::update()
             hit_query.unk08 = (s32)&hit_actor;
             hit_query.unk0d = 0;
             hit_query.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)self->unk290, &hit_query);
+            hit_kind = find_effect_hit((Battle3B5210Object*)&self->pool, &hit_query);
         }
         else
         {
@@ -163,51 +138,51 @@ void BattleSoldier04Effect::update()
 
         if (hit_kind == 0)
         {
-            if (self->unk338 == 0)
+            if (self->attacker == 0)
             {
                 func_115C20(435, D_3E7588, 0x18A97, 0, 0, 0, 0);
             }
 
-            if (self->unk358 == -1)
+            if (self->attack_kind == -1)
             {
                 func_115C20(436, D_3E7588, 0x18A98, 0, 0, 0, 0);
             }
 
-            if (self->unk35c == -1)
+            if (self->attack_index == -1)
             {
                 func_115C20(437, D_3E7588, 0x18A98, 0, 0, 0, 0);
             }
 
-            battle_apply_attack_hit(self->unk338, hit_actor, self->unk460, self->unk358, self->unk35c, &ray_end, 0x100, 0, 0);
-            self->unk36c = 2;
+            battle_apply_attack_hit(self->attacker, hit_actor, self->unk460, self->attack_kind, self->attack_index, &ray_end, 0x100, 0, 0);
+            self->state = 2;
         }
         else if (hit_kind == 3)
         {
-            self->unk36c = 4;
+            self->state = 4;
         }
         else if (!(fade_time < self->unk2a0))
         {
-            if (self->unk298 == 0)
+            if (self->end_mode == 0)
             {
-                self->unk36c = 2;
+                self->state = 2;
             }
             else
             {
-                self->unk36c = 3;
+                self->state = 3;
                 fade_time = 0.0f;
             }
         }
 
-        self->unk60 = ray_end;
+        self->position = ray_end;
         break;
     case 4:
     default:
-        ((Battle32C070Object*)self->unk290)->func_slot0C();
+        ((Battle32C070Object*)&self->pool)->func_slot0C();
         break;
     }
 
     fade_time += g_frame_ticks;
-    self->unk368 = fade_time;
+    self->timer = fade_time;
 }
 
 struct Battle32C3D0Object
@@ -417,7 +392,7 @@ void BattleSoldier04Actor::update_skill_2()
                                              battle_get_indexed_entry((BattleIndexedData*)records, D_3E6244[0]), record_entry2, 1) &
                         0xFF)
                     {
-                        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, timing2, 1, 2);
+                        s32 slot = g_battle->app->effects->add(timing2, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -539,5 +514,5 @@ void BattleSoldier04Actor::on_state_change(u8 new_state, u8 previous_state)
         aligns_to_model = 1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

@@ -1,4 +1,4 @@
-#include "overlays/3454-00/skills/adray_sirocco.h"
+#include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
@@ -17,29 +17,8 @@
 #include "overlays/3454-00/skills/adray.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle2B8150Object6;
-struct Battle2DEF80Object;
-class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-class LibTransform;
-
-struct BattleIndexedDataBlock;
-struct BattlePartSet;
-class BattlePlayerActor;
-struct IndexedRecordTableOwnertext_003C1A40;
-
-struct Battle2EFD20Object4;
-struct Battle2F00B0Object8;
-struct Battle2F1420Object4;
-class Battle2F1CE0Object;
-class Battle2F1CE0Object4;
-struct Battle2F2F50Object2;
-struct Battle2F2F50Object3;
-struct Battle2F2F50Object6;
-struct Battle2F3850Object2;
-struct Battle3B4160Object2;
 
 extern u8 D_161B30[];
 extern float D_3DD648[];
@@ -55,102 +34,68 @@ extern u8 D_3E1058[];
 extern u8 D_3E1068[];
 extern u8 D_3E1078[];
 
-u32 func_0010CF80();
-
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2EF640Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleAdrayActor* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-};
-
 /**
  * @brief Run Adray's Sirocco: one attack with a long hit window and a last hit that pushes the target up.
  */
 void BattleAdrayActor::update_adray_sirocco()
 {
-    Battle2EF640Object3 settings;
-    FieldVec4A position;
-    FieldVec4A direction;
-
     switch (action_step)
     {
     case 0:
+    {
         reset_adray_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat((BattlePartSet*)part_set.parts, 0);
+        set_motion_repeat(&part_set, 0);
         action_step++;
-        void* old_sequencer = sequencer;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
-
-        void* skill_data = &ability_data[find_ability_slot(ability)];
-        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 5));
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        settings.unk00 = (s32)skill_data;
-        settings.unk04 = 0;
-        settings.unk08 = 2;
-        settings.unk0c = 1;
-        settings.unk10 = (s32)&this->position;
-        settings.unk18 = (s32)&rotation;
-        settings.unk1c = (s32)model;
-        settings.unk20 = 8;
-        settings.unk24 = this;
-        settings.unk28 = (s32)target;
-        settings.unk2c = 2;
-        settings.unk30 = ability;
-        settings.unk34 = 15.0f;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(skill_data, 5));
+        BattleAttackSettings settings;
+        settings.data = skill_data;
+        settings.model_entry = 0;
+        settings.animation_entry = 2;
+        settings.shape_entry = 1;
+        settings.position = &this->position;
+        settings.rotation = &rotation;
+        settings.parent = model;
+        settings.emitter_count = 8;
+        settings.attacker = this;
+        settings.target = target;
+        settings.attack_kind = 2;
+        settings.attack_index = ability;
+        settings.hit_interval = 15.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
-            add_attack_window((Battle3C8390Object2*)attack, 4, 193.0f, 267.0f);
-            s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 268.0f, 285.0f);
-            set_all_attack_windows_resistance(attack, 0x20);
-            set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0xFF);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 30.0f, 40.0f);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0x17A);
-            skill_effect.pool = settings.unk3a;
-            skill_effect.slot = settings.unk38;
-            skill_effect.serial = settings.unk3c;
+            attack->add_window(4, 193.0f, 267.0f);
+            s32 last_window = attack->add_window(4, 268.0f, 285.0f);
+            attack->set_all_windows_resistance(0x20);
+            attack->set_window_down_chance(last_window, 0xFF);
+            attack->set_window_knockback(last_window, 30.0f, 40.0f);
+            attack->set_window_sound(last_window, 0x17A);
+            skill_effect.pool = settings.pool;
+            skill_effect.slot = settings.slot;
+            skill_effect.serial = settings.serial;
         }
 
         skill_effect.object = attack;
         break;
+    }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 191.0f))
+        if (!(battle_get_part_frame(&part_set) < 191.0f))
         {
             BattleGeneralAttack* moved_attack = skill_effect.object;
 
             if (moved_attack != 0)
             {
+                FieldVec4A position;
                 position = this->position;
-                func_004CCBE0(&rotation, &direction);
+                FieldVec4A direction;
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 position.x -= 571.048f * direction.x;
                 position.z -= 571.048f * direction.z;
                 position.y = get_ground_height(&position);
@@ -162,7 +107,7 @@ void BattleAdrayActor::update_adray_sirocco()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 268.0f))
+        if (!(battle_get_part_frame(&part_set) < 268.0f))
         {
             BattleGeneralAttack* running_attack = skill_effect.object;
 
@@ -177,18 +122,12 @@ void BattleAdrayActor::update_adray_sirocco()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             ability_active = 0;
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* finished_sequencer = sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

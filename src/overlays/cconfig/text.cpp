@@ -1120,9 +1120,9 @@ s32 func_00348950(ConfigGridWindow* object, u32 associated, float x, float y, s3
         return 0;
     }
 
-    lib_text_init_resource_rectangle(yes, associated, 0x7E8, 0, 124.0f, 84.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(no, associated, 0x7E9, 0, 124.0f, 120.0f, 0.0f, 0.0f);
-    lib_text_init_resource_rectangle(prompt, associated, 0x1FE4, 0, 24.0f, 16.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(yes, 124.0f, 84.0f, 0.0f, 0.0f, associated, 0x7E8, 0);
+    lib_text_init_resource_rectangle(no, 124.0f, 120.0f, 0.0f, 0.0f, associated, 0x7E9, 0);
+    lib_text_init_resource_rectangle(prompt, 24.0f, 16.0f, 0.0f, 0.0f, associated, 0x1FE4, 0);
     lib_container_attach_widget(object->window_container, yes);
     lib_container_attach_widget(object->window_container, no);
     lib_container_attach_widget(object->window_container, prompt);
@@ -1347,7 +1347,7 @@ s32 func_00349320(ConfigColorWindow* object, u32 associated, float x, float y)
             return 0;
         }
 
-        lib_text_init_resource_rectangle(text, associated, 0x1FDE + i, 0, 12.0f, 12.0f + 24.0f * i, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(text, 12.0f, 12.0f + 24.0f * i, 0.0f, 0.0f, associated, 0x1FDE + i, 0);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), text);
         lib_container_attach_widget(object->window_container, text);
     }
@@ -1525,16 +1525,16 @@ s32 func_00349C70(ConfigCornerWindow* object, u32 associated)
         switch (i)
         {
         case 0:
-            lib_text_init_resource_rectangle(text, associated, 0x1FD9, 0, 16.0f, 16.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(text, 16.0f, 16.0f, 0.0f, 0.0f, associated, 0x1FD9, 0);
             break;
         case 1:
-            lib_text_init_resource_rectangle(text, associated, 0x1FDA, 0, 16.0f, 128.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(text, 16.0f, 128.0f, 0.0f, 0.0f, associated, 0x1FDA, 0);
             break;
         case 2:
-            lib_text_init_resource_rectangle(text, associated, 0x1FDB, 0, 256.0f, 16.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(text, 256.0f, 16.0f, 0.0f, 0.0f, associated, 0x1FDB, 0);
             break;
         case 3:
-            lib_text_init_resource_rectangle(text, associated, 0x1FDC, 0, 256.0f, 128.0f, 0.0f, 0.0f);
+            lib_text_init_resource_rectangle(text, 256.0f, 128.0f, 0.0f, 0.0f, associated, 0x1FDC, 0);
             break;
         }
 
@@ -1709,7 +1709,7 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
             break;
         }
 
-        lib_text_init_resource_rectangle(entry, associated, key, 0, object->x, 16.0f + object->spacing * i, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(entry, object->x, 16.0f + object->spacing * i, 0.0f, 0.0f, associated, key, 0);
         lib_container_attach_widget(object->window_container, entry);
         func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), entry);
         object->entries[i] = entry;
@@ -1729,28 +1729,28 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
             switch (column)
             {
             case 0:
-                lib_text_init_resource_rectangle(text, associated, 0x1FDD, 0, 64.0f, 18.0f + object->spacing * row, 0.0f, 0.0f);
+                lib_text_init_resource_rectangle(text, 64.0f, 18.0f + object->spacing * row, 0.0f, 0.0f, associated, 0x1FDD, 0);
                 break;
             case 1:
                 switch (row)
                 {
                 case 0:
-                    lib_text_init_resource_rectangle(text, associated, 0x7EF, 0, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f);
+                    lib_text_init_resource_rectangle(text, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f, associated, 0x7EF, 0);
                     break;
                 case 1:
-                    lib_text_init_resource_rectangle(text, associated, 0x7EE, 0, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f);
+                    lib_text_init_resource_rectangle(text, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f, associated, 0x7EE, 0);
                     break;
                 case 2:
-                    lib_text_init_resource_rectangle(text, associated, 0x7F0, 0, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f);
+                    lib_text_init_resource_rectangle(text, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f, associated, 0x7F0, 0);
                     break;
                 case 3:
-                    lib_text_init_resource_rectangle(text, associated, 0x7F1, 0, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f);
+                    lib_text_init_resource_rectangle(text, 96.0f, 16.0f + object->spacing * row, 0.0f, 0.0f, associated, 0x7F1, 0);
                     break;
                 }
 
                 break;
             case 2:
-                lib_text_init_resource_rectangle(text, associated, row + 0x1FC8, 0, 136.0f, 16.0f + object->spacing * row, 0.0f, 0.0f);
+                lib_text_init_resource_rectangle(text, 136.0f, 16.0f + object->spacing * row, 0.0f, 0.0f, associated, row + 0x1FC8, 0);
                 break;
             }
 
@@ -1790,7 +1790,7 @@ s32 func_0034A4B0(ConfigBindingWindow* object, u32 associated)
     object->grid->position_grid(0, 268.0f, 224.0f);
     func_00352600(reinterpret_cast<ConfigListOwner*>(&object->grids), object->grid);
     LibTextWidget* hint = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(hint, associated, 0x1FE3, 0, 96.0f, 16.0f + (16.0f + (1.0f + 4.0f * object->spacing)), 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(hint, 96.0f, 16.0f + (16.0f + (1.0f + 4.0f * object->spacing)), 0.0f, 0.0f, associated, 0x1FE3, 0);
     lib_container_attach_widget(object->window_container, hint);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), hint);
     return 1;
@@ -4853,11 +4853,11 @@ s32 func_00351820(ConfigMessageWindow* object, u32 associated)
     }
 
     LibTextWidget* label = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(label, associated, 0x1F40, 0, 16.0f, 6.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(label, 16.0f, 6.0f, 0.0f, 0.0f, associated, 0x1F40, 0);
     lib_container_attach_widget(object->window_container, label);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), label);
     LibTextWidget* hint = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(hint, associated, 0x1F41, 0, 36.0f, 40.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(hint, 36.0f, 40.0f, 0.0f, 0.0f, associated, 0x1F41, 0);
     hint->set_scale(0.65f, 0.65f);
     lib_container_attach_widget(object->window_container, hint);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), hint);
@@ -4868,7 +4868,7 @@ s32 func_00351820(ConfigMessageWindow* object, u32 associated)
     lib_scissor_init_rectangle(clip, object->clip_x, 0.0f, object->clip_width, 56.0f);
     lib_container_attach_widget(object->window_container, clip);
     func_00352C40(reinterpret_cast<ConfigListOwner*>(&object->scissors), clip);
-    lib_text_init_resource_rectangle(object->text, associated, 0x1FA4, 0, object->initial_text_x, 6.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(object->text, object->initial_text_x, 6.0f, 0.0f, 0.0f, associated, 0x1FA4, 0);
     lib_container_attach_widget(object->window_container, object->text);
     func_00352AF0(reinterpret_cast<ConfigListOwner*>(&object->texts), object->text);
     lib_scissor_init_reset(reset_clip, 1);

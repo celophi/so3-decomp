@@ -5,8 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle354320Object5;
-
 /** Battle object with vtable D_163660 in main data. */
 class BattleDemonImpActor : public BattleEnemyActor
 {
@@ -30,7 +28,7 @@ public:
      * @param position Receives the place of the caster, or null.
      * @return One if there is one, otherwise zero.
      */
-    s32 find_casting_character(Battle354320Object5* position);
+    s32 find_casting_character(FieldVec4A* position);
 
     /**
      * @brief Play a motion. While the enemy runs away the walking motions are replaced by the escape motion.

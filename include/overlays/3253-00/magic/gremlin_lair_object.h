@@ -6,7 +6,6 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class BattleGremlinLairGate;
-struct Battle38C150Object9;
 
 /** Battle object with vtable D_1663E0 in main data. */
 class BattleGremlinLairGate : public BattleEffect
@@ -20,7 +19,7 @@ public:
     void release_gremlin();
 
     s32 file_index;
-    Battle38C150Object9* living_count;
+    u8* living_count;
     u8 unk468[0x4];
     s32 creature_count;
     float release_interval;

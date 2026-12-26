@@ -1,6 +1,5 @@
 #include "overlays/3253-00/characters/stack_guard.h"
 #include "overlays/3253-00/characters/animation_manager.h"
-#include "overlays/3253-00/characters/support_auto_complement.h"
 #include "overlays/3253-00/characters/animation_kernel.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -13,6 +12,7 @@ struct Battle2AF0F0Object;
 struct Battle2AF0F0Object9;
 struct Battle2AF540Object;
 struct Battle2AFB00Object10;
+
 void free_channel_keys(LibTrackRoot* channel);
 
 void func_0048DB40(void* value0, void* value1, void* object2);

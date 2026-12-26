@@ -109,6 +109,28 @@ public:
      */
     u8 update_albel_zigzag_attack();
 
+    /** @brief Clean up what an earlier skill left behind before a new one starts. An aura wall jumps to its end. */
+    inline void prepare_skill()
+    {
+        ability_active = 0;
+        has_placed_object = 0;
+        release_sequencer(3);
+
+        BattleGeneralAttack* wall = aura_wall.object;
+
+        if (wall != 0)
+        {
+            bool is_loaded = aura_wall.is_registered();
+
+            if (is_loaded)
+            {
+                battle_set_part_frame(&wall->part_set, 300.0f);
+            }
+
+            aura_wall.clear();
+        }
+    }
+
     BattleEffectHandle<BattleGeneralAttack> skill_effect;
     u8 unk2ecc[0x24];
     BattleEffectHandle<BattleGeneralAttack> attack_effect;
@@ -128,39 +150,6 @@ struct AlbelSlashStep
     float move_frame;
     float distance;
 };
-
-/**
- * @brief Clean up what an earlier skill left behind before a new one starts. An aura wall jumps to its end.
- * @param self Actor to work on.
- */
-static inline void prepare_albel_skill(BattleAlbelActor* self)
-{
-    self->ability_active = 0;
-    self->has_placed_object = 0;
-
-    if (self->sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, self->sequencer, 3);
-        self->sequencer = 0;
-    }
-
-    BattleGeneralAttack* aura_wall = self->aura_wall.object;
-
-    if (aura_wall != 0)
-    {
-        bool is_loaded = self->aura_wall.is_registered();
-
-        if (is_loaded)
-        {
-            battle_set_part_frame(&aura_wall->part_set, 300.0f);
-        }
-
-        self->aura_wall.object = 0;
-        self->aura_wall.pool = -1;
-        self->aura_wall.slot = -1;
-        self->aura_wall.serial = -1;
-    }
-}
 
 void* construct_albel_actor(Battle2E5560Object* self);
 

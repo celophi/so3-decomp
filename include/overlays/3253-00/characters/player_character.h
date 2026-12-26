@@ -15,7 +15,7 @@ struct Battle275CA0Object3;
 class BattlePlayerActor;
 class BattleActor;
 class Battle276C80Actor;
-class Battle2775F0Object2;
+class BattlePlayerActor;
 class BattlePlayerActor;
 struct LibCharacterEquipment;
 
@@ -44,7 +44,7 @@ void update_item_use(Battle2743D0Object5* self);
  * @param count Number of targets.
  * @param targets Target actors.
  */
-void set_item_targets(BattlePlayerActor* self, s32 count, const s32* targets);
+void set_item_targets(BattlePlayerActor* self, s32 count, BattleActor* const* targets);
 
 /**
  * @brief Roll the special effects of the ability that is linked to an attack, and return its fury factor.
@@ -102,6 +102,6 @@ void update_player_on_state_change(Battle276C80Actor* self, u8 new_state, s32 pr
  *
  * @param self Character.
  */
-void update_victory_pose(Battle2775F0Object2* self);
+void update_victory_pose(BattlePlayerActor* self);
 
 #endif

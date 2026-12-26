@@ -5,7 +5,9 @@
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/rock_emitter.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
+
+struct Battle2686C0Object3;
 
 struct Battle2686C0Object2
 {
@@ -34,7 +36,7 @@ s32 BattleContactEffect::func_002686C0(void* model, s32 motion, s32 shape, s32 e
         return 0;
     }
 
-    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, this, 1, 2);
+    s32 handle = g_battle->app->effects->add(this, 1, 2);
 
     if (handle < 0)
     {
@@ -50,34 +52,13 @@ s32 BattleContactEffect::func_002686C0(void* model, s32 motion, s32 shape, s32 e
     return 1;
 }
 
-struct Battle268770Object4
-{
-    u8 unk00[0x4];
-};
-
-struct Battle268770Object3
-{
-    Battle268770Object4 unk00[116];
-    float unk1d0;
-    float unk1d4;
-    float unk1d8;
-    u8 unk1dc[0x14];
-    u8 unk1f0;
-    u8 unk1f1[0xF];
-    s32 unk200;
-    s32 unk204;
-    s32 unk208;
-    s32 unk20c[4];
-    float unk21c;
-};
-
 /**
  * @brief Let the color of the stage move from one enabled color to the next, with a rest in between.
  * @param self Stage with changing colors.
  */
-void update_color_cycling_field(Battle268770Object3* self)
+void update_color_cycling_field(BattleColorCyclingStage* self)
 {
-    if (self->unk208 > 0 && self->unk1f0 != 0)
+    if (self->unk208 > 0 && self->is_ready != 0)
     {
         if (g_battle->status->phase <= 8 && !(g_battle->status->pause_flags & 0x3B))
         {
@@ -146,32 +127,10 @@ void update_color_cycling_field(Battle268770Object3* self)
     update_battle_field((Battle2651E0Object3*)self);
 }
 
-struct Battle268940Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
-
 /** @brief Destroy the stage with changing colors. */
 BattleColorCyclingStage::~BattleColorCyclingStage()
 {
 }
-
-struct Battle2689C0Object2
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x128];
-    s32 unk200;
-    s32 unk204;
-    s32 unk208;
-    s32 unk20c[4];
-    s32 unk21c;
-};
 
 /** @brief Construct a stage whose color changes, with the colors that the battle setup enables. */
 BattleColorCyclingStage::BattleColorCyclingStage()
@@ -202,14 +161,6 @@ void func_00268A70(void* self)
 {
     update_battle_field((Battle2651E0Object3*)self);
 }
-
-struct Battle268A90Object
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
 
 /** @brief Destroy the plain stage used for stage number 0. */
 BattlePlainStage::~BattlePlainStage()

@@ -5,25 +5,13 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_player_actor.h"
+#include "overlays/3454-00/battle_items.h"
 
 class BattleActor;
 
 class BattlePlayerActor;
 
-extern ItemCreationAllocationRecord* D_1B6578;
-
 s32 func_0046B6D0(void* object0, s32 value1);
-
-struct Battle230880ObjectBits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle230880Item
-{
-    u8 unk00[0x10];
-};
 
 struct Battle230880Object6
 {
@@ -91,24 +79,6 @@ static inline void remove_item(LibCharacterEquipment* equipment, s32 slot)
 }
 
 /**
- * @brief Find the record of an item.
- * @param items Item table.
- * @param item_id Item ID.
- * @return Item record, or null for an invalid ID.
- */
-static inline Battle230880Item* item_record(Battle230880Item* items, s16 item_id)
-{
-    u8 valid = item_id >= 1 && item_id < 0xBB9;
-
-    if (valid)
-    {
-        return &items[item_id - 1];
-    }
-
-    return 0;
-}
-
-/**
  * @brief Add up the item factors and trophy bonuses that work for the whole party: party effects, enemy attack and defense, experience and money.
  * @param self Unused.
  */
@@ -147,7 +117,7 @@ void refresh_party_item_effects(void* self)
                 continue;
             }
 
-            Battle230880Item* item = item_record(((Battle230880Item*)D_1B6578), item_id);
+            ItemCreationAllocationRecord* item = find_item_record(g_game_state, item_id);
 
             if (item == 0)
             {
@@ -157,7 +127,7 @@ void refresh_party_item_effects(void* self)
 
             for (s32 j = 0; j < 8; j++)
             {
-                u16 factor = func_00430340(item, j);
+                u16 factor = lib_allocation_factor((const ItemCreationAllocationRecord*)item, j);
 
                 if (factor == 0)
                 {
@@ -297,11 +267,6 @@ void refresh_party_item_effects(void* self)
     }
 }
 
-struct Battle230EA0Item
-{
-    u8 unk00[0x10];
-};
-
 struct Battle230EA0Object4
 {
     u8 unk00[0x586];
@@ -366,23 +331,6 @@ static inline bool is_item(s32 item_id)
 }
 
 /**
- * @brief Finds the record of an item.
- *
- * @param items Item table.
- * @param item_id Item ID.
- * @return The record, or 0 for an invalid ID.
- */
-static inline Battle230EA0Item* item_record(Battle230EA0Item* items, s16 item_id)
-{
-    if (is_item(item_id))
-    {
-        return &items[item_id - 1];
-    }
-
-    return 0;
-}
-
-/**
  * @brief Read the factors of the items an actor wears again: critical and gauge bonuses, HP and MP costs, survival chance, speed, recovery and resistances.
  * @param self Actor to update.
  */
@@ -432,7 +380,7 @@ void refresh_item_factors(Battle230EA0Object4* self)
             continue;
         }
 
-        Battle230EA0Item* item = item_record(((Battle230EA0Item*)D_1B6578), item_id);
+        ItemCreationAllocationRecord* item = find_item_record(g_game_state, item_id);
 
         if (item == 0)
         {
@@ -442,7 +390,7 @@ void refresh_item_factors(Battle230EA0Object4* self)
 
         for (s32 i = 0; i < 8; i++)
         {
-            u16 factor = func_00430340(item, i);
+            u16 factor = lib_allocation_factor((const ItemCreationAllocationRecord*)item, i);
 
             if (factor == 0)
             {
@@ -1200,22 +1148,6 @@ static inline bool is_item_number(s16 number)
 }
 
 /**
- * @brief Look up an item record.
- * @param records Item records.
- * @param number One-based record number.
- * @return Record, or zero for a number outside the table.
- */
-static inline ItemCreationAllocationRecord* item_record(ItemCreationAllocationRecord* records, s16 number)
-{
-    if (!is_item_number(number))
-    {
-        return 0;
-    }
-
-    return &records[number - 1];
-}
-
-/**
  * @brief Calculate an item record's checksum.
  * @param record Item record.
  * @return Calculated checksum.
@@ -1422,7 +1354,7 @@ void BattlePlayerActor::refresh_equipment()
         elemental_responses[i] = damage_response(equipment, i);
     }
 
-    ItemCreationAllocationRecord* weapon = item_record(D_1B6578, equipment_item_id(this->equipment, 0));
+    ItemCreationAllocationRecord* weapon = find_item_record(g_game_state, equipment_item_id(this->equipment, 0));
 
     if (weapon != 0)
     {

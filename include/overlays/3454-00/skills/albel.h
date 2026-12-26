@@ -7,7 +7,6 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 class BattleAlbelActor;
-class Battle2E4ED0Object;
 struct Battle2E5560Object;
 class BattleGeneralAttack;
 
@@ -78,26 +77,67 @@ public:
      */
     u8 update_albel_zigzag_attack();
 
+    /**
+     * @brief Run Albel's attack that goes on while the player presses the button and has fury left.
+     * @return Whether the attack is over.
+     */
+    u8 update_albel_repeated_attack();
+
+    /** @brief Run Albel's Goumashou: one attack with four hit windows, turning to the target twice. */
+    void update_albel_goumashou();
+
+    /** @brief Run Albel's Kikousyou: an effect while he prepares, then the shot that flies from his hand. */
+    void update_albel_kikousyou();
+
+    /** @brief Run Albel's Kuhazan: an effect at his hand and a blade of air that flies toward the target. */
+    void update_albel_kuhazan();
+
+    /** @brief Run Albel's Makousen. Each time the player chains it, he goes on draining. */
+    void update_albel_makousen();
+
+    /** @brief Run Albel's Mugen Kuhazan. He throws blades of air for as long as the player chains it. */
+    void update_albel_mugen_kuhazan();
+
+    /**
+     * @brief Run Albel's Mugen Souhazan. Two pairs of slashes follow each other for as long as the player chains it.
+     */
+    void update_albel_mugen_souhazan();
+
+    /** @brief Run Albel's Souhazan: two slashes, turning to the target before the second. */
+    void update_albel_souhazan();
+
+    /** @brief Clean up what an earlier skill left behind before a new one starts. An aura wall jumps to its end. */
+    inline void prepare_skill()
+    {
+        ability_active = 0;
+        has_placed_object = 0;
+        release_sequencer(3);
+
+        BattleGeneralAttack* wall = aura_wall.object;
+
+        if (wall != 0)
+        {
+            bool is_loaded = aura_wall.is_registered();
+
+            if (is_loaded)
+            {
+                battle_set_part_frame(&wall->part_set, 300.0f);
+            }
+
+            aura_wall.clear();
+        }
+    }
+
     BattleEffectHandle<BattleGeneralAttack> skill_effect;
     u8 unk2ecc[0x24];
     BattleEffectHandle<BattleGeneralAttack> attack_effect;
-    s32 aura_wall;
-    s16 aura_wall_slot;
-    s16 aura_wall_pool;
-    s32 aura_wall_serial;
+    BattleEffectHandle<BattleGeneralAttack> aura_wall;
     u8 unk2f08[0x8];
     FieldVec4A dash_velocity;
     FieldVec4A last_position;
     u8 has_hit_target;
     u8 unk2f31[0xF];
 };
-
-/**
- * @brief Run Albel's attack that goes on while the player presses the button and has fury left.
- * @param self Actor to work on.
- * @return Whether the attack is over.
- */
-u8 update_albel_repeated_attack(Battle2E4ED0Object* self);
 
 void* construct_albel_actor(Battle2E5560Object* self);
 

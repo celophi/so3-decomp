@@ -9,7 +9,6 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
@@ -17,20 +16,13 @@
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle31F440Object2;
-struct Battle31F6D0Object3;
-struct Battle31FA20Object5;
-struct Battle3203E0Object;
 extern u8 D_3DDA10[];
 extern s8 D_3DDA18[];
 extern u8 D_3E2E20[];
@@ -44,8 +36,6 @@ extern u8 D_3E2E94[];
 extern u8 D_3E2E98[];
 extern u8 D_3E2E9C[];
 extern u8 D_3E3CA0[];
-
-u32 func_0010CF80();
 
 struct Battle31DD20Object2
 {
@@ -211,7 +201,7 @@ void BattleCrocellActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts) != 0)
+        if (battle_part_is_finished(&part_set) != 0)
         {
             set_motion(0xB9, 0.0f, 0, 0);
             action_step++;
@@ -220,7 +210,7 @@ void BattleCrocellActor::update_skill_1()
 
         break;
     case 2:
-        if (action_counter2 == 0 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < 125.0f))
+        if (action_counter2 == 0 && !(battle_get_part_frame(&part_set) < 125.0f))
         {
             BattleGeneralAttack* target = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                            (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
@@ -234,7 +224,7 @@ void BattleCrocellActor::update_skill_1()
             action_counter2++;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts) != 0)
+        if (battle_part_is_finished(&part_set) != 0)
         {
             set_motion(0xBA, 0.0f, 0, 0);
             action_step++;
@@ -243,7 +233,7 @@ void BattleCrocellActor::update_skill_1()
 
         break;
     case 3:
-        if (action_counter2 == 0 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
+        if (action_counter2 == 0 && !(battle_get_part_frame(&part_set) < 40.0f))
         {
             BattleGeneralAttack* target2 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                             (Battle27BF90Object7*)&this->position, 0, 0, 0, 60.0f);
@@ -257,7 +247,7 @@ void BattleCrocellActor::update_skill_1()
             action_counter2++;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts) != 0)
+        if (battle_part_is_finished(&part_set) != 0)
         {
             set_motion(0xBB, 0.0f, 0, 0);
             action_step++;
@@ -269,7 +259,7 @@ void BattleCrocellActor::update_skill_1()
         switch (action_counter2)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 40.0f))
+            if (!(battle_get_part_frame(&part_set) < 40.0f))
             {
                 BattleGeneralAttack* target3 = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                                 (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
@@ -285,7 +275,7 @@ void BattleCrocellActor::update_skill_1()
 
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 106.0f))
+            if (!(battle_get_part_frame(&part_set) < 106.0f))
             {
                 BattleGeneralAttack* attack = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E2E70, 4,
                                                                                                (Battle27BF90Object7*)&this->position, 0, 0, 0, 0.0f);
@@ -307,7 +297,7 @@ void BattleCrocellActor::update_skill_1()
             break;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts) != 0)
+        if (battle_part_is_finished(&part_set) != 0)
         {
             set_motion(0xBC, 0.0f, 0, 0);
             action_step++;
@@ -333,7 +323,7 @@ void BattleCrocellActor::update_skill_1()
             action_counter2++;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts) != 0)
+        if (battle_part_is_finished(&part_set) != 0)
         {
             if (stance == 0)
             {
@@ -349,7 +339,7 @@ void BattleCrocellActor::update_skill_1()
 
         break;
     case 6:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts) != 0)
+        if (battle_part_is_finished(&part_set) != 0)
         {
             start_next_state();
             action_step++;
@@ -427,7 +417,7 @@ void BattleCrocellActor::update_attack()
 
             action_step++;
         }
-        else if (battle_part_is_finished((BattlePartSet*)part_set.parts) != 0)
+        else if (battle_part_is_finished(&part_set) != 0)
         {
             action_step++;
 
@@ -472,7 +462,7 @@ void BattleCrocellActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and find the two step nodes of the model. */

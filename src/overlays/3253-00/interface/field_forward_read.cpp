@@ -1,13 +1,10 @@
 #include "overlays/3253-00/interface/field_forward_read.h"
-#include "overlays/3253-00/interface/data_read_manager.h"
-#include "overlays/3253-00/system/battle_app.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3253-00/system/debug_memory.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 
-struct Battle1DF2F0Object;
 struct Battle251590Object4;
-struct Battle2584D0Object3;
 
 struct Battle251450Object2
 {
@@ -71,7 +68,7 @@ void hand_over_field_files(Battle251450Object3* self)
 
             if (self->unk14[index].unk02 != 0)
             {
-                s32 block = allocate_low_block((Battle1DF530Object*)(g_battle->app), size, 0x80);
+                s32 block = g_battle->app->allocate_low_block(size, 0x80);
 
                 if (block != 0)
                 {
@@ -82,7 +79,7 @@ void hand_over_field_files(Battle251450Object3* self)
                     printf(D_3E1070);
                 }
 
-                func_00100D60(self->unk14[index].unk14);
+                operator delete(self->unk14[index].unk14);
                 self->unk14[index].unk14 = (void*)block;
                 self->unk14[index].unk10 = block;
             }
@@ -120,79 +117,30 @@ struct Battle251590Object4
     u8 unk17e0;
 };
 
-struct Battle251590Object2
-{
-    s8 unk00;
-    u8 unk01;
-    u8 unk02[0x2];
-    s16 unk04;
-    u8 unk06[0x6];
-    s32 unk0c;
-    u8 unk10[0x8];
-};
-
 /**
  * @brief List the files the field needs next: its overlay and the files the field has asked for.
  * @param self Reader of the field's files.
  */
 void list_field_files(BattleEndFileLoader* self)
 {
-    Battle251590Object2* entry = (Battle251590Object2*)&self->files[0].unk0;
-    entry->unk00 = 1;
-    entry->unk04 = 0x361;
-    entry->unk0c = resident_get_resource_size(g_resource_archive, 0x361);
+    BattleFieldFileEntry* entry = (BattleFieldFileEntry*)&self->files[0].unk0;
+    entry->unk0 = 1;
+    entry->unk4 = 0x361;
+    entry->unkc = resident_get_resource_size(g_resource_archive, 0x361);
     self->file_count++;
     s32 count = ((Battle251590Object4*)self->requested_files)->unk17e0;
     entry++;
 
     for (s32 i = 0; i < count; i++)
     {
-        entry->unk00 = 1;
-        entry->unk01 = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk08;
-        entry->unk04 = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk00;
-        entry->unk0c = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk04;
+        entry->unk0 = 1;
+        entry->unk1 = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk08;
+        entry->unk4 = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk00;
+        entry->unkc = ((Battle251590Object4*)self->requested_files)->unk7e0[i].unk04;
         self->file_count++;
         entry++;
     }
 }
-
-struct Battle251B40Request
-{
-    u8 unk00_0 : 1;
-    u8 unk00_1 : 1;
-    u8 unk00_2 : 3;
-    u8 unk00_5 : 1;
-    u8 unk01[0x1];
-    s16 unk02;
-    u8 unk04[0x8];
-    s32 unk0c;
-    u8 unk10[0xC];
-};
-
-struct Battle251B40Buffer
-{
-    u8 unk00_0 : 1;
-    u8 unk01[0x7];
-    s32 unk08;
-    u8 unk0c[0x20];
-};
-
-struct Battle251B40Buffers
-{
-    u8 unk00[0x14];
-    Battle251B40Buffer unk14[48];
-    u8 unk854[0xC];
-    u8 used_count;
-};
-
-struct Battle251B40Queue
-{
-    u8 unk00[0x18];
-    Battle251B40Request unk18[56];
-    Battle251B40Buffers* unk638;
-    u8 unk63c[0xF];
-    u8 used_count;
-};
 
 struct Battle251B40Entry
 {
@@ -215,100 +163,11 @@ struct Battle251B40Object
     u8 unkd4[0x4];
     s32 unkd8;
     s32 unkdc;
-    Battle251B40Queue* unke0;
+    BattleDataReadManager* file_reader;
     u8 unke4[0x4];
     u8 unke8_0 : 1;
     u8 unke8_1 : 1;
 };
-
-/**
- * @brief Return the state of a queued request.
- * @param queue Request queue.
- * @param index Request number.
- * @return 0 if ready, 1 for a bad number, 2 if unused, 3 if not finished, 4 if its flag bit 5 is set.
- */
-static inline s32 get_request_state(Battle251B40Queue* queue, s32 index)
-{
-    if (index > 0x37 || index < 0)
-    {
-        return 1;
-    }
-
-    Battle251B40Request* request = &queue->unk18[index];
-    s32 used = request->unk00_0;
-
-    if (!used)
-    {
-        return 2;
-    }
-
-    if (!used || !request->unk00_1)
-    {
-        return 3;
-    }
-
-    if (request->unk00_5)
-    {
-        return 4;
-    }
-
-    return 0;
-}
-
-/**
- * @brief Take the data out of a buffer and mark the buffer as unused.
- * @param buffers Buffer list.
- * @param index Buffer number.
- * @return Data, or 0 for a bad number.
- */
-static inline s32 take_buffer(Battle251B40Buffers* buffers, s32 index)
-{
-    if (index > 0x2F || index < 0)
-    {
-        return 0;
-    }
-
-    Battle251B40Buffer* buffer = &buffers->unk14[index];
-    buffer->unk00_0 = 0;
-    buffers->used_count--;
-    s32 result = buffer->unk08;
-    buffer->unk08 = 0;
-    return result;
-}
-
-/**
- * @brief Take the data out of a request and mark the request as unused.
- * @param queue Request queue.
- * @param index Request number.
- * @return Data of the request or of its buffer, or 0 for a bad number.
- */
-static inline s32 take_request(Battle251B40Queue* queue, s32 index)
-{
-    s32 result;
-
-    if (index > 0x37 || index < 0)
-    {
-        return 0;
-    }
-
-    Battle251B40Request* request = &queue->unk18[index];
-    request->unk00_0 = 0;
-    queue->used_count--;
-    s32 buffer = request->unk02;
-
-    if (buffer == -1)
-    {
-        result = request->unk0c;
-        request->unk0c = 0;
-    }
-    else
-    {
-        result = take_buffer(queue->unk638, buffer);
-        request->unk02 = -1;
-    }
-
-    return result;
-}
 
 /**
  * @brief Find memory for the field's files and read them, without taking memory the battle still needs.
@@ -343,7 +202,7 @@ bool read_field_files(Battle251B40Object* self)
 
             if ((i == self->unkdc || i == 0) && memory == 0)
             {
-                if (g_field_allocation_heap != 0 && g_field_allocation_heap != (void*)g_battle->app->packet_heap)
+                if (g_field_allocation_heap != 0 && g_field_allocation_heap != g_battle->app->packet_heap)
                 {
                     memory = (s32)static_cast<ResidentHeap*>(g_field_allocation_heap)->allocate(size + 0x80, 0);
 
@@ -365,18 +224,18 @@ bool read_field_files(Battle251B40Object* self)
 
                 if (memory != 0)
                 {
-                    func_0013DAA0(0);
+                    FlushCache(0);
                     self->unk14[i].unk02 = 1;
                     self->unk14[i].unk10 = (memory + 0x7F) & ~0x7F;
                 }
                 else
                 {
-                    ResidentHeap* heap = (ResidentHeap*)g_battle->app->packet_heap;
+                    ResidentHeap* heap = g_battle->app->packet_heap;
 
                     if (heap != 0)
                     {
                         memory = (s32)heap->allocate_top(size + 0x80, 0);
-                        func_0013DAA0(0);
+                        FlushCache(0);
 
                         if (memory != 0)
                         {
@@ -398,7 +257,7 @@ bool read_field_files(Battle251B40Object* self)
 
                     if (memory == 0)
                     {
-                        memory = allocate_high_block((Battle1DF2F0Object*)g_battle->app, size, 0x80);
+                        memory = g_battle->app->allocate_high_block(size, 0x80);
 
                         if (memory != 0)
                         {
@@ -412,12 +271,12 @@ bool read_field_files(Battle251B40Object* self)
 
                                 if (spare != 0)
                                 {
-                                    func_00137038(spare);
+                                    free((void*)spare);
                                     self->unk14[i].unk10 = memory;
                                 }
                                 else
                                 {
-                                    func_00137038(memory);
+                                    free((void*)memory);
                                     memory = 0;
                                 }
                             }
@@ -430,7 +289,7 @@ bool read_field_files(Battle251B40Object* self)
 
             if (memory != 0)
             {
-                s32 request = queue_file_read((Battle2584D0Object3*)self->unke0, self->unk14[i].unk04, self->unk14[i].unk10, 0, 0, size, 0, 0x34BC0, 1);
+                s32 request = self->file_reader->queue_request(self->unk14[i].unk04, self->unk14[i].unk10, 0, 0, size, 0, 0x34BC0, 1);
 
                 if (request != -1)
                 {
@@ -461,9 +320,9 @@ bool read_field_files(Battle251B40Object* self)
         }
 
         case 2:
-            if (get_request_state(self->unke0, self->unk14[i].unk08) == 0)
+            if (self->file_reader->find_request_state(self->unk14[i].unk08) == 0)
             {
-                take_request(self->unke0, self->unk14[i].unk08);
+                self->file_reader->remove_data(self->unk14[i].unk08);
                 self->unk14[i].unk00 = 0xFF;
 
                 if (i == 0 && memcmp((const void*)self->unk14[i].unk10, D_3E1040, 3) != 0)

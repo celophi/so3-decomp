@@ -7,13 +7,13 @@
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element2.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/effects/common_battle_skill_effect.h"
 
 class BattleEnemyActor;
 
 struct Battle2705C0Object6;
 class Battle27CAD0Object2;
+
 /**
  * @brief Try to add an item of an enemy to the items the party gets after the battle.
  *
@@ -206,8 +206,6 @@ public:
     u8 unk90[16];
 };
 
-void* func_00100AC0(s32 value0, s32 value1);
-
 /** Object with vtable D_15F5A0 in main data; the battle state points at the one in use. */
 class BattleBossDyingProcess : public LibListObject
 {
@@ -234,18 +232,15 @@ public:
     s32 effect_file;
     s32 voice_file;
     s32 step;
-    s32 unk28;
+    u8 unk28[0x4];
     s32 voice_handle;
-    s32 unk30;
-    s32 unk34;
-    float unk38;
+    u8 unk30[0xC];
     s8 is_finished;
     u8 unk3d[0x3];
     FieldVec4A unk40;
     void* unk50[4];
     FieldVec4B dodge_velocities[3];
-    float unk90[3];
-    s8 unk9c[4];
+    u8 unk90[0x10];
     s32 member_count;
     u8 unka4[0xC];
 };
@@ -306,7 +301,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         {
             if (self->unkf1c != 0)
             {
-                func_004D65C0(self->unkf1c);
+                lib_object_detach_owner(self->unkf1c);
                 self->unkf1c->func_slot10();
                 self->unkf1c = 0;
             }
@@ -350,7 +345,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         }
 
         angle += (float)g_battle->frame_step * (0.9f + battle_random_below(0.45f));
-        float offset = height + shake_width * (0.95f * func_004CC690(angle));
+        float offset = height + shake_width * (0.95f * lib_sine_degree9(angle));
         BattleBodyPart* model = self->unk1f0[self->unk213];
 
         if (model != 0)

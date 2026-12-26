@@ -18,6 +18,8 @@
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
 
+struct Battle355400Object2;
+
 class Battle355400Object10
 {
 public:
@@ -139,7 +141,7 @@ void BattleGiantMantisActor::update_skill_2()
         }
         else
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
             {
                 self->unk2fa4 = -1;
                 self->unk2fa8 = -1;
@@ -182,7 +184,7 @@ void BattleGiantMantisActor::update_skill_2()
 
             if (!(vector_length(&pull) <= 10.0f))
             {
-                func_004CF5E0(&pull);
+                lib_normalize_vector3((float*)&pull);
                 pull.x *= 10.0f;
                 pull.z *= 10.0f;
                 pull.w *= 10.0f;
@@ -235,7 +237,7 @@ void BattleGiantMantisActor::update_skill_2()
                 ring_timer = 20.0f;
             }
 
-            ring_timer -= D_1B6688;
+            ring_timer -= g_frame_ticks;
             self->unk678 = ring_timer;
             Battle355400Object9* last_timing = (Battle355400Object9*)(self->unkbf8[self->unk561] + 0x30);
             float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
@@ -249,7 +251,7 @@ void BattleGiantMantisActor::update_skill_2()
                 actor_center.y -= 0.5f * height;
                 contact = actor_center;
                 subtract_xyz(&contact, (const FieldVec4A*)&self->unk60, &contact);
-                func_004CF5E0(&contact);
+                lib_normalize_vector3((float*)&contact);
                 vu0_scale_and_add_xyz(&contact, &contact, &actor_center, self->unk2f90->radius);
                 battle_apply_attack_hit(self, self->unk2f90, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                 self->unk571++;
@@ -257,7 +259,7 @@ void BattleGiantMantisActor::update_skill_2()
             else if (!(frame < (float)(u32)last_timing->unk02))
             {
                 FieldVec4A throw_velocity;
-                func_004CCBE0(self->unk90, &throw_velocity);
+                ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction(&throw_velocity);
                 throw_velocity.x *= 25.0f;
                 throw_velocity.y = -20.0f;
                 throw_velocity.z *= 25.0f;
@@ -318,7 +320,7 @@ void BattleGiantMantisActor::update_skill_1()
                     timing = action_data->timings;
                 }
 
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+                this->attack.object->add_window(4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
                 i++;
                 action_data = (BattleActionData*)((u8*)action_data + 8);
             } while (i < 4);
@@ -387,5 +389,5 @@ void BattleGiantMantisActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

@@ -11,7 +11,7 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/enemy_behavior.h"
-#include "overlays/3454-00/characters/magic_manager.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3454-00/interface/technique_name.h"
 #include "overlays/3454-00/system/character_records.h"
 
@@ -26,11 +26,11 @@ void BattleThievingScumbagActor::update_skill_3()
         set_motion(0xE8, 0.0f, 0, 0);
         action_step++;
     case 1:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        get_motion_marker(&part_set, &marker);
 
         if (!(marker < 1.0f))
         {
-            set_motion_repeat((BattlePartSet*)part_set.parts, 1);
+            set_motion_repeat(&part_set, 1);
             action_step++;
         }
 
@@ -38,7 +38,7 @@ void BattleThievingScumbagActor::update_skill_3()
     case 2:
         pose_time -= g_battle->frame_step;
 
-        if (is_character_casting((Battle35DB90Object2*)this) == 0 || pose_time < 0.0f)
+        if (is_character_casting(this) == 0 || pose_time < 0.0f)
         {
             action_timer = battle_random_below(50.0f);
             action_step++;
@@ -51,14 +51,14 @@ void BattleThievingScumbagActor::update_skill_3()
 
         if (action_timer < 0.0f)
         {
-            set_motion_repeat((BattlePartSet*)part_set.parts, 0);
+            set_motion_repeat(&part_set, 0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -67,53 +67,26 @@ void BattleThievingScumbagActor::update_skill_3()
     }
 }
 
-struct Battle35DB90Object2
-{
-    u8 unk00[0x10];
-    Battle35DB90Object2* unk10;
-    u8 unk14[0x64];
-    Battle35DB90Object* unk78;
-};
-
-struct Battle35DB90Object
-{
-    u8 unk00[0x55E];
-    u8 unk55e;
-    u8 unk55f[0x4];
-    u8 unk563;
-};
-
-struct Battle35DB90Object3
-{
-    u8 unk00[0xA];
-    s16 unk0a;
-    u8 unk0c[0x4];
-};
-
 /**
  * @brief Return whether a character is casting an attack spell.
  * @param self Enemy that asks.
  * @return One if there is one, otherwise zero.
  */
-s32 is_character_casting(Battle35DB90Object2* self)
+s32 is_character_casting(BattleActor* self)
 {
-    Battle35DB90Object3 magic_settings;
-    s32 i = 0;
-    self = self->unk10;
+    BattleMagicSettings magic_settings;
+    BattleCharacterManager* characters = (BattleCharacterManager*)self->owner;
 
-    do
+    for (s32 i = 0; i < BattleCharacterManager::ACTOR_COUNT; i++)
     {
-        Battle35DB90Object* actor = self->unk78;
+        BattleActor* actor = characters->actors[i];
 
-        if (actor != 0 && (battle_get_side((BattleActor*)actor, 0) & 0xFF) != 1 && !((BattleActor*)actor)->is_down() && actor->unk55e == 0xB &&
-            read_magic_settings((s32)g_battle->app->magic, actor->unk563, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
+        if (actor != 0 && (battle_get_side(actor, 0) & 0xFF) != 1 && !actor->is_down() && actor->state == 0xB &&
+            g_battle->app->magic->read_settings(actor->cast_ability, &magic_settings) != 0 && magic_settings.is_support == 0)
         {
             return 1;
         }
-
-        i++;
-        self = (Battle35DB90Object2*)((u8*)self + 4);
-    } while (i < 0xB);
+    }
 
     return 0;
 }
@@ -187,7 +160,7 @@ void BattleThievingScumbagActor::update()
                         escape_limit = 0.2f;
                     }
 
-                    if (func_0010CE00() < escape_chance && !is_status_immune((const BattleObjectB84*)this))
+                    if (resident_rand() < escape_chance && !is_status_immune((const BattleObjectB84*)this))
                     {
                         float hp = character_hp(record);
                         float max_hp = character_max_hp(record);
@@ -240,8 +213,8 @@ void BattleThievingScumbagActor::update()
                     {
                         s16 idle_character_id = this->record->character_id;
 
-                        if (idle_character_id != 0x241 && idle_character_id != 0x119 && idle_character_id != 280 && func_0010CE00() <= 0x31F &&
-                            is_character_casting((Battle35DB90Object2*)this) != 0)
+                        if (idle_character_id != 0x241 && idle_character_id != 0x119 && idle_character_id != 280 && resident_rand() <= 0x31F &&
+                            is_character_casting(this) != 0)
                         {
                             battle_actor_set_state((Battle2A0720Object4*)this, (u8)0xC);
                             set_action(20);
@@ -259,7 +232,7 @@ void BattleThievingScumbagActor::update()
                             ((s32)leaving_record->checksum_salt ^
                              ((s32)leaving_record->encoded_hp ^ (s32)leaving_record->encoded_base_hp + (s32)leaving_record->encoded_max_hp)))
                         {
-                            func_001E4D40(leaving_record, 1);
+                            lib_character_add_flags(leaving_record, 1);
                         }
                         else
                         {
@@ -273,12 +246,12 @@ void BattleThievingScumbagActor::update()
 
                             if (new_hp == 0)
                             {
-                                func_001E4D40(leaving_record, 1);
+                                lib_character_add_flags(leaving_record, 1);
                             }
 
                             if (new_hp != 0 && ((s32)leaving_record->encoded_mp ^ 0x7DE3F7E3) != 0)
                             {
-                                func_001E4C40(leaving_record, -2);
+                                lib_character_mask_flags(leaving_record, -2);
                             }
 
                             leaving_record->encoded_hp = new_hp ^ 0x7DE3F7E3;

@@ -1,4 +1,3 @@
-#include "overlays/3253-00/magic/item_effects.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -28,6 +27,7 @@ void func_004D9980(LibScreenText* text, u16 x, u16 y);
 struct BattleIndexedDataBlock;
 
 struct CachedDescriptorF2520;
+
 /**
  * @brief Try out the item effects with the second pad. While a button is held, the digits of a message number can be changed; otherwise
  * three other buttons play the message.

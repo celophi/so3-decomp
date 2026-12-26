@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle25F980Object;
-struct Battle2601B0Object3;
+class BattleTechniqueName;
 struct Battle2603B0Object;
 
 /**
@@ -18,7 +18,7 @@ void draw_technique_name(Battle25F980Object* self);
  * @param self Technique name panel.
  * @return Nonzero on success.
  */
-s32 set_up_technique_name(Battle2601B0Object3* self);
+s32 set_up_technique_name(BattleTechniqueName* self);
 
 /**
  * @brief Show the name of the technique an actor uses.

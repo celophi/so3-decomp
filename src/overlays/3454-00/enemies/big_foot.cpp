@@ -17,20 +17,17 @@
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
-
-s32 func_00473940(void* object0, const char* name);
 
 /** @brief Look up the two animated nodes of the attack's model. */
 void BattleBigFootAttack::on_model_created()
 {
     void* model = this->model;
-    scrolling_part = (Battle358D20Object*)func_00473940(model, (const char*)D_3E3ED0);
+    scrolling_part = (Battle358D20Object*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E3ED0);
     spinning_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3ED8);
 }
 
-class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
@@ -38,14 +35,8 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 struct Battle358E50Object5;
-class Battle35A620Object11;
-struct Battle35A620Object3;
-struct Battle35A620Object4;
-struct Battle3C83D0Object6;
 extern float D_1B6160[2];
 extern u8 D_3E16D0[];
 extern u8 D_3E16E0[];
@@ -73,7 +64,7 @@ void BattleBigFootAttack::update()
         return;
     }
 
-    func_003C83D0((Battle3C83D0Object6*)this);
+    BattleGeneralAttack::update();
     Battle358D20Object* material_part = scrolling_part;
 
     if (material_part != 0)
@@ -109,76 +100,6 @@ void BattleBigFootAttack::update()
     }
 }
 
-class Battle358E50Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle358E50Object5* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x39];
-    s8 unk399;
-    u8 unk39a[0xBF];
-    s8 unk459;
-    u8 unk45a[0x1AE];
-    s32 unk608;
-};
-
 struct Battle358E50Object5
 {
     u8 unk00[0x561];
@@ -188,32 +109,6 @@ struct Battle358E50Object5
     u8 unkb8c[0x6C];
     BattleActionData* unkbf8[50];
     u8 unkcc0[1];
-};
-
-class Battle358E50Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
 };
 
 struct Battle358E50Object6
@@ -234,7 +129,7 @@ struct Battle358E50Object9
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle358E50Object* unk0c;
+    BattleBigFootAttack* unk0c;
 };
 
 /**
@@ -257,8 +152,8 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
     s32 serial;
     s32 animation_data;
     mask = shape_mask;
-    Battle358E50Object* new_attack = (Battle358E50Object*)new (0) BattleBigFootAttack;
-    Battle358E50Object* attack = new_attack;
+    BattleBigFootAttack* new_attack = new (0) BattleBigFootAttack;
+    BattleBigFootAttack* attack = new_attack;
 
     s32 slot = -1;
     serial = -1;
@@ -266,22 +161,19 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
 
     if (attack != 0)
     {
-        attack->unk334 = self->unkb88;
-        attack->unk338 = self;
-        ((Battle358E50Object2*)&attack->unk290)->func_slot2C();
+        attack->set_actors((void*)self->unkb88, self);
         s32 action = self->unk561;
-        attack->unk358 = 1;
-        attack->unk35c = action;
-        attack->unk399 = records->unk0c;
+        attack->set_attack(1, action);
+        attack->emitter_count = records->unk0c;
 
         if (position != 0)
         {
-            attack->unk60 = (*position);
+            attack->position = (*position);
         }
 
         if (rotation != 0)
         {
-            attack->unk90 = rotation->unk00;
+            attack->rotation = rotation->unk00;
         }
 
         if (parent == 0)
@@ -291,7 +183,7 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
         else
         {
             pool = 4;
-            attack->unk50->linked = (LibEntryManager*)parent;
+            attack->model->linked = (LibEntryManager*)parent;
         }
 
         s32 animation_index = records->unk04;
@@ -308,35 +200,35 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
 
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08 + 1) - shape_data);
-        attack->unk459 = 1;
+        attack->unk458[1] = 1;
         bool has_failed = 1;
 
-        if (attack->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00), animation_data, copied_shape_data, 1) & 0xFF)
+        if (attack->load((void*)battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00), animation_data, copied_shape_data, 1) & 0xFF)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, attack, 1, pool);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(attack, 1, pool);
 
             if (slot >= 0)
             {
-                attack->unk290 = pool;
-                attack->unk294 = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
+                attack->pool = pool;
+                attack->slot = slot;
+                serial = effects->get_serial(pool, slot);
                 has_failed = 0;
 
                 if (mask != 0)
                 {
                     BattleActionData* action_data = self->unkbf8[self->unk561];
                     BattleActionTiming* timing = (BattleActionTiming*)action_data->timings;
-                    attack->unk350 = (float)(s32)action_data->hit_interval;
-                    add_attack_window((Battle3C8390Object2*)attack, (u8)mask, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
-                    set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, action_data->hit_sound);
+                    attack->hit_interval = (float)(s32)action_data->hit_interval;
+                    attack->add_window((u8)mask, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+                    attack->set_window_sound(0, action_data->hit_sound);
                 }
             }
         }
 
         if (has_failed)
         {
-            attack->func_slot10();
+            attack->destroy();
             attack = 0;
             FlushCache(0);
         }
@@ -361,8 +253,8 @@ void BattleBigFootActor::update_skill_4()
     if (g_battle->status->phase >= 5)
     {
         attack.object = 0;
-        set_motion_hold((BattlePartSet*)part_set.parts, 0);
-        resume_motion((BattlePartSet*)part_set.parts);
+        set_motion_hold(&part_set, 0);
+        resume_motion(&part_set);
         attack.object = 0;
         action_step = 100;
     }
@@ -371,13 +263,13 @@ void BattleBigFootActor::update_skill_4()
     {
     case 0:
         attack.object = (BattleGeneralAttack*)create_big_foot_attack((Battle358E50Object5*)this, (Battle358E50Object6*)D_3E1710, 4,
-                                                                     (FieldVec4A*)&position, 0, (s32)model, (Battle358E50Object9*)&attack.slot, 6.0f);
+                                                                     &position, 0, (s32)model, (Battle358E50Object9*)&attack.slot, 6.0f);
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 47.0f))
+        if (!(battle_get_part_frame(&part_set) < 47.0f))
         {
-            set_motion_hold((BattlePartSet*)part_set.parts, 1);
+            set_motion_hold(&part_set, 1);
             action_step++;
             action_counter2 = 0;
             *(s32*)((u8*)this + 0x2FB4) = resident_sound_play_at(g_sound, 0x1F9, sound_emitter, 0, 0, 90, 0xBB8);
@@ -386,13 +278,13 @@ void BattleBigFootActor::update_skill_4()
 
         break;
     case 2:
-        if (is_motion_held((BattlePartSet*)part_set.parts) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
             action_counter2++;
 
             if (action_counter2 < 5)
             {
-                battle_set_part_frame((BattlePartSet*)part_set.parts, 47.0f);
+                battle_set_part_frame(&part_set, 47.0f);
             }
             else
             {
@@ -407,12 +299,12 @@ void BattleBigFootActor::update_skill_4()
                     }
                 }
 
-                set_motion_hold((BattlePartSet*)part_set.parts, 0);
+                set_motion_hold(&part_set, 0);
                 attack.object = 0;
                 action_step++;
             }
 
-            resume_motion((BattlePartSet*)part_set.parts);
+            resume_motion(&part_set);
         }
 
         break;
@@ -448,7 +340,7 @@ void BattleBigFootActor::update_skill_5()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 68.0f))
+        if (!(battle_get_part_frame(&part_set) < 68.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x1E2, this->attack.object->sound_emitter, 0, 0, 0x7F, 0x9C4);
@@ -457,7 +349,7 @@ void BattleBigFootActor::update_skill_5()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             bool continues = 0;
 
@@ -519,7 +411,7 @@ void BattleBigFootActor::update_skill_3()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 68.0f))
+        if (!(battle_get_part_frame(&part_set) < 68.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x1E2, this->attack.object->sound_emitter, 0, 0, 0x7F, 0x9C4);
@@ -528,7 +420,7 @@ void BattleBigFootActor::update_skill_3()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             bool continues = 0;
 
@@ -681,7 +573,7 @@ void BattleBigFootActor::update_skill_1()
                 if (is_other_object(target3, 0) != 0)
                 {
                     battle_set_part_frame(&target3->part_set, 57.0f);
-                    set_attack_windows_enabled(this->attack.object, 1);
+                    this->attack.object->set_windows_enabled(1);
                 }
             }
             else
@@ -696,17 +588,11 @@ void BattleBigFootActor::update_skill_1()
 
                     if (sequencer != 0)
                     {
-                        sequencer->signal7 = 1;
+                        sequencer->signals[7] = 1;
                     }
 
                     BattleEffectOwner* effect_part = (BattleEffectOwner*)&this->attack.object->pool;
-                    void* sequencer2 = (void*)(s32)effect_part->sequencer;
-
-                    if (sequencer2 != 0)
-                    {
-                        schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 20);
-                        effect_part->sequencer = 0;
-                    }
+                    effect_part->release_sequencer(20);
 
                     this->attack.object = 0;
                 }
@@ -794,7 +680,7 @@ void BattleBigFootActor::update_attack()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 60.0f))
+            if (!(battle_get_part_frame(&part_set) < 60.0f))
             {
                 resident_sound_play_at(g_sound, 0x257, (LibTransform*)right_hand_joint, 0, 0, 90, 0xBB8);
                 action_step++;
@@ -808,7 +694,7 @@ void BattleBigFootActor::update_attack()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 60.0f))
+            if (!(battle_get_part_frame(&part_set) < 60.0f))
             {
                 resident_sound_play_at(g_sound, 0x257, (LibTransform*)left_hand_joint, 0, 0, 90, 0xBB8);
                 action_step++;
@@ -827,7 +713,7 @@ void BattleBigFootActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 38.0f))
+            if (!(battle_get_part_frame(&part_set) < 38.0f))
             {
                 resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, -0x1770);
                 action_step++;
@@ -835,7 +721,7 @@ void BattleBigFootActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+            if (battle_part_is_finished(&part_set))
             {
                 effect.object = 0;
             }
@@ -925,5 +811,5 @@ void BattleBigFootActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

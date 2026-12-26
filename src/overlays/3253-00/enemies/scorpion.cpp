@@ -11,7 +11,7 @@
 #include "overlays/3253-00/characters/enemy_behavior.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
@@ -20,7 +20,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle352EF0Object5
 {
@@ -101,7 +100,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
     FieldVec4A tail_position;
     FieldVec4A center;
     bool is_new;
-    Battle352EF0Object* node = (Battle352EF0Object*)func_004A0B70(self->unk50, D_3E7B80);
+    Battle352EF0Object* node = (Battle352EF0Object*)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E7B80);
 
     if (node == 0)
     {
@@ -217,7 +216,7 @@ void BattleScorpionActor::start_scorpion_tail_effect()
 
             if (effect->load((void*)battle_get_indexed_entry(&effect_records, 0x11), 0, 0) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+                s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -325,7 +324,7 @@ void BattleScorpionActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the scorpion and keep the tail effect on its node until its time is over. */

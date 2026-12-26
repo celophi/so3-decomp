@@ -25,10 +25,6 @@ extern float D_3DE1A0[];
 extern float D_3DE3E0[];
 extern float D_3DE530[];
 
-void func_004C6120(void* object0, void* object1);
-
-void func_004CCBE0(void* object0, void* object1);
-
 /** Partial LibTextWidget text widget. */
 class SkillStatusText : public LibTextWidget
 {
@@ -67,11 +63,11 @@ void BattleTutorial::show_tutorial_marker(float x, float y, float angle)
         this->marker = new (0) BattleTutorialMarker;
         BattleTutorialMarker* marker = this->marker;
 
-        if (func_004D6380(marker, &marker->buffer))
+        if (marker->set_resource(&marker->buffer))
         {
             marker->display_manager = (LibDisplayManager*)D_1B6630;
 
-            if (func_00455EB0(&marker->buffer, 2, 0xC00, 2, 8))
+            if (marker->buffer.allocate_storage(2, 0xC00, 2, 8))
             {
                 marker->build_tutorial_marker();
                 marker->unk798_2 = 1;
@@ -89,7 +85,7 @@ void BattleTutorial::show_tutorial_marker(float x, float y, float angle)
     axis.y = 0.0f;
     axis.z = 1.0f;
     axis.w = angle;
-    func_004CD810(&orientation, &axis);
+    lib_quaternion_from_axis_angle((FieldVec4B*)&orientation, (const LibVector4*)&axis);
     this->marker->set_orientation(&orientation);
 }
 
@@ -211,7 +207,7 @@ void BattleTutorial::run_tutorial_script()
             script++;
             BattleActor* actor = (g_battle->app->characters->actors)[(s32)next()];
             FieldVec4A direction;
-            func_004CCBE0(&actor->rotation, &direction);
+            ((FieldVec4B*)&actor->rotation)->lib_quaternion_inverse_z_direction(&direction);
 
             if (!(direction.x <= 0.0f) || direction.z < -0.5f || !(direction.z <= 0.5f))
             {
@@ -348,8 +344,8 @@ void BattleTutorial::run_tutorial_script()
             break;
         case 40:
             script++;
-            g_battle->app->party_equipment->kind = 5;
-            g_battle->app->unk2c->kind = 5;
+            g_battle->app->party_equipment[0]->battle_strategy = 5;
+            g_battle->app->party_equipment[1]->battle_strategy = 5;
             break;
         case 41:
             script++;
@@ -1077,8 +1073,8 @@ void BattleTutorial::show_tutorial_title(s32 text_id)
     else
     {
         title_index ^= 1;
-        func_004C6120(help_container, titles[0]);
-        func_004C6120(help_container, titles[1]);
+        help_container->detach_widget(titles[0]);
+        help_container->detach_widget(titles[1]);
         lib_container_attach_widget(help_container, titles[title_index ^ 1]);
         lib_container_attach_widget(help_container, titles[title_index]);
         lib_text_set_resource(titles[title_index], resource_slot, text_id, 0);
@@ -1391,7 +1387,7 @@ void BattleTutorialMarker::build_tutorial_marker()
 
         for (s32 j = 0; j < 3; j++)
         {
-            float brightness = 0.8f + 0.2f * func_004CC690(angle);
+            float brightness = 0.8f + 0.2f * lib_sine_degree9(angle);
             s32 index = j + i * 3;
             u32 color = D_3DDF30[index];
             FieldVec4A position = D_3DDE10[index];

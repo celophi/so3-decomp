@@ -421,7 +421,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - depth_offset, 0x80808080, 0, 0);
                 index += 2;
 
                 if (index >= 7)
@@ -509,7 +509,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - depth_offset, 0x80808080, 0, 0);
                 quad[0].u = previous[4].x;
                 quad[0].v = previous[4].y;
                 quad[0].x = previous[1].x;
@@ -540,7 +540,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - depth_offset, 0x80808080, 0, 0);
                 quad[0].u = previous[5].x;
                 quad[0].v = previous[5].y;
                 quad[0].x = previous[2].x;
@@ -567,7 +567,7 @@ void LibExpandingRings::build_packet(const void* matrix, void* context)
                     }
                 }
 
-                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - unk2bc, 0x80808080, 0, 0);
+                func_0044D9C0(this, 4, quad, g_screen_overlay_depth - depth_offset, 0x80808080, 0, 0);
 
                 for (s32 k = 0; k < 6; k++)
                 {
@@ -614,7 +614,7 @@ LibExpandingRings::LibExpandingRings()
     unk2c4_1 = 0;
     unk2c4_2 = 0;
     unk2b4 = 0;
-    unk2bc = 0x80;
+    depth_offset = 0x80;
 
     for (s32 i = 0; i < 6; i++)
     {
@@ -652,7 +652,7 @@ void LibScreenWarp::func_003F1160(u8 mode, float duration, float rate)
     if (style == 1)
     {
         unkc0 = 1.0f;
-        LibExpandingRings* target = static_cast<LibExpandingRings*>(held);
+        LibExpandingRings* target = held;
 
         if (target)
         {
@@ -660,7 +660,7 @@ void LibScreenWarp::func_003F1160(u8 mode, float duration, float rate)
             target->unk2ac = duration;
             target->unk2b0 = 0;
             target->frame_step = g_frame_ticks;
-            target->unk2bc = 0xF6;
+            target->depth_offset = 0xF6;
         }
     }
 
@@ -793,10 +793,10 @@ void LibScreenWarp::func_003F1330(s32 mode)
             cursor++;
             *cursor++ = 0;
             *cursor++ = ((s64)(bounds.top << 4) << 16 | ((bounds.left + i * step) << 4)) |
-                        (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                        (s64)(g_screen_overlay_depth - 1 - (s32)this->depth_offset) << 32;
             *cursor++ = (s64)(s32)(request->width << 4 | (u16)request->height << 20);
             *cursor++ = ((s64)((strip_height + bounds.top) << 4) << 16 | ((bounds.left + (i + 1) * step) << 4)) |
-                        (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                        (s64)(g_screen_overlay_depth - 1 - (s32)this->depth_offset) << 32;
             resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
             sceGsSyncPath(0, 0);
             resident_packet_send(this->packet);
@@ -858,19 +858,19 @@ void LibScreenWarp::func_003F1330(s32 mode)
                     cursor++;
                     *cursor++ = (s64)(s32)((s32)(((u32)this->unkc4 & 0xFFFF) << 20) | (j * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[0].x | (u64)((u32)points[0].y & 0xFFFF) << 16 |
-                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->depth_offset) << 32;
                     *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)this->unkc4 & 0xFFFF)) << 20) |
                                            (j * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[1].x | (u64)((u32)points[1].y & 0xFFFF) << 16 |
-                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->depth_offset) << 32;
                     *cursor++ =
                         (s64)(s32)((s32)(((u32)this->unkc4 & 0xFFFF) << 20) | ((j + 1) * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[2].x | (u64)((u32)points[2].y & 0xFFFF) << 16 |
-                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->depth_offset) << 32;
                     *cursor++ = (s64)(s32)((s32)(((u16)request->height - ((u32)this->unkc4 & 0xFFFF)) << 20) |
                                            ((j + 1) * request->width / 2) << 4);
                     *cursor++ = (s64)(s32)(u16)(u32)points[3].x | (u64)((u32)points[3].y & 0xFFFF) << 16 |
-                                (s64)(g_screen_overlay_depth - 1 - (s32)this->unke0) << 32;
+                                (s64)(g_screen_overlay_depth - 1 - (s32)this->depth_offset) << 32;
                     resident_packet_align_cursor(this->packet, reinterpret_cast<u8*>(cursor));
                 }
             }
@@ -985,11 +985,11 @@ void LibScreenWarp::func_003F1330(s32 mode)
             cursor++;
             *cursor++ = (s64)texture | (0x58104000 | 5ULL << 32);
             *cursor++ = 0;
-            *cursor++ = (s64)(g_screen_overlay_depth - (s32)this->unke0) << 32 |
+            *cursor++ = (s64)(g_screen_overlay_depth - (s32)this->depth_offset) << 32 |
                         ((s64)(s32)(16.0f * (screen.left + x * scale_x)) |
                          (s64)(s32)(16.0f * (screen.top + y * scale_y / fields)) << 16);
             *cursor++ = 0x02000400;
-            *cursor++ = (s64)(g_screen_overlay_depth - (s32)this->unke0) << 32 |
+            *cursor++ = (s64)(g_screen_overlay_depth - (s32)this->depth_offset) << 32 |
                         ((s64)(s32)(16.0f * (screen.left + (64.0f + x) * scale_x)) |
                          (s64)(s32)(16.0f * (screen.top + (32.0f + y) * scale_y / fields)) << 16);
             *cursor++ = 0;
@@ -1661,7 +1661,7 @@ LibScreenWarp::LibScreenWarp()
     unkf8 = 0;
     unk104 = 0;
     frame_step = g_frame_ticks;
-    unke0 = 0x100;
+    depth_offset = 0x100;
     build_pass = 0;
     draw_flags = 0x400;
     LibVector4 origin;

@@ -1,12 +1,10 @@
-#include "overlays/3454-00/interface/camera_modes.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/characters/battle_field.h"
-#include "overlays/3454-00/interface/camera_element.h"
 #include "overlays/3454-00/interface/camera_motion.h"
-#include "overlays/3454-00/interface/enemy_intro_camera.h"
+#include "overlays/3454-00/battle_camera.h"
 
 /**
  * @brief Run the camera's current mode, then move the camera towards the goals the mode has set.
@@ -109,14 +107,6 @@ void BattleCamera::update_camera_mode()
     }
 }
 
-struct Battle24A850Matrix
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-};
-
 /**
  * @brief Return a random number in a range.
  * @param low Low end of the range.
@@ -127,7 +117,7 @@ static inline float get_random(float low, float high)
 {
     float width = ee_abs(high - low);
 
-    return high == low ? low : low + width * func_0010C8E0();
+    return high == low ? low : low + width * resident_random_fraction();
 }
 
 /**
@@ -177,12 +167,10 @@ static inline void set_angle(LibCamera* camera, float angle)
 void BattleCamera::update_battle_camera()
 {
     float height;
-    FieldVec4A rotation;
+    FieldVec4B rotation;
     FieldVec4A delta;
     FieldVec4A offset;
     FieldVec4A axis;
-    Battle24A850Matrix view;
-    Battle24A850Matrix matrix;
 
     if (g_battle->status->phase <= 8 && !(g_battle->status->pause_flags & 0x38))
     {
@@ -192,10 +180,8 @@ void BattleCamera::update_battle_camera()
         axis.y = 1.0f;
         axis.z = 0.0f;
         axis.w = angle;
-        func_004CD810(&rotation, axis_ptr);
-        func_004CE980(&matrix, &rotation);
-        *(Battle24A850Matrix*)&orientation_matrix = matrix;
-        view = *(Battle24A850Matrix*)&orientation_matrix;
+        lib_quaternion_from_axis_angle(&rotation, (const LibVector4*)axis_ptr);
+        orientation_matrix = lib_quaternion_to_scaled_matrix(rotation);
         update_camera_mode();
 
         if (measures_target_distance != 0)
@@ -709,13 +695,6 @@ void BattleCamera::update_intro_pull_back()
     }
 }
 
-struct Battle24BFB0ObjectBits545
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
 struct Battle24BFB0Object
 {
     u8 unk00[0x545];
@@ -919,7 +898,7 @@ void BattleCamera::update_closeup_camera()
         switch (kind)
         {
         case 0:
-            if ((func_0010CF80() & 0xFFFF) >= 0x8000)
+            if (((s32)resident_next_random_word() & 0xFFFF) >= 0x8000)
             {
                 yaw = 16.0f;
             }
@@ -936,7 +915,7 @@ void BattleCamera::update_closeup_camera()
             break;
 
         case 1:
-            if ((func_0010CF80() & 0xFFFF) >= 0x8000)
+            if (((s32)resident_next_random_word() & 0xFFFF) >= 0x8000)
             {
                 yaw = 35.0f;
             }
@@ -963,7 +942,7 @@ void BattleCamera::update_closeup_camera()
 
         case 3:
         {
-            s32 choice = func_0010CAA0(4);
+            s32 choice = resident_random_below(4);
 
             if (choice == 0)
             {
@@ -995,7 +974,7 @@ void BattleCamera::update_closeup_camera()
 
         case 4:
         {
-            s32 choice = func_0010CAA0(4);
+            s32 choice = resident_random_below(4);
 
             if (choice == 0)
             {
@@ -1026,11 +1005,11 @@ void BattleCamera::update_closeup_camera()
             side_yaw = 0.0f;
             side_distance = 90.0f;
 
-            if ((func_0010CF80() & 0xFFFF) >= 0x8000)
+            if (((s32)resident_next_random_word() & 0xFFFF) >= 0x8000)
             {
                 roll = 0.30543262f;
 
-                if ((func_0010CF80() & 0xFFFF) >= 0x8000)
+                if (((s32)resident_next_random_word() & 0xFFFF) >= 0x8000)
                 {
                     roll = -roll;
                 }
@@ -1060,12 +1039,12 @@ void BattleCamera::update_closeup_camera()
             break;
 
         case 6:
-            if ((func_0010CF80() & 0xFFFF) >= 0x8000)
+            if (((s32)resident_next_random_word() & 0xFFFF) >= 0x8000)
             {
                 yaw = -40.0f;
                 side_yaw = 44.0f;
 
-                if ((func_0010CF80() & 0xFFFF) < 0x3E80)
+                if (((s32)resident_next_random_word() & 0xFFFF) < 0x3E80)
                 {
                     side_yaw += get_random(-24.0f, 20.0f);
                 }
@@ -1075,7 +1054,7 @@ void BattleCamera::update_closeup_camera()
                 yaw = 40.0f;
                 side_yaw = -44.0f;
 
-                if ((func_0010CF80() & 0xFFFF) < 0x3E80)
+                if (((s32)resident_next_random_word() & 0xFFFF) < 0x3E80)
                 {
                     side_yaw += get_random(-20.0f, 24.0f);
                 }
@@ -1194,14 +1173,14 @@ void BattleCamera::update_defeat_camera()
         clear_vector((LibVector4*)&target_offset);
         target_offset.w = 1.0f;
         center = goal_target;
-        func_004CC2D0(-1.5707964f, &start_yaw);
-        func_004CC2D0(1.5446163f, &start_pitch);
+        lib_compute_sine_cosine_pair_degree9(-1.5707964f, (LibVector4*)&start_yaw);
+        lib_compute_sine_cosine_pair_degree9(1.5446163f, (LibVector4*)&start_pitch);
         position.x = center.x + start_yaw.z * (50.0f * start_pitch.z);
         float start_distance = 50.0f;
         position.y = center.y - start_pitch.w * start_distance;
         position.z = center.z + start_yaw.w * (start_distance * start_pitch.z);
-        func_004CC2D0(-1.5707964f, &goal_yaw);
-        func_004CC2D0(1.5446163f, &goal_pitch);
+        lib_compute_sine_cosine_pair_degree9(-1.5707964f, (LibVector4*)&goal_yaw);
+        lib_compute_sine_cosine_pair_degree9(1.5446163f, (LibVector4*)&goal_pitch);
         goal_position.x = center.x + goal_yaw.z * (950.0f * goal_pitch.z);
         float goal_distance = 950.0f;
         goal_position.y = center.y - goal_pitch.w * goal_distance;
@@ -1349,7 +1328,7 @@ void BattleCamera::update_group_camera()
         place_on_orbit(goal_position, goal_target, yaw, 35.0f, distance);
     }
 
-    func_004CC2D0(0.017453292f * yaw, &direction);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * yaw, (LibVector4*)&direction);
     float drop;
 
     if (((Battle24CE20Object*)g_battle)->unk2c_bits.bit7 != 0)
@@ -1418,7 +1397,7 @@ void BattleCamera::update_near_camera()
     FieldVec4A slope;
     float pitch;
     float distance;
-    func_004CC2D0(0.017453292f * this->yaw, &side);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * this->yaw, (LibVector4*)&side);
     BattleActor* actor = followed_actor;
     float height = actor->height;
 
@@ -1462,8 +1441,8 @@ void BattleCamera::update_near_camera()
         distance = 350.0f + 1.3f * height;
     }
 
-    func_004CC2D0(0.017453292f * (this->yaw - 90.0f), &yaw);
-    func_004CC2D0(0.017453292f * pitch, &slope);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * (this->yaw - 90.0f), (LibVector4*)&yaw);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * pitch, (LibVector4*)&slope);
     goal_position.x = center.x + yaw.z * (distance * slope.z);
     goal_position.y = center.y - slope.w * distance;
     goal_position.z = center.z + yaw.w * (distance * slope.z);
@@ -1501,8 +1480,8 @@ void BattleCamera::update_far_camera()
         distance = 2400.0f;
     }
 
-    func_004CC2D0(0.017453292f * (this->yaw - 90.0f), &yaw);
-    func_004CC2D0(0.2617994f, &slope);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * (this->yaw - 90.0f), (LibVector4*)&yaw);
+    lib_compute_sine_cosine_pair_degree9(0.2617994f, (LibVector4*)&slope);
     goal_position.x = center.x + yaw.z * (distance * slope.z);
     goal_position.y = center.y - slope.w * distance;
     goal_position.z = center.z + yaw.w * (distance * slope.z);
@@ -1538,8 +1517,8 @@ void BattleCamera::update_swinging_camera()
                 sight_point = ((BattleActor*)followed_actor)->position;
                 sight_point.y -= 0.74f * ((BattleActor*)followed_actor)->height;
                 float start_distance = swing_distance;
-                func_004CC2D0(0.017453292f * (yaw - 90.0f), &start_yaw);
-                func_004CC2D0(0.7330383f, &start_slope);
+                lib_compute_sine_cosine_pair_degree9(0.017453292f * (yaw - 90.0f), (LibVector4*)&start_yaw);
+                lib_compute_sine_cosine_pair_degree9(0.7330383f, (LibVector4*)&start_slope);
                 goal_position.x = goal_target.x + start_yaw.z * (start_distance * start_slope.z);
                 goal_position.y = goal_target.y - start_slope.w * start_distance;
                 goal_position.z = goal_target.z + start_yaw.w * (start_distance * start_slope.z);
@@ -1575,8 +1554,8 @@ void BattleCamera::update_swinging_camera()
             }
 
             float distance = swing_distance;
-            func_004CC2D0(0.017453292f * (yaw - 90.0f), &current_yaw);
-            func_004CC2D0(0.7330383f, &current_slope);
+            lib_compute_sine_cosine_pair_degree9(0.017453292f * (yaw - 90.0f), (LibVector4*)&current_yaw);
+            lib_compute_sine_cosine_pair_degree9(0.7330383f, (LibVector4*)&current_slope);
             goal_position.x = goal_target.x + current_yaw.z * (distance * current_slope.z);
             goal_position.y = goal_target.y - current_slope.w * distance;
             goal_position.z = goal_target.z + current_yaw.w * (distance * current_slope.z);
@@ -1645,7 +1624,7 @@ void BattleCamera::update_follow_camera()
 
         if (!(vector_length(&motion) <= 35.0f))
         {
-            func_004CF5E0(&motion);
+            lib_normalize_vector3((float*)&motion);
             motion.x *= 35.0f;
             motion.y *= 35.0f;
             motion.z *= 35.0f;
@@ -1653,7 +1632,7 @@ void BattleCamera::update_follow_camera()
 
         if (!(vector_length(&last_motion) <= 35.0f))
         {
-            func_004CF5E0(&last_motion);
+            lib_normalize_vector3((float*)&last_motion);
             last_motion.x *= 35.0f;
             last_motion.y *= 35.0f;
             last_motion.z *= 35.0f;
@@ -1820,13 +1799,13 @@ void BattleCamera::update_target_camera()
 
     if (!(vector_length(&motion) <= 35.0f))
     {
-        func_004CF5E0(&motion);
+        lib_normalize_vector3((float*)&motion);
         scale_xyz(motion, 35.0f);
     }
 
     if (!(vector_length(&target_motion) <= 35.0f))
     {
-        func_004CF5E0(&target_motion);
+        lib_normalize_vector3((float*)&target_motion);
         scale_xyz(target_motion, 35.0f);
     }
 
@@ -1888,7 +1867,7 @@ void BattleCamera::update_target_camera()
         target_position = target->position;
     }
 
-    float yaw = func_00142148(target_position.z - position.z, target_position.x - position.x);
+    float yaw = atan2f(target_position.z - position.z, target_position.x - position.x);
     yaw = 180.0f * yaw / 3.1415927f;
 
     if (yaw < -90.0f)
@@ -2003,7 +1982,7 @@ void BattleCamera::update_target_camera()
         goal_distance_scale = 1.0f;
     }
 
-    func_004CC2D0(0.017453292f * this->yaw, &direction);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * this->yaw, (LibVector4*)&direction);
     float side = 30.0f * direction.w;
     float forward = -30.0f * direction.z;
     target_offset.x = side;
@@ -2118,8 +2097,8 @@ void BattleCamera::update_action_camera()
     max_side = -3.4028235e38f;
     min_y = 3.4028235e38f;
     max_y = -3.4028235e38f;
-    yaw = func_00142148(far_position.z - near_position.z, far_position.x - near_position.x);
-    func_004CC2D0(-yaw, &turn);
+    yaw = atan2f(far_position.z - near_position.z, far_position.x - near_position.x);
+    lib_compute_sine_cosine_pair_degree9(-yaw, (LibVector4*)&turn);
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -2195,7 +2174,7 @@ void BattleCamera::update_action_camera()
 
     width = max_side - min_side;
     height = max_y - min_y;
-    func_004CC2D0(yaw, &turn);
+    lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&turn);
     float middle = min_side + 0.5f * width;
     center.x += middle * turn.z;
     center.y = max_y;
@@ -2262,7 +2241,7 @@ void BattleCamera::update_action_camera()
         scale_delays[0] = 24.0f;
     }
 
-    func_004CC2D0(0.017453292f * this->yaw, &side_turn);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * this->yaw, (LibVector4*)&side_turn);
     float side_x = 30.0f * side_turn.w;
     float side_z = -30.0f * side_turn.z;
     target_offset.x = side_x;
@@ -2329,9 +2308,9 @@ FieldVec4A* BattleCamera::turn_by_yaw(FieldVec4A* direction)
     look_at = target;
     angles.x = look_at.x - position.x;
     angles.z = look_at.z - position.z;
-    float angle = angles.z == 0.0f ? 0.0f : func_00142148(-angles.x, angles.z);
+    float angle = angles.z == 0.0f ? 0.0f : atan2f(-angles.x, angles.z);
     angles.y = angle;
-    func_004CC2D0(0.5f * angle, &turn);
+    lib_compute_sine_cosine_pair_degree9(0.5f * angle, (LibVector4*)&turn);
     float sine = turn.z;
     float cosine = turn.w;
     float length = ee_sqrt_in_place(sine * sine + cosine * cosine);
@@ -2342,7 +2321,7 @@ FieldVec4A* BattleCamera::turn_by_yaw(FieldVec4A* direction)
         cosine /= length;
     }
 
-    func_004CFF80(&matrix);
+    lib_clear_matrix((LibMatrix44Value*)&matrix);
     float square = cosine * cosine;
     float across = 2.0f * sine * cosine;
     float along = 1.0f - 2.0f * square;

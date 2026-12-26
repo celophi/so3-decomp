@@ -63,62 +63,6 @@ struct Battle3AE2A0Object6
     u8 unk96c;
     u8 unk96d;
 };
-struct Battle3AE2A0Object
-{
-    u8 unk00[0x44];
-    Battle3AE2A0Object2* unk44;
-    u8 unk48[0x4];
-    Battle3AE2A0Object3* unk4c;
-    u8 unk50[0x4];
-    Battle3AE2A0Object4* unk54;
-    u8 unk58[0x4];
-    Battle3AE2A0Object5* unk5c;
-    u8 unk60[0x20];
-    s16 unk80;
-};
-struct Battle3AE2A0Object8
-{
-    u16 unk00;
-    s8 unk02;
-    s8 unk03;
-    u8 unk04;
-    s8 unk05;
-    u8 unk06;
-    s8 unk07;
-    float unk08;
-    float unk0c;
-    float unk10;
-    s32 unk14;
-    s8 unk18;
-};
-struct Battle3AE2A0Object7
-{
-    u8 unk00;
-    s8 unk01;
-    s8 unk02;
-    s8 unk03;
-    u8 unk04[0x3];
-};
-struct Battle3AE2A0Object2
-{
-    FieldVec4A unk00;
-    u8 unk10[1];
-};
-struct Battle3AE2A0Object3
-{
-    FieldVec4A unk00;
-    u8 unk10[1];
-};
-struct Battle3AE2A0Object4
-{
-    s32 unk00;
-    u8 unk04[1];
-};
-struct Battle3AE2A0Object5
-{
-    s32 unk00;
-    u8 unk04[1];
-};
 
 /**
  * @brief Build a ring from separate quads, one for each segment.
@@ -164,7 +108,7 @@ s32 build_ring_quads(Battle3AE2A0Object6* self)
         size += size >> 1;
     }
 
-    if (func_00455EB0(buffer, 1, size, 2, 8) == 0)
+    if ((u8)buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }
@@ -229,7 +173,7 @@ s32 build_ring_quads(Battle3AE2A0Object6* self)
             if (i != last_segment)
             {
                 FieldVec4A sine_and_cosine;
-                func_004CC2D0(angle, &sine_and_cosine);
+                lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_and_cosine);
                 next_inner_point.x = inner * sine_and_cosine.z;
                 next_inner_point.y = inner * sine_and_cosine.w;
                 next_outer_point.x = outer * sine_and_cosine.z;
@@ -355,7 +299,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
         size += size >> 1;
     }
 
-    if (func_00455EB0(buffer, 1, size, 2, 8) == 0)
+    if ((u8)buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }
@@ -429,7 +373,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 2)
                     {
                         FieldVec4A direction;
-                        func_004CC2D0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = outer * direction.z;
                         position.y = outer * direction.w;
                     }
@@ -450,7 +394,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 1)
                     {
                         FieldVec4A direction;
-                        func_004CC2D0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = inner * direction.z;
                         position.y = inner * direction.w;
                     }
@@ -479,7 +423,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 2)
                     {
                         FieldVec4A direction;
-                        func_004CC2D0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = outer * direction.z;
                         position.y = outer * direction.w;
                     }
@@ -500,7 +444,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
                     if (vertex_index != vertex_count - 1)
                     {
                         FieldVec4A direction;
-                        func_004CC2D0(angle, &direction);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&direction);
                         position.x = inner * direction.z;
                         position.y = inner * direction.w;
                     }
@@ -683,7 +627,7 @@ public:
     u8 unk96e;
 };
 
-s32 BattleRingModel::owner_slot08()
+bool BattleRingModel::owner_slot08()
 {
     Battle3AF040Object* value = (Battle3AF040Object*)this;
     u8 result;
@@ -716,28 +660,6 @@ s32 BattleRingModel::owner_slot08()
 
     return 1;
 }
-
-struct Battle3AF200Object
-{
-    s32 unk00;
-    u8 unk04[0x63C];
-    s32 unk640;
-    u8 unk644[0x1F4];
-    s32 unk838;
-    u8 unk83c[0xE8];
-    s32 unk924;
-    u8 unk928[0x28];
-    s32 unk950;
-    s32 unk954;
-    s32 unk958;
-    s32 unk95c;
-    s32 unk960;
-    s32 unk964;
-    s32 unk968;
-    s8 unk96c;
-    u8 unk96d;
-    s8 unk96e;
-};
 
 /** @brief Construct a closed ring with 16 segments and no size. */
 BattleRingModel::BattleRingModel()

@@ -60,7 +60,7 @@ void LibLight::lib_spot_light_get_frame(LibVector4* frame)
     value.y = transform.m[1][1];
     value.z = transform.m[2][1];
     copy_vector(&frame[1], &value);
-    lib_compute_sine_cosine_pair_degree9(&value, DEGREES_TO_RADIANS * cone_angle);
+    lib_compute_sine_cosine_pair_degree9(DEGREES_TO_RADIANS * cone_angle, &value);
     frame[2].x = value.z;
     frame[2].y = value.w;
 }
@@ -256,6 +256,6 @@ void LibVector4::lib_light_get_direction(LibLight* light)
     copy_vector(this, &axis);
 }
 
-void lib_compute_sine_cosine_pair_degree9(LibVector4* output, float angle);
+void lib_compute_sine_cosine_pair_degree9(float angle, LibVector4* output);
 
 float lib_cosine_degree9(float angle);

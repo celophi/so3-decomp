@@ -1,4 +1,5 @@
-#include "overlays/3253-00/skills/aura_wall.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -24,16 +25,12 @@ void BattleAlbelActor::update_albel_aura_wall()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         has_placed_object = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 5));
@@ -47,8 +44,8 @@ void BattleAlbelActor::update_albel_aura_wall()
 
         if (wall != 0)
         {
-            set_effect_actors(*wall, target, this);
-            set_effect_attack(*wall, 2, ability);
+            wall->set_actors(target, this);
+            wall->set_attack(2, ability);
             FieldVec4A position = this->position;
             wall->position = position;
             FieldVec4A rotation = this->rotation;
@@ -64,8 +61,8 @@ void BattleAlbelActor::update_albel_aura_wall()
                 if (wall->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* manager = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)manager, wall, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    slot = manager->add(wall, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -73,10 +70,10 @@ void BattleAlbelActor::update_albel_aura_wall()
                         wall->slot = slot;
                         wall->hit_interval = 10.0f;
                         has_failed = 0;
-                        add_attack_window(wall, 4, 30.0f, 300.0f);
+                        wall->add_window(4, 30.0f, 300.0f);
                         aura_wall.pool = 2;
                         aura_wall.slot = slot;
-                        aura_wall.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        aura_wall.serial = manager->get_serial(2, slot);
                     }
                 }
             }

@@ -6,13 +6,8 @@ struct Battle2AF710Object5;
 struct Battle2AF710Object6;
 
 extern u8 D_15F9D8[];
-extern s32 D_1B666C;
 
 s32 func_002B11F0(s32 value0);
-
-void func_004BD9D0(u32 value0, s32 value1, u32 value2, s32 value3, s32 value4, s32 value5);
-
-s32 func_004BDA30(s32 value0, void* object1, s32 value2);
 
 struct Battle2AF710Object4
 {
@@ -163,14 +158,14 @@ s32 construct_motion_blend(void* blend, void* animation, float duration, void* r
 
     for (i = 0; i < channel_count; i++)
     {
-        channel = (Battle2AF710Object2*)func_004BDA30((s32)animation_data, (void*)i, 0);
+        channel = (Battle2AF710Object2*)lib_animation_channel_at((LibAnimation*)animation_data, i, 0);
         channel_entry = animation_data->get_unk50();
 
         if (channel_entry != 0 && channel_entry->unk00 == 6 &&
             !(entry->unk00 = i, entry->unk04 = channel_entry->unk00, entry->unk06 = channel_entry->unk02, entry->unk07 = channel_entry->unk03,
-              entry->unk08 = channel, new_track = (Battle2AF710Object3*)func_002B11F0(D_1B666C), new_track->func_slot0C((s16)channel->func_slot64() + 1),
+              entry->unk08 = channel, new_track = (Battle2AF710Object3*)func_002B11F0((s32)g_slerp_quaternion_track_pool), new_track->func_slot0C((s16)channel->func_slot64() + 1),
               channel->func_slot50((s32)&rotation, 0.0f), new_track->func_slot20((s32)&rotation, 0.0f, 0, 0),
-              func_004BD9D0((s32)animation_data, i, (s32)new_track, 1, 4, channel_entry->unk03), saved_count++, entry++, saved_count <= 0x3FF))
+              lib_animation_set_entry_channel((LibAnimation*)animation_data, i, (LibTrackRoot*)new_track, 1, 4, channel_entry->unk03), saved_count++, entry++, saved_count <= 0x3FF))
         {
             break;
         }

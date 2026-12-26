@@ -1,12 +1,10 @@
 #include "overlays/3253-00/interface/inline_methods.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class LibImageModel;
 class LibTransform;
-
-struct Battle261CA0Object;
-class Battle261CA0Object2;
 
 // TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
 /** @brief Destroy the array and release both buffers. */
@@ -457,24 +455,23 @@ BattleEndFileLoader::~BattleEndFileLoader()
 
 /**
  * @brief Report the list kind of the background decompressor.
- * @param self Unused.
  * @return Twelve.
  */
-s32 get_decompressor_list_kind(void* self)
+s32 BattleDecompressor::get_default_list_kind()
 {
     return 12;
 }
 
-/** @brief Destroy the request. */
-FieldLinkFastForwardRequest::~FieldLinkFastForwardRequest()
+/** @brief Destroy the occlusion fader. */
+BattleOcclusionFader::~BattleOcclusionFader()
 {
 }
 
 /**
- * @brief Report the list kind of the fast forward request.
+ * @brief Report the default list kind.
  * @return Five.
  */
-s32 FieldLinkFastForwardRequest::get_default_list_kind()
+s32 BattleOcclusionFader::get_default_list_kind()
 {
     return 5;
 }

@@ -107,7 +107,7 @@ void BattleAxeBeakActor::start_axe_beak_impact()
     amplitude.unk08 = 0.0f;
     amplitude.unk0c = 1.0f;
     start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
-    LibTransform* node = (LibTransform*)func_004A0B70(model, D_3E7ED0);
+    LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E7ED0);
 
     if (node == 0)
     {

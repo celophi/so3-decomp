@@ -17,6 +17,25 @@ struct Battle27BF90Object9;
 struct Battle27C2A0Object7;
 class BattleActor;
 class FieldVec4A;
+class BattleBossDyingProcess;
+
+/** @brief One of the actions a behavior of an enemy can choose. */
+struct BattleBehaviorChoice
+{
+    u8 chance;
+    u8 action;
+    u16 value;
+};
+
+/** @brief Behavior of an enemy: when it applies, how long it lasts and what the enemy then chooses from. */
+struct BattleBehavior
+{
+    u8 condition;
+    u8 unk01;
+    u16 duration;
+    u16 threshold;
+    BattleBehaviorChoice choices[6];
+};
 
 /** Battle object with vtable D_15F780 in main data. */
 class BattleEnemyActor : public BattleActor
@@ -337,7 +356,7 @@ public:
      * @param data Sequence data.
      * @return The sequencer, or null if it could not start.
      */
-    void* start_actor_sequencer(void* data);
+    BattleSequencer* start_actor_sequencer(void* data);
 
     /**
      * @brief Start to cast a spell on a random character, if the enemy can pay for it.
@@ -415,11 +434,10 @@ public:
     float behavior_time;
     float behavior_duration;
     s32 encoded_money;
-    u8 behavior_settings;
-    u8 unkd19[0x3];
-    u16 unkd1c;
-    u8 unkd1e[0x1DA];
-    s32 encoded_drop_items[3];
+    BattleBehavior behaviors[16];
+    s32 encoded_drop_items[2];
+    u8 encoded_drop_chances[2];
+    u8 unkf02[0x2];
     s32 drop_item_key;
     s32 forced_attack;
     u8 special_attack_chance;
@@ -436,22 +454,11 @@ public:
     u8 uses_plain_defeat;
     u8 uses_special_attack;
     u8 unkf19[0x3];
-    void* dying_process;
-    s32 unkf20;
-    s32 unkf24;
-    s32 unkf28;
-    s32 unkf2c;
-    u8 unkf30;
-    u8 unkf31;
-    u8 unkf32;
-    u8 unkf33[0x1EDD];
-    s8 unk2e10[0xC];
-    s32 unk2e1c;
-    s32 unk2e20;
-    s32 unk2e24;
-    s32 unk2e28;
-    s32 unk2e2c;
-    u8 unk2e30[0x18];
+    BattleBossDyingProcess* dying_process;
+    BattleThreatMemory threats[36][11];
+    s8 seen_states[11];
+    u8 unk2e1b[0x1];
+    float state_times[11];
     float action_times[36];
     float planned_speed;
     float action_time;
@@ -469,11 +476,11 @@ public:
     u8 plan;
     u8 plan_action;
     u8 unk2f1b[0x1];
-    void* plan_target;
+    BattleActor* plan_target;
     u8 active_plan;
     u8 active_plan_action;
     u8 unk2f22[0x2];
-    s32 active_plan_target;
+    BattleActor* active_plan_target;
     u8 unk2f28[0x8];
     FieldVec4A last_position;
     float approach_check_timer;

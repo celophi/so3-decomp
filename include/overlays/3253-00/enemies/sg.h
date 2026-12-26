@@ -7,8 +7,7 @@
 
 class BattleGeneralAttack;
 class BattleSgActor;
-struct Battle350EB0Object9;
-
+class BattleSgActor;
 /** Battle object with vtable D_163020 in main data. */
 class BattleSgActor : public BattleEnemyActor
 {
@@ -41,6 +40,6 @@ public:
  * @param self Enemy that acts.
  * @param kind 0 for the shot of attack 0, 1 for the shot of attack 6.
  */
-void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind);
+void shoot_sg_bullet(BattleSgActor* self, s32 kind);
 
 #endif

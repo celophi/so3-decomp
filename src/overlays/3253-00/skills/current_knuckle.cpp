@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/current_knuckle.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -24,13 +23,7 @@ float func_004E7600(void* object0, void* object1);
 void BattleCliffActor::stop_cliff_current_knuckle()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     BattleEffect* effect = (BattleEffect*)skill_effect.object;
 
@@ -70,11 +63,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
         action_step++;
         skill_effect.object = 0;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -91,8 +80,8 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             FieldVec4A position = this->position;
             effect->position = position;
             FieldVec4A rotation = this->rotation;
@@ -106,8 +95,8 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
             if (shape_data != 0 && effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -117,17 +106,17 @@ void BattleCliffActor::update_cliff_current_knuckle()
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, D_3E3E58);
                     effect->hit_interval = 15.0f;
-                    s32 first_window = add_attack_window(effect, 4, 19.0f, 30.0f);
-                    s32 second_window = add_attack_window(effect, 4, 44.0f, 52.0f);
-                    s32 last_window = add_attack_window(effect, 4, 77.0f, 85.0f);
-                    set_attack_window_knockback_resistance(get_attack_windows(effect), first_window, 0x20);
-                    set_attack_window_knockback_resistance(get_attack_windows(effect), second_window, 0x20);
-                    set_attack_window_knockback(get_attack_windows(effect), last_window, 60.0f, 25.0f);
-                    set_attack_window_knockback_resistance(get_attack_windows(effect), last_window, 0x20);
-                    set_attack_window_down_chance(get_attack_windows(effect), last_window, 0xFF);
+                    s32 first_window = effect->add_window(4, 19.0f, 30.0f);
+                    s32 second_window = effect->add_window(4, 44.0f, 52.0f);
+                    s32 last_window = effect->add_window(4, 77.0f, 85.0f);
+                    effect->set_window_knockback_resistance(first_window, 0x20);
+                    effect->set_window_knockback_resistance(second_window, 0x20);
+                    effect->set_window_knockback(last_window, 60.0f, 25.0f);
+                    effect->set_window_knockback_resistance(last_window, 0x20);
+                    effect->set_window_down_chance(last_window, 0xFF);
                     skill_effect.pool = 4;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
+                    skill_effect.serial = manager->get_serial(4, slot);
                 }
             }
 
@@ -227,11 +216,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

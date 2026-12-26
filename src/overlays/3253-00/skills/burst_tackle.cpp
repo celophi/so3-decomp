@@ -17,11 +17,14 @@
 #include "overlays/3253-00/effects/held_sparks_effect.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/skill_rings.h"
 #include "overlays/3253-00/system/battle_setup.h"
+
+struct Battle2DEF80Object;
+class Battle2DF130Object2;
 
 /** @brief Find the two wave models of the effect, once its model exists. */
 void BattleBurstTackleEffect::on_model_created()
@@ -116,7 +119,7 @@ void BattleBurstTackleEffect::update()
         func_004E7600(owner_rotation, &direction);
         self->unk90 = owner_rotation->unk00;
         vu0_move_along_xyz(self->unk60, (void*)(owner + 0x60), &direction, 150.0f);
-        func_003AD2A0((BattleEffect*)self);
+        BattleEffect::update();
     }
 }
 
@@ -232,7 +235,7 @@ void create_tackle_burst(void* self, Battle2DF130Object4* position)
                 settings->unk20 = settings->unk10;
                 settings->unk3c = 15.0f;
                 settings->unk48 = 20.0f;
-                settings->unk30 = get_effect_texture(g_battle->app->clut_changer);
+                settings->unk30 = g_battle->app->effect_textures->get_texture();
                 settings->unk34 = 8;
                 settings->unk4c = 1200.0f;
                 settings->unk50 = -30.0f;
@@ -250,7 +253,7 @@ void create_tackle_burst(void* self, Battle2DF130Object4* position)
 
                 if (burst->func_slot1C() != 0)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, burst, 1, 2);
+                    s32 slot = g_battle->app->effects->add(burst, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -320,9 +323,9 @@ void BattleCliffActor::end_cliff_burst_tackle()
             inner_growth->set(speed, acceleration, -400.0f, -100.0f);
             bool is_added = 0;
 
-            if (ring->owner_slot08() != 0)
+            if (ring->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -375,7 +378,7 @@ u8 BattleCliffActor::hit_actors_with_cliff_burst_tackle(FieldVec4A* point)
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
                 direction.y = 0.0f;
-                func_004EA000(&direction);
+                lib_normalize_vector3((float*)&direction);
                 hit_position.x = point->x + 150.0f * direction.x;
                 hit_position.y = this->position.y - 100.0f;
                 hit_position.z = point->z + 150.0f * direction.z;
@@ -418,11 +421,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 4));
@@ -441,14 +440,14 @@ void BattleCliffActor::update_cliff_burst_tackle()
             effect->position = position;
             FieldVec4A rotation = *(const FieldVec4A*)&((LibTransformOwner*)sound_emitter)->orientation;
             effect->rotation = rotation;
-            set_effect_actors(*effect, this, this);
+            effect->set_actors(this, this);
             effect->unk458[0] = 0;
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -460,7 +459,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
                     effect->slot = slot;
                     skill_effect.pool = 2;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    skill_effect.serial = manager->get_serial(2, slot);
                 }
             }
 
@@ -510,7 +509,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             velocity.x *= 125.0f;
             velocity.y = 0.0f;
             velocity.z *= 125.0f;
-            knock_back_actor((Battle2928D0Object2*)this, &velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, &velocity, 0, 1);
             rush_turn_angle = 0.08726646f;
             rush_time = 0.0f;
             set_motion_repeat(&part_set, 1);
@@ -575,11 +574,11 @@ void BattleCliffActor::update_cliff_burst_tackle()
         velocity.x *= 125.0f;
         velocity.y = 0.0f;
         velocity.z *= 125.0f;
-        knock_back_actor((Battle2928D0Object2*)this, &velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, &velocity, 0, 1);
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
         func_004E9850(&angles, &rush_direction, 0.0f);
-        func_004E8EE0(&this->rotation, &angles);
+        lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles);
         FieldVec4A hit_point;
         vu0_move_along_xyz(&hit_point, &center, &rush_direction, 200.0f);
         u8 has_hit = hit_actors_with_cliff_burst_tackle(&hit_point);
@@ -604,7 +603,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
         {
             FieldVec4A stop;
             clear_vector((LibVector4*)&stop);
-            knock_back_actor((Battle2928D0Object2*)this, &stop, 0, 1);
+            knock_back_actor((BattleActor*)this, &stop, 0, 1);
         }
 
         if (has_hit || is_blocked)
@@ -640,7 +639,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             end_velocity.x *= 25.0f;
             end_velocity.y = 0.0f;
             end_velocity.z *= 25.0f;
-            knock_back_actor((Battle2928D0Object2*)this, &end_velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, &end_velocity, 0, 1);
         }
 
         break;
@@ -651,11 +650,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

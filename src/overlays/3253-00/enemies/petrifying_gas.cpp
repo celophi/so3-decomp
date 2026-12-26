@@ -11,10 +11,17 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_root_particle.h"
+
+class Battle315670Object10;
+struct Battle315670Object3;
+struct Battle315670Object6;
+class Battle315DD0Object2;
+struct Battle315DD0Object5;
+struct Battle316140Object4;
 
 struct Battle315670Object15
 {
@@ -59,14 +66,6 @@ struct Battle315670Object3
     u8 unk30[0x7F0];
     u8 unk820[320];
     s32 unk960;
-};
-
-struct Battle315670Object6Bits543
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
 };
 
 struct Battle315670Object6
@@ -162,7 +161,7 @@ void update_petrifying_gas(Battle315670Object12* self)
     {
         for (s32 i = 0; i < 0xB; i++)
         {
-            self->unk68[i] -= D_1B66B4;
+            self->unk68[i] -= g_frame_ticks;
         }
 
         s32 is_battle_over = (g_battle->status->phase >= 5) & 0xFF;
@@ -181,7 +180,7 @@ void update_petrifying_gas(Battle315670Object12* self)
             if (vortex != 0)
             {
                 float time = self->unk28[index].unk04;
-                time += D_1B66B4;
+                time += g_frame_ticks;
 
                 if (is_battle_over != 0 && self->unk28[index].unk0c < 4)
                 {
@@ -258,7 +257,7 @@ void update_petrifying_gas(Battle315670Object12* self)
 
                     if (self->unk94 != 0)
                     {
-                        self->unk28[index].unk08 -= D_1B66B4;
+                        self->unk28[index].unk08 -= g_frame_ticks;
 
                         if (self->unk28[index].unk08 <= 0.0f)
                         {
@@ -271,7 +270,7 @@ void update_petrifying_gas(Battle315670Object12* self)
                                 component++;
                             }
 
-                            func_004EA000(&direction);
+                            lib_normalize_vector3((float*)&direction);
                             vu0_move_along_xyz(&position2, &position, &direction, 250.0f * battle_random_fraction());
                             self->unk94->func_slot5C((s32)&position2, 1);
                         }
@@ -601,7 +600,7 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
             clear_vector((LibVector4*)&axis);
             axis.y = -1.0f;
             vu0_dot_matrix_rows((void*)joint->func_slot64(), &axis, &direction);
-            func_004EA000(&direction);
+            lib_normalize_vector3((float*)&direction);
             vu0_move_along_xyz(&position, &position, &direction, 250.0f);
             vortex->func_slot20(&position);
             vortex->unk974 = 3;
@@ -614,7 +613,7 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
 
             if (vortex->func_slot108() != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, vortex, 0, 2);
+                s32 slot = g_battle->app->effects->add(vortex, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -643,56 +642,10 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
     }
 }
 
-class Battle316030Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
-
 struct Battle316030Object2
 {
     u8 unk00[0x94];
-    Battle316030Object* unk94;
+    BattleRootParticle* unk94;
 };
 
 struct Battle316030Object3
@@ -708,33 +661,28 @@ struct Battle316030Object3
 s32 create_petrifying_gas_particles(Battle316030Object2* self)
 {
     Battle316030Object3 records;
-    Battle316030Object* particles = (Battle316030Object*)operator new(0x220, 839, D_3E71B0);
-
-    if (particles != 0)
-    {
-        particles = (Battle316030Object*)func_003977C0((Battle39DE90Object*)particles);
-    }
+    BattleRootParticle* particles = new (839, D_3E71B0) BattleRootParticle;
 
     if (particles != 0)
     {
         set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->status->common_file);
         bool has_failed = 1;
 
-        if (particles->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&records, 0x3E), 0, 0) & 0xFF)
+        if (particles->load((void*)battle_get_indexed_entry((BattleIndexedData*)&records, 0x3E), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, particles, 1, 2);
+            s32 slot = g_battle->app->effects->add(particles, 1, 2);
 
             if (slot >= 0)
             {
                 has_failed = 0;
-                particles->unkd0 = 2;
-                particles->unkd4 = slot;
+                particles->pool = 2;
+                particles->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            particles->func_slot10();
+            particles->destroy();
             particles = 0;
             FlushCache(0);
         }

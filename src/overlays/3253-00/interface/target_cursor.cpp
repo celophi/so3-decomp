@@ -10,8 +10,6 @@ class BattleActor;
 struct Battle25C070Object;
 struct Battle25DFE0Object11;
 struct Battle25DFE0Object4;
-struct Battle25DFE0Object5;
-
 struct Battle25C070Buffer
 {
     s32 unk00;
@@ -228,7 +226,7 @@ void draw_target_cursor(Battle25C070Object* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_001225D0(buffer, g_normal_blend_alpha[0]);
+    resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), block);
@@ -255,7 +253,7 @@ void draw_target_cursor(Battle25C070Object* self)
     if (!self->unke8->is_down() && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
         !(self->unke8->unk20.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
     {
-        Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)func_001231C0(buffer, (s32)0xB);
+        Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)resident_packet_reserve((ResidentPacket*)buffer, 0xB);
 
         if (self->unk150)
         {
@@ -326,7 +324,7 @@ void draw_target_cursor(Battle25C070Object* self)
         packet->strip.unk18[3].unk08 = pack_position_25C070(gauge_x + (2.0f + width) * scale_x, gauge_y + 3.35f * scale_y);
         packet->strip.unk58 = 0;
         packet++;
-        func_00123130(buffer, packet);
+        resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)packet);
     }
 
     icon_alpha = self->unkb8 * self->unk180;
@@ -375,14 +373,14 @@ void draw_target_cursor(Battle25C070Object* self)
 
                 if (*timer <= 0)
                 {
-                    *timer = func_00134780(*timer);
+                    *timer = abs(*timer);
                     self->unk16c[i]--;
                 }
             }
         }
 
         base = self->unk150 ? -10.0f : 10.0f;
-        Battle25C070Shadow* shadow = (Battle25C070Shadow*)func_001231C0(buffer, (s32)6);
+        Battle25C070Shadow* shadow = (Battle25C070Shadow*)resident_packet_reserve((ResidentPacket*)buffer, 6);
 
         for (s32 i = 0; i < 2; i++)
         {
@@ -410,8 +408,8 @@ void draw_target_cursor(Battle25C070Object* self)
             shadow++;
         }
 
-        func_00123130(buffer, ((void*)shadow));
-        Battle25C070Strip* strip = (Battle25C070Strip*)func_001231C0(buffer, (s32)15);
+        resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)((void*)shadow));
+        Battle25C070Strip* strip = (Battle25C070Strip*)resident_packet_reserve((ResidentPacket*)buffer, 15);
 
         for (s32 i = 0; i < 3; i++)
         {
@@ -430,8 +428,8 @@ void draw_target_cursor(Battle25C070Object* self)
             strip++;
         }
 
-        func_00123130(buffer, ((void*)strip));
-        BattleBonusSprite* sprite = (BattleBonusSprite*)func_001231C0(buffer, (s32)3);
+        resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)((void*)strip));
+        BattleBonusSprite* sprite = (BattleBonusSprite*)resident_packet_reserve((ResidentPacket*)buffer, 3);
         sprite->unk00 = self->unk140;
         sprite->unk08 = self->unk148;
         sprite->unk10 = 0x256;
@@ -447,7 +445,7 @@ void draw_target_cursor(Battle25C070Object* self)
         sprite->unk38 = pack_position_25C070((float)left + (float)(u32)image->width * scale_x, (float)top + (float)(u32)image->height / 2.0f * scale_y);
         BattleBonusSprite* next = sprite;
         next++;
-        func_00123130(buffer, ((void*)next));
+        resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)((void*)next));
     }
 }
 #pragma pop
@@ -502,16 +500,6 @@ struct Battle25DFE0Object4
     float unk520;
 };
 
-struct Battle25DFE0Object5
-{
-    u8 unk00[0x25];
-    u8 unk25[2];
-    u8 unk27;
-    u8 unk28[0x78];
-    u16 unka0;
-    u16 unka2;
-};
-
 struct Battle25DFE0Object11
 {
     u8 unk00[0x60];
@@ -520,21 +508,19 @@ struct Battle25DFE0Object11
     u8 unk55e;
 };
 
-u16 func_0046BB80(u16 value0, const void* object1, s32 value2);
-
 /**
  * @brief Read a setting that is guarded by a checksum.
  * @param settings Settings to read.
  * @return Setting, or 0 if the checksum is wrong.
  */
-static inline u8 get_setting(Battle25DFE0Object5* settings)
+static inline u8 get_setting(LibSystemSettings* settings)
 {
-    if (settings->unka0 != func_0046BB80(settings->unka2, settings->unk25, (u8*)&settings->unka0 - settings->unk25))
+    if (settings->checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - (u8*)&settings->checksum_start))
     {
         return 0;
     }
 
-    return settings->unk27;
+    return settings->difficulty;
 }
 
 /**
@@ -569,7 +555,7 @@ void BattleTargetCursor::update()
             continue;
         }
 
-        if (i == 1 && get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) > 2)
+        if (i == 1 && get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) > 2)
         {
             continue;
         }
@@ -582,7 +568,7 @@ void BattleTargetCursor::update()
             {
                 u8 kind = self->unke4->unk55e;
 
-                if (get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 0 || get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 1)
+                if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 0 || get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 1)
                 {
                     self->unke0[i]++;
                 }
@@ -642,7 +628,7 @@ void BattleTargetCursor::update()
                     self->unke0[0]++;
                 }
             }
-            else if (get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
+            else if (get_setting((LibSystemSettings*)((BattleState*)g_battle)->settings) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
             {
                 self->unke0[1]++;
             }
@@ -762,7 +748,7 @@ BattleTargetCursor::BattleTargetCursor()
     gauge_opacity = 0;
     unk17c = 0;
 
-    if (!(get_setting((Battle25DFE0Object5*)g_battle->settings) < 3))
+    if (!(get_setting((LibSystemSettings*)g_battle->settings) < 3))
     {
         hides_gauge = 1;
     }

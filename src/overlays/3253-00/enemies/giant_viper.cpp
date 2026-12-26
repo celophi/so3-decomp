@@ -180,7 +180,7 @@ void BattleGiantViperActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        sequencer = (s32)start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B));
+        skill_sequencer = start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B));
         store_model_direction();
         action_step++;
         break;
@@ -244,12 +244,11 @@ void BattleGiantViperActor::on_state_change(u8 new_state, u8 previous_state)
     {
         unk545_2 = 1;
         aligns_to_model = 1;
-        void* sequencer = (void*)this->sequencer;
 
-        if (sequencer != 0)
+        if (skill_sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 0);
-            this->sequencer = 0;
+            g_battle->app->sequencers->schedule_release(skill_sequencer, 0);
+            skill_sequencer = 0;
         }
     }
 
@@ -260,7 +259,7 @@ void BattleGiantViperActor::on_state_change(u8 new_state, u8 previous_state)
         resident_sound_stop(g_sound, sound_handle, 0);
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 extern u8 D_3E58A0[];

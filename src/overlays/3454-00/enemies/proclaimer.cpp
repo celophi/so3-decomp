@@ -13,7 +13,6 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_placement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
@@ -50,7 +49,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
     FieldVec4A contact;
     FieldVec4A node_position;
 
-    if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk3008, self->unk3000, self->unk3004) == 0)
+    if (g_battle->app->effects->is_loaded(self->unk3008, self->unk3000, self->unk3004) == 0)
     {
         self->unk3000 = -1;
         self->unk3004 = -1;
@@ -62,7 +61,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
 
     if (is_other_object(effect, 0) != 0)
     {
-        LibTransform* node = (LibTransform*)func_00473390(effect->model, D_3E3F08);
+        LibTransform* node = (LibTransform*)lib_find_named_entry(effect->model, (const char*)D_3E3F08);
 
         if (node == 0)
         {
@@ -109,7 +108,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
 
                 if (distance < 0.0f)
                 {
-                    func_004CF5E0(&contact);
+                    lib_normalize_vector3((float*)&contact);
                     contact.x *= actor_radius;
                     contact.y *= actor_radius;
                     contact.z *= actor_radius;
@@ -153,9 +152,9 @@ void BattleProclaimerActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
         {
             enemy_play_voice(0x15CF);
             effect_position = this->position;
@@ -171,7 +170,7 @@ void BattleProclaimerActor::update_skill_4()
 
         break;
     case 1:
-        float time = action_timer + D_1B6688;
+        float time = action_timer + g_frame_ticks;
         action_timer = time;
 
         if (!(time < 40.0f))
@@ -187,7 +186,7 @@ void BattleProclaimerActor::update_skill_4()
             place.y = target_node->transform.m[1][3];
             place.z = target_node->transform.m[2][3];
             place.w = 1.0f;
-            func_004CCBE0(&this->target->rotation, &direction);
+            ((FieldVec4B*)&this->target->rotation)->lib_quaternion_inverse_z_direction(&direction);
             turn_to(&direction, 0.0f);
             float distance = 20.0f + (radius + this->target->radius);
             vu0_load_bounds_vf1_vf2(&direction, &place);
@@ -214,7 +213,7 @@ void BattleProclaimerActor::update_skill_4()
                     direction.z = place.z - this->position.z;
                     direction.w = place.w;
                     direction.y = 0.0f;
-                    func_004CF5E0(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     turn_to(&direction, 0.0f);
                     this->position = place;
                 }
@@ -231,7 +230,7 @@ void BattleProclaimerActor::update_skill_4()
     case 2:
         if (!this->target->is_down() && !is_out_of_battle((const BattleObjectB84*)this->target))
         {
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 124.0f))
+            if (!(battle_get_part_frame(&part_set) < 124.0f))
             {
                 BattleActor* opponent = this->target;
                 bool is_close = true;
@@ -252,7 +251,7 @@ void BattleProclaimerActor::update_skill_4()
                     }
                 }
 
-                if (is_close || (func_0010CF80() & 0xFF) <= 0x54)
+                if (is_close || (resident_next_random_word() & 0xFF) <= 0x54)
                 {
                     battle_actor_set_state((Battle2A0720Object4*)this, 5);
 
@@ -376,7 +375,7 @@ void BattleProclaimerActor::update_skill_1()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
         {
             for (s32 i = 0; i < 11; i++)
             {
@@ -391,7 +390,7 @@ void BattleProclaimerActor::update_skill_1()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
+        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
         {
             this->effect.object = 0;
             ground_effect.object = 0;
@@ -575,7 +574,7 @@ void BattleProclaimerActor::on_state_change(u8 new_state, u8 previous_state)
         this->ground_effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

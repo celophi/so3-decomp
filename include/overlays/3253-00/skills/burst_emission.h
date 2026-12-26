@@ -6,7 +6,6 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class BattleMariaActor;
-struct Battle2D5310Object;
 
 class BattleActor;
 class FieldVec4A;

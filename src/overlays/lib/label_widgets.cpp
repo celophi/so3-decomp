@@ -402,9 +402,9 @@ void LibFadeLabel::update_state()
  */
 s32 LibFadeLabel::init(u32 flags, s32 color, u32 slot, s32 key)
 {
-    lib_container_init(this, 2, 0.0f, 0.0f, 0, 0.0f, 0);
+    lib_container_init(this, 0.0f, 0.0f, 2, 0, 0.0f, 0);
 
-    if (!lib_text_init_resource_rectangle(&text, slot, key, 1, 0.0f, 0.0f, 0.0f, 0.0f))
+    if (!lib_text_init_resource_rectangle(&text, 0.0f, 0.0f, 0.0f, 0.0f, slot, key, 1))
     {
         return 0;
     }

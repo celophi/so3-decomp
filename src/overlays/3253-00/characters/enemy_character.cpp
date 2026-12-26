@@ -7,15 +7,12 @@
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/effects/common_battle_skill_effect.h"
 
 class BattleEnemyActor;
 
 struct Battle2705C0Object6;
 class Battle27CAD0Object2;
-struct Battle27CAD0Object4;
-struct Battle3BF890Object3;
 
 /**
  * @brief Try to add an item of an enemy to the items the party gets after the battle.
@@ -86,7 +83,7 @@ s32 BattleEnemyActor::drop_enemy_item(s32 retry_count, s32 shows_effect, s32 use
                 {
                     BattleDroppedItemEffect* effect = new (1437, D_3E17F0) BattleDroppedItemEffect;
 
-                    if (effect != 0 && start_dropped_item_effect((Battle3BF890Object3*)effect, this) == 0)
+                    if (effect != 0 && start_dropped_item_effect((BattleDroppedItemEffect*)effect, this) == 0)
                     {
                         delete effect;
                     }
@@ -144,7 +141,7 @@ public:
     virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     u8 unk04[0x1EC];
-    Battle27CAD0Object4* unk1f0[8];
+    BattleBodyPart* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x32C];
@@ -223,14 +220,6 @@ public:
     u8 unk60[48];
     u8 unk90[16];
 };
-
-struct Battle27CAD0Object4
-{
-    u8 unk00[0x90];
-    float unk90;
-};
-
-void* func_00100E70(s32 size, s32 line, const char* file);
 
 /** Object with vtable D_15AC00 in main data; the battle state points at the one in use. */
 class BattleBossDyingProcess : public LibListObject
@@ -325,7 +314,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         {
             if (self->unkf1c != 0)
             {
-                func_004D7EB0(self->unkf1c);
+                resident_thread_wakeup(self->unkf1c);
                 self->unkf1c->func_slot10();
                 self->unkf1c = 0;
             }
@@ -340,11 +329,11 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         if (self->unk571 == 0)
         {
             self->func_slot20(7, 0.0f, 0, 0);
-            Battle27CAD0Object4* model = self->unk1f0[self->unk213];
+            BattleBodyPart* model = self->unk1f0[self->unk213];
 
             if (model != 0)
             {
-                model->unk90 = 0.0f;
+                model->frame = 0.0f;
             }
 
             self->unk65c = 0;
@@ -370,11 +359,11 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 
         angle += (float)g_battle->frame_step * (0.9f + battle_random_below(0.3f));
         float offset = height + shake_width * (0.9f * func_004E70B0(angle));
-        Battle27CAD0Object4* model = self->unk1f0[self->unk213];
+        BattleBodyPart* model = self->unk1f0[self->unk213];
 
         if (model != 0)
         {
-            model->unk90 = offset;
+            model->frame = offset;
         }
 
         self->unk678 = angle;
@@ -833,7 +822,7 @@ void BattleEnemyActor::update_hurt()
  */
 s32 update_enemy_disabled(void* actor)
 {
-    return update_disabled_actor((Battle2AB490Object3*)actor);
+    return update_disabled_actor((BattleActor*)actor);
 }
 
 /**

@@ -26,7 +26,7 @@ public:
     virtual void update();
 
     Battle2639A0Object* unk14;
-    void* unk18;
+    void* file_reader;
     Battle2639A0Object5* unk1c;
     s32 unk20;
     s32 unk24;

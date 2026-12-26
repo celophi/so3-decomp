@@ -13,11 +13,8 @@ struct Battle2AF0F0Object9;
 struct Battle2AF540Object;
 class Battle2AF540Object2;
 struct Battle2AFB00Object10;
+
 void free_channel_keys(LibTrackRoot* channel);
-
-void func_004BDB50(void* value0, void* value1, void* object2);
-
-void func_004BDCB0(void* value0, void* value1);
 
 /**
  * @brief Advance the current motion with the outputs and the speed stored for it.
@@ -164,7 +161,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         self->unk00[self->unk23] = motion;
         motion->unk11a = 0;
         lib_animation_bind_channels((LibAnimation*)first_animation, first_data, self->unk08);
-        func_004BDB50(first_animation, motion->unk120, D_3DFE60);
+        lib_animation_bind_state((LibAnimation*)first_animation, (LibAnimationTarget*)motion->unk120, (const char*)D_3DFE60);
         lib_animation_read_channel_pose((LibAnimation*)first_animation, (LibAnimationTarget*)motion->unk120);
         Battle2AF0F0Object2* first_node = (Battle2AF0F0Object2*)motion->unk10;
         Battle2AF0F0Object3* first_channel = (Battle2AF0F0Object3*)motion->unk50;
@@ -205,7 +202,7 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         void* blend_data = motion->unk00;
         void* blend_animation = motion->unkb0;
         lib_animation_bind_channels((LibAnimation*)blend_animation, blend_data, self->unk08);
-        func_004BDB50(blend_animation, motion->unk120, D_3DFE60);
+        lib_animation_bind_state((LibAnimation*)blend_animation, (LibAnimationTarget*)motion->unk120, (const char*)D_3DFE60);
         lib_animation_read_channel_pose((LibAnimation*)blend_animation, (LibAnimationTarget*)motion->unk120);
         Battle2AF0F0Object4* blend = (Battle2AF0F0Object4*)operator new(0x10, 0);
 
@@ -227,8 +224,8 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
             old_motion->unk08 = 0;
         }
 
-        func_004BDD10(old_animation);
-        func_004BDCB0(old_animation, old_motion->unk120);
+        lib_animation_release_channels((LibAnimation*)old_animation);
+        ((LibAnimation*)old_animation)->lib_animation_clear_matching_target(old_motion->unk120);
         Battle2AF0F0Object2* blend_node = (Battle2AF0F0Object2*)motion->unk10;
         Battle2AF0F0Object3* blend_channel = (Battle2AF0F0Object3*)motion->unk50;
         s32 blend_index = 0;
@@ -272,10 +269,10 @@ void start_blended_motion_now(Battle2AF0F0Object9* self)
         old_motion->unk08 = 0;
     }
 
-    func_004BDD10(old_animation);
-    func_004BDCB0(old_animation, old_motion->unk120);
+    lib_animation_release_channels((LibAnimation*)old_animation);
+    ((LibAnimation*)old_animation)->lib_animation_clear_matching_target(old_motion->unk120);
     lib_animation_bind_channels((LibAnimation*)animation, data, self->unk08);
-    func_004BDB50(animation, motion->unk120, D_3DFE60);
+    lib_animation_bind_state((LibAnimation*)animation, (LibAnimationTarget*)motion->unk120, (const char*)D_3DFE60);
     lib_animation_read_channel_pose((LibAnimation*)animation, (LibAnimationTarget*)motion->unk120);
     Battle2AF0F0Object2* node = (Battle2AF0F0Object2*)motion->unk10;
     Battle2AF0F0Object3* channel = (Battle2AF0F0Object3*)motion->unk50;
@@ -462,8 +459,8 @@ void release_motion_set(BattlePartSet* self)
         }
 
         void* state = target2->unkb0;
-        func_004BDD10(state);
-        func_004BDCB0(state, target2->unk120);
+        lib_animation_release_channels((LibAnimation*)state);
+        ((LibAnimation*)state)->lib_animation_clear_matching_target(target2->unk120);
     }
 
     *(s32*)((u8*)self) = 0;

@@ -1,33 +1,23 @@
-#include "overlays/3253-00/magic/magic_start_effect.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 
 class BattleActor;
-
-struct Battle3976C0Object2;
-
-extern u8 D_16C9E0[];
-extern u8 D_16686C[];
-extern u8 D_1668B0[];
-
-void* func_00390EE0(Battle3976C0Object2* self, s16 value);
 
 float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Show the spinning rings of a spell that starts. They face the way the caster does and their color depends on its side.
- * @param self Script of the spell.
  * @param delay Time before the rings appear.
  */
-void create_magic_start_rings(BattleMagicScript* self, float delay)
+void BattleMagicScript::create_magic_start_rings(float delay)
 {
     FieldVec4A facing;
     FieldVec4A position;
-    BattleActor* owner = self->caster;
+    BattleActor* owner = caster;
     func_004E7600((void*)((s32)owner->sound_emitter + 0x30), &facing);
     LibTransform* bone = (LibTransform*)owner->control_joint2;
 
@@ -78,9 +68,9 @@ void create_magic_start_rings(BattleMagicScript* self, float delay)
         ring->end_limit = delay;
         bool added = false;
 
-        if (ring->owner_slot08() != 0)
+        if (ring->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+            s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
             if (slot >= 0)
             {
@@ -119,9 +109,9 @@ void create_magic_start_rings(BattleMagicScript* self, float delay)
         ring2->end_limit = delay;
         bool added2 = false;
 
-        if (ring2->owner_slot08() != 0)
+        if (ring2->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring2, 0, 2);
+            s32 slot = g_battle->app->effects->add(ring2, 0, 2);
 
             if (slot >= 0)
             {
@@ -137,40 +127,6 @@ void create_magic_start_rings(BattleMagicScript* self, float delay)
             FlushCache(0);
         }
     }
-}
-
-struct Battle386730Object
-{
-    s32 unk00;
-    u8 unk04[0x63C];
-    s32 unk640;
-    u8 unk644[0x1F4];
-    s32 unk838;
-};
-
-/**
- * @brief Destroy the magic ring model.
- * @param self Model to destroy.
- * @param flags Above zero to free the memory too.
- * @return The model.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0037CB20(Battle386730Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_16C9E0;
-        self->unk640 = (s32)D_16686C;
-        self->unk838 = (s32)D_1668B0;
-        func_00390EE0((Battle3976C0Object2*)self, 0);
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
 /** @brief Destroy the object. */

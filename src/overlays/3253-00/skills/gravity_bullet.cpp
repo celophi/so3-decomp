@@ -9,7 +9,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/gravity_bullet_object.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -20,7 +20,6 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 extern u8 D_15C450[];
-extern u8 D_15C474[];
 
 float func_004E7600(void* object0, void* object1);
 
@@ -28,18 +27,6 @@ float func_004E7600(void* object0, void* object1);
 BattleGravityBulletEffect::~BattleGravityBulletEffect()
 {
 }
-
-struct Battle2D9510Object
-{
-    s32 unk00;
-    u8 unk04[0x2A4];
-    s32 unk2a8;
-    u8 unk2ac[0x1B4];
-    s32 unk460;
-    s32 unk464;
-    u8 unk468[0x10];
-    s8 unk478;
-};
 
 /**
  * @brief Construct the bullet with its start speed and without an effect on the ground.
@@ -67,11 +54,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
         set_motion_repeat(&part_set, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(data, 7));
@@ -85,8 +68,8 @@ void BattleMariaActor::update_gravity_bullet_skill()
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->has_filters = 1;
             FieldVec4A direction;
             func_004E7600((void*)((s32)sound_emitter + 0x30), &direction);
@@ -124,8 +107,8 @@ void BattleMariaActor::update_gravity_bullet_skill()
                 if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* manager = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    slot = manager->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -135,7 +118,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
                         ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(data, 8), 0);
                         gravity_bullet_effect.pool = 2;
                         gravity_bullet_effect.slot = slot;
-                        gravity_bullet_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        gravity_bullet_effect.serial = manager->get_serial(2, slot);
                     }
                 }
             }
@@ -181,11 +164,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

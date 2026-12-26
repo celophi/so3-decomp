@@ -17,14 +17,11 @@ class BattleActor;
 struct BattlePartSet;
 
 struct Battle388FE0Object3;
-struct Battle3C83D0Object6;
 struct ObjAAAA0;
 
 extern float D_3DE160[];
 extern u8 D_3E8B38[];
 extern u8 D_3E8B40[];
-
-s32 func_0010DA50();
 
 s32 func_004A1120(void* object0, void* object1);
 
@@ -88,7 +85,7 @@ void BattleGravitationEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
     {
-        func_003C38B0((Battle3C83D0Object6*)self);
+        BattleGeneralAttack::update();
 
         for (s32 i = 0; i < 2; i++)
         {
@@ -100,7 +97,7 @@ void BattleGravitationEffect::update()
 
                 for (s32 axis = 0; axis < 2; axis++, index++)
                 {
-                    float offset = self->unk608[index] + D_1B66B4 * D_3DE160[index];
+                    float offset = self->unk608[index] + g_frame_ticks * D_3DE160[index];
 
                     if (!(offset <= 1.0f))
                     {
@@ -179,7 +176,7 @@ void BattleGravitationEffect::update()
 
                         if (self->unk308[i] <= 0.0f)
                         {
-                            if (!(self->unk618 & func_0010DA50()))
+                            if (!(self->unk618 & (s32)resident_next_random_word()))
                             {
                                 self->unk308[i] = self->unk61c;
                             }
@@ -187,7 +184,7 @@ void BattleGravitationEffect::update()
                         else if (!((BattleActor*)actor)->get_actor_disable_flags())
                         {
                             ((BattleActor*)actor)->func_002AFE70();
-                            self->unk308[i] -= D_1B66B4;
+                            self->unk308[i] -= g_frame_ticks;
                         }
                     }
                 }

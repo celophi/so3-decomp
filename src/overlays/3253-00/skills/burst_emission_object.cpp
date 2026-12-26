@@ -5,8 +5,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/burst_emission.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/souffle_dance_object.h"
@@ -119,7 +118,7 @@ void BattleBurstEmissionEffect::hit_actor_with_burst_emission(FieldVec4A* origin
 
             if (particles->load((void*)hit_particle_data, 0, 0) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, particles, 1, 0);
+                s32 slot = g_battle->app->effects->add(particles, 1, 0);
 
                 if (slot >= 0)
                 {

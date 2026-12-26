@@ -1,4 +1,3 @@
-#include "overlays/3454-00/magic/rock_rain.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -7,54 +6,30 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
 #include "overlays/3454-00/system/battle_setup.h"
-
-struct Battle3818D0Object5
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleActor* unk24;
-    BattleModelObject* unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    u8 unk38[0x8];
-};
 
 /**
  * @brief Start the attack of Rock Rain on the ground below the first target.
  */
 void BattleMagicScript::create_rock_rain_attack()
 {
-    Battle3818D0Object5 settings;
-    FieldVec4A position;
-    settings.unk20 = 0;
-    settings.unk00 = (s32)&data;
-    settings.unk1c = 0;
-    settings.unk04 = 1;
-    settings.unk14 = 0;
-    settings.unk08 = 2;
-    settings.unk18 = 0;
-    settings.unk0c = 0;
+    BattleAttackSettings settings;
+    settings.data = &data;
+    settings.model_entry = 1;
+    settings.animation_entry = 2;
+    settings.shape_entry = 0;
     BattleModelObject* target_actor = targets[0];
+    FieldVec4A position;
     position = target_actor->position;
     float ground = get_ground_height(&position);
-    settings.unk10 = (s32)&position;
+    settings.position = &position;
     position.y = ground;
-    settings.unk24 = caster;
-    settings.unk30 = 10;
-    settings.unk34 = 40.0f;
-    settings.unk28 = target_actor;
-    settings.unk2c = 0;
-    BattleGeneralAttack* attack = (BattleGeneralAttack*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+    settings.attacker = caster;
+    settings.attack_index = 10;
+    settings.hit_interval = 40.0f;
+    settings.target = (BattleActor*)target_actor;
+    settings.attack_kind = 0;
+    BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
     if (attack != 0)
     {
@@ -63,7 +38,7 @@ void BattleMagicScript::create_rock_rain_attack()
             attack->power_rate = from_sixteenths(caster->get_chain_bonus());
         }
 
-        add_attack_window((Battle3C8390Object2*)attack, 4, 90.0f, 320.0f);
+        attack->add_window(4, 90.0f, 320.0f);
     }
 
     this->sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
@@ -88,7 +63,7 @@ void BattleMagicScript::update_rock_rain_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 0, 2.5f);
+            create_magic_start_rings(0, 2.5f);
             create_rock_rain_attack();
             step = 1;
             break;
@@ -104,7 +79,7 @@ void BattleMagicScript::update_rock_rain_spell()
             if (!(timer < 600.0f))
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

@@ -2,33 +2,12 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
-struct Battle227840Object2
-{
-    u8 unk00[0x134];
-    Battle227840Object3* unk134;
-    u8 unk138[0x4];
-    float unk13c;
-    float unk140;
-    float unk144;
-    s32 unk148;
-    float unk14c;
-    u32 unk150;
-    s32 unk154;
-    u8 unk158[0x11];
-    s8 unk169;
-};
-
-struct Battle227840Object3
-{
-    s32 unk00;
-};
-
 /**
  * @brief Run the animation of one menu command: fade in or out, slide, turn, change of member, or the pulse of the
  *        selected one.
  * @param self Menu command.
  */
-void update_command_entry(Battle227840Object2* self)
+void update_command_entry(BattleCommandEntry* self)
 {
     float rate;
     float alpha;
@@ -38,59 +17,59 @@ void update_command_entry(Battle227840Object2* self)
     float pulse_speed;
     float new_angle;
 
-    switch (self->unk150)
+    switch ((u32)self->state)
     {
-    case 1:
-        if (self->unk154 == 0)
+    case COMMAND_FADING_IN:
+        if (self->state_step == 0)
         {
-            self->unk14c = self->unk148;
-            self->unk13c = 0.0f;
-            self->unk169 = 1;
-            self->unk154++;
+            self->drawn_row = self->row;
+            self->opacity = 0.0f;
+            self->is_visible = 1;
+            self->state_step++;
         }
 
         rate = g_field_runtime->rate;
-        alpha = self->unk13c + 32.0f * rate;
+        alpha = self->opacity + 32.0f * rate;
 
         if (!(alpha < 128.0f))
         {
-            self->unk150 = 7;
+            self->state = COMMAND_SHOWN;
             alpha = 128.0f;
-            self->unk134->unk00++;
+            (*self->finished_count)++;
         }
 
-        self->unk13c = alpha;
+        self->opacity = alpha;
         break;
-    case 2:
+    case COMMAND_FADING_OUT:
         fade_rate = g_field_runtime->rate;
-        faded_alpha = self->unk13c - 32.0f * fade_rate;
-        self->unk13c = faded_alpha;
+        faded_alpha = self->opacity - 32.0f * fade_rate;
+        self->opacity = faded_alpha;
 
         if (faded_alpha <= 0.0f)
         {
-            self->unk169 = 0;
-            self->unk150 = 0;
-            self->unk134->unk00++;
+            self->is_visible = 0;
+            self->state = COMMAND_IDLE;
+            (*self->finished_count)++;
             return;
         }
     default:
         break;
-    case 3:
-        update_command_slide_in((Battle227D40Object2*)self);
+    case COMMAND_SLIDING_IN:
+        update_command_slide_in(self);
         break;
-    case 4:
-        update_command_slide_out((Battle227C70Object2*)self);
+    case COMMAND_SLIDING_OUT:
+        update_command_slide_out(self);
         break;
-    case 5:
-        update_command_turn((Battle227B70Object2*)self);
+    case COMMAND_TURNING:
+        update_command_turn(self);
         break;
-    case 6:
-        update_command_change((Battle227A40Object2*)self);
+    case COMMAND_CHANGING_MEMBER:
+        update_command_change(self);
         break;
-    case 7:
-        if (self->unk148 == 0)
+    case COMMAND_SHOWN:
+        if (self->row == 0)
         {
-            pulse_angle = self->unk144;
+            pulse_angle = self->pulse_angle;
 
             if (pulse_angle < 90.0f)
             {
@@ -103,58 +82,33 @@ void update_command_entry(Battle227840Object2* self)
 
             new_angle = pulse_angle;
             new_angle += pulse_speed * g_field_runtime->rate;
-            self->unk144 = new_angle;
-            self->unk140 = 128.0f + 80.0f * ee_abs(func_004CC690(3.1415927f * new_angle / 180.0f));
+            self->pulse_angle = new_angle;
+            self->brightness = 128.0f + 80.0f * ee_abs(lib_sine_degree9(3.1415927f * new_angle / 180.0f));
         }
 
         break;
     }
 }
 
-struct Battle227A40Object2
-{
-    u8 unk00[0x94];
-    float unk94;
-    u8 unk98[0x94];
-    float unk12c;
-    float unk130;
-    Battle227A40Object3* unk134;
-    float unk138;
-    u8 unk13c[0x10];
-    float unk14c;
-    s32 unk150;
-    s32 unk154;
-    float unk158;
-    u8 unk15c[0x4];
-    s32 unk160;
-    u8 unk164[0x6];
-    s8 unk16a;
-};
-
-struct Battle227A40Object3
-{
-    s32 unk00;
-};
-
 /**
  * @brief Unfold a menu command again after the member changed, with the blocked mark of the new member.
  * @param self Menu command.
  */
-void update_command_change(Battle227A40Object2* self)
+void update_command_change(BattleCommandEntry* self)
 {
-    if (self->unk154 == 0)
+    if (self->state_step == 0)
     {
-        self->unk16a = self->unk160;
-        self->unk94 = 0.0f;
-        self->unk130 = 0.0f;
-        self->unk12c = 0.0f;
-        self->unk138 = 0.09f;
-        self->unk154++;
+        self->is_blocked = self->state_values[0];
+        self->label.scale_x = 0.0f;
+        self->offset_y = 0.0f;
+        self->offset_x = 0.0f;
+        self->speed = 0.09f;
+        self->state_step++;
         return;
     }
 
-    float speed = self->unk138;
-    float progress = self->unk94;
+    float speed = self->speed;
+    float progress = self->label.scale_x;
     progress += speed * g_field_runtime->rate;
 
     if (!(progress < 1.0f))
@@ -162,22 +116,22 @@ void update_command_change(Battle227A40Object2* self)
         progress = 1.0f;
     }
 
-    self->unk94 = progress;
-    float new_progress = self->unk158;
+    self->label.scale_x = progress;
+    float new_progress = self->state_work[0];
     new_progress += speed * g_field_runtime->rate;
     progress = new_progress;
 
     if (!(progress < 1.0f))
     {
-        self->unk150 = 7;
+        self->state = COMMAND_SHOWN;
         progress = 1.0f;
-        self->unk134->unk00++;
+        (*self->finished_count)++;
     }
 
-    self->unk158 = progress;
-    float distance = self->unk14c;
-    self->unk12c = 12.0f * distance * progress;
-    self->unk130 = -14.0f * distance * progress;
+    self->state_work[0] = progress;
+    float distance = self->drawn_row;
+    self->offset_x = 12.0f * distance * progress;
+    self->offset_y = -14.0f * distance * progress;
     speed -= 0.006f;
 
     if (speed < 0.05f)
@@ -185,210 +139,110 @@ void update_command_change(Battle227A40Object2* self)
         speed = 0.05f;
     }
 
-    self->unk138 = speed;
+    self->speed = speed;
 }
-
-struct Battle227B70Object2
-{
-    u8 unk00[0x12C];
-    float unk12c;
-    float unk130;
-    Battle227B70Object3* unk134;
-    float unk138;
-    u8 unk13c[0xC];
-    s32 unk148;
-    float unk14c;
-    s32 unk150;
-    s32 unk154;
-    float unk158;
-    u8 unk15c[0x4];
-    s32 unk160;
-};
-
-struct Battle227B70Object3
-{
-    s32 unk00;
-};
 
 /**
  * @brief Move a menu command to its new row when the selection turns.
  * @param self Menu command.
  */
-void update_command_turn(Battle227B70Object2* self)
+void update_command_turn(BattleCommandEntry* self)
 {
     float position;
 
-    if (self->unk154 == 0)
+    if (self->state_step == 0)
     {
-        self->unk158 = self->unk160;
-        self->unk14c = self->unk148;
-        self->unk138 = (self->unk158 - self->unk14c) / 4.0f;
-        self->unk154++;
+        self->state_work[0] = self->state_values[0];
+        self->drawn_row = self->row;
+        self->speed = (self->state_work[0] - self->drawn_row) / 4.0f;
+        self->state_step++;
     }
 
-    float goal = self->unk158;
-    position = self->unk14c + self->unk138 * g_field_runtime->rate;
+    float goal = self->state_work[0];
+    position = self->drawn_row + self->speed * g_field_runtime->rate;
 
-    if ((!(self->unk138 < 0.0f) && !(position < goal)) || (self->unk138 < 0.0f && position <= goal))
+    if ((!(self->speed < 0.0f) && !(position < goal)) || (self->speed < 0.0f && position <= goal))
     {
-        self->unk150 = 7;
+        self->state = COMMAND_SHOWN;
         position = goal;
-        self->unk134->unk00++;
+        (*self->finished_count)++;
     }
 
-    self->unk14c = position;
-    self->unk12c = 12.0f * position;
-    self->unk130 = -14.0f * position;
-    self->unk148 = (s32)position;
+    self->drawn_row = position;
+    self->offset_x = 12.0f * position;
+    self->offset_y = -14.0f * position;
+    self->row = (s32)position;
 }
-
-struct Battle227C70Object2
-{
-    u8 unk00[0x12C];
-    float unk12c;
-    u8 unk130[0x4];
-    Battle227C70Object3* unk134;
-    float unk138;
-    float unk13c;
-    u8 unk140[0x10];
-    s32 unk150;
-    s32 unk154;
-    float unk158;
-    u8 unk15c[0xD];
-    s8 unk169;
-};
-
-struct Battle227C70Object3
-{
-    s32 unk00;
-};
 
 /**
  * @brief Slide a menu command out to the left and fade it out.
  * @param entry Menu command.
  */
-void update_command_slide_out(Battle227C70Object2* entry)
+void update_command_slide_out(BattleCommandEntry* entry)
 {
-    if (entry->unk154 == 0)
+    if (entry->state_step == 0)
     {
-        entry->unk138 = 0.0f;
-        entry->unk158 = entry->unk12c;
-        entry->unk154++;
+        entry->speed = 0.0f;
+        entry->state_work[0] = entry->offset_x;
+        entry->state_step++;
     }
 
-    float speed = 1.68f + entry->unk138;
-    entry->unk138 = speed;
-    float x = entry->unk12c;
+    float speed = 1.68f + entry->speed;
+    entry->speed = speed;
+    float x = entry->offset_x;
     x -= speed * g_field_runtime->rate;
-    entry->unk12c = x;
-    float alpha = 128.0f * (1.0f - ee_abs(x - entry->unk158) / 128.0f);
-    entry->unk13c = alpha;
+    entry->offset_x = x;
+    float alpha = 128.0f * (1.0f - ee_abs(x - entry->state_work[0]) / 128.0f);
+    entry->opacity = alpha;
 
     if (alpha <= 0.0f)
     {
-        entry->unk169 = 0;
-        entry->unk150 = 0;
-        entry->unk134->unk00++;
+        entry->is_visible = 0;
+        entry->state = COMMAND_IDLE;
+        (*entry->finished_count)++;
     }
 }
-
-struct Battle227D40Object2
-{
-    u8 unk00[0x12C];
-    float unk12c;
-
-    float get_unk12c() const
-    {
-    return unk12c;
-    }
-
-    float unk130;
-    Battle227D40Object3* unk134;
-    float unk138;
-    float unk13c;
-    u8 unk140[0x8];
-    s32 unk148;
-    float unk14c;
-    s32 unk150;
-    s32 unk154;
-    float unk158;
-    u8 unk15c[0xD];
-    s8 unk169;
-};
-
-struct Battle227D40Object3
-{
-    s32 unk00;
-};
 
 /**
  * @brief Slide a menu command in from the right and fade it in.
  * @param self Menu command.
  */
-void update_command_slide_in(Battle227D40Object2* self)
+void update_command_slide_in(BattleCommandEntry* self)
 {
-    if (self->unk154 == 0)
+    if (self->state_step == 0)
     {
-        float row = self->unk148;
-        self->unk14c = row;
-        self->unk130 = -14.0f * row;
-        self->unk158 = 12.0f * row;
-        self->unk12c = 256.0f + 12.0f * row;
-        self->unk138 = 30.0f;
-        self->unk13c = 0.0f;
-        self->unk169 = 1;
-        self->unk154++;
+        float row = self->row;
+        self->drawn_row = row;
+        self->offset_y = -14.0f * row;
+        self->state_work[0] = 12.0f * row;
+        self->offset_x = 256.0f + 12.0f * row;
+        self->speed = 30.0f;
+        self->opacity = 0.0f;
+        self->is_visible = 1;
+        self->state_step++;
     }
 
-    float speed = self->unk138 - 1.68f;
+    float speed = self->speed - 1.68f;
 
     if (speed < 1.0f)
     {
         speed = 1.0f;
     }
 
-    self->unk138 = speed;
-    float goal_x = self->unk158;
-    float x = self->get_unk12c() - speed * g_field_runtime->rate;
+    self->speed = speed;
+    float goal_x = self->state_work[0];
+    float x = self->offset_x - speed * g_field_runtime->rate;
 
     if (x <= goal_x)
     {
-        self->unk150 = 7;
+        self->state = COMMAND_SHOWN;
         x = goal_x;
-        self->unk134->unk00++;
+        (*self->finished_count)++;
     }
 
-    self->unk12c = x;
-    self->unk13c = 128.0f * (1.0f - ee_abs(x - goal_x) / 256.0f);
+    self->offset_x = x;
+    self->opacity = 128.0f * (1.0f - ee_abs(x - goal_x) / 256.0f);
 }
-
-struct Battle227E70Number
-{
-    LibImageAnimation parts[3];
-    float unk12c;
-    float unk130;
-    u8 unk134[0x8];
-    float unk13c;
-    float unk140;
-    u8 unk144[0x4];
-    s32 unk148;
-    float unk14c;
-    u8 unk150[0x18];
-    u8 unk168;
-    u8 unk169;
-    u8 unk16a;
-};
-
-struct Battle227E70Point
-{
-    float unk00;
-    float unk04;
-};
-
-struct Battle227E70Packet
-{
-    u64* unk00;
-};
 
 /**
  * @brief Put an alpha value on top of a color.
@@ -410,15 +264,15 @@ static inline s64 make_vertex_color(float alpha, s64 color)
  * @param z Depth.
  * @param alpha Opacity of the whole list.
  */
-void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Battle227E70Point* origin, s32 z, float alpha)
+void draw_command_entry(BattleCommandEntry* self, u64** packet, const LibVector4* origin, s32 z, float alpha)
 {
-    if (self->unk13c > 0.0f)
+    if (self->opacity > 0.0f)
     {
         FieldVec4A position;
-        position.x = origin->unk00 + self->unk12c;
-        position.y = origin->unk04 + self->unk130;
-        alpha = alpha * self->unk13c / 128.0f;
-        float distance = ee_abs(self->unk14c);
+        position.x = origin->x + self->offset_x;
+        position.y = origin->y + self->offset_y;
+        alpha = alpha * self->opacity / 128.0f;
+        float distance = ee_abs(self->drawn_row);
 
         if (distance < 1.0f)
         {
@@ -436,11 +290,11 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
             bottom = (s32)(offset_y + (18.0f + y) * scale_y);
             left = (s32)(offset_x + (-24.0f + x) * scale_x);
             left2 = (s32)(offset_x + (-40.0f + x) * scale_x);
-            float width = (float)(u32)D_1B60F0[self->unk168] * self->parts[1].scale_x;
+            float width = (float)(u32)g_menu_command_widths[self->command] * self->label.scale_x;
             s32 right = (s32)(offset_x + scale_x * (84.0f + width + x));
             s32 right2 = (s32)(offset_x + scale_x * (68.0f + width + x));
             float opacity = (1.0f - distance) * alpha;
-            u64* data = packet->unk00;
+            u64* data = *packet;
             *data++ = GIF_TAG_NREG(10) | GIF_TAG_FLG_REGLIST | GIF_TAG_EOP | 1;
             *data++ = 0x15151510 | (s64)0xF5 << 32;
             *data++ = 0x24C;
@@ -453,27 +307,27 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
             *data++ = make_vertex_color(0.0625f * opacity, 0x342420);
             *data++ = (s64)right2 | (s64)bottom << 16 | (s64)z << 32;
             *data++ = 0;
-            packet->unk00 = data;
+            *packet = data;
         }
 
-        float size = self->unk140 > 0.0f ? self->unk140 : distance < 1.0f ? 128.0f - 48.0f * distance : 80.0f;
-        self->parts[1].red = size;
-        self->parts[1].green = size;
-        self->parts[1].blue = size;
-        self->parts[0].red = size;
-        self->parts[0].green = size;
-        self->parts[0].blue = size;
-        self->parts[2].red = size;
-        self->parts[2].green = size;
-        self->parts[2].blue = size;
-        self->parts[0].clut_offset = self->unk148 == 0 ? -1 : 9;
+        float size = self->brightness > 0.0f ? self->brightness : distance < 1.0f ? 128.0f - 48.0f * distance : 80.0f;
+        self->label.red = size;
+        self->label.green = size;
+        self->label.blue = size;
+        self->image.red = size;
+        self->image.green = size;
+        self->image.blue = size;
+        self->blocked_mark.red = size;
+        self->blocked_mark.green = size;
+        self->blocked_mark.blue = size;
+        self->image.clut_offset = self->row == 0 ? -1 : 9;
         float shade;
 
-        if (self->unk14c < 0.0f)
+        if (self->drawn_row < 0.0f)
         {
             shade = 128.0f - 96.0f * distance;
         }
-        else if (self->unk14c < 1.0f)
+        else if (self->drawn_row < 1.0f)
         {
             shade = 128.0f - 104.0f * distance;
         }
@@ -483,13 +337,28 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
         }
 
         shade = shade * alpha / 128.0f;
-        func_004535B0(&self->parts[1], packet, &position, z, shade, 0);
-        func_004535B0(&self->parts[0], packet, &position, z, shade, 0);
+        lib_write_animation_quad(&self->label, packet, (const LibVector4*)&position, z, shade, 0);
+        lib_write_animation_quad(&self->image, packet, (const LibVector4*)&position, z, shade, 0);
 
-        if (self->unk16a != 0)
+        if (self->is_blocked != 0)
         {
-            func_004535B0(&self->parts[2], packet, &position, z, shade, 0);
+            lib_write_animation_quad(&self->blocked_mark, packet, (const LibVector4*)&position, z, shade, 0);
         }
+    }
+}
+
+/**
+ * @brief Start the same animation on all six commands.
+ * @param list Command list.
+ * @param state Animation, a BattleCommandState.
+ */
+static inline void set_all_commands(BattleCommandList* list, s32 state)
+{
+    BattleCommandEntry* entry = list->entries;
+
+    for (s32 i = 0; i < 6; i++, entry++)
+    {
+        entry->set_state(state);
     }
 }
 
@@ -501,116 +370,68 @@ void update_command_list(BattleCommandList* self)
 {
     switch (self->state)
     {
-    case 1:
-        open_command_list((Battle228780Object3*)self);
+    case COMMAND_LIST_OPENING:
+        open_command_list(self);
         break;
-    case 2:
-        close_command_list((Battle228640Object3*)self);
+    case COMMAND_LIST_CLOSING:
+        close_command_list(self);
         break;
-    case 3:
-        ((BattleCommandList*)self)->turn_command_list();
+    case COMMAND_LIST_TURNING:
+        self->turn_command_list();
         break;
-    case 4:
-        BattleCommandEntry* shown_entry = (BattleCommandEntry*)self->entries;
-
+    case COMMAND_LIST_RETURNING:
         if (self->state_step == 0)
         {
-            s32 shown_index = 0;
+            set_all_commands(self, COMMAND_FADING_IN);
+            self->state_step++;
+        }
+        else if (self->finished_count == 6)
+        {
+            self->state = COMMAND_LIST_IDLE;
+        }
 
-            do
+        break;
+    case COMMAND_LIST_LEAVING:
+        if (self->state_step == 0)
+        {
+            set_all_commands(self, COMMAND_FADING_OUT);
+            self->state_step++;
+        }
+        else if (self->finished_count == 6)
+        {
+            self->state = COMMAND_LIST_IDLE;
+        }
+
+        break;
+    case COMMAND_LIST_CHANGING_MEMBER:
+        if (self->state_step == 0)
+        {
+            u32 blocked_commands = self->state_values[0];
+            BattleCommandEntry* entry = self->entries;
+
+            for (s32 i = 0; i < 6; i++, entry++)
             {
-                shown_entry->state = 1;
-                shown_entry->unk154 = 0;
-                shown_index++;
-                shown_entry->unk140 = 0;
-                shown_entry->unk144 = 0;
-                shown_entry->unk158 = 0;
-                shown_entry->unk160 = 0;
-                shown_entry->unk15c = 0;
-                shown_entry->unk164 = 0;
-                shown_entry++;
-            } while (shown_index < 6);
+                s32 is_blocked = blocked_commands & 1;
+                entry->set_state(COMMAND_CHANGING_MEMBER, is_blocked);
+                blocked_commands >>= 1;
+            }
 
             self->state_step++;
         }
         else if (self->finished_count == 6)
         {
-            self->state = 0;
-        }
-
-        break;
-    case 5:
-        BattleCommandEntry* hidden_entry = (BattleCommandEntry*)self->entries;
-
-        if (self->state_step == 0)
-        {
-            s32 hidden_index = 0;
-
-            do
-            {
-                hidden_entry->state = 2;
-                hidden_entry->unk154 = 0;
-                hidden_index++;
-                hidden_entry->unk140 = 0;
-                hidden_entry->unk144 = 0;
-                hidden_entry->unk158 = 0;
-                hidden_entry->unk160 = 0;
-                hidden_entry->unk15c = 0;
-                hidden_entry->unk164 = 0;
-                hidden_entry++;
-            } while (hidden_index < 6);
-
-            self->state_step++;
-        }
-        else if (self->finished_count == 6)
-        {
-            self->state = 0;
-        }
-
-        break;
-    case 6:
-        if (self->state_step == 0)
-        {
-            u32 blocked = self->unk980;
-            BattleCommandEntry* changed_entry = (BattleCommandEntry*)self->entries;
-            s32 changed_index = 0;
-
-            do
-            {
-                changed_entry->state = 6;
-                changed_entry->unk154 = 0;
-                s32 is_blocked = blocked & 1;
-                changed_entry->unk140 = 0;
-                changed_index++;
-                changed_entry->unk144 = 0;
-                changed_entry->unk158 = 0;
-                blocked >>= 1;
-                changed_entry->unk160 = 0;
-                changed_entry->unk15c = 0;
-                changed_entry->unk164 = 0;
-                changed_entry->unk160 = is_blocked;
-                changed_entry++;
-            } while (changed_index < 6);
-
-            self->state_step++;
-        }
-        else if (self->finished_count == 6)
-        {
-            self->state = 0;
+            self->state = COMMAND_LIST_IDLE;
         }
 
         break;
     }
 
-    void* entry = (u8*)self->entries;
-    s32 index = 0;
+    BattleCommandEntry* entry = self->entries;
 
-    do
+    for (s32 i = 0; i < 6; i++, entry++)
     {
-        update_command_entry((Battle227840Object2*)entry);
-        index++;
-        entry = (u8*)entry + 0x16C;
-    } while (index < 6);
+        update_command_entry(entry);
+    }
 }
 
 /**
@@ -622,25 +443,24 @@ void BattleCommandList::turn_command_list()
 
     if (state_step == 0)
     {
-        if (unk980 == 0 && selected_command == 5)
+        if (state_values[0] == 0 && selected_command == 5)
         {
             shift = 1;
         }
-        else if (selected_command == 0 && unk980 == 5)
+        else if (selected_command == 0 && state_values[0] == 5)
         {
             shift = -1;
         }
         else
         {
-            shift = unk980 - selected_command;
+            shift = state_values[0] - selected_command;
         }
 
         BattleCommandEntry* entry = entries;
-        s32 index = 0;
 
-        do
+        for (s32 i = 0; i < 6; i++, entry++)
         {
-            s32 row = entry->unk148 - shift;
+            s32 row = entry->row - shift;
 
             if (row <= -2)
             {
@@ -651,81 +471,41 @@ void BattleCommandList::turn_command_list()
                 row = -1;
             }
 
-            entry->state = 5;
-            entry->unk154 = 0;
-            index++;
-            entry->unk140 = 0;
-            entry->unk144 = 0;
-            entry->unk158 = 0;
-            entry->unk160 = 0;
-            entry->unk15c = 0;
-            entry->unk164 = 0;
-            entry->unk160 = row;
-            entry++;
-        } while (index < 6);
+            entry->set_state(COMMAND_TURNING, row);
+        }
 
-        selected_command = unk980;
+        selected_command = state_values[0];
         state_step++;
         return;
     }
 
     if (finished_count == 6)
     {
-        state = 0;
+        state = COMMAND_LIST_IDLE;
     }
 }
-
-struct Battle228640Object4
-{
-    s32 unk0;
-    s32 unk4;
-    u8 unk8[0x8];
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    u8 unk28[0x144];
-};
-
-struct Battle228640Object3
-{
-    u8 unk00[0x200];
-    Battle228640Object4 unk200[5];
-    u8 unk91c[0x2C];
-    float unk948;
-    u8 unk94c[0x4];
-    s32 unk950;
-    s32 unk954;
-    s32 unk958;
-    s32 unk95c;
-    u8 unk960[0x20];
-    s32 unk980;
-    s32 unk984;
-};
 
 /**
  * @brief Close the command list: the commands slide out one after the other.
  * @param list Command list.
  */
-void close_command_list(Battle228640Object3* list)
+void close_command_list(BattleCommandList* list)
 {
-    switch (list->unk954)
+    switch (list->state_step)
     {
     case 0:
-        list->unk980 = list->unk958 + 5;
-        list->unk984 = 5;
-        list->unk954++;
+        list->state_values[0] = list->selected_command + 5;
+        list->state_values[1] = 5;
+        list->state_step++;
         break;
     case 1:
-        float delay = list->unk948 - g_field_runtime->rate;
+        float delay = list->entry_delay - g_field_runtime->rate;
 
         if (delay <= 0.0f)
         {
-            list->unk980--;
-            list->unk984--;
-            s32 index = list->unk980;
+            list->state_values[0]--;
+            list->state_values[1]--;
+            s32 index = list->state_values[0];
 
             if (index >= 0)
             {
@@ -736,111 +516,59 @@ void close_command_list(Battle228640Object3* list)
                 index = 5;
             }
 
-            Battle228640Object4* entry = &list->unk200[index];
-            entry->unk10 = 4;
-            entry->unk14 = 0;
-            entry->unk0 = 0;
-            entry->unk4 = 0;
-            entry->unk18 = 0;
-            entry->unk20 = 0;
-            entry->unk1c = 0;
-            entry->unk24 = 0;
+            BattleCommandEntry* entry = &list->entries[index];
+            entry->set_state(COMMAND_SLIDING_OUT);
 
-            if (list->unk984 >= 0)
+            if (list->state_values[1] >= 0)
             {
                 delay = 1.2f;
             }
             else
             {
-                list->unk954++;
+                list->state_step++;
             }
         }
 
-        list->unk948 = delay;
+        list->entry_delay = delay;
         break;
     case 2:
-        if (list->unk95c == 6)
+        if (list->finished_count == 6)
         {
-            list->unk950 = 0;
+            list->state = COMMAND_LIST_IDLE;
         }
 
         break;
     }
 }
 
-struct Battle228780Object4
-{
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    u8 unkc[0x4];
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    u8 unk28[0x144];
-};
-
-struct Battle228780Object3
-{
-    u8 unk00[0x200];
-    Battle228780Object4 unk200[1];
-    u8 unk36c[0x29];
-    s8 unk395;
-    u8 unk396[0x16B];
-    s8 unk501;
-    u8 unk502[0x16B];
-    s8 unk66d;
-    u8 unk66e[0x16B];
-    s8 unk7d9;
-    u8 unk7da[0x16B];
-    s8 unk945;
-    u8 unk946[0x2];
-    float unk948;
-    u8 unk94c[0x4];
-    s32 unk950;
-    s32 unk954;
-    s32 unk958;
-    s32 unk95c;
-    u8 unk960[0x20];
-    s32 unk980;
-    s32 unk984;
-};
-
 /**
  * @brief Open the command list: the commands slide in one after the other.
  * @param self Command list.
  */
-void open_command_list(Battle228780Object3* self)
+void open_command_list(BattleCommandList* self)
 {
-    s32 index;
-
-    switch (self->unk954)
+    switch (self->state_step)
     {
     case 0:
-        *(s8*)((u8*)self + 0x229) = 0;
-        self->unk395 = 0;
-        self->unk501 = 0;
-        self->unk66d = 0;
-        self->unk7d9 = 0;
-        self->unk945 = 0;
-        self->unk980 = self->unk958 + 5;
-        self->unk984 = 5;
-        self->unk954++;
+        for (s32 i = 0; i < 6; i++)
+        {
+            self->entries[i].is_visible = 0;
+        }
+
+        self->state_values[0] = self->selected_command + 5;
+        self->state_values[1] = 5;
+        self->state_step++;
     case 1:
-        float delay = self->unk948 - g_field_runtime->rate;
+        float delay = self->entry_delay - g_field_runtime->rate;
 
         if (delay <= 0.0f)
         {
-            self->unk980--;
-            self->unk984--;
-            s32 next_index = self->unk980;
+            self->state_values[0]--;
+            self->state_values[1]--;
+            s32 index = self->state_values[0];
 
-            if (next_index >= 0)
+            if (index >= 0)
             {
-                index = next_index;
                 index = index % 6;
             }
             else
@@ -848,62 +576,38 @@ void open_command_list(Battle228780Object3* self)
                 index = 5;
             }
 
-            s32 row;
-            Battle228780Object4* entry = &self->unk200[index];
-            row = self->unk984;
-            entry->unk10 = 3;
-            entry->unk14 = 0;
-            entry->unk0 = 0;
-            entry->unk4 = 0;
-            entry->unk18 = 0;
-            entry->unk20 = 0;
-            entry->unk1c = 0;
-            entry->unk24 = 0;
-            entry->unk8 = row;
+            BattleCommandEntry* entry = &self->entries[index];
+            s32 row = self->state_values[1];
+            entry->set_state(COMMAND_SLIDING_IN);
+            entry->row = row;
 
-            if (self->unk984 >= 0)
+            if (self->state_values[1] >= 0)
             {
                 delay = 1.2f;
             }
             else
             {
-                self->unk954++;
+                self->state_step++;
             }
         }
 
-        self->unk948 = delay;
+        self->entry_delay = delay;
         break;
     case 2:
-        if (self->unk95c == 6)
+        if (self->finished_count == 6)
         {
-            self->unk950 = 0;
+            self->state = COMMAND_LIST_IDLE;
         }
 
         break;
     }
 }
 
-struct Battle2288E0Tag
+/** Command to draw, with the row that decides the order. */
+struct BattleDrawnCommand
 {
-    u64 unk00;
-    u64 unk08;
-};
-struct Battle2288E0Object
-{
-    u8 unk00[0x20];
-    u8 unk20[0x84];
-    s32 unka4;
-    u8 unka8[0x10];
-    Battle2288E0Tag* unkb8;
-    u8 unkbc[0x4];
-    Battle227E70Number unkc0[6];
-    u8 unk948[0x4];
-    float unk94c;
-};
-struct Battle2288E0Entry
-{
-    Battle227E70Number* part;
-    s32 depth;
+    BattleCommandEntry* entry;
+    s32 row;
 };
 
 /**
@@ -911,21 +615,21 @@ struct Battle2288E0Entry
  * @param self Command list.
  * @return Whether anything was drawn.
  */
-bool draw_command_list(Battle2288E0Object* self)
+bool draw_command_list(BattleCommandList* self)
 {
-    Battle2288E0Entry entries[9];
-    Battle2288E0Entry* entry = entries;
-    Battle227E70Number* part = self->unkc0;
+    BattleDrawnCommand commands[9];
+    BattleDrawnCommand* command = commands;
+    BattleCommandEntry* entry = self->entries;
     s32 count = 0;
 
-    for (s32 i = 0; i < 6; i++, part++)
+    for (s32 i = 0; i < 6; i++, entry++)
     {
-        if (part->unk169 != 0)
+        if (entry->is_visible != 0)
         {
-            entry->part = part;
+            command->entry = entry;
             count++;
-            entry->depth = part->unk148;
-            entry++;
+            command->row = entry->row;
+            command++;
         }
     }
 
@@ -939,44 +643,44 @@ bool draw_command_list(Battle2288E0Object* self)
         for (s32 i = 0; i < count - 1; i++)
         {
             s32 j = count - 1;
-            Battle2288E0Entry* current = &entries[j];
-            Battle2288E0Entry* previous = current - 1;
+            BattleDrawnCommand* current = &commands[j];
+            BattleDrawnCommand* previous = current - 1;
 
             for (; j > i; j--, current--, previous--)
             {
-                Battle227E70Number* swapped;
-                s32 depth = previous->depth;
+                BattleCommandEntry* swapped;
+                s32 row = previous->row;
 
-                if (depth < current->depth)
+                if (row < current->row)
                 {
-                    swapped = previous->part;
-                    previous->part = current->part;
-                    previous->depth = current->depth;
-                    current->part = swapped;
-                    current->depth = depth;
+                    swapped = previous->entry;
+                    previous->entry = current->entry;
+                    previous->row = current->row;
+                    current->entry = swapped;
+                    current->row = row;
                 }
             }
         }
     }
 
-    void* origin = self->unk20;
+    const LibVector4* origin = &self->translation;
     s32 depth;
-    Battle2288E0Entry* item;
+    BattleDrawnCommand* drawn;
     s32 i;
-    Battle2288E0Tag* start = self->unkb8;
-    Battle2288E0Tag* cursor = start;
-    cursor++;
-    depth = self->unka4;
-    float scale = self->unk94c;
+    u64* start = (u64*)self->storage.dma_address;
+    u64* cursor = start;
+    cursor += 2;
+    depth = self->depth;
+    float opacity = self->opacity;
 
-    item = entries;
+    drawn = commands;
 
-    for (i = 0; i < count; i++, item++)
+    for (i = 0; i < count; i++, drawn++)
     {
-        draw_command_entry(item->part, (Battle227E70Packet*)&cursor, (Battle227E70Point*)origin, depth, scale);
+        draw_command_entry(drawn->entry, &cursor, origin, depth, opacity);
     }
 
-    start->unk00 = (u64)(((u32)cursor - (u32)start - 0x10) / 16) | 0x70000000;
+    *start = (u64)(((u32)cursor - (u32)start - 0x10) / 16) | 0x70000000;
     return true;
 }
 
@@ -986,7 +690,7 @@ bool draw_command_list(Battle2288E0Object* self)
  */
 void BattleCommandList::on_packet_complete(u32 value)
 {
-    func_4D00B0(this);
+    lib_finish_packet(this);
 }
 
 /** @brief Mark the packet active and queue it. */
@@ -1008,10 +712,10 @@ void BattleCommandList::update_and_draw(bool first, bool second, bool third)
     {
         if (second)
         {
-            update_command_list((BattleCommandList*)this);
+            update_command_list(this);
         }
 
-        if (third && draw_command_list((Battle2288E0Object*)this))
+        if (third && draw_command_list(this))
         {
             packet_built = 1;
         }
@@ -1039,25 +743,25 @@ s32 init_command_list(BattleCommandList* self)
         return 0;
     }
 
-    BattleCommandEntry* entry = (BattleCommandEntry*)self->entries;
+    BattleCommandEntry* entry = self->entries;
     s32 index = 0;
 
     do
     {
-        entry->finished_count = (s32)&self->finished_count;
-        ((LibImageAnimation*)entry)->lib_draw_state_init();
-        ((LibImageAnimation*)entry)->set_display_chunk(index + 0x45);
-        ((LibImageAnimation*)entry)->start(0);
+        entry->finished_count = &self->finished_count;
+        entry->image.lib_draw_state_init();
+        entry->image.set_display_chunk(MENU_IMAGE_COMMAND_ICONS + index);
+        entry->image.start(0);
         entry->image.pivot_x = 20.0f;
         entry->image.pivot_y = 16.0f;
-        (&entry->label)->lib_draw_state_init();
-        (&entry->label)->set_display_chunk(index);
-        (&entry->label)->start(0);
+        entry->label.lib_draw_state_init();
+        entry->label.set_display_chunk(MENU_IMAGE_COMMAND_LABELS + index);
+        entry->label.start(0);
         entry->label.pivot_x = -20.0f;
         entry->label.pivot_y = 4.0f;
-        (&entry->blocked_mark)->lib_draw_state_init();
-        (&entry->blocked_mark)->set_display_chunk(0x4B);
-        (&entry->blocked_mark)->start(0);
+        entry->blocked_mark.lib_draw_state_init();
+        entry->blocked_mark.set_display_chunk(MENU_IMAGE_BLOCKED_MARK);
+        entry->blocked_mark.start(0);
         entry->blocked_mark.pivot_x = 20.0f;
         entry->blocked_mark.pivot_y = 20.0f;
         entry->state = 0;

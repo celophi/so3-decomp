@@ -9,7 +9,7 @@
 class LibLight;
 class BattleFrozenDaggers;
 class Battle2B8150Object2;
-class Battle2B8480Object;
+class BattleBurstEffect;
 class BattlePeppitaActor;
 class Battle2B8B90Object3;
 struct BattleIndexedData;
@@ -42,10 +42,10 @@ public:
     Battle2B8150Object2* unk54;
     s16 unk58;
     s16 unk5a;
-    Battle2B8480Object* unk5c;
+    BattleBurstEffect* unk5c;
     s16 unk60;
     s16 unk62;
-    Battle2B8480Object* unk64;
+    BattleBurstEffect* unk64;
     s16 unk68;
     s16 unk6a;
     Battle2B8B90Object3* unk6c[4];

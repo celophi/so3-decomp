@@ -6,8 +6,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2D85C0Object;
-struct Battle2D89B0Object;
 class BattleEffect;
 class BattleMariaActor;
 

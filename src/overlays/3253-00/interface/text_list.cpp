@@ -2,482 +2,182 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/interface/battle_camp.h"
-#include "overlays/3253-00/interface/factor_tooltip.h"
 #include "overlays/3253-00/interface/item_list.h"
 
-struct Battle229380Object10
-{
-    u8 unk00[0x220];
-    u16 unk218;
-    u8 unk21a[0x1];
-    u8 unk21b;
-};
-
-class Battle229380Object7
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_addedCC_4();
-
-    virtual void func_addedCC_0();
-
-    virtual void func_slotCC(s32 value0);
-
-    u8 unk14[0xC];
-    u8 unk20[171];
-    s8 unkcb;
-    u8 unkcc[0x24];
-    u8 unkf0[0x8C];
-    u8 unk17c;
-    u8 unk17d[0x113];
-    u8 unk290[0x41];
-    u8 unk2d1;
-    u8 unk2d2[0x2];
-    u8 unk2d4[53];
-    u8 unk309;
-    u8 unk30a[0x5E];
-    u8 unk368[0x64];
-    float unk3cc;
-    float unk3d0;
-    u8 unk3d4[0x4];
-    float unk3d8;
-    float unk3dc;
-    u8 unk3e0[0x30];
-    u32 unk410;
-    s32 unk414;
-    s32 unk418;
-    s8 unk41c;
-    u8 unk41d[0x1];
-    s8 unk41e;
-    u8 unk41f[0x5];
-    u8 unk424;
-    u8 unk425[0xB];
-    Battle226F00Object6* unk430;
-    float unk434;
-    float unk438;
-    u8 unk43c;
-    u8 unk43d;
-    u8 unk43e[0x2];
-    Battle229380Object6* unk440;
-    Battle229380Object10 unk444[1];
-    u8 unk668[0xF70];
-    float unk15d8;
-    float unk15dc;
-    u8 unk15e0[0x1C];
-    s8 unk15fc;
-    u8 unk15fd[0x7F];
-    s32 unk167c;
-    s32 unk1680;
-    u8 unk1684[0x1];
-    s8 unk1685;
-    u8 unk1686[0x19A];
-    s32 unk1820;
-    s32 unk1824;
-    s32 unk1828;
-    u8 unk182c;
-    u8 unk182d[0x1];
-    u8 unk182e;
-    u8 unk182f[0x9];
-};
-
-struct Battle229380Object6
-{
-    u8 unk00[0x134C];
-    BattleFactorTooltip* unk134c;
-    Battle229380Object11* unk1350;
-    void* unk1354;
-    s32 unk1358;
-    u8 unk135c[0x8];
-    s32 unk1364;
-};
-
-struct Battle229380Object8
-{
-    float unk00;
-    float unk04;
-    u8 unk08[0x4];
-};
-
-class Battle229380Object5
-{
-public:
-    u8 unk00[0x338];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual s32 func_slot14();
-};
-
-struct Battle229380Object11
-{
-    s16 unk00;
-};
-
-struct Battle229380Object9
-{
-    s16 unk00;
-    s16 unk02;
-    s16 unk04;
-    s16 unk06;
-    s16 unk08;
-    s16 unk0a;
-    s16 unk0c;
-    s16 unk0e;
-};
-
 /**
- * @brief Hide the help window.
- * @param help Help window.
- */
-static inline void hide_help(BattleFactorTooltip* help)
-{
-    help->position_z = 0.0f;
-    help->visible = 0;
-}
-
-/**
- * @brief Look up the item of a list entry.
- * @param menu Menu state.
+ * @brief Return the text that explains a list entry.
+ * @param menu Menu windows.
  * @param index Entry index.
- * @param item Receives the item number, may be null.
- * @return Whether there is an item.
+ * @return Text number, 0 for none.
  */
-static inline s32 find_entry(const Battle229380Object6* menu, s32 index, s32* item)
+static inline s32 help_text(const BattleMenuWindows* menu, s32 index)
 {
-    s32 kind;
-    s32 value2;
-    s32 value3;
-    s32 value4;
-    s32 found = func_004093B0(menu->unk1354, menu->unk1350->unk00, index, &kind, &value3, &value2, &value4, 0);
+    s32 text = 0;
 
-    if (kind == 0x11)
+    if (menu->page_kind == MENU_PAGE_SYMBOLOGY)
     {
-        return 0;
-    }
+        s32 symbol;
 
-    if (item != 0)
-    {
-        *item = kind;
-    }
-
-    return found;
-}
-
-/**
- * @brief Return the icon of a list entry.
- * @param menu Menu state.
- * @param index Entry index.
- * @return Icon number, 0 for none.
- */
-static inline s32 entry_icon(const Battle229380Object6* menu, s32 index)
-{
-    s32 icon = 0;
-
-    if (menu->unk1358 == 1)
-    {
-        s32 item;
-
-        if (find_entry(menu, index, &item) != 0)
+        if (find_symbol(menu->equipment, menu->character->character_id, index, &symbol) != 0)
         {
-            icon = item + 500;
+            text = symbol + 500;
         }
     }
 
-    return icon;
-}
-
-/**
- * @brief Show an icon in the help window.
- * @param help Help window.
- * @param icon Icon number.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @param z Depth.
- */
-static inline void show_icon(BattleFactorTooltip* help, s32 icon, float x, float y, float z)
-{
-    Battle229380Object9 icons;
-
-    icons.unk00 = icon;
-    icons.unk02 = icons.unk04 = icons.unk06 = icons.unk08 = icons.unk0a = icons.unk0c = icons.unk0e = 0;
-    help->show_factor_tooltip((Battle226F00Object8*)&icons, x, y, z);
+    return text;
 }
 
 /** @brief Open the list, let the player choose a row while the tooltip explains a spell, then close it. */
 void BattleTextList::update_state()
 {
-    Battle229380Object7* self = (Battle229380Object7*)this;
-    Battle229380Object8 cursor_point;
     s32 hint;
 
-    if (self->unk424 != 0)
+    if (refresh_pending != 0)
     {
-        self->func_slotCC((s32)self->unk410);
-        self->unk424 = 0;
+        refresh_rows(top_row);
+        refresh_pending = 0;
     }
 
-    if (self->unk182c == 0)
+    if (step == LIST_IDLE)
     {
         return;
     }
 
-    switch (self->unk182c)
+    switch (step)
     {
-    case 1:
-        get_list_position((Battle2249E0Object4*)self->unk440, (Battle2249E0Object5*)&self->unk1820);
-        hide_help(self->unk440->unk134c);
-        self->unk17c = 1;
-        Battle226F00Object6* parent = self->unk430;
-        s32 first_cell = self->unk1828;
+    case LIST_OPENING:
+        get_list_position(windows, &opened_position);
+        windows->factor_tooltip->hide();
+        list_frame.transition_state = 1;
+        BattleMenuList* parent = parent_list;
+        s32 first_cell = opened_position.cell;
 
         if (parent != 0)
         {
             set_list_cursor_alpha(parent, 64.0f);
 
-            if (self->unk43c != 0)
+            if (starts_at_parent != 0)
             {
-                clear_point((Battle2273A0Object*)&cursor_point);
-                get_list_cursor_position(self->unk430, (Battle226F00Object7*)&cursor_point);
-                Battle226F00Object* origin = (Battle226F00Object*)get_transform_translation(self->unk20);
-                float offset_x = cursor_point.unk00 - origin->unk00;
-                self->unk434 = offset_x;
-                float offset_y = cursor_point.unk04 - origin->unk04;
-                self->unk438 = offset_y;
-                snap_list_cursor((LibMovingWidget*)self->unk290, offset_x, offset_y);
-                s8 columns = self->unk41c;
-                func_004623E0(self->unk2d4, self->unk3d8 + self->unk3cc * (first_cell % columns), self->unk3dc + self->unk3d0 * (first_cell / columns), 0.16f);
-                func_0022E000(self->unk290, 1);
+                BattleScreenPoint cursor_point;
+                get_list_cursor_position(parent_list, &cursor_point);
+                const LibVector4* origin = get_transform_translation(*this);
+                float offset_x = cursor_point.x - origin->x;
+                parent_cursor_x = offset_x;
+                float offset_y = cursor_point.y - origin->y;
+                parent_cursor_y = offset_y;
+                snap_list_cursor(&list_cursor, offset_x, offset_y);
+                move_cursor_to_cell(this, first_cell);
+                set_widget_enabled(&list_cursor, 1);
             }
         }
 
-        self->unk182c++;
+        step++;
         break;
     case 2:
-        if (is_equal(self->unk17c, 0))
+        if (is_equal(list_frame.transition_state, 0))
         {
-            set_text_list_shown((Battle229BB0Object*)self, 1);
-            self->unk2d1 = 1;
+            set_text_list_shown(this, 1);
+            list_cursor.enabled = 1;
 
-            if (self->unk309 != 0)
+            if (list_cursor.arrived != 0)
             {
-                func_00419550(self->unkf0, self->unk1824, self->unk1828, self->unk1820);
+                start_selection(opened_position.first_row, opened_position.cell, opened_position.entry_count);
 
-                switch (self->unk440->unk1358)
+                switch (windows->page_kind)
                 {
-                case 1:
-                    hint = 48;
+                case MENU_PAGE_SYMBOLOGY:
+                    hint = MENU_IMAGE_SYMBOLOGY_HINT;
                     break;
-                case 4:
-                    hint = 49;
+                case MENU_PAGE_ITEMS:
+                    hint = MENU_IMAGE_ITEM_HINT;
                     break;
-                case 3:
-                    hint = 52;
+                case MENU_PAGE_STRATEGY:
+                    hint = MENU_IMAGE_STRATEGY_HINT;
                     break;
-                case 5:
-                    hint = 50;
+                case MENU_PAGE_EQUIPMENT:
+                    hint = MENU_IMAGE_EQUIPMENT_HINT;
                     break;
                 }
 
-                self->unk167c = hint;
-                self->unk1680 = 0;
-                self->unk1685 = 1;
-                self->unk15fc = 1;
-                self->unk15d8 = 0x260 - *(u16*)((u8*)func_004650B0(g_field_runtime, hint) + 0x1C);
-                self->unk15dc = 109.0f;
-                self->unk15fc = 1;
-                self->unk182c = self->unk182e != 0 ? 0 : 3;
+                hint_image.display_chunk = hint;
+                hint_image.start_frame = 0;
+                hint_image.reload_pending = 1;
+                hint_image.needs_redraw = 1;
+                hint_image.rect.x = 608 - *(u16*)((u8*)func_004650B0(g_field_runtime, hint) + 0x1C);
+                hint_image.rect.y = 109.0f;
+                hint_image.needs_redraw = 1;
+                step = opens_idle != 0 ? LIST_IDLE : LIST_CHOOSING;
             }
         }
 
         break;
-    case 3:
-        if (func_00419230(self->unkf0) != 0)
+    case LIST_CHOOSING:
+        if (ready_for_input())
         {
-            const Battle229380Object10* entry = &self->unk444[self->unk41e];
-            func_00420B60(self->unk368, entry->unk21b != 0 ? 0x808080L : 0x505050L);
-            s32 result = func_004190C0(self->unkf0);
+            const BattleTextNumber* entry = &rows[cursor_cell];
+            selection_underline.set_bright_color(entry->is_usable != 0 ? 0x808080L : 0x505050L);
+            s32 result = poll_choice();
 
             if (result > 0)
             {
-                const Battle229380Object10* picked = &self->unk444[self->unk41e];
+                const BattleTextNumber* picked = &rows[cursor_cell];
 
-                if (picked->unk21b != 0)
+                if (picked->is_usable != 0)
                 {
-                    self->unk440->unk1364 = 1;
-                    self->unk182c = 0;
+                    windows->pending_sound = 1;
+                    step = LIST_IDLE;
                     return;
                 }
 
-                self->unk418 = -1;
+                chosen_entry = -1;
 
-                if (picked->unk218 != 0)
+                if (picked->text_id != 0)
                 {
-                    self->unk440->unk1364 = 3;
+                    windows->pending_sound = 3;
                 }
             }
             else if (result < 0)
             {
-                self->unk440->unk1364 = 2;
-                self->unk182c = 0;
+                windows->pending_sound = 2;
+                step = LIST_IDLE;
                 return;
             }
 
-            if (((Battle229380Object5*)self->unkf0)->func_slot14() == 0)
+            if (!handle_list_input())
             {
-                s32 icon = entry_icon(self->unk440, self->unk414 - 1);
-                show_icon(self->unk440->unk134c, icon, self->unk41e % 2 * 287 + 0x24, self->unk41e / 2 * 27 + 0x35, 18.0f);
+                s32 text = help_text(windows, selected_entry - 1);
+                windows->factor_tooltip->show_text(text, cursor_cell % 2 * 287 + 36, cursor_cell / 2 * 27 + 53, 18.0f);
             }
             else
             {
-                hide_help(self->unk440->unk134c);
+                windows->factor_tooltip->hide();
             }
         }
 
-        func_004193C0(self->unkf0);
+        update_scroll();
         break;
-    case 4:
-        set_text_list_shown((Battle229BB0Object*)self, 0);
-        remember_list_position((Battle224920Object6*)self->unk440, self->unk418, self->unk410, (u16)self->unk41e);
-        hide_help(self->unk440->unk134c);
-        self->unk17c = 5;
+    case LIST_CLOSING:
+        set_text_list_shown(this, 0);
+        remember_list_position(windows, chosen_entry, top_row, cursor_cell);
+        windows->factor_tooltip->hide();
+        list_frame.transition_state = 5;
 
-        if (self->unk430 != 0 && self->unk43d != 0)
+        if (parent_list != 0 && returns_to_parent != 0)
         {
-            func_004623E0(self->unk2d4, self->unk434, self->unk438, 0.16f);
+            list_cursor.set_move_target(parent_cursor_x, parent_cursor_y, 0.16f);
         }
         else
         {
-            self->unk2d1 = 0;
+            list_cursor.enabled = 0;
         }
 
-        self->unk182c++;
+        step++;
         break;
     case 5:
-        if (is_equal(self->unk17c, 0))
+        if (is_equal(list_frame.transition_state, 0) && return_to_parent())
         {
-            bool done = false;
-
-            if (self->unk309 != 0)
-            {
-                if (self->unk430 != 0)
-                {
-                    self->unk2d1 = 0;
-                    Battle226F00Object6* reopened_parent = self->unk430;
-                    reopened_parent->unk2f0 = 128.0f;
-                    reopened_parent->unk2bc = 1;
-                }
-
-                done = true;
-            }
-
-            if (done)
-            {
-                self->unk182c = 0;
-                self->unkcb = 0;
-            }
+            step = LIST_IDLE;
+            visible = 0;
         }
 
         break;
@@ -494,104 +194,48 @@ float BattleTextList::get_selected_width()
     return entry->width;
 }
 
-struct Battle229990Object
-{
-    u8 unk00[0x1C];
-    float unk1c;
-    float unk20;
-    u8 unk24[0x1C];
-    s8 unk40;
-    u8 unk41[0xF3];
-    float unk134;
-    float unk138;
-    u8 unk13c[0x1C];
-    s8 unk158;
-    u8 unk159[0xC3];
-    float unk21c;
-    u8 unk220[0x2];
-    u8 unk222;
-};
-
 /**
  * @brief Place the texts and numbers in two columns, and put the box around the current one.
  * @param offset Scroll offset of the first row.
  */
 void BattleTextList::arrange_rows(float offset)
 {
-    BattleTextList* self = (BattleTextList*)this;
-    self->current_box.enabled = 0;
-    Battle229990Object* cell = (Battle229990Object*)self->rows;
-    s32 row = 0;
+    current_box.enabled = 0;
+    BattleTextNumber* cell = rows;
     float y = 24.0f + offset;
 
-    do
+    for (s32 row = 0; row < 4; row++)
     {
-        s32 column = 0;
         float text_x = 36.0f;
         float number_x = 24.0f;
 
-        do
+        for (s32 column = 0; column < 2; column++)
         {
-            cell->unk1c = text_x;
-            cell->unk20 = y;
-            cell->unk40 = 1;
-            cell->unk134 = number_x;
-            cell->unk138 = y;
-            cell->unk158 = 1;
+            cell->text.rect.x = text_x;
+            cell->text.rect.y = y;
+            cell->text.needs_redraw = 1;
+            cell->number.rect.x = number_x;
+            cell->number.rect.y = y;
+            cell->number.needs_redraw = 1;
 
-            if (cell->unk222 != 0)
+            if (cell->is_current != 0)
             {
-                self->current_box.enabled = 1;
-                self->current_box.rect.x = text_x;
-                self->current_box.rect.y = y;
-                self->current_box.needs_redraw = 1;
-                self->current_box.rect.width = cell->unk21c;
-                self->current_box.needs_redraw = 1;
+                current_box.enabled = 1;
+                current_box.rect.x = text_x;
+                current_box.rect.y = y;
+                current_box.needs_redraw = 1;
+                current_box.rect.width = cell->width;
+                current_box.needs_redraw = 1;
             }
 
-            column++;
             text_x += 287.0f;
             cell++;
             number_x += 287.0f;
-        } while (column < 2);
+        }
 
-        row++;
         y += 27.0f;
-    } while (row < 4);
+    }
 }
-
-struct Battle229A50Object
-{
-    u8 unk00[0x41];
-    s8 unk41;
-    u8 unk42[0x42];
-    float unk84;
-    u8 unk88[0x10];
-    s32 unk98;
-    u8 unk9c[0x58];
-    float unkf4;
-    u8 unkf8[0x60];
-    s8 unk158;
-    s8 unk159;
-    u8 unk15a[0x56];
-    s32 unk1b0;
-    u8 unk1b4[0x64];
-    s32 unk218;
-    float unk21c;
-    s16 unk220;
-    u8 unk222;
-    u8 unk223;
-};
-
-struct Battle229A50Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c;
-    u8 unk0d;
-    u8 unk0e[0x2];
-};
 
 /**
  * @brief Fill the rows with texts and numbers from a row on. Long texts are squeezed to fit.
@@ -599,179 +243,79 @@ struct Battle229A50Object3
  */
 void BattleTextList::refresh_rows(s32 index)
 {
-    BattleTextList* self = (BattleTextList*)this;
-    Battle229A50Object3 row_data;
-    s32 text_slot = self->windows->text_slot;
-    Battle229A50Object* row = (Battle229A50Object*)self->rows;
+    BattleListRow content;
+    s32 text_slot = windows->text_slot;
+    BattleTextNumber* row = rows;
     s32 entry = index * 2;
-    s32 row_index = 0;
 
-    do
+    for (s32 i = 0; i < 8; i++)
     {
-        get_list_row((Battle224630Object4*)self->windows, (Battle224630Object5*)&row_data, entry);
-        row->unk220 = row_data.unk00;
-        row->unk222 = row_data.unk0c;
-        row->unk223 = row_data.unk0d;
-        row->unk41 = 0;
-        row->unk159 = 0;
-        row->unk21c = 0.0f;
+        get_list_row(windows, &content, entry);
+        row->text_id = content.text;
+        row->is_current = content.is_current;
+        row->is_usable = content.is_usable;
+        row->text.enabled = 0;
+        row->number.enabled = 0;
+        row->width = 0.0f;
 
-        if (row_data.unk00 > 0)
+        if (content.text > 0)
         {
-            row->unk41 = 1;
-            row->unk98 = row_data.unk08;
-            row->unk84 = 1.0f;
-            ((LibTextWidget*)row)->func_004C67C0(text_slot, row_data.unk00);
-            float width = row->unkf4;
+            row->text.enabled = 1;
+            row->text.tint = content.color;
+            row->text.draw_scale = 1.0f;
+            row->text.func_004C67C0(text_slot, content.text);
+            float width = row->text.extent.width;
             float max_width = 245.0f;
 
             if (!(width <= max_width))
             {
                 float shrink = max_width / width;
                 width *= shrink;
-                row->unk84 = shrink;
+                row->text.draw_scale = shrink;
             }
 
-            row->unk21c = width;
+            row->width = width;
 
-            if (row_data.unk04 >= 0)
+            if (content.number >= 0)
             {
-                row->unk159 = 1;
-                row->unk1b0 = row_data.unk08;
-                row->unk218 = row_data.unk04;
-                row->unk158 = 1;
+                row->number.enabled = 1;
+                row->number.tint = content.color;
+                row->number.numeric_value = content.number;
+                row->number.needs_redraw = 1;
             }
         }
 
-        row_index++;
         row++;
         entry++;
-    } while (row_index < 8);
+    }
 }
-
-struct Battle229BB0Object
-{
-    u8 unk00[0x1C5];
-    s8 unk1bd;
-    u8 unk1be[0x57];
-    s8 unk211;
-    u8 unk212[0x57];
-    s8 unk265;
-    u8 unk266[0x133];
-    s8 unk38d;
-    u8 unk38e[0xDB];
-    s8 unk461;
-    u8 unk462[0x117];
-    s8 unk575;
-    u8 unk576[0x10B];
-    s8 unk67d;
-    u8 unk67e[0x117];
-    s8 unk791;
-    u8 unk792[0x10B];
-    s8 unk899;
-    u8 unk89a[0x117];
-    s8 unk9ad;
-    u8 unk9ae[0x10B];
-    s8 unkab5;
-    u8 unkab6[0x117];
-    s8 unkbc9;
-    u8 unkbca[0x10B];
-    s8 unkcd1;
-    u8 unkcd2[0x117];
-    s8 unkde5;
-    u8 unkde6[0x10B];
-    s8 unkeed;
-    u8 unkeee[0x117];
-    s8 unk1001;
-    u8 unk1002[0x10B];
-    s8 unk1109;
-    u8 unk110a[0x117];
-    s8 unk121d;
-    u8 unk121e[0x10B];
-    s8 unk1325;
-    u8 unk1326[0x117];
-    s8 unk1439;
-    u8 unk143a[0x10B];
-    s8 unk1541;
-    u8 unk1542[0x57];
-    s8 unk1595;
-    u8 unk1596[0xCB];
-    s8 unk1661;
-    u8 unk1662[0xCB];
-    s8 unk172d;
-    u8 unk172e[0x97];
-    u8 unk17cd;
-};
 
 /**
  * @brief Show or hide the widgets of the text list. The images above the numbers only appear for symbology.
  * @param self Text list.
  * @param is_shown One to show them.
  */
-void set_text_list_shown(Battle229BB0Object* self, s32 is_shown)
+void set_text_list_shown(BattleTextList* self, s32 is_shown)
 {
-    self->unk461 = is_shown;
-    self->unk575 = is_shown;
-    self->unk67d = is_shown;
-    self->unk791 = is_shown;
-    self->unk899 = is_shown;
-    self->unk9ad = is_shown;
-    self->unkab5 = is_shown;
-    self->unkbc9 = is_shown;
-    self->unkcd1 = is_shown;
-    self->unkde5 = is_shown;
-    self->unkeed = is_shown;
-    self->unk1001 = is_shown;
-    self->unk1109 = is_shown;
-    self->unk121d = is_shown;
-    self->unk1325 = is_shown;
-    self->unk1439 = is_shown;
-    self->unk1bd = is_shown;
-    self->unk211 = is_shown;
-    self->unk1541 = is_shown;
-    self->unk38d = is_shown;
-    self->unk265 = is_shown;
-    self->unk1595 = is_shown;
-
-    if (is_shown == 0 || self->unk17cd != 0)
+    for (s32 i = 0; i < 8; i++)
     {
-        self->unk1661 = is_shown;
-        self->unk172d = is_shown;
+        self->rows[i].text.enabled = is_shown;
+        self->rows[i].number.enabled = is_shown;
+    }
+
+    self->row_scissor.enabled = is_shown;
+    self->scissor_reset.enabled = is_shown;
+    self->current_box.enabled = is_shown;
+    self->selection_underline.enabled = is_shown;
+    self->scroll_indicator.enabled = is_shown;
+    self->hint_image.enabled = is_shown;
+
+    if (is_shown == 0 || self->shows_cost_labels != 0)
+    {
+        self->cost_labels[0].enabled = is_shown;
+        self->cost_labels[1].enabled = is_shown;
     }
 }
-
-struct Battle229C30Object2
-{
-    u8 unk00[0x8E];
-    s16 unk8c;
-    u8 unk8e[0x3B];
-    s8 unkcb;
-    u8 unkcc[0x24];
-    u8 unkf0[0x90];
-    s8 unk17c;
-    u8 unk17d[0x3];
-    u8 unk180[0x58];
-    u8 unk1d4[0x58];
-    u8 unk228[0x5C];
-    u8 unk280[0x41];
-    s8 unk2bd;
-    u8 unk2be[0x96];
-    u8 unk350[0xD8];
-    s32 unk420;
-    u8 unk424[0x1120];
-    u8 unk1504[0x58];
-    u8 unk1558[204];
-    u8 unk1624[204];
-    u8 unk16f0[0xD8];
-    s8 unk17cc;
-    s8 unk17cd;
-};
-
-struct Battle229C30Object
-{
-    u8 unk00[0x118];
-    u8 unk114[1];
-};
 
 /**
  * @brief Set the text list up with eight texts and numbers in two columns, all hidden.
@@ -779,21 +323,21 @@ struct Battle229C30Object
  * @param windows Menu windows that own the list.
  * @return One on success, else zero.
  */
-s32 init_text_list(Battle229C30Object2* self, void* windows)
+s32 init_text_list(BattleTextList* self, BattleMenuWindows* windows)
 {
     bool is_frame_ready;
-    self->unk420 = (s32)windows;
-    lib_container_init((LibContainer*)self, 5, 0.0f, 0.0f, 0, 0.0f, 0);
-    self->unk8c = 0x7FF1;
+    self->windows = windows;
+    lib_container_init(self, 0.0f, 0.0f, 5, 0, 0.0f, 0);
+    self->type_id = 0x7FF1;
 
-    if (func_00495E90(self->unkf0, 0, 8.0f, 8.0f, 624.0f, 113.0f, 88.0f) == 0)
+    if (lib_panel_init_rectangle(&self->list_frame, 0, 8.0f, 8.0f, 624.0f, 113.0f, 88.0f) == 0)
     {
-        is_frame_ready = 0;
+        is_frame_ready = false;
     }
     else
     {
-        self->unk17c = 0;
-        is_frame_ready = 1;
+        self->list_frame.draws_itself = 0;
+        is_frame_ready = true;
     }
 
     if (!is_frame_ready)
@@ -801,96 +345,93 @@ s32 init_text_list(Battle229C30Object2* self, void* windows)
         return 0;
     }
 
-    func_00496760(self, self->unkf0);
+    lib_container_attach_widget(self, &self->list_frame);
 
-    if (func_0043AFF0(self->unk180, 24.0f, 24.0f, 574.0f, 81.0f) == 0)
+    if (!lib_scissor_init_rectangle(&self->row_scissor, 24.0f, 24.0f, 574.0f, 81.0f))
     {
         return 0;
     }
 
-    func_00496760(self, self->unk180);
+    lib_container_attach_widget(self, &self->row_scissor);
 
-    if (func_00439F40(self->unk1504, 0.0f, 0.0f, 0.0f, 27.0f) == 0)
+    if (lib_selection_box_init(&self->current_box, 0.0f, 0.0f, 0.0f, 27.0f) == 0)
     {
         return 0;
     }
 
-    func_00496760(self, self->unk1504);
-    Battle229C30Object* row = (Battle229C30Object*)self->unk424;
-    s32 index = 0;
+    lib_container_attach_widget(self, &self->current_box);
+    BattleTextNumber* row = self->rows;
 
-    do
+    for (s32 i = 0; i < 8; i++, row++)
     {
-        if (func_004C6910(row, 0x10) == 0)
+        if (row->text.func_004C6910(0x10) == 0)
         {
             return 0;
         }
 
-        func_00496760(self, row);
+        lib_container_attach_widget(self, &row->text);
 
-        if (func_00478420(row->unk114, 0, 0, 0, 0.0f, 0.0f, 285.0f, 27.0f) == 0)
+        if (lib_numeric_widget_init_rectangle(&row->number, 0, 0, 0, 0.0f, 0.0f, 285.0f, 27.0f) == 0)
         {
             return 0;
         }
 
-        func_00496760(self, row->unk114);
-        index++;
-        row = (Battle229C30Object*)((u8*)row + 0x224);
-    } while (index < 8);
+        lib_container_attach_widget(self, &row->number);
+    }
 
-    if (func_0043AF90(self->unk1d4, 1) == 0)
+    if (!lib_scissor_init_reset(&self->scissor_reset, 1))
     {
         return 0;
     }
 
-    func_00496760(self, self->unk1d4);
+    lib_container_attach_widget(self, &self->scissor_reset);
 
-    if (func_00420FC0(self->unk350, 36.0f, 48.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle(&self->selection_underline, 36.0f, 48.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    func_00496760(self, self->unk350);
+    lib_container_attach_widget(self, &self->selection_underline);
 
-    if (func_0043EF00(self->unk228, 606.0f, 24.0f, 81.0f, 100.0f, 0.0f) == 0)
+    if (lib_list_indicator_init(&self->scroll_indicator, 606.0f, 24.0f, 81.0f, 100.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    func_00496760(self, self->unk228);
+    lib_container_attach_widget(self, &self->scroll_indicator);
 
-    if (func_00462DA0(self->unk1558, 0, 0, 0, 0, 0, 0.0f, 0.0f) == 0)
+    if (lib_image_widget_init(&self->hint_image, 0, 0, 0, 0, 0, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    func_00496760(self, self->unk1558);
+    lib_container_attach_widget(self, &self->hint_image);
 
-    if (func_00462DA0(self->unk1624, 0x35, 0, 0, 0, 0, 287.0f, 10.0f) == 0)
+    if (lib_image_widget_init(&self->cost_labels[0], MENU_IMAGE_COST_LABEL, 0, 0, 0, 0, 287.0f, 10.0f) == 0)
     {
         return 0;
     }
 
-    func_00496760(self, self->unk1624);
+    lib_container_attach_widget(self, &self->cost_labels[0]);
 
-    if (func_00462DA0(self->unk16f0, 0x35, 0, 0, 0, 0, 574.0f, 10.0f) == 0)
+    if (lib_image_widget_init(&self->cost_labels[1], MENU_IMAGE_COST_LABEL, 0, 0, 0, 0, 574.0f, 10.0f) == 0)
     {
         return 0;
     }
 
-    func_00496760(self, self->unk16f0);
+    lib_container_attach_widget(self, &self->cost_labels[1]);
 
-    if (func_004628F0(self->unk280, 32.0f, 38.0f) == 0)
+    if (lib_moving_widget_init_position(&self->list_cursor, 32.0f, 38.0f) == 0)
     {
         return 0;
     }
 
-    func_00496760(self, self->unk280);
-    self->unk2bd = 0;
-    set_text_list_shown((Battle229BB0Object*)self, 0);
-    func_00419880(self->unkf0, 0, 2, 3, 287.0f, 27.0f, 4.0f);
-    self->unk17cc = 0;
-    self->unk17cd = 0;
-    self->unkcb = 0;
+    lib_container_attach_widget(self, &self->list_cursor);
+    self->list_cursor.enabled = 0;
+    set_text_list_shown(self, 0);
+    self->configure_layout(0, 2, 3, 287.0f, 27.0f, 4.0f);
+    self->step = LIST_IDLE;
+    self->shows_cost_labels = 0;
+    self->visible = 0;
     return 1;
 }

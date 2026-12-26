@@ -33,8 +33,7 @@ public:
     s32 func_002686C0(void* model, s32 motion, s32 shape, s32 extra);
 
     float radius;
-    u8 unk484;
-    u8 unk485[0xB];
+    u8 unk484[0xC];
     u8 contact_flags;
     u8 pad491[0x3];
     float unk494;

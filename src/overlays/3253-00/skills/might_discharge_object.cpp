@@ -10,7 +10,7 @@
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/skill_rings.h"
 
@@ -131,9 +131,9 @@ void BattleMightDischargeEffect::create_might_discharge_wave(u8 part)
             inner_growth->set(speed, acceleration, -400.0f, -100.0f);
             bool is_added = 0;
 
-            if (ring->owner_slot08() != 0)
+            if (ring->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
+                s32 slot = g_battle->app->effects->add(ring, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -291,7 +291,7 @@ void BattleMightDischargeEffect::update()
         return;
     }
 
-    func_003AD2A0((BattleEffect*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
     float time = self->unk368;
 
@@ -489,7 +489,7 @@ void BattleMightDischargeEffect::update()
         }
     }
 
-    time += D_1B66B4;
+    time += g_frame_ticks;
     self->unk368 = time;
 }
 
@@ -539,9 +539,9 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
             glow->blend_mode = 1;
             bool is_added = 0;
 
-            if (glow->owner_slot08() != 0)
+            if (glow->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, glow, 0, 2);
+                s32 slot = g_battle->app->effects->add(glow, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -573,59 +573,20 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
         this->light = (BattleObject*)light;
         light->set_translation_vector((const LibVector4*)&position);
         light->kind = 5;
-        light->falloff = 2;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float far_distance = light->cutoff_distance;
-            float near_distance = light->range;
-            light->cutoff_attenuation = near_distance * near_distance / (far_distance * far_distance);
-            break;
-        }
+        light->set_falloff(2);
 
         light->color.x = 1.0f;
         light->color.y = 0.7f;
         light->color.z = 0.5f;
         light->color.w = 0.0f;
-        light->range = 400.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float far_distance2 = light->cutoff_distance;
-            float near_distance2 = light->range;
-            light->cutoff_attenuation = near_distance2 * near_distance2 / (far_distance2 * far_distance2);
-            break;
-        }
+        light->set_range(400.0f);
 
         light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
         light->has_cutoff = 1;
-        light->cutoff_distance = 1000.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float far_distance3 = light->cutoff_distance;
-            float near_distance3 = light->range;
-            light->cutoff_attenuation = near_distance3 * near_distance3 / (far_distance3 * far_distance3);
-            break;
-        }
+        light->set_cutoff_distance(1000.0f);
 
         light->unk284 = 1.0f;
         g_light_list->append_node(light, -1);

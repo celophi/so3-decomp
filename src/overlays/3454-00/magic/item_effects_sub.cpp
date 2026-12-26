@@ -10,7 +10,6 @@
 #include "overlays/3454-00/characters/item_ball.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
-#include "overlays/3454-00/magic/item_effect_list.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
@@ -1025,8 +1024,6 @@ public:
     float unk4f4;
     s32 unk4f8;
 };
-
-s32 func_00100AC0(u32 value0, s32 value1);
 
 static inline FieldVec4A add_to(FieldVec4A& vector, const FieldVec4A& other)
 {

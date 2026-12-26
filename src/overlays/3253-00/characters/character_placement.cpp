@@ -15,44 +15,23 @@
 #include "overlays/3253-00/characters/character_movement.h"
 
 class BattleActor;
-class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-class BattlePlayerActor;
-struct ObjAAAA0;
-struct ObjAE500;
-struct ObjAE810;
 
 struct Battle2A8B40Object10;
 class Battle2A8B40Object11;
-struct Battle2A8B40Object3;
-class Battle2A8B40Object4;
 struct Battle2A8B40Object9;
-class Battle2A91D0Object2;
-class Battle2A9520Object2;
 struct Battle2A9520Object3;
 struct Battle2A9520Object4;
 struct Battle2A9F80Object;
 struct Battle2A9F80Object2;
-struct Battle2AAB30Object;
-struct Battle2AAB30Object3;
-struct Battle2AB490Object2;
-struct Battle2AE610Object;
-struct Battle2AE7A0Object2;
-class Battle2AE820Object2;
-extern ItemCreationAllocationRecord* D_1B6578;
 extern u16 D_3DD11C[];
 extern u32 D_3DD240[];
 extern s8 D_3DD250[];
 extern s8 D_3DD251[];
 extern u8 D_3E1BB0[];
 extern Battle26BD50Contact D_51DEB0;
-
-u32 func_0010D570(s32 value0);
-
-s32 func_0010DA50();
 
 s32 func_0041E0D0(void* object0, s32 value1);
 
@@ -171,95 +150,6 @@ struct Battle2A8B40Object8
     FieldVec4A unk00;
 };
 
-struct Battle2A8B40Object6
-{
-    u8 unk00[0x10];
-    void* unk10;
-    u8 unk14[0x48];
-    Battle2A8B40Object4* unk58;
-    u8 unk5c[0x40];
-    FieldVec4A unka0;
-    FieldVec4A unkb0;
-    u8 unkc0[0x130];
-    Battle2A8B40Object3* unk1f0[8];
-    u8 unk210[0x3];
-    u8 unk213;
-    u8 unk214[0x80];
-    u8 unk294[0xC];
-};
-
-struct Battle2A8B40Object3
-{
-    u8 unk00[0x206];
-    u8 unk206;
-};
-
-struct Battle2A8B40Object4Bits20e
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-class Battle2A8B40Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(FieldVec4A* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x8C];
-    u8 unk90[192];
-    u8 unk150[190];
-    union
-    {
-        u8 unk20e;
-        Battle2A8B40Object4Bits20e unk20e_bits;
-    };
-};
-
 /**
  * @brief Count the actors that an actor touches at its place.
  * @param grid Character manager.
@@ -316,7 +206,7 @@ static inline void damp(FieldVec4A* out, const FieldVec4A& impulse, const FieldV
  * @param velocity Movement to change.
  * @return 1 if a free movement was found, otherwise 0.
  */
-s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8B40Object8* velocity)
+s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Object8* velocity)
 {
     FieldVec4A nearest;
     FieldVec4A delta;
@@ -351,7 +241,7 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8
             delta.x -= position.x;
             delta.y -= position.y;
             delta.z -= position.z;
-            func_004EA000(&delta);
+            lib_normalize_vector3((float*)&delta);
         }
         else
         {
@@ -370,7 +260,7 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8
             delta.x -= centre.x;
             delta.y -= centre.y;
             delta.z -= centre.z;
-            func_004EA000(&delta);
+            lib_normalize_vector3((float*)&delta);
         }
 
         float size = contact->unk0c->unk1c;
@@ -390,9 +280,9 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8
 
             if (surface->kind & 1)
             {
-                Battle2A8B40Object3* motion = self->unk1f0[self->unk213];
+                BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
 
-                if (motion == 0 ? false : motion->unk206)
+                if (motion == 0 ? false : motion->sets_height)
                 {
                     damp(&velocity->unk00, impulse, previous, -0.985f, -0.965f, falloff);
                 }
@@ -411,20 +301,20 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8
             }
         }
 
-        Battle2A8B40Object4* body = self->unk58;
+        LibTransform* body = self->sound_emitter;
         place = (*origin);
         place.x += velocity->unk00.x;
         place.y += velocity->unk00.y;
         place.z += velocity->unk00.z;
-        body->func_slot20(&place);
-        body->func_slot60();
-        body->unk20e_bits.bit0 = 1;
-        body->unk20e_bits.bit1 = 0;
-        ee_transpose_matrix(body->unk150, body->unk90);
+        body->set_translation_vector((const LibVector4*)&place);
+        body->update_transform_matrix();
+        body->unk20e_0 = 1;
+        body->unk20e_1 = 0;
+        ee_transpose_matrix(&body->transposed_transform, &body->transform);
         g_shape_test_mask = 0xFF;
         (*(s8*)&g_second_shape_test_mask) = 0x12;
 
-        if (func_00472C80(self->unk294, g_battle->app->stage_holder->stage->ground))
+        if (collisions_touch(&self->ground_shape, g_battle->app->stage_holder->stage->ground))
         {
             if (attempt >= 3)
             {
@@ -434,7 +324,7 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8
         }
         else
         {
-            if (is_free(self->unk10, self, 0, 0) == 0)
+            if (is_free(self->owner, self, 0, 0) == 0)
             {
                 break;
             }
@@ -450,7 +340,7 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8
     if (failed)
     {
         clear_vector((LibVector4*)&velocity->unk00);
-        self->unka0 = velocity->unk00;
+        self->velocity = velocity->unk00;
         clear_vector((LibVector4*)&self->unkb0);
         return 0;
     }
@@ -458,72 +348,6 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8
     return 1;
 }
 #pragma pop
-
-struct Battle2A91D0Object2Bits20e
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-class Battle2A91D0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x8C];
-    u8 unk90[192];
-    u8 unk150[190];
-    union
-    {
-        u8 unk20e;
-        Battle2A91D0Object2Bits20e unk20e_bits;
-    };
-};
 
 struct Battle2A91D0Object7
 {
@@ -562,7 +386,7 @@ s32 BattleActor::find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, 
     }
 
     length = ee_sqrt(length);
-    float angle = func_00133158(movement->unk00.z, movement->unk00.x);
+    float angle = atan2f(movement->unk00.z, movement->unk00.x);
     clear_vector((LibVector4*)&slide);
     float offset = 0.0f;
     slide.w = 1.0f;
@@ -593,26 +417,26 @@ s32 BattleActor::find_way_around(s32 shape, s32 obstacle, FieldVec4A* position, 
                 }
             }
 
-            func_004E6CF0(test_angle, &direction);
+            lib_compute_sine_cosine_pair_degree9(test_angle, (LibVector4*)&direction);
             slide.x = direction.z * length;
             slide.z = direction.w * length;
             place = (*position);
             place.x += slide.x;
             place.y += slide.y;
             place.z += slide.z;
-            Battle2A91D0Object2* model = (Battle2A91D0Object2*)sound_emitter;
-            model->func_slot20((s32)&place);
-            model->func_slot60();
-            model->unk20e_bits.bit0 = 1;
-            model->unk20e_bits.bit1 = 0;
-            ee_transpose_matrix(model->unk150, model->unk90);
-            is_blocked = func_00472C80((void*)shape, (void*)obstacle) & 0xFF;
+            LibTransform* model = (LibTransform*)sound_emitter;
+            model->set_translation_vector((const LibVector4*)((s32)&place));
+            model->update_transform_matrix();
+            model->unk20e_0 = 1;
+            model->unk20e_1 = 0;
+            ee_transpose_matrix(&model->transposed_transform, &model->transform);
+            is_blocked = collisions_touch((void*)shape, (void*)obstacle) & 0xFF;
 
             if (is_blocked == 0)
             {
                 g_shape_test_mask = 0xFF;
                 g_second_shape_test_mask = 0x12;
-                is_blocked = func_00472C80((void*)shape, g_battle->app->stage_holder->stage->ground) & 0xFF;
+                is_blocked = collisions_touch((void*)shape, g_battle->app->stage_holder->stage->ground) & 0xFF;
 
                 if (is_blocked == 0)
                 {
@@ -651,7 +475,7 @@ struct Battle2A9520Object5
     u8 unk00[0x10];
     Battle2A9520Object3* unk10;
     u8 unk14[0x48];
-    Battle2A9520Object2* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     u8 unk70[0x30];
     FieldVec4A unka0;
@@ -672,72 +496,6 @@ struct Battle2A9520Object5
     s32 unkca4;
     u8 unkca8[0x4];
     u8 unkcac;
-};
-
-struct Battle2A9520Object2Bits20e
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-class Battle2A9520Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x8C];
-    u8 unk90[192];
-    u8 unk150[190];
-    union
-    {
-        u8 unk20e;
-        Battle2A9520Object2Bits20e unk20e_bits;
-    };
 };
 
 struct Battle2A9520Object3
@@ -840,17 +598,17 @@ void test_movement_now(Battle2A9520Object5* self)
     }
 
     position = self->unk60;
-    Battle2A9520Object2* model = self->unk58;
+    LibTransform* model = self->unk58;
 
     FieldVec4A moved = position;
     moved.x += motion->unk00.x;
     moved.y += motion->unk00.y;
     moved.z += motion->unk00.z;
-    model->func_slot20(&moved);
-    model->func_slot60();
-    model->unk20e_bits.bit0 = 1;
-    model->unk20e_bits.bit1 = 0;
-    ee_transpose_matrix(model->unk150, model->unk90);
+    model->set_translation_vector((const LibVector4*)&moved);
+    model->update_transform_matrix();
+    model->unk20e_0 = 1;
+    model->unk20e_1 = 0;
+    ee_transpose_matrix(&model->transposed_transform, &model->transform);
 
     g_shape_test_mask = 0xFF;
     g_second_shape_test_mask = 0xFF;
@@ -863,7 +621,7 @@ void test_movement_now(Battle2A9520Object5* self)
     {
         g_shape_test_mask = 0xFF;
         g_second_shape_test_mask = 0x12;
-        is_touching = func_00472C80(self->unk294, ground->ground);
+        is_touching = collisions_touch(self->unk294, ground->ground);
         surface = (s32)ground->ground;
 
         if ((flags & 1) && is_touching)
@@ -893,7 +651,7 @@ void test_movement_now(Battle2A9520Object5* self)
                 if (other->unk55e == 7 || other->unk55e == 0 || other->unk55e == 0xB)
                 {
                     FieldVec4A push = subtracted_vector(other->unk60, added_vector(position, motion->unk00));
-                    func_004EA000(&push);
+                    lib_normalize_vector3((float*)&push);
                     float length = vector_length(&motion->unk00);
 
                     if (!(length < 4.5f))
@@ -907,7 +665,7 @@ void test_movement_now(Battle2A9520Object5* self)
                         push.z *= length;
                         push.w = 1.0f;
                         battle_actor_set_state((Battle2A0720Object4*)other, (s32)7);
-                        knock_back_actor((Battle2928D0Object2*)other, (FieldVec4A*)&push, 3, 1);
+                        knock_back_actor((BattleActor*)other, (FieldVec4A*)&push, 3, 1);
                     }
                 }
             }
@@ -923,7 +681,7 @@ void test_movement_now(Battle2A9520Object5* self)
         {
             if (is_touching)
             {
-                if (push_out_of_contact((Battle2A8B40Object6*)self, (FieldVec4A*)&position, motion) != 0)
+                if (push_out_of_contact((BattleActor*)self, (FieldVec4A*)&position, motion) != 0)
                 {
                     self->unka0 = motion->unk00;
                     self->unk531 = 1;
@@ -974,9 +732,9 @@ finish:
         self->unkca4 = 3;
     }
 
-    Battle2A9520Object2* moved_model = self->unk58;
-    moved_model->func_slot20(&position);
-    moved_model->func_slot60();
+    LibTransform* moved_model = self->unk58;
+    moved_model->set_translation_vector((const LibVector4*)&position);
+    moved_model->update_transform_matrix();
 }
 
 /**
@@ -1072,7 +830,7 @@ void BattleActor::find_reachable_place_now()
             {
                 void* stage = stage_holder->stage;
 
-                if (stage != 0 && ((BattleStage*)((Battle265660Object2*)stage))->sample_ground_height(&target_position, (Battle265660Object3*)&ground_y))
+                if (stage != 0 && ((BattleStage*)stage)->sample_ground_height(&target_position, (Battle265660Object3*)&ground_y))
                 {
                     target_position.y = ground_y - flight_height;
                 }
@@ -1113,7 +871,7 @@ void BattleActor::find_reachable_place_now()
                     }
                 }
 
-                func_004E6CF0(test_angle, &place);
+                lib_compute_sine_cosine_pair_degree9(test_angle, (LibVector4*)&place);
                 movement.x = target_position.x + place.z * distance;
                 movement.y = target_position.y;
                 movement.z = target_position.z + place.w * distance;
@@ -1291,7 +1049,7 @@ void find_free_place_now(Battle2A9F80Object3* self)
     u8 keep_height = 0;
     s32 one = 1;
 
-    if (mode == 1 && self->unk559 == 1 && self->unkf14 != 0)
+    if (mode == 1 && self->unk559 == 1 && ((BattleEnemyActor*)self)->enters_by_falling != 0)
     {
         keep_height = one & 0xFF;
     }

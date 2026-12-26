@@ -15,9 +15,8 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/roger.h"
-#include "overlays/3253-00/skills/star_fall.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -43,7 +42,7 @@ struct Battle2BF390Object2
  */
 void hit_actor_with_last_ditch(Battle2BF390Object* self, void* origin, Battle2BF390Object2* point, void* hit_actor)
 {
-    apply_attack_window_hit((Battle3C7E70Object3*)self, origin, point, hit_actor);
+    apply_attack_window_hit((BattleGeneralAttack*)self, origin, point, hit_actor);
     self->unk600 = point->unk00;
     self->unk610 = (s32)hit_actor;
 }
@@ -54,7 +53,6 @@ struct BattleIndexedData;
 class LibTransform;
 
 struct BattlePartSet;
-class BattlePlayerActor;
 
 float func_004E7600(void* object0, void* object1);
 
@@ -67,7 +65,7 @@ void BattleLastDitchEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        func_003C38B0((Battle3C83D0Object6*)this);
+        BattleGeneralAttack::update();
         LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)((BattleActor*)attacker)->head_joint);
 
         if (!head_joint->matrix_ready)
@@ -216,13 +214,9 @@ void BattleRogerActor::update_last_ditch_skill()
     case 0:
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
@@ -234,13 +228,7 @@ void BattleRogerActor::update_last_ditch_skill()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step = 1;
-        void* last_sequencer = this->sequencer;
-
-        if (last_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 7));
@@ -254,12 +242,9 @@ void BattleRogerActor::update_last_ditch_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             s32 ability = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             position = this->position;
             effect->position = position;
             rotation = this->rotation;
@@ -273,8 +258,8 @@ void BattleRogerActor::update_last_ditch_skill()
                 if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 2), copy, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* manager = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                    BattleEffectManager* manager = g_battle->app->effects;
+                    slot = manager->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -282,10 +267,10 @@ void BattleRogerActor::update_last_ditch_skill()
                         effect->pool = 2;
                         effect->slot = slot;
                         effect->hit_interval = 20.0f;
-                        add_attack_window((Battle3C8390Object2*)effect, 4, 50.0f, 64.0f);
+                        effect->add_window(4, 50.0f, 64.0f);
                         ability_effect.pool = 2;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        ability_effect.serial = manager->get_serial(2, slot);
                     }
                 }
             }
@@ -316,7 +301,7 @@ void BattleRogerActor::update_last_ditch_skill()
             velocity.y = 0.0f;
             velocity.x *= 75.0f;
             velocity.z *= 75.0f;
-            knock_back_actor((Battle2928D0Object2*)this, &velocity, 0, 1);
+            knock_back_actor((BattleActor*)this, &velocity, 0, 1);
             return;
         }
     default:
@@ -338,16 +323,14 @@ void BattleRogerActor::update_last_ditch_skill()
                     action_step = 3;
                     action_counter2 = 0;
                     clear_vector((LibVector4*)&zero);
-                    knock_back_actor((Battle2928D0Object2*)this, &zero, 0, 1);
+                    knock_back_actor((BattleActor*)this, &zero, 0, 1);
                     battle_set_part_frame(&effect2->part_set, 65.0f);
                     turn_to_actor(effect2->hit_actor, 0.0f);
                     BattleEffect* hit_effect = new (178, D_3E29C8) BattleEffect;
 
                     if (hit_effect != 0)
                     {
-                        hit_effect->target = this;
-                        hit_effect->attacker = this;
-                        static_cast<BattleEffectOwner&>(*hit_effect).link_owner();
+                        hit_effect->set_actors(this, this);
                         hit_effect->position = effect2->hit_position;
                         hit_effect->rotation = this->rotation;
                         BattleIndexedData* data = &ability_data[find_ability_slot(this->ability)];
@@ -355,7 +338,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
                         if (hit_effect->load((void*)battle_get_indexed_entry(data, 3), battle_get_indexed_entry(data, 4), 0, 0) & 0xFF)
                         {
-                            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, hit_effect, 1, 2);
+                            s32 slot = g_battle->app->effects->add(hit_effect, 1, 2);
 
                             if (slot >= 0)
                             {
@@ -382,13 +365,7 @@ void BattleRogerActor::update_last_ditch_skill()
                         battle_show_debug_text(new (206, D_3E29C8) BattleDebugText, D_3E2A20);
                     }
 
-                    void* sequencer3 = this->sequencer;
-
-                    if (sequencer3 != 0)
-                    {
-                        schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 20);
-                        this->sequencer = 0;
-                    }
+                    release_sequencer(20);
 
                     this->sequencer =
                         battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(this->ability)], 8));
@@ -409,7 +386,7 @@ void BattleRogerActor::update_last_ditch_skill()
             action_step = 5;
             action_counter2 = 0;
             clear_vector((LibVector4*)&zero2);
-            knock_back_actor((Battle2928D0Object2*)this, &zero2, 0, 1);
+            knock_back_actor((BattleActor*)this, &zero2, 0, 1);
 
             if (effect2 != 0)
             {
@@ -417,13 +394,7 @@ void BattleRogerActor::update_last_ditch_skill()
                 ability_effect.object = 0;
             }
 
-            void* sequencer4 = this->sequencer;
-
-            if (sequencer4 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer4, 20);
-                this->sequencer = 0;
-            }
+            release_sequencer(20);
 
             this->sequencer = battle_start_sequencer(
                 this, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&ability_data[find_ability_slot(this->ability)]), 9));
@@ -496,7 +467,7 @@ void BattleRogerActor::update_last_ditch_skill()
                     throw_velocity.y = -15.0f;
                     throw_velocity.z *= 18.0f;
                     battle_actor_set_state((Battle2A0720Object4*)hit_actor2, 6);
-                    knock_back_actor((Battle2928D0Object2*)hit_actor2, &throw_velocity, 1, 1);
+                    knock_back_actor((BattleActor*)hit_actor2, &throw_velocity, 1, 1);
                 }
             }
             else
@@ -509,11 +480,11 @@ void BattleRogerActor::update_last_ditch_skill()
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             ability_active = 0;
-            void* sequencer5 = this->sequencer;
+            BattleSequencer* sequencer5 = this->sequencer;
 
             if (sequencer5 != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer5, 3);
+                g_battle->app->sequencers->schedule_release(sequencer5, 3);
                 this->sequencer = 0;
                 return;
             }
@@ -540,13 +511,7 @@ void BattleRogerActor::update_last_ditch_skill()
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer6 = this->sequencer;
-
-            if (sequencer6 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer6, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

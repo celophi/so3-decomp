@@ -20,7 +20,7 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/interface/camera_motion.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
@@ -41,8 +41,6 @@ extern FieldVec4A D_3E11B0[];
 extern u8 D_3E11C0[];
 extern u8 D_3E3F20[];
 extern u8 D_3E3F28[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 struct Battle369BD0Object2
 {
@@ -219,8 +217,8 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
         s32 action = this->action;
         flight->unk358 = 1;
         flight->unk35c = action;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk460, 0, 0, 0.0f);
-        records_table = (void*)((s32)this + 0xCC0);
+        ((BattleFlightState*)&flight->unk460)->set_homing(0, 0, 0.0f);
+        records_table = &effect_records;
         flight->unk298 = 1;
         flight->unk29c = range;
         flight->unk4f5 = 1;
@@ -239,7 +237,7 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
                                     battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk04), copied_shape_data, 1) &
                 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+                s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -310,7 +308,7 @@ void BattleGreaterDemonActor::update_skill_6()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 80.0f))
+        if (!(battle_get_part_frame(&part_set) < 80.0f))
         {
             this->effect.object =
                 (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1190, &position, &rotation,
@@ -322,7 +320,7 @@ void BattleGreaterDemonActor::update_skill_6()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             impact = position;
             impact.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&impact), 0) - 5.0f;
@@ -353,7 +351,7 @@ void BattleGreaterDemonActor::update_skill_6()
 
                 if ((impact_effect)->load((void*)battle_get_indexed_entry(&effect_records, 0x26), 0, 0) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, impact_effect, 1, 2);
+                    s32 slot = g_battle->app->effects->add(impact_effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -549,8 +547,8 @@ void BattleGreaterDemonActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1180, (FieldVec4A*)&position,
-                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+        effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1180, &position,
+                                                                 &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:
@@ -645,7 +643,7 @@ void BattleGreaterDemonActor::update_skill_3()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             FieldVec4A size;
             FieldVec4A end_size;
@@ -812,15 +810,12 @@ struct Battle36AD60Object2
     float unk04;
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /** @brief Run the special attack: shoot shots at set frames and angles. */
 void BattleGreaterDemonActor::update_special_attack_1()
 {
     FieldVec4A start;
     Battle369D00Object5 direction;
     FieldVec4A rotation;
-    FieldVec4A angles;
 
     if (g_battle->status->phase >= 5)
     {
@@ -830,7 +825,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 20.0f))
+        if (!(battle_get_part_frame(&part_set) < 20.0f))
         {
             u32 own_rotation = (u32) & this->rotation;
             u32 own_position = (u32) & this->position;
@@ -843,25 +838,21 @@ void BattleGreaterDemonActor::update_special_attack_1()
     case 1:
         Battle36AD60Object2* shot_timing = (Battle36AD60Object2*)((s32)D_3E11C0 + action_counter2 * 8);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < shot_timing->unk00))
+        if (!(battle_get_part_frame(&part_set) < shot_timing->unk00))
         {
             action_counter2++;
             start = this->position;
             start.y -= 50.0f;
-            angles.y = shot_timing->unk04;
-            angles.w = 1.0f;
-            angles.x = 0.0f;
-            angles.z = 0.0f;
-            func_004CE4C0(&rotation, (const void*)(s32)&angles);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(0.0f, shot_timing->unk04, 0.0f, 1.0f));
             vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
-            func_004CCBE0(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
             shoot_greater_demon_wave((Battle369D00Object3*)D_3E1160, &start, &direction, &rotation, 500.0f);
             resident_sound_play_at(g_sound, 560, sound_emitter, 0, 0, 0x7F, 0);
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             effect.object = 0;
         }

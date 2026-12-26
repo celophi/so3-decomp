@@ -17,8 +17,16 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+struct Battle349F70Object5;
+struct Battle34A1A0Object6;
+class Battle34A3D0Object;
+struct Battle34AC70Object10;
+struct Battle34AC70Object3;
+class Battle34AC70Object4;
+struct Battle34AC70Object6;
 
 class Battle349F70Object3
 {
@@ -99,12 +107,7 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
 
         if (g_battle->status->phase <= 4)
         {
-            BattleGeneralAttack* attack = (BattleGeneralAttack*)operator new(0x600, 0);
-
-            if (attack != 0)
-            {
-                attack = (BattleGeneralAttack*)func_003C8680(attack);
-            }
+            BattleGeneralAttack* attack = new (0) BattleGeneralAttack;
 
             if (attack != 0)
             {
@@ -124,7 +127,7 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
                                  battle_get_indexed_entry((BattleIndexedData*)records, self->unk00->unk04), (s32)copied_shape_data, 1) &
                     0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+                    s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -132,7 +135,7 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
                         attack->slot = slot;
                         has_failed = 0;
                         attack->hit_interval = 3.4028235e+38f;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, self->unk14, self->unk18);
+                        attack->add_window(4, self->unk14, self->unk18);
                         s32 sound = self->unk08;
 
                         if (sound != -1)
@@ -221,7 +224,7 @@ void func_0034A1A0(void* machine, void* position, float radius)
                     contact.y = center.y - contact.y;
                     contact.z = center.z - contact.z;
                     contact.w = center.w;
-                    func_004CF5E0(&contact);
+                    lib_normalize_vector3((float*)&contact);
                     vu0_scale_and_add_xyz(&contact, &contact, &actor_center, actor->radius);
                     battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk3034[i] = hit_interval;
@@ -229,7 +232,7 @@ void func_0034A1A0(void* machine, void* position, float radius)
             }
             else
             {
-                self->unk3034[i] = time_left - D_1B6688;
+                self->unk3034[i] = time_left - g_frame_ticks;
             }
         }
 
@@ -428,8 +431,6 @@ struct Battle34A3D0Object11
     u8 unk00[0x10];
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Launch one homing missile from a launcher of the machine.
  * @param self Enemy that acts.
@@ -461,15 +462,15 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
     }
 
     vu0_dot_matrix_rows((void*)node->func_slot64(), offset, &start);
-    func_004CBAC0(&rotation, node->unk90);
-    float spread_x = 0.12f * func_0010C8E0();
+    lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)node->unk90);
+    float spread_x = 0.12f * resident_random_fraction();
     spread.x = -0.06f + spread_x;
     spread.y = 1.0f;
-    spread.z = -0.06f + 0.12f * func_0010C8E0();
+    spread.z = -0.06f + 0.12f * resident_random_fraction();
     spread.w = 0.0f;
     vu0_quaternion_multiply_assign_first_in_vf1((FieldVec4B*)&rotation, (FieldVec4B*)&spread);
-    func_004CCC50(&offset_rotation, offset, 0.0f);
-    func_004CD3A0(&rotation, &rotation, &offset_rotation, 0.5f);
+    lib_quaternion_from_direction_xz((float*)&offset_rotation, (const LibVector4*)offset, 0.0f);
+    lib_quaternion_slerp_async((FieldVec4B*)&rotation, (const FieldVec4B*)&rotation, (const FieldVec4B*)&offset_rotation, 0.5f);
     Battle34A3D0Object2* missile = (Battle34A3D0Object2*)new (0) BattleFollowUpFlight;
 
     if (missile != 0)
@@ -483,7 +484,7 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
         missile->end_frame = 38.0f;
         BattleActor* opponent = self->unkb88;
 
-        if (func_0010C8E0() <= 0.75f)
+        if (resident_random_fraction() <= 0.75f)
         {
             own_position = self->unk60;
             own_position.y = 0.0f;
@@ -524,11 +525,11 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
         missile->unk37c = slot;
         missile->unk515 = 1;
         missile->unk3ba = 1;
-        homing.x = 0.09599311f + 0.061086524f * func_0010C8E0();
+        homing.x = 0.09599311f + 0.061086524f * resident_random_fraction();
         homing.y = -0.0006981317f;
         homing.z = 0.0f;
         homing.w = 0.0f;
-        set_flight_homing((Battle3C9A30Object*)&missile->unk480, 2, &homing, 90.0f);
+        ((BattleFlightState*)&missile->unk480)->set_homing(2, &homing, 90.0f);
         void* records = self->unkcc0;
         missile->unk478 = 1;
         missile->unk80 = start;
@@ -545,8 +546,8 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
                 ->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, D_3E1D20[0]),
                               battle_get_indexed_entry((BattleIndexedData*)records, D_3E1D24[0]), shape_data, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            s32 result3 = battle_add_effect((Battle243E90Object3*)effects, (Battle34A3D0Object2Base20*)missile, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            s32 result3 = effects->add((Battle34A3D0Object2Base20*)missile, 1, 2);
 
             if (result3 >= 0)
             {
@@ -560,13 +561,13 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
         {
             ((Battle34A3D0Object8*)&missile->unk20)->func_slot10();
             missile = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
     if (missile != 0)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fdc, self->unk2fd4, self->unk2fd8) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fdc, self->unk2fd4, self->unk2fd8) == 0)
         {
             self->unk2fd4 = -1;
             self->unk2fd8 = -1;
@@ -584,7 +585,7 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
             {
                 s32 smoke_slot = smoke->unkd4;
                 s32 smoke_pool = smoke->unkd0;
-                s32 smoke_serial = battle_get_effect_serial((Battle243E00Object2*)(g_battle->app->effects), smoke_pool, smoke_slot);
+                s32 smoke_serial = g_battle->app->effects->get_serial(smoke_pool, smoke_slot);
                 self->unk2fd4 = smoke_slot;
                 self->unk2fd8 = smoke_serial;
                 self->unk2fdc = smoke_pool;
@@ -657,7 +658,7 @@ void update_machine07_missile_salvos(Battle34AAB0Object4* self)
     {
         if (salvo->unk00 != 0)
         {
-            float time_left = salvo->unk04 - D_1B6688;
+            float time_left = salvo->unk04 - g_frame_ticks;
             salvo->unk04 = time_left;
 
             if (time_left <= 0.0f)
@@ -846,8 +847,6 @@ struct Battle34AC70Object6
     s32 unk2f4;
 };
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Set the row and the column of a texture animation.
  * @param node Node to change.
@@ -906,7 +905,7 @@ void BattleMachine07Actor::update_skill_1()
                                                                   (Battle27BF90Object8*)self->unk90, 0, (Battle27BF90Object9*)&self->unk2fc4, 20.0f);
         u8 last_section = self->unkbf8[self->unk561]->unk2a;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fcc, self->unk2fc4, self->unk2fc8) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fcc, self->unk2fc4, self->unk2fc8) == 0)
         {
             self->unk2fc4 = -1;
             self->unk2fc8 = -1;
@@ -919,9 +918,9 @@ void BattleMachine07Actor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             void* model = (void*)(s32)attack->model;
-            self->unk2fe4 = (Battle34AC70Object3*)func_00473940(model, (const char*)D_3E3E40);
-            self->unk2fe8[0] = (Battle34AC70Object4*)func_00473940(model, (const char*)D_3E3B38);
-            self->unk2fe8[1] = (Battle34AC70Object4*)func_00473940(model, (const char*)D_3E3E48);
+            self->unk2fe4 = (Battle34AC70Object3*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E3E40);
+            self->unk2fe8[0] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E3B38);
+            self->unk2fe8[1] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E3E48);
             ((BattleActor*)self->unk2fd0)->loop_motion_section(last_section & 0xFF, 1, 1, 0);
         }
 
@@ -931,7 +930,7 @@ void BattleMachine07Actor::update_skill_1()
         self->unk2ff8 = resident_sound_play_at(g_sound, 0x1EC, self->unk58, 0, 0, 100, -0xBB8);
         self->unk570++;
     case 1:
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fcc, self->unk2fc4, self->unk2fc8) == 0)
+        if (g_battle->app->effects->is_loaded(self->unk2fcc, self->unk2fc4, self->unk2fc8) == 0)
         {
             self->unk2fc4 = -1;
             self->unk2fc8 = -1;
@@ -1004,26 +1003,6 @@ void BattleMachine07Actor::update_skill_1()
 
     ((BattleEnemyActor*)self)->enemy_update_action();
 }
-
-struct Battle34AFC0Pool
-{
-    u8 unk00[0xB4];
-    void* unkb4;
-};
-
-struct Battle34AFC0Status
-{
-    u8 unk00[0x1];
-    u8 unk01;
-};
-
-struct Battle34AFC0World
-{
-    u8 unk00[0x18];
-    Battle34AFC0Pool* unk18;
-    u8 unk1c[0x4C];
-    Battle34AFC0Status* unk68;
-};
 
 struct Battle34AFC0Timing
 {
@@ -1168,7 +1147,7 @@ void BattleMachine07Actor::update_attack()
 
                 for (i = 0; i < 3; i++)
                 {
-                    bone = (LibTransform*)func_00473390(self->unk50, names.unk00[i]);
+                    bone = (LibTransform*)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)names.unk00[i]);
 
                     if (bone->matrix_ready == 0)
                     {
@@ -1203,7 +1182,7 @@ void BattleMachine07Actor::update_attack()
 
                 for (s32 i = 0; i < 3; i++)
                 {
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f94[i].unk08, self->unk2f94[i].unk00,
+                    if (g_battle->app->effects->is_loaded(self->unk2f94[i].unk08, self->unk2f94[i].unk00,
                                                 self->unk2f94[i].unk04) == 0)
                     {
                         self->unk2f94[i].unk00 = -1;
@@ -1223,7 +1202,7 @@ void BattleMachine07Actor::update_attack()
 
                     if (self->unk2ff8[i] >= 0)
                     {
-                        func_00110920(D_1B65F8, self->unk2ff8[i], 0);
+                        resident_sound_stop(g_sound, self->unk2ff8[i], 0);
                         self->unk2ff8[i] = -1;
                     }
                 }
@@ -1234,8 +1213,8 @@ void BattleMachine07Actor::update_attack()
                 FieldVec4A direction;
                 FieldVec4A rotation;
                 position = self->unk60;
-                func_004CBAC0(&rotation, &self->unk58->transform);
-                func_004CCBE0(&rotation, &direction);
+                lib_matrix_to_quaternion((FieldVec4B*)&rotation, &self->unk58->transform);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 vu0_move_along_xyz(&position, &position, &direction, 450.0f);
                 func_0034A1A0(self, &position, 500.0f);
             }

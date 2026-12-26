@@ -1,4 +1,5 @@
-#include "overlays/3253-00/skills/magnetic_field.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -10,7 +11,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/magnetic_field_object.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
@@ -45,18 +46,14 @@ void BattleMariaActor::update_magnetic_field_skill()
         set_motion_repeat(&part_set, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleMagneticFieldEffect* effect = new (67, D_3E3A30) BattleMagneticFieldEffect;
 
         if (effect != 0)
         {
-            set_effect_actors(*effect, target, this);
-            set_effect_attack(*effect, 2, ability);
+            effect->set_actors(target, this);
+            effect->set_attack(2, ability);
             effect->unk458[0] = 0;
             effect->has_filters = 1;
             FieldVec4A position = this->position;
@@ -66,8 +63,8 @@ void BattleMariaActor::update_magnetic_field_skill()
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -76,7 +73,7 @@ void BattleMariaActor::update_magnetic_field_skill()
                     effect->slot = slot;
                     magnetic_field_effect.pool = 2;
                     magnetic_field_effect.slot = slot;
-                    magnetic_field_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    magnetic_field_effect.serial = manager->get_serial(2, slot);
                     ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(data, 4), 0);
                 }
             }
@@ -103,11 +100,7 @@ void BattleMariaActor::update_magnetic_field_skill()
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

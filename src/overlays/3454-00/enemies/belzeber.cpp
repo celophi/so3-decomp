@@ -6,10 +6,10 @@
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
+#include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
@@ -26,13 +26,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
-
-struct Battle32F3B0Object2;
-struct Battle32F6D0Object6;
-struct Battle32F6D0Object9;
-struct Battle32FCC0Object2;
-struct Battle3C9360Object6;
 
 extern u8 D_3E2600[];
 extern u8 D_3E2610[];
@@ -45,15 +38,7 @@ extern u8 D_3E2670[];
 extern u8 D_3E2680[];
 extern u8 D_3E3D68[];
 
-s32 func_0010CAA0(s32 value0);
-
 void func_0043ADF0(void* object0, s32 value1);
-
-struct Battle32E520Object2
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -118,15 +103,7 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
         self->effect.object = (BattleEffect*)((s32)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)effect_files, (FieldVec4A*)&self->position,
                                                        (FieldVec4A*)&self->rotation, (s32)self->model, (Battle27BD10Object6*)&self->effect.slot, 0.0f));
 
-        if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->effect.pool, self->effect.slot, self->effect.serial) == 0)
-        {
-            self->effect.slot = -1;
-            self->effect.serial = -1;
-            self->effect.pool = -1;
-            self->effect.object = 0;
-        }
-
-        void* effect = (void*)(s32)self->effect.object;
+        void* effect = (void*)(s32)self->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
@@ -137,13 +114,13 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
         self->action_step++;
         break;
     case 1:
-        Battle32E520Object2* timing = (Battle32E520Object2*)((int)self->action_data[self->action] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->unk02))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
         {
             total_drained = 0;
             BattleApp* world = g_battle->app;
-            s32 numbers = world->damage_numbers;
+            BattleDamageNumbers* numbers = world->damage_numbers;
             BattleCharacterManager* table = world->characters;
             target_count = 0;
             s32 side = (character_flags(self->record) & 0x10) != 0;
@@ -199,7 +176,7 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
                         record1->hp_checksum = record1->checksum_salt ^ (record1->encoded_hp ^ (record1->encoded_base_hp + record1->encoded_max_hp));
                     }
 
-                    add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)list[j], hp_amount, 0);
+                    numbers->add_number(list[j], hp_amount, 0);
                 }
                 else
                 {
@@ -236,13 +213,13 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
                         record2->mp_checksum = record2->checksum_salt ^ (record2->encoded_mp ^ (record2->encoded_base_mp + record2->encoded_max_mp));
                     }
 
-                    add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)list[j], mp_amount, 1);
+                    numbers->add_number(list[j], mp_amount, 1);
                 }
             }
 
             if (kind == 0)
             {
-                add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)self, total_drained, 2);
+                numbers->add_number(self, total_drained, 2);
                 total_drained += character_hp(self->record);
                 record3 = self->record;
 
@@ -275,7 +252,7 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
             }
             else
             {
-                add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)self, total_drained, 3);
+                numbers->add_number(self, total_drained, 3);
                 total_drained += character_mp(self->record);
                 record4 = self->record;
 
@@ -318,8 +295,6 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
 }
 #pragma pop
 
-s32 func_00473940(void* object0, const char* name);
-
 /** @brief Run the special attack: play an effect that takes its shape from a node of the enemy. */
 void BattleBelzeberActor::update_special_attack_1()
 {
@@ -340,7 +315,7 @@ void BattleBelzeberActor::update_special_attack_1()
         if (is_other_object(effect, 0) != 0)
         {
             void* node = ((LibScene*)effect->model)->func_00473040((char*)D_3E2F58);
-            s32 source_node = func_00473940(model, (const char*)D_3E3D68);
+            s32 source_node = (s32)lib_find_renderable_entry(model, (const char*)D_3E3D68);
 
             if (node != 0 && source_node != 0)
             {
@@ -355,8 +330,6 @@ void BattleBelzeberActor::update_special_attack_1()
 
     enemy_update_action();
 }
-
-s32 func_00473940(void* object0, const char* name);
 
 /** @brief Run the attacks: play an effect that takes its shape from a node of the enemy. */
 void BattleBelzeberActor::update_attack()
@@ -389,7 +362,7 @@ void BattleBelzeberActor::update_attack()
         if (is_other_object(effect, 0) != 0)
         {
             void* node = ((LibScene*)effect->model)->func_00473040((char*)D_3E2F58);
-            s32 source_node = func_00473940(model, (const char*)D_3E3D68);
+            s32 source_node = (s32)lib_find_renderable_entry(model, (const char*)D_3E3D68);
 
             if (node != 0 && source_node != 0)
             {
@@ -429,7 +402,7 @@ void BattleBelzeberActor::on_state_change(u8 new_state, u8 previous_state)
         effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

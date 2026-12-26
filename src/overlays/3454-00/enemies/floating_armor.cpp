@@ -13,12 +13,9 @@
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 
-class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 extern u8 D_3E21A0[];
 extern u8 D_3E21B0[];
@@ -226,9 +223,9 @@ void BattleFloatingArmorActor::update_special_attack_1()
         store_model_direction();
         action_step++;
     case 1:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             action_step++;
             action_counter2 = 0;
@@ -236,9 +233,9 @@ void BattleFloatingArmorActor::update_special_attack_1()
 
         break;
     case 2:
-        BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame)
+        if (battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame)
         {
             if (action_counter2 == 0)
             {
@@ -255,7 +252,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             unk545_2 = 1;
             aligns_to_model = 1;

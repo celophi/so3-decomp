@@ -2,14 +2,16 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_PACKETS_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/transitions.h"
 
+struct LibTextWidget;
 class BattleActor;
 struct Battle20EB20Object7;
 
 class LibImageCapture;
-struct Battle1F8560Display;
+class LibDisplay;
 
 /** Transform owner with one packet buffer that is told when its transfer has finished, with vtable D_15C080 in main data. */
 class BattleStencilClear : public LibTransformOwner, public DmaSubmission
@@ -51,7 +53,7 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
-    Battle1F8560Display* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
     u32 packet_size;
     u32 packet_address;
@@ -87,8 +89,7 @@ public:
     float viewport_width;
     float viewport_height;
     float opacity;
-    u8 is_first_packet_ready;
-    u8 is_second_packet_ready;
+    s8 is_buffer_ready[2];
     u8 is_packet_ready;
     u8 fill_index;
     u8 packet_index;
@@ -199,9 +200,10 @@ public:
     u8 step;
     u8 texture_step;
     s8 texture_retry_count;
-    u8 pade3[0x5];
+    u8 pade3[0x1];
+    void* unke4;
     void* texture_allocation;
-    u8 padec[0x4];
+    s32 padec;
     s64 sprite_tag;
     s64 unkf8;
     s32 result_kind;
@@ -245,13 +247,11 @@ public:
     u8 unke2;
     u8 unke3;
     u8 unke4[0x4];
-    s64 sprite_tag;
-    s64 unkf0;
-    s32 unkf8;
+    u8 sprite_tag[20];
     s32 offset_x;
     float offset_y;
     float scale;
-    float elapsed;
+    u8 elapsed[0x4];
     u8 is_closing;
 };
 
@@ -276,10 +276,8 @@ public:
     s8 unke2;
     s8 unke3;
     u8 pade4[0x4];
-    s64 sprite_tag;
-    s64 unkf0;
-    s64 shaded_quad_tag;
-    s64 unk100;
+    u8 sprite_tag[16];
+    u8 shaded_quad_tag[16];
     float x;
     float y;
     float slide_x;
@@ -333,10 +331,8 @@ public:
     s32 previous_hit_count;
     s32 pad128;
     u8 unk12c[0x4];
-    s64 sprite_tag;
-    s64 unk138;
-    s64 shaded_quad_tag;
-    s64 unk148;
+    u8 sprite_tag[16];
+    u8 shaded_quad_tag[16];
     s8 is_closing;
     u8 has_flashed;
     u8 unk152;
@@ -454,10 +450,8 @@ public:
     float x;
     float y;
     u8 pad104[0x4];
-    s64 shaded_quad_tag;
-    s64 unk110;
-    s64 sprite_tag;
-    s64 unk120;
+    u8 shaded_quad_tag[16];
+    u8 sprite_tag[16];
 #ifndef SO3_BATTLE_3253
     s8 player;
 #endif
@@ -544,16 +538,7 @@ public:
      */
     void draw_gauge_break_message(s32 buffer);
 
-    u8 step;
-    u8 unke1;
-    u8 unke2;
-    s8 unke3;
-    BattleGaugeParticle unke4[0xE6];
-    u8 unk24d4[0x4];
-    s64 unk24d8;
-    s64 unk24e0;
-    s64 unk24e8;
-    s64 unk24f0;
+    u8 step[0x2418];
     s64 shaded_quad_tag;
     s64 unk2500;
     s64 flat_quad_tag;
@@ -574,7 +559,7 @@ public:
     float unk2560;
     float unk2564;
     float slide_x;
-    float slide_speed;
+    u8 slide_speed[0x4];
     float rate_x;
     float rate_y;
     float break_message_x;
@@ -585,7 +570,8 @@ public:
     float break_message_time;
     float break_message_phase;
     float close_delay;
-    u8 unk2598;
+    u8 is_closing : 1;
+
     u8 unk2599[0x7];
 };
 
@@ -640,13 +626,12 @@ public:
     s8 unk12a;
     s8 unk12b;
     void* unk12c;
-    s32 selectable_targets[11];
+    BattleActor* selectable_targets[11];
     Battle20EB20Object7* self_target;
     LibListObject* name_text;
     LibListObject* hint_text;
     s32 range_marker;
-    s32 chosen_targets;
-    u8 pad170[0x28];
+    BattleActor* chosen_targets[11];
     s32 chosen_count;
     s32 mode_flags;
     s32 allowed_flags;
@@ -659,7 +644,14 @@ public:
     float name_slide_x;
     float unk1c0;
 #ifdef SO3_BATTLE_3253
-    u8 marker_radius[0x1A];
+    float marker_radius;
+    float unk1c8;
+    float unk1cc;
+    float unk1d0;
+    float unk1d4;
+    u16 unk1d8;
+    u16 unk1da;
+    u16 unk1dc;
 #else
     float marker_radius;
     float unk1c8;
@@ -682,7 +674,19 @@ public:
     u8 skips_single_side;
     u8 selects_self;
 #ifdef SO3_BATTLE_3253
-    u8 has_no_target[0x109];
+    s8 has_no_target;
+    u8 unk1e8[0xC];
+    float unk1f4;
+    u8 unk1f8[0xC];
+    float unk204;
+    u8 unk208[0x8];
+    FieldVec4A unk210[2];
+    FieldVec4A unk230[1];
+    u8 unk240[0xA0];
+    s32 unk2e0;
+    s32 unk2e4;
+    s32 unk2e8;
+    u8 unk2ec[0x4];
 #else
     s8 has_no_target;
     u8 unk1ea[0xA];
@@ -710,32 +714,41 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
-    u8 unke0;
-    s8 unke1;
-    s8 unke2;
-    s8 unke3;
-    u8 unke4[0xC];
-    u8 unkf0;
-    u8 unkf1[0x1];
-    s16 unkf2;
-    s16 unkf4[0xD];
-    s16 unk10e;
-    s32 unk110;
-    s32 unk114;
-    s32 unk118[0x54];
-    BattleActor* unk268;
-    LibListObject* text;
-    s64 shaded_quad_tag;
-    s64 unk278;
-    s64 unk280;
-    s64 unk288;
-    float unk290;
-    float unk294;
-    float unk298;
+    /**
+     * @brief Queue a line, when there is room.
+     * @param actor Actor the line is about.
+     * @param kind Kind of line.
+     * @param number Number shown in the line.
+     */
+    void queue_notice(BattleActor* actor, s8 kind, s32 number);
+
+    u8 step;
+    u8 unke1;
+    u8 unke2;
+    u8 unke3;
+    u8 line_kinds[12];
+    u8 kind;
+    u8 unkf1;
+    s16 number;
+    s16 line_numbers[12];
+    s16 line_count;
+    s16 line;
+    s32 write_index;
+    s32 read_index;
+    BattleActor* queued_actors[48];
+    u8 queued_kinds[48];
+    s16 queued_numbers[48];
+    BattleActor* actor;
+    LibTextWidget* text;
+    s64 shaded_quad_tag[2];
+    s64 sprite_tag[2];
+    float text_width;
+    float text_height;
+    float goal_x;
     float unk29c;
-    float unk2a0;
-    float unk2a4;
-    float unk2a8;
+    float x;
+    float y;
+    float hold_time;
     u8 unk2ac[0x4];
 };
 
@@ -753,12 +766,47 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
-    s32 unkf0[3];
-    void* unkfc;
-    void* unk100;
+    u8 unkf0[0x14];
     s8 is_closing;
 #ifdef SO3_BATTLE_3253
-    u8 unk105[0x15B];
+    u8 unk105;
+    u8 unk106[0x2];
+    s32 unk108;
+    s32 unk10c;
+    float unk110;
+    float unk114;
+    float unk118;
+    float unk11c;
+    float unk120;
+    float unk124;
+    float unk128;
+    s32 unk12c;
+    float unk130;
+    s32 unk134;
+    s32 unk138;
+    float unk13c;
+    s32 unk140;
+    u8 unk144[0x6C];
+    float unk1b0[3];
+    float unk1bc;
+    float unk1c0;
+    float unk1c4;
+    float unk1c8;
+    float unk1cc;
+    u8 unk1d0[0x40];
+    s32 unk210;
+    s32 unk214;
+    s32 unk218;
+    s32 unk21c;
+    s32 unk220[3];
+    u8 unk22c[0x24];
+    s32 unk250;
+    s8 unk254;
+    s8 unk255;
+    s8 unk256;
+    s8 unk257;
+    u8 unk258[0x3];
+    s8 unk25b[5];
 #else
     u8 unk105;
     u8 unk106[0x2];
@@ -869,44 +917,6 @@ public:
     u32 address;
 };
 
-/** List object with 56 requests that is told when a packet has finished, with vtable D_15EA00 in main data. */
-class BattleDataReadManager : public LibListObject, public LibDmaCallbacks
-{
-public:
-    /**
-     * @brief Construct the object without requests.
-     * @param buffers Buffers the requests use.
-     */
-    BattleDataReadManager(struct BattleDecompressor* buffers);
-
-    virtual ~BattleDataReadManager();
-
-    /** @brief Move the requests on, one file at a time. */
-    virtual void update();
-
-    /**
-     * @brief Clear the flag at 0x64A.
-     * @param value Notification value; unused.
-     */
-    virtual void on_packet_complete(u32 value);
-
-    /** @brief Choose the file to read next: lowest priority number first, then the oldest. */
-    void choose_next_file_read();
-
-    u8 requests[0x620];
-    struct BattleDecompressor* decompressor;
-    s32 next_serial;
-    s32 resource_request_id;
-    s32 current_request;
-    u8 request_kind;
-    u8 is_paused;
-    u8 is_reading;
-#ifdef SO3_BATTLE_3253
-    u8 request_count;
-    u8 has_failed;
-#endif
-};
-
 /** One entry of BattleWordPopups. */
 struct BattleWordPopup
 {
@@ -914,20 +924,7 @@ struct BattleWordPopup
     {
     }
 
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s16 unk0c;
-    s16 unk0e;
-    u32 unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    FieldVec4A unk30;
+    u8 unk00[0x40];
 };
 
 /** Packet object with vtable D_15E690 in main data. */
@@ -1045,23 +1042,20 @@ struct BattleDamageNumber
 {
     u8 step;
     u8 unk01[0x3];
-    s32 unk04[8];
-    s32 unk24;
-    s32 unk28;
-    s32 unk2c;
-    u8 unk30[0x8];
-    float unk38;
-    float unk3c;
-    float unk40;
-    float unk44;
+    s32 digits[8];
+    s32 half_width;
+    s32 digit_count;
+    s32 kind;
+    s32 stack_order;
+    BattleActor* actor;
+    float opacity;
+    float rest_time;
+    float stack_offset_y;
+    float side_offset_x;
     u8 unk48[0x8];
-    FieldVec4A unk50;
-    float unk60;
-    float unk64;
-    u8 unk68[0x8];
-    float unk70;
-    float unk74;
-    u8 unk78[0x8];
+    FieldVec4A position;
+    FieldVec4A offset;
+    FieldVec4A velocity;
 };
 
 /** Packet object with vtable D_15E910 in main data. */
@@ -1077,6 +1071,30 @@ public:
 
     /** @brief Draw in bucket 6. */
     virtual void set_default_draw_bucket();
+
+    /**
+     * @brief Draw one damage number: its digits and, for MP, the sign under them.
+     * @param buffer Packet to add to.
+     * @param number Number to draw.
+     * @param position Place on the screen.
+     */
+    void draw_number(ResidentPacket* buffer, const BattleDamageNumber* number, const FieldVec4A* position);
+
+    /**
+     * @brief Split an amount into the digits to draw and work out how wide they are.
+     * @param number Number that receives the digits.
+     * @param amount Amount to show, limited to 0 to 99999999.
+     */
+    void set_number_digits(BattleDamageNumber* number, s32 amount);
+
+    /**
+     * @brief Show a number jumping out of an actor. It is stacked on numbers of the same kind that are still falling.
+     * @param actor Actor the number jumps out of.
+     * @param value Amount to show.
+     * @param kind 0 for HP lost, 1 for MP lost, 2 for HP gained or 3 for MP gained.
+     * @return One, or zero if all entries are used or the battle is already ending.
+     */
+    s32 add_number(BattleActor* actor, s32 value, s32 kind);
 
 #ifdef SO3_BATTLE_3253
     BattleDamageNumber numbers[0x30];
@@ -1189,7 +1207,9 @@ public:
     u8 timer;
     u8 unke2;
     u8 unke3;
-    u8 unke4[0xC];
+    u8 unke4[0x4];
+    BattleActor* actor;
+    u8 unkec[0x4];
     GsGifTag sprite_tag;
     GsGifTag strip_tag;
     GsGifTag image_tag;
@@ -1235,9 +1255,23 @@ public:
     float text_width;
     s32 shown_time;
     float slide_offset;
-    float unk124;
+    u8 unk124[0x4];
     u8 closes_after_name;
     u8 is_finished;
+};
+
+/** Colors and durations of a BattleScreenFade. */
+struct BattleScreenFadeSettings
+{
+    s32 blend_mode;
+    u32 start_color;
+    u32 end_color;
+    u8 skips_fade_in;
+    float start_delay;
+    float fade_in_time;
+    float fade_out_time;
+    float hold_time;
+    float end_delay;
 };
 
 /** Object that draws a flat colour over the screen for a time, with vtable D_15E880 in main data. */
@@ -1272,23 +1306,23 @@ public:
     /** @brief Draw in the bucket chosen when the object was started. */
     virtual void set_default_draw_bucket();
 
-    s32 settings;
-    u32 unke4;
-    u32 unke8;
-    u8 unkec;
-    u8 unked[0x3];
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
+    /**
+     * @brief Create the packets of the fade and start it over the whole viewport.
+     * @param new_settings Colors and durations.
+     * @param new_depth Depth to draw at.
+     * @param new_pause_kind Which pauses stop the fade.
+     * @return One, or zero if there was no memory for the packets.
+     */
+    s32 start(const BattleScreenFadeSettings* new_settings, s32 new_depth, u16 new_pause_kind);
+
+    BattleScreenFadeSettings settings;
     s32 left;
     s32 top;
     s32 right;
     s32 bottom;
-    s32 unk114;
-    u32 unk118;
-    float unk11c;
+    s32 depth;
+    u32 color;
+    float time;
     u8 step;
     u8 unk121;
     u8 unk122;
@@ -1296,6 +1330,9 @@ public:
     u8 pause_kind;
     u8 draw_bucket_index;
     u8 is_closing : 1;
+    u8 ends_hold : 1;
+    u8 is_finished : 1;
+    u8 closes_when_finished : 1;
 };
 
 #endif

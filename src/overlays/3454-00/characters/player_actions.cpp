@@ -14,9 +14,7 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_status.h"
 #include "overlays/3454-00/characters/character_update.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/player_character.h"
-#include "overlays/3454-00/characters/skill_start_effect.h"
 #include "overlays/3454-00/interface/bonus_announcement.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/interface/technique_name.h"
@@ -36,12 +34,8 @@ class Battle287720Object11;
 struct Battle2884C0Actor;
 struct Battle290620Object2;
 struct Battle2916B0Object4;
-class Battle291A40Object13;
-class Battle2A7900Object8;
 
 extern u8 D_3DD1D0[];
-
-s32 func_0010CF80();
 
 s32 func_00407FC0(void* object0, s32 value1);
 
@@ -50,7 +44,7 @@ void func_00409DA0(void* object0, s32 value1, s32 value2, s32 value3, s32 value4
 /** @brief Update the state in which a character casts a spell. */
 void BattlePlayerActor::update_cast()
 {
-    if (update_skill_cast((Battle291A40Object13*)this))
+    if (update_skill_cast((BattleActor*)this))
     {
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
     }
@@ -61,12 +55,12 @@ void BattlePlayerActor::update_cast()
  * @param target Target actor.
  * @param ability Ability number of the spell.
  */
-void BattleActor::start_cast_on_target(s32 target, s32 ability)
+void BattleActor::start_cast_on_target(BattleActor* target, s32 ability)
 {
     if (attack_ban_timer <= 0.0f)
     {
         clear_vector((LibVector4*)&destination);
-        this->target = (BattleActor*)target;
+        this->target = target;
         cast_ability = ability;
         battle_actor_set_state((Battle2A0720Object4*)this, 0xB);
     }
@@ -285,8 +279,6 @@ struct Battle277C90Object2
     u16 unka6;
 };
 
-u16 func_00457470(u16 value0, void* object1, s32 value2);
-
 /**
  * @brief Whether the ability in a slot can be used.
  * @param self Actor.
@@ -361,7 +353,7 @@ static inline void set_heading(Battle277C90Object4* self)
     FieldVec4A direction;
     vu0_difference_xyz(&direction, self->unkaf0, self->unkb00);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00142148(direction.z, direction.x);
+    self->unkaa8 = atan2f(direction.z, direction.x);
 }
 
 /**
@@ -387,7 +379,7 @@ static inline u8 read_setting(Battle277C90Object2* settings)
 {
     u16 checksum = settings->unka4;
 
-    if (checksum != (func_00457470(settings->unka6, settings->unk26, (u8*)&settings->unka4 - settings->unk26) & 0xFFFF))
+    if (checksum != (lib_compute_checksum(settings->unka6, settings->unk26, (u8*)&settings->unka4 - settings->unk26) & 0xFFFF))
     {
         return 0;
     }
@@ -1082,7 +1074,7 @@ static inline void extend_chain(Battle278710Object4* self)
     self->unkcde = (bonus + 0x2D) ^ 0xC7;
     self->unkce6 = (bonus + 0x71) ^ 0x32;
     show_chain(g_battle->app->word_popups, self, count);
-    func_00112400(D_1B65F8, 0x11, 0, 0, 0x7F, 0x40, 0);
+    resident_sound_play(g_sound, 0x11, 0, 0, 0x7F, 0x40, 0);
 
     BattleTrophies* log = g_battle->status->trophies;
 
@@ -1504,8 +1496,6 @@ void BattlePlayerActor::update_approach()
     }
 }
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Whether the ability in a slot can be used.
  * @param self Actor.
@@ -1555,8 +1545,8 @@ static inline void set_direction(FieldVec4A* rotation, FieldVec4A* direction)
 {
     FieldVec4A angles;
     clear_vector((LibVector4*)&angles);
-    func_004CEE30(&angles, direction, 0.0f);
-    func_004CE4C0(rotation, &angles);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)direction, 0.0f);
+    lib_quaternion_from_euler((FieldVec4B*)rotation, (const float*)&angles);
 }
 
 /**
@@ -1572,7 +1562,7 @@ static inline void face_target(BattlePlayerActor* self, BattleActor* target)
         direction.x = self->position.x - direction.x;
         direction.y = self->position.y - direction.y;
         direction.z = self->position.z - direction.z;
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         direction.x = -direction.x;
         direction.y = 0.0f;
         direction.z = -direction.z;
@@ -1617,7 +1607,7 @@ void BattlePlayerActor::begin_ability()
     {
         if (self->is_player_controlled() != 0)
         {
-            func_00112400(D_1B65F8, sound, 0, 0, 0x7F, 0x40, 0);
+            resident_sound_play(g_sound, sound, 0, 0, 0x7F, 0x40, 0);
         }
 
         battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
@@ -1926,8 +1916,6 @@ struct Battle279C30Object2
     };
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Whether the ability in a slot can be paid for.
  * @param self Actor.
@@ -2005,7 +1993,7 @@ void BattlePlayerActor::begin_attack()
         {
             if (self->func_slotAC() != 0)
             {
-                func_00112400(D_1B65F8, error_sound, 0, 0, 0x7F, 0x40, 0);
+                resident_sound_play(g_sound, error_sound, 0, 0, 0x7F, 0x40, 0);
             }
 
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
@@ -2056,7 +2044,7 @@ void BattlePlayerActor::begin_attack()
 
         if (can_pay_attack_fury((Battle290590Object3*)self, self->unk561, 0, 0, fury_factor) == 0)
         {
-            func_00112400(D_1B65F8, 0x11, 0, 0, 0x7F, 0x40, 0);
+            resident_sound_play(g_sound, 0x11, 0, 0, 0x7F, 0x40, 0);
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
             return;
         }
@@ -2067,7 +2055,7 @@ void BattlePlayerActor::begin_attack()
 
             if (self->func_slotAC() != 0)
             {
-                func_00112400(D_1B65F8, 0xC, 0, 0, 0x7F, 0x40, 0);
+                resident_sound_play(g_sound, 0xC, 0, 0, 0x7F, 0x40, 0);
             }
 
             self->unkd38 |= 0x100;
@@ -2121,14 +2109,14 @@ void BattlePlayerActor::begin_attack()
         direction.x = self->unk60.x - direction.x;
         direction.y = self->unk60.y - direction.y;
         direction.z = self->unk60.z - direction.z;
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         direction.x = -direction.x;
         direction.y = 0.0f;
         direction.z = -direction.z;
         direction.w = 1.0f;
         clear_vector((LibVector4*)&rotation);
-        func_004CEE30(&rotation, &direction, 0.0f);
-        func_004CE4C0(&self->unka00, &rotation);
+        lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)&direction, 0.0f);
+        lib_quaternion_from_euler((FieldVec4B*)&self->unka00, (const float*)&rotation);
         self->unk688 = 0;
         self->unk90 = self->unka00;
     }
@@ -2312,11 +2300,11 @@ void BattlePlayerActor::update()
                 {
                     if (read_character_flags(self->record) & 0x10)
                     {
-                        if ((u32)(func_0010CF80() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
+                        if ((u32)((s32)resident_next_random_word() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
                         {
                             vu0_difference_xyz(&vector, &self->path_target, &self->path_start);
                             self->unkaac = 0.0f;
-                            self->path_angle = func_00142148(vector.z, vector.x);
+                            self->path_angle = atan2f(vector.z, vector.x);
                             self->unkab4 = self->unkab8;
                             self->unkac0 = 0.0f;
                             self->path_radius = self->radius - 4.0f;
@@ -2403,7 +2391,7 @@ void BattlePlayerActor::update()
                 ((BattlePlayerActor*)self)->update_taunt();
                 break;
             case 9:
-                update_item_use((Battle2743D0Object5*)self);
+                update_item_use((BattlePlayerActor*)self);
                 break;
             case 0xF:
                 if (((BattleActor*)self)->update_escape())
@@ -2429,7 +2417,7 @@ void BattlePlayerActor::update()
             }
         }
 
-        ((BattleActor*)((Battle2A7900Object8*)self))->BattleActor::update();
+        ((BattleActor*)self)->BattleActor::update();
     }
 }
 
@@ -2440,10 +2428,8 @@ void BattlePlayerActor::update_ability()
 
 class BattlePlayerActor;
 
-class Battle27AFB0Object2;
 struct Battle28AA20Object2;
 struct Battle2A8300Object2;
-struct Battle3AB000Object2;
 
 extern u8 D_15F660[];
 

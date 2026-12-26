@@ -255,7 +255,7 @@ void BattleFaintLightModel::update()
 
     if ((*(u16*)(object + 0x6C) & 1) == 0)
     {
-        func_003949F0((Battle39B180Object2*)object);
+        BattleBufferedModel::update();
     }
 }
 
@@ -424,7 +424,7 @@ public:
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleFaintLightModel::owner_slot08()
+bool BattleFaintLightModel::owner_slot08()
 {
     Battle3AAA40Object* self = (Battle3AAA40Object*)this;
     u8 state;

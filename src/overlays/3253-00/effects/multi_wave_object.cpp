@@ -1,6 +1,7 @@
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -9,7 +10,7 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/shock_wave_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleActor;
@@ -18,11 +19,6 @@ struct Battle3A05E0Actors;
 struct Battle3A05E0Object17;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
-
-extern u8 D_39B530[];
-extern u8 D_39B540[];
-
-s32 func_00100E10(u32 size, s32 line, const char* file);
 
 class Battle39FAD0Object
 {
@@ -231,7 +227,7 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
             if (settings->texture_region >= 0)
             {
                 s16 texture_setting = settings->texture_setting;
-                waves->unk924 = (s32)g_battle->app->clut_changer->unk00->unk220;
+                waves->unk924 = g_battle->app->effect_textures->model->texture;
                 set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
                 ((LibChunkData*)&layout)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
                 Battle39FAD0Object2* image_region = (Battle39FAD0Object2*)(layout.unk04 + (s16)image_index * 0x10);
@@ -265,7 +261,7 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
 
             if (waves->func_slot108() != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
+                s32 slot = g_battle->app->effects->add(waves, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -814,7 +810,7 @@ s32 draw_waves(Battle3A05E0Object17* self)
             }
             else
             {
-                *timer -= D_1B66B4;
+                *timer -= g_frame_ticks;
 
                 if (*timer <= 0.0f)
                 {
@@ -1183,7 +1179,7 @@ void BattleMultiWaveModel::update()
     {
         if (!has_missing_bits(g_battle->status->pause_flags, self->unk834))
         {
-            func_003949F0((Battle39B180Object2*)self);
+            ((BattleBufferedModel*)self)->BattleBufferedModel::update();
             s32 running_count = draw_waves((Battle3A05E0Object17*)self);
 
             if (self->unka55 != 0)
@@ -1201,7 +1197,7 @@ void BattleMultiWaveModel::update()
 
                 float time_offset = self->unk934;
                 float seconds = self->unk930;
-                seconds = 0.016666668f * (D_1B66B4 + (seconds + time_offset));
+                seconds = 0.016666668f * (g_frame_ticks + (seconds + time_offset));
                 vu0_load_scaled_pair(self->unk950, self->unk960, seconds, seconds * seconds);
                 vu0_mulaw_xyz_acc_vf1_one_maddax_xyz_acc_vf2_vf4x_maddx_xyz_vf1_vf3_vf5x();
                 vu0_store_grid_frame_vector(&angles);
@@ -1222,7 +1218,7 @@ void BattleMultiWaveModel::update()
                     self->unka04 = func_004711A0(self, self->unk970, self->unk9b0);
                 }
 
-                self->unk930 += D_1B66B4;
+                self->unk930 += g_frame_ticks;
             }
 
             if (self->unka56 != 0 && running_count == 0)
@@ -1326,7 +1322,7 @@ struct Battle3A1420Object2
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
-s32 BattleMultiWaveModel::owner_slot08()
+bool BattleMultiWaveModel::owner_slot08()
 {
     Battle3A1420Object* self = (Battle3A1420Object*)this;
     FieldVec4A vector;
@@ -1339,7 +1335,7 @@ s32 BattleMultiWaveModel::owner_slot08()
         self->unk590 = 4;
     }
 
-    if (func_004D7C30(self, self->unk83c) == 0)
+    if (((LibModelBase*)self)->LibModelBase::set_resource((LibResourceBuffer*)self->unk83c) == 0)
     {
         return 0;
     }
@@ -1367,7 +1363,7 @@ s32 BattleMultiWaveModel::owner_slot08()
 
     void* value924 = (void*)self->unk924;
 
-    if (value924 != 0 && func_00469640(state3, value924) < 0)
+    if (value924 != 0 && lib_draw_buffer_add_texture((LibDrawBuffer*)state3, (const LibImageResource*)value924) < 0)
     {
         return 0;
     }
@@ -1404,7 +1400,7 @@ s32 BattleMultiWaveModel::owner_slot08()
 
     if (self->unka57 != 0)
     {
-        self->unka4c = func_00147180(func_00100E10(640, 247, D_3E9EA0), D_1FCD80, 0, 0x10, 0x27);
+        self->unka4c = func_00147180((s32)operator new[](640, 247, D_3E9EA0), D_1FCD80, 0, 0x10, 0x27);
 
         if (self->unka4c == 0)
         {
@@ -1499,7 +1495,7 @@ s32 BattleMultiWaveModel::allocate_waves(s32 wave_count)
     for (s32 i = 1; i < (segment_count & 0xFF); i++)
     {
         FieldVec4A sine_cosine;
-        func_004E6CF0(angle, &sine_cosine);
+        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
         sines++;
         cosines++;
         *sines = sine_cosine.w;

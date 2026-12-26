@@ -18,7 +18,7 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2);
 
-    void* unk220;
+    u8 unk220[0x4];
     void* palettes;
     void* unk228[3];
     void* unk234[3];

@@ -5,7 +5,7 @@
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_behavior.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
@@ -29,8 +29,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 struct Battle360CA0Object7;
 
@@ -41,8 +39,6 @@ extern FieldVec4A D_3E15E0[];
 extern u8 D_3E15F0[];
 extern u8 D_3E1600[];
 extern u8 D_3E1610[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 /**
  * @brief Make two dark rings on the ground at a place.
@@ -222,8 +218,8 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
         s32 action = this->action;
         flight->unk358 = 1;
         flight->unk35c = action;
-        set_flight_homing((Battle3C9A30Object*)&flight->unk460, 0, 0, 0.0f);
-        void* records_table = (void*)((s32)this + 0xCC0);
+        ((BattleFlightState*)&flight->unk460)->set_homing(0, 0, 0.0f);
+        BattleIndexedData* records_table = &effect_records;
         flight->unk298 = 1;
         flight->unk29c = range;
         flight->unk4f5 = 1;
@@ -242,7 +238,7 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
                                     battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk04), copied_shape_data, 1) &
                 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+                s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -344,13 +340,13 @@ void BattleBlairActor::update_skill_1()
             float start_time = (float)(u32)start_frame;
             s32 end_frame = timing->end_frame;
             float end_time = (float)(u32)end_frame;
-            add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
+            attack->add_window(8, start_time, end_time);
             BattleActionTiming* timing2 = (BattleActionTiming*)((u8*)action_data + 0x28);
             s32 start_frame2 = timing2->start_frame;
             float start_time2 = (float)(u32)start_frame2;
             s32 end_frame2 = timing2->end_frame;
             float end_time2 = (float)(u32)end_frame2;
-            add_attack_window((Battle3C8390Object2*)this->attack.object, 4, start_time2, end_time2);
+            this->attack.object->add_window(4, start_time2, end_time2);
             BattleGeneralAttack* attack3 = this->attack.object;
             attack3->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x26), 0);
         }
@@ -358,7 +354,7 @@ void BattleBlairActor::update_skill_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             this->attack.object = 0;
         }
@@ -425,7 +421,7 @@ void BattleBlairActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             s32 i = 0;
             action_step++;
@@ -445,7 +441,7 @@ void BattleBlairActor::update_special_attack_1()
                 i++;
             }
 
-            func_004CFF50(rotation);
+            ((LibMatrix44Value*)rotation)->set_identity();
             func_004CFEE0(rotation, 0.19198622f);
             s32 j = 0;
 
@@ -467,7 +463,7 @@ void BattleBlairActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             this->attack.object = 0;
         }
@@ -477,15 +473,15 @@ void BattleBlairActor::update_special_attack_1()
 
     if (action_counter2 == 0)
     {
-        BattleActionTiming* sound_timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* sound_timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)sound_timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)sound_timing->start_frame))
         {
             BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
-                s32 node = func_00473390(attack->model, D_3E3870);
+                s32 node = (s32)lib_find_named_entry(attack->model, (const char*)D_3E3870);
                 resident_sound_play_at(g_sound, 0x1CD, (LibTransform*)node, 0, 0, 0x7F, 0);
                 resident_sound_play_at(g_sound, 0x1CE, (LibTransform*)node, 0, 0, 0x7F, 0);
                 resident_sound_play_at(g_sound, 0x206, (LibTransform*)node, 0, 0, 0x7F, 0);
@@ -527,7 +523,7 @@ void BattleBlairActor::update_attack()
         case 0:
             BattleActionData* action_data = this->action_data[action];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[2].start_frame))
+            if (!(battle_get_part_frame(&part_set) < (float)(u32)action_data->timings[2].start_frame))
             {
                 action_step++;
                 this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E15B0, 8, (Battle27BF90Object7*)&position,
@@ -541,10 +537,7 @@ void BattleBlairActor::update_attack()
                     target2->shape_follows_node = 1;
                     target2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)target2->model, (char*)D_3E3870);
                     BattleActionTiming* window_timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
-                    set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object,
-                                            add_attack_window((Battle3C8390Object2*)this->attack.object, 4, (float)(u32)window_timing->start_frame,
-                                                              (float)(u32)window_timing->end_frame),
-                                            action_data->unk54);
+                    this->attack.object->set_window_sound(this->attack.object->add_window(4, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame), action_data->unk54);
                     resident_sound_play_at(g_sound, 0x209,
                                            (LibTransform*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, (char*)D_3E3CF8), 0, 0,
                                            0x7F, 0);
@@ -556,7 +549,7 @@ void BattleBlairActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+            if (battle_part_is_finished(&part_set))
             {
                 this->attack.object = 0;
             }
@@ -589,10 +582,10 @@ void BattleBlairActor::update_attack()
         case 1:
             BattleActionTiming* timing = (BattleActionTiming*)&this->action_data[action2]->timings[1].shape_mask;
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                func_004CCBE0(&rotation, &direction);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction((FieldVec4A*)&direction);
                 start = position;
                 start.y -= 150.0f;
                 BattleEffect* wave = (BattleEffect*)shoot_blair_wave((Battle360650Object3*)D_3E15D0, &start, &direction,
@@ -609,7 +602,7 @@ void BattleBlairActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+            if (battle_part_is_finished(&part_set))
             {
                 this->attack.object = 0;
             }
@@ -637,7 +630,7 @@ void BattleBlairActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 struct Battle3617F0Object

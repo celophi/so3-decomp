@@ -4,20 +4,13 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_emitters.h"
+#include "overlays/3454-00/battle_models.h"
 
+class BattleSequencer;
+class LibLight;
 class LibTransform;
 
-class Battle3B6750Object3;
-class BattleBreathGrid;
-class BattleBreathObject;
-class BattleSequencer;
-class FieldVec4A;
-class BattleBreathObject;
-struct Battle3B7850Object2;
-struct Battle3B79D0Object4;
-struct Battle3B91A0Object2;
-
-/** Object that battle_create_breath creates and registers, with vtable D_169410. */
+/** Object that battle_create_breath creates and registers, with vtable D_16F680. */
 class BattleBreathObject : public BattleTimedEmitter, public BattleImageModelOwner
 {
 public:
@@ -27,7 +20,7 @@ public:
         sequencer = 0;
         light = 0;
         is_ending = 0;
-        unk5d = 0;
+        uses_vertical_axis = 0;
     }
 
     virtual ~BattleBreathObject();
@@ -39,9 +32,20 @@ public:
 
     virtual void set_default_settings(void* settings);
 
-    virtual void emit();
+    /** @brief Make the model emit its next particles. */
+    virtual void emit()
+    {
+        ((BattleBreathModel*)model)->update_emission();
+    }
 
-    virtual bool has_finished();
+    /**
+     * @brief Tell whether the last particle of the model is gone.
+     * @return Whether it is.
+     */
+    virtual bool has_finished()
+    {
+        return !has_live_cells();
+    }
 
     virtual void stop();
 
@@ -51,49 +55,31 @@ public:
      */
     void start_breath_sequencer(void* data);
 
+    /**
+     * @brief Give up the sequencer and let it run a little longer.
+     * @param delay Ticks after which it is deleted.
+     */
+    inline void release_sequencer(s32 delay)
+    {
+        if (sequencer != 0)
+        {
+            g_battle->app->sequencers->schedule_release(sequencer, delay);
+            sequencer = 0;
+        }
+    }
+
     BattleSequencer* sequencer;
     LibTransform* node;
-    Battle3B6750Object3* light;
-    u8 unk4c[0x11];
-    s8 unk5d;
+    LibLight* light;
+    float light_intensity;
+    float light_fade_in_rate;
+    float light_fade_out_rate;
+    float light_time;
+    u8 light_phase;
+    u8 uses_vertical_axis;
     u8 unk5e[0x2];
 };
 
 BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, u8 start_mode, u16 uses_vertical_axis, float distance);
-
-/**
- * @brief Mark the targets that the breath may hit in this frame.
- * @param self Breath grid with the targets.
- * @return One when there is such a target.
- */
-u8 choose_breath_victims(Battle3B7850Object2* self);
-
-/**
- * @brief Collect the actors of a side as targets of the breath.
- * @param self Breath grid that keeps the targets.
- * @param side Side to hit, seen from the attacker.
- */
-void collect_breath_targets(Battle3B79D0Object4* self, u8 side);
-
-/**
- * @brief Find the time a breath needs to reach its length. The particles start to fade then.
- * @param self Grid that receives the time.
- * @param speed Horizontal and vertical speed, followed by their change per tick.
- * @param direction Direction of the breath.
- * @param reach Length of the breath.
- */
-void calculate_breath_fade_start(BattleBreathGrid* self, const FieldVec4A* speed, const FieldVec4A* direction, float reach);
-
-/**
- * @brief Emit the breath particles that are due in this frame. Only every few of them can hit, which keeps the hit test cheap.
- * @param self Breath model that emits.
- */
-void emit_breath_particles(Battle3B91A0Object2* self);
-
-/**
- * @brief Emit breath particles with the stack on the scratchpad.
- * @param self Breath model that emits.
- */
-void emit_breath_on_scratchpad(void* self);
 
 #endif

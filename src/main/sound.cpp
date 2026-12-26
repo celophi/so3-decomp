@@ -699,7 +699,7 @@ u32 resident_sound_place(ResidentSound* sound, const float* position, s32 arg2, 
 
     float gain = (127.0f * sound->range_squared) / distance_squared;
     gain = ee_min(gain, 127.0f);
-    gain *= 129.0f * sound->unk34c;
+    gain *= 129.0f * sound->positional_gain;
 
     func_4CF5E0(local);
     float height = local[1];
@@ -3095,7 +3095,7 @@ ResidentSound::ResidentSound()
     unk348 = 0;
     unk4d4 = 0;
     unk452 = 0;
-    unk34c = 1.0f;
+    positional_gain = 1.0f;
     unk0c = 0;
 
     for (s32 i = 0; i < 8; i++)

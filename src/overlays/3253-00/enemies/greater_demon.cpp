@@ -20,7 +20,7 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/interface/camera_motion.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
@@ -241,7 +241,7 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
                                     battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk04), copied_shape_data, 1) &
                 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+                s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -380,7 +380,7 @@ void BattleGreaterDemonActor::update_skill_6()
 
                 if (impact_effect->load((void*)battle_get_indexed_entry(&effect_records, 0x26), 0, 0) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, impact_effect, 1, 2);
+                    s32 slot = g_battle->app->effects->add(impact_effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -395,7 +395,7 @@ void BattleGreaterDemonActor::update_skill_6()
                 {
                     delete impact_effect;
                     impact_effect = 0;
-                    func_0013DAA0(0);
+                    FlushCache(0);
                 }
             }
 
@@ -873,15 +873,12 @@ struct Battle36AD60Object2
     float unk04;
 };
 
-float func_004E8EE0(void* object0, const void* object1);
-
 /** @brief Run the special attack: shoot shots at set frames and angles. */
 void BattleGreaterDemonActor::update_special_attack_1()
 {
     FieldVec4A start;
     Battle369D00Object5 direction;
     FieldVec4A rotation;
-    FieldVec4A angles;
 
     if (g_battle->status->phase >= 5)
     {
@@ -909,11 +906,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
             action_counter2++;
             start = this->position;
             start.y -= 50.0f;
-            angles.y = shot_timing->unk04;
-            angles.w = 1.0f;
-            angles.x = 0.0f;
-            angles.z = 0.0f;
-            func_004E8EE0(&rotation, (const void*)(s32)&angles);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(0.0f, shot_timing->unk04, 0.0f, 1.0f));
             vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
             func_004E7600(&rotation, &direction);
             shoot_greater_demon_wave((Battle369D00Object3*)D_3E4C50, (FieldVec4A*)&start, &direction, (FieldVec4A*)&rotation, 500.0f);

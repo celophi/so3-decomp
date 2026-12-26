@@ -9,13 +9,14 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_behavior.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/system/character_records.h"
+
+struct Battle3203E0Object;
 
 struct Battle320030Object4
 {
@@ -60,9 +61,9 @@ void BattleNoblemanActor::update_skill_2()
     switch (step)
     {
     case 0:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             BattleModelEffect* effect = money_effect.get();
 
@@ -111,7 +112,7 @@ void BattleNoblemanActor::update_skill_2()
                 }
                 else
                 {
-                    roll = func_0010CF80() & 0x3F;
+                    roll = resident_next_random_word() & 0x3F;
                 }
 
                 s32 base_amount = D_3E2E40[variant];
@@ -277,7 +278,7 @@ void BattleNoblemanActor::update_skill_1()
         {
             if (self->unk571 == 3)
             {
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
                 {
                     self->unk2fa4 = -1;
                     self->unk2fa8 = -1;
@@ -382,7 +383,7 @@ void BattleNoblemanActor::update()
 
                 if (record->hp_checksum != (record->checksum_salt ^ (record->encoded_hp ^ (record->encoded_base_hp + record->encoded_max_hp))))
                 {
-                    func_001E4D40(record, 1);
+                    lib_character_add_flags(record, 1);
                 }
                 else
                 {
@@ -396,12 +397,12 @@ void BattleNoblemanActor::update()
 
                     if (hp_damage == 0)
                     {
-                        func_001E4D40(record, 1);
+                        lib_character_add_flags(record, 1);
                     }
 
                     if (hp_damage != 0 && (record->encoded_mp ^ 0x7DE3F7E3) != 0)
                     {
-                        func_001E4C40(record, -2);
+                        lib_character_mask_flags(record, -2);
                     }
 
                     record->encoded_hp = hp_damage ^ 0x7DE3F7E3;
@@ -434,7 +435,7 @@ void BattleNoblemanActor::on_state_change(u8 new_state, u8 previous_state)
         skill_effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

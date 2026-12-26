@@ -69,7 +69,7 @@ segments:
         name: battle_system
         linker_section: .rodata.003DF590
         rodata_anchors:
-          - {function: draw_debug_values__FP9BattleApp, offset: 0x0, size: 0x20}
+          - {function: draw_debug_values__9BattleAppFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x1FCAB0, rodatabin, rodata_3DF5B0]
       - start: 0x1FCCA0
@@ -77,7 +77,7 @@ segments:
         name: battle_system
         linker_section: .rodata.003DF7A0
         rodata_anchors:
-          - {function: end_battle__FP20Battle1DDB40Object30, offset: 0x0, size: 0x20}
+          - {function: end__9BattleAppFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x1FCCC0, rodatabin, rodata_3DF7C0]
       - start: 0x1FCF70
@@ -135,8 +135,8 @@ segments:
         name: battle_system
         linker_section: .rodata.003E0730
         rodata_anchors:
-          - {function: set_notice_line__FP19Battle1F9740Object5, offset: 0x0, size: 0x1C}
-          - {function: start_next_notice__FP19Battle1F9DE0Object5, offset: 0x20, size: 0x18}
+          - {function: set_notice_line__FP17BattleNoticePanel, offset: 0x0, size: 0x1C}
+          - {function: start_next_notice__FP17BattleNoticePanel, offset: 0x20, size: 0x18}
         linker_section_order: .rodata
       - [0x1FDC68, rodatabin, rodata_3E0768]
       - start: 0x1FDCA0
@@ -171,7 +171,7 @@ segments:
         name: battle_interface
         linker_section: .rodata.003E0B90
         rodata_anchors:
-          - {function: update_menu_windows__FP19Battle221A00Object4, offset: 0x0, size: 0x28}
+          - {function: update_menu_windows__FP17BattleMenuWindows, offset: 0x0, size: 0x28}
         linker_section_order: .rodata
       - [0x1FE0B8, rodatabin, rodata_3E0BB8]
       - start: 0x1FE0D0
@@ -179,11 +179,11 @@ segments:
         name: battle_interface
         linker_section: .rodata.003E0BD0
         rodata_anchors:
-          - {function: update_equipment_page__FP19Battle221C10Object3, offset: 0x0, size: 0x24}
-          - {function: update_item_page__FP19Battle2225D0Object6, offset: 0x30, size: 0x18}
-          - {function: update_command_page__FPv, offset: 0x50, size: 0x18}
-          - {function: update_command_entry__FP19Battle227840Object2, offset: 0x70, size: 0x20}
-          - {function: update_command_list__FP19Battle228320Object4, offset: 0x90, size: 0x1C}
+          - {function: update_equipment_page__FP17BattleMenuWindows, offset: 0x0, size: 0x24}
+          - {function: update_item_page__FP17BattleMenuWindows, offset: 0x30, size: 0x18}
+          - {function: update_command_page__FP17BattleMenuWindows, offset: 0x50, size: 0x18}
+          - {function: update_command_entry__FP18BattleCommandEntry, offset: 0x70, size: 0x20}
+          - {function: update_command_list__FP17BattleCommandList, offset: 0x90, size: 0x1C}
           - {function: update_state__25BattleTacticalSkillWindowFv, offset: 0xB0, size: 0x2C}
           - {function: update_state__19BattleResultHeadingFv, offset: 0xE0, size: 0x1C}
         linker_section_order: .rodata
@@ -254,7 +254,7 @@ segments:
         name: battle_characters
         linker_section: .rodata.003E13E0
         rodata_anchors:
-          - {function: update_equipment_change__FP19Battle2639A0Object4, offset: 0x0, size: 0x1C}
+          - {function: update__21BattleEquipmentChangeFv, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x1FE8FC, rodatabin, rodata_3E13FC]
       - start: 0x1FEA90
@@ -675,8 +675,8 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E8820
         rodata_anchors:
-          - {function: update_meteor_swarm_spell__FP19Battle3857B0Object7, offset: 0x0, size: 0x50, table: 1}
-          - {function: update_meteor_swarm_spell__FP19Battle3857B0Object7, offset: 0x50, size: 0x20, table: 0}
+          - {function: update_meteor_swarm_spell__17BattleMagicScriptFv, offset: 0x0, size: 0x50, table: 1}
+          - {function: update_meteor_swarm_spell__17BattleMagicScriptFv, offset: 0x50, size: 0x20, table: 0}
         linker_section_order: .rodata
       - [0x205D90, rodatabin, rodata_3E8890]
       - start: 0x205F90
@@ -684,7 +684,7 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E8A90
         rodata_anchors:
-          - {function: update_ice_needle_spell__FP17BattleMagicScript, offset: 0x0, size: 0x20}
+          - {function: update_ice_needle_spell__17BattleMagicScriptFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x205FB0, rodatabin, rodata_3E8AB0]
       - start: 0x206090
@@ -700,7 +700,7 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E8C50
         rodata_anchors:
-          - {function: create_gremlin_lair_gate__FPv, offset: 0x0, size: 0x20}
+          - {function: create_gremlin_lair_gate__17BattleMagicScriptFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x206170, rodatabin, rodata_3E8C70]
       - start: 0x2061A0
@@ -717,7 +717,7 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E8E20
         rodata_anchors:
-          - {function: create_fire_bolts__FP17BattleMagicScript, offset: 0x0, size: 0x24}
+          - {function: create_fire_bolts__17BattleMagicScriptFv, offset: 0x0, size: 0x24}
         linker_section_order: .rodata
       - [0x206344, rodatabin, rodata_3E8E44]
       - start: 0x2064C0

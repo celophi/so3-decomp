@@ -17,16 +17,11 @@ class BattleActor;
 struct BattlePartSet;
 
 struct Battle388FE0Object3;
-struct Battle3C83D0Object6;
 struct ObjAAAA0;
 
 extern float D_3DDB40[];
 extern u8 D_3E40A0[];
 extern u8 D_3E40A8[];
-
-s32 func_0010CF80();
-
-s32 func_00473940(void* object0, void* object1);
 
 /**
  * @brief Find the joints and the two meshes with moving textures in the model.
@@ -36,8 +31,8 @@ void BattleGravitationEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    first_mesh = (void*)func_00473940(model, D_3E40A0);
-    second_mesh = func_00473940(model, D_3E40A8);
+    first_mesh = (void*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E40A0);
+    second_mesh = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E40A8);
 }
 
 struct Battle388FE0Object2
@@ -88,7 +83,7 @@ void BattleGravitationEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
     {
-        func_003C83D0((Battle3C83D0Object6*)self);
+        BattleGeneralAttack::update();
 
         for (s32 i = 0; i < 2; i++)
         {
@@ -100,7 +95,7 @@ void BattleGravitationEffect::update()
 
                 for (s32 axis = 0; axis < 2; axis++, index++)
                 {
-                    float offset = self->unk608[index] + D_1B6688 * D_3DDB40[index];
+                    float offset = self->unk608[index] + g_frame_ticks * D_3DDB40[index];
 
                     if (!(offset <= 1.0f))
                     {
@@ -136,7 +131,7 @@ void BattleGravitationEffect::update()
                 position = self->unk60;
                 (g_battle->app->camera)->start_battle_camera_shake((FieldVec4A*)&shake, (FieldVec4A*)&position, 416.0f, 0.1f);
                 void* field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
-                BattleSinkingGround* modifier = (BattleSinkingGround*)new (0) BattleSinkingGround;
+                BattleSinkingGround* modifier = new (0) BattleSinkingGround;
 
                 if (modifier != 0)
                 {
@@ -174,7 +169,7 @@ void BattleGravitationEffect::update()
 
                         if (self->unk308[i] <= 0.0f)
                         {
-                            if (!(self->unk618 & func_0010CF80()))
+                            if (!(self->unk618 & (s32)resident_next_random_word()))
                             {
                                 self->unk308[i] = self->unk61c;
                             }
@@ -182,7 +177,7 @@ void BattleGravitationEffect::update()
                         else if (!((BattleActor*)actor)->get_actor_disable_flags())
                         {
                             ((BattleActor*)actor)->func_002AA980();
-                            self->unk308[i] -= D_1B6688;
+                            self->unk308[i] -= g_frame_ticks;
                         }
                     }
                 }
@@ -191,7 +186,7 @@ void BattleGravitationEffect::update()
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 320.0f))
             {
                 void* old_field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
-                BattleRisingGround* end_modifier = (BattleRisingGround*)new (0) BattleRisingGround;
+                BattleRisingGround* end_modifier = new (0) BattleRisingGround;
 
                 if (end_modifier != 0)
                 {

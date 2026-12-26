@@ -16,9 +16,8 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/roger.h"
-#include "overlays/3253-00/skills/star_fall.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -51,7 +50,7 @@ void BattleHeatAxeEffect::create_heat_axe_explosion(const FieldVec4A* position)
             {
                 if (explosion->load((void*)battle_get_indexed_entry(record, 3), battle_get_indexed_entry(record, 5), shape_data, 1) & 0xFF)
                 {
-                    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, explosion, 1, 2);
+                    s32 slot = g_battle->app->effects->add(explosion, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -61,7 +60,7 @@ void BattleHeatAxeEffect::create_heat_axe_explosion(const FieldVec4A* position)
                         has_failed = 0;
                         explosion->power = 0x40;
                         explosion->hit_interval = 16.0f;
-                        add_attack_window((Battle3C8390Object2*)explosion, 4, 1.0f, 32.0f);
+                        explosion->add_window(4, 1.0f, 32.0f);
 
                         if (((BattleEffectOwner*)(&explosion->pool))->allocate_sound_slots(1) != 0)
                         {
@@ -246,13 +245,9 @@ BattleHeatAxeEffect::~BattleHeatAxeEffect()
 void BattleRogerActor::stop_heat_axe()
 {
     ability_active = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -322,7 +317,7 @@ void BattleRogerActor::update_heat_axe_skill()
             clear_vector((LibVector4*)&angles);
             angles.w = 1.0f;
             func_004E9850(&angles, &direction, 0.0f);
-            func_004E8EE0(&rotation, &angles);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         }
         else
         {
@@ -337,13 +332,7 @@ void BattleRogerActor::update_heat_axe_skill()
     case 0:
         ability_active = 0;
         has_placed_object = 0;
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         for (s32 i = 0; i < 10; i++)
         {
@@ -368,13 +357,7 @@ void BattleRogerActor::update_heat_axe_skill()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* current_sequencer = sequencer;
-
-        if (current_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, current_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 8));
@@ -388,12 +371,9 @@ void BattleRogerActor::update_heat_axe_skill()
 
         if (effect != 0)
         {
-            effect->target = target;
-            effect->attacker = this;
-            static_cast<BattleEffectOwner&>(*effect).link_owner();
+            effect->set_actors(target, this);
             s32 ability = this->ability;
-            effect->attack_kind = 2;
-            effect->attack_index = ability;
+            effect->set_attack(2, ability);
             effect->model->linked = model;
             effect->holder = this;
             s32 shape_source = battle_get_indexed_entry(ability_data, 1);
@@ -404,8 +384,8 @@ void BattleRogerActor::update_heat_axe_skill()
             {
                 if (effect->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 2), shape_data, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 effect_slot = battle_add_effect(effects, effect, 1, 4);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 effect_slot = effects->add(effect, 1, 4);
 
                     if (effect_slot >= 0)
                     {
@@ -416,7 +396,7 @@ void BattleRogerActor::update_heat_axe_skill()
                         has_failed = 0;
                         ability_effect.pool = 4;
                         ability_effect.slot = effect_slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, effect_slot);
+                        ability_effect.serial = effects->get_serial(4, effect_slot);
                     }
                 }
             }
@@ -453,12 +433,12 @@ void BattleRogerActor::update_heat_axe_skill()
         if (frame < 164.0f)
         {
             vu0_scale_xyz(&movement, &direction, speed);
-            knock_back_actor((Battle2928D0Object2*)this, &movement, 0, 1);
+            knock_back_actor((BattleActor*)this, &movement, 0, 1);
             return;
         }
 
         clear_vector((LibVector4*)&no_movement);
-        knock_back_actor((Battle2928D0Object2*)this, &no_movement, 0, 1);
+        knock_back_actor((BattleActor*)this, &no_movement, 0, 1);
         action_step++;
         break;
     default:
@@ -466,13 +446,7 @@ void BattleRogerActor::update_heat_axe_skill()
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

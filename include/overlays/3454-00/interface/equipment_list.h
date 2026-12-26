@@ -4,8 +4,7 @@
 #include "types.h"
 
 class BattleEquipmentList;
-struct Battle230570Object3;
-struct BattleMenuWindows;
+class BattleMenuWindows;
 
 /**
  * @brief Set up the list of the four equipment slots with a label and an item name for each.
@@ -13,6 +12,6 @@ struct BattleMenuWindows;
  * @param owner Owner of the menu windows.
  * @return Nonzero on success.
  */
-s32 init_equipment_list(Battle230570Object3* self, BattleMenuWindows* owner);
+s32 init_equipment_list(BattleEquipmentList* self, BattleMenuWindows* owner);
 
 #endif

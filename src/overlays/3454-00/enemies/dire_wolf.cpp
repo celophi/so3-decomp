@@ -55,7 +55,7 @@ void BattleDireWolfActor::update_skill_2()
         this->action_timer = action_timer;
         break;
     case 2:
-        float ticks = action_value + D_1B6688;
+        float ticks = action_value + g_frame_ticks;
         action_value = ticks;
 
         if (!(ticks < 60.0f))
@@ -73,7 +73,7 @@ void BattleDireWolfActor::update_skill_2()
             brightness /= -30.0f;
             brightness += 30.0f;
             direction.z = brightness;
-            vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &direction, &direction);
+            vu0_dot_matrix_rows(&sound_emitter->transform, &direction, &direction);
             velocity = direction;
             get_direction_between_nodes(this, sound_emitter, target->sound_emitter, &direction);
             direction.y = 0.0f;
@@ -117,11 +117,9 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle329610Object7;
 struct Battle329BD0Object2;
-struct Battle3C9480Object4;
 
 extern u8 D_3E27F0[];
 extern u8 D_3E2800[];
@@ -515,7 +513,7 @@ void BattleDireWolfActor::update_attack()
                                                                                      &position, &position2,
                                                                                      self->unk50, (Battle27BD10Object6*)&self->unk2f98, -1.0f);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
                 {
                     self->unk2f98 = -1;
                     self->unk2f9c = -1;
@@ -541,7 +539,7 @@ void BattleDireWolfActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) <= (float)(u32)timing2->unk04))
             {
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
                 {
                     self->unk2f98 = -1;
                     self->unk2f9c = -1;
@@ -614,7 +612,7 @@ void BattleDireWolfActor::on_state_change(u8 new_state, u8 previous_state)
         mouth_effect.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

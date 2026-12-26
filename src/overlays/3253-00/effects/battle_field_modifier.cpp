@@ -29,10 +29,6 @@ extern u8 D_169270[];
 extern u8 D_169290[];
 extern s32 D_1B6000;
 
-s32 func_00100E10(u32 size, s32 value);
-
-void func_00115D70();
-
 struct Battle3AFBD0Object
 {
     u8 unk00[0x28];
@@ -587,7 +583,7 @@ void BattleFieldModifier::func_slot0C(void* object)
     float inverse = 1.0f / radius;
     u8 mode = self->unk54;
     s32 pieces = mesh->unk1c;
-    self->unk44 = (void**)((float**)func_00100E10(pieces * 4, 601, D_3EA320));
+    self->unk44 = (void**)((float**)operator new[](pieces * 4, 601, D_3EA320));
 
     if ((float**)self->unk44 == 0)
     {
@@ -601,7 +597,7 @@ void BattleFieldModifier::func_slot0C(void* object)
             Battle3B06B0Piece* piece = &mesh->unk18[i];
             Battle3B06B0Point* points = piece->unk34;
             s32 count = piece->unk3c;
-            float* weights = (float*)func_00100E10(count * 4, 608, D_3EA320);
+            float* weights = (float*)operator new[](count * 4, 608, D_3EA320);
 
             if (weights == 0)
             {
@@ -741,9 +737,9 @@ void BattleFieldModifier::func_slot0C(void* object)
 
                 if (!lit)
                 {
-                    func_00100CB0(((float**)self->unk44)[i]);
+                    operator delete[](((float**)self->unk44)[i]);
                     ((float**)self->unk44)[i] = 0;
-                    func_0013DAA0(0);
+                    FlushCache(0);
                 }
             }
         }
@@ -826,7 +822,7 @@ void BattleFieldModifier::func_slot0C(void* object)
     self->unk38 = width;
     self->unk3c = depth;
     const s16* heights = ground->grid->heights;
-    float* cells = (float*)func_00100E10(width * depth * 4, 805, D_3EA320);
+    float* cells = (float*)operator new[](width * depth * 4, 805, D_3EA320);
 
     if (cells == 0)
     {
@@ -1175,14 +1171,14 @@ void update_field_modifiers(Battle3B15E0Object14* self)
 
         if (!is_scratchpad_taken())
         {
-            func_00115D70();
+            resident_heap_do_nothing();
             self->unk34 = (Battle3B15E0Object*)0x70000000;
             self->unk38 = (Battle3B15E0Object2*)((u8*)0x70000000 + row_count);
             uses_scratchpad = 1;
         }
         else
         {
-            self->unk34 = (Battle3B15E0Object*)func_00100E10(row_count + column_count, 367, D_3EA320);
+            self->unk34 = (Battle3B15E0Object*)operator new[](row_count + column_count, 367, D_3EA320);
             Battle3B15E0Object* new_flags = self->unk34;
 
             if (new_flags == 0)
@@ -1226,7 +1222,7 @@ void update_field_modifiers(Battle3B15E0Object14* self)
 
                 delete modifier;
 
-                func_0013DAA0(0);
+                FlushCache(0);
             }
 
             modifier = next;
@@ -1297,7 +1293,7 @@ void update_field_modifiers(Battle3B15E0Object14* self)
             }
             else
             {
-                position = (Battle3B15E0Object11*)func_00147180(func_00100E10(object_count * 0x10 + 0x10, 459, D_3EA320), D_1FCD80, 0, 0x10, object_count);
+                position = (Battle3B15E0Object11*)func_00147180((s32)operator new[](object_count * 0x10 + 0x10, 459, D_3EA320), D_1FCD80, 0, 0x10, object_count);
             }
 
             Battle3B15E0Object11* positions = position;
@@ -1330,18 +1326,18 @@ void update_field_modifiers(Battle3B15E0Object14* self)
             {
                 if (position != 0)
                 {
-                    func_00100CB0((void*)((s32)position - 0x10));
+                    operator delete[]((void*)((s32)position - 0x10));
                 }
 
-                func_0013DAA0(0);
+                FlushCache(0);
             }
         }
 
         if (!uses_scratchpad)
         {
-            func_00100CB0(self->unk34);
+            operator delete[](self->unk34);
             self->unk34 = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 }
@@ -1386,14 +1382,14 @@ static inline s32 count_of(const Battle3B19C0Object3* entry)
 static inline void allocate(Battle3B19C0Object3* entry)
 {
     s32 size = count_of(entry);
-    entry->unk00 = func_00100E10(size * 8, 86, D_3EA320);
+    entry->unk00 = (s32)operator new[](size * 8, 86, D_3EA320);
 
     if (entry->unk00 == 0)
     {
         func_115C20(87, D_3EA320, 0x18A93, 0, 0, 0, 0);
     }
 
-    entry->unk04 = func_00100E10(size * 4, 89, D_3EA320);
+    entry->unk04 = (s32)operator new[](size * 4, 89, D_3EA320);
 
     if (entry->unk04 == 0)
     {
@@ -1631,7 +1627,7 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
     field = (Battle3B1BB0Object8*)g_battle->app->stage_holder->stage;
     part_count = field->unk1a4;
     self->unk1c = part_count;
-    self->unk18 = (Battle3B1BB0Object2*)func_00147180(func_00100E10(part_count * 0x48 + 0x10, 183, D_3EA320), (void*)func_003ACF10, (void*)func_003ACE70, 0x48,
+    self->unk18 = (Battle3B1BB0Object2*)func_00147180((s32)operator new[](part_count * 0x48 + 0x10, 183, D_3EA320), (void*)func_003ACF10, (void*)func_003ACE70, 0x48,
                                                       part_count);
 
     if (self->unk18 == 0)
@@ -1645,14 +1641,14 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
 
     for (part_index = 0; part_index < part_count; part_index++, part++)
     {
-        func_004789B0(part, models->unk00[part_index], g_update_list);
+        ((LibModelEntry*)part)->attach((LibModel*)models->unk00[part_index], g_update_list);
         part->unk30 = self;
     }
 
     printf(D_3EA420, part_count);
 
     object_count = field->unk1a8;
-    height_above_ground = (Battle3B1BB0Object4*)func_00100E10(object_count * 4, 203, D_3EA320);
+    height_above_ground = (Battle3B1BB0Object4*)operator new[](object_count * 4, 203, D_3EA320);
     self->unk20 = height_above_ground;
 
     if (self->unk20 == 0)
@@ -1662,14 +1658,14 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
 
     if (!is_equal(D_1B6000, 0))
     {
-        func_00115D70();
+        resident_heap_do_nothing();
         uses_scratchpad = 1;
         position = (Battle3B1BB0Object5*)0x70000000;
     }
     else
     {
         uses_scratchpad = 0;
-        position = (Battle3B1BB0Object5*)func_00147180(func_00100E10(object_count * 0x10 + 0x10, 215, D_3EA320), D_1FCD80, 0, 0x10, object_count);
+        position = (Battle3B1BB0Object5*)func_00147180((s32)operator new[](object_count * 0x10 + 0x10, 215, D_3EA320), D_1FCD80, 0, 0x10, object_count);
     }
 
     first_position = position;
@@ -1699,10 +1695,10 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
     {
         if (first_position != 0)
         {
-            func_00100CB0((void*)((s32)first_position - 0x10));
+            operator delete[]((void*)((s32)first_position - 0x10));
         }
 
-        func_0013DAA0(0);
+        FlushCache(0);
     }
 
     printf(D_3EA440, object_count);
@@ -1713,7 +1709,7 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
     cell_count = grid->stride * grid->rows;
     printf(D_3EA460, grid->stride, grid->rows, cell_count);
     change_size = cell_count * 4;
-    self->unk28 = func_00100E10(change_size, 260, D_3EA320);
+    self->unk28 = (s32)operator new[](change_size, 260, D_3EA320);
 
     if (self->unk28 == 0)
     {
@@ -1722,7 +1718,7 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
 
     memset((void*)self->unk28, 0, change_size);
     height_size = cell_count * 2;
-    self->unk24 = func_00100E10(height_size, 264, D_3EA320);
+    self->unk24 = (s32)operator new[](height_size, 264, D_3EA320);
 
     if (self->unk24 == 0)
     {

@@ -8,11 +8,10 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 class BattleEffect;
-struct Battle2CD5C0Object;
+class BattleRaikouhaEffect;
 class BattleFujinEffect;
 class BattleNelActor;
 class BattleNelActor;
-struct Battle2CE840Object5;
 struct Battle2CF9D0Object;
 class BattleEffect;
 
@@ -96,10 +95,65 @@ public:
     /** @brief Update Splitting Sky. The hitting part of the motion repeats as long as the button is pressed again in time and the fury can be paid. */
     void update_splitting_sky_skill();
 
+    /**
+     * @brief Update Fugasumi: create the cloud at Nel's place and wait for the end of the motion.
+     */
+    // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+    void update_fugasumi_skill();
+
+    /** @brief Update Fujin: create the whirlwind around Nel. Its time grows with the level of the ability. */
+    void update_fujin_skill();
+
+    /** @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over. */
+    void update_kokuyousen_skill();
+
+    /**
+     * @brief Update Kyoumensatsu: create an attack with seven hit windows. Three times Nel turns to the target and the attack is moved to her new position.
+     */
+    void update_kyoumensatsu_skill();
+
+    /** @brief Update the attack in which Nel hits the ground around her and throws three objects in a fan. */
+    void update_nel_dagger_throw();
+
+    /**
+     * @brief Update the heavy attack: rush at the target in a straight line and jump back from the hit.
+     *
+     * If the button was pressed and the target was hit, Nel goes on with the nearest other opponent within 600 units.
+     *
+     */
+    void update_nel_rush_attack();
+
+    /**
+     * @brief Update the attack in which Nel rises into the air and dives at the target. The dive ends with a hit, an obstacle or its time.
+     */
+    void update_nel_dive_attack();
+
+    /**
+     * @brief Update Raikouha: show the charge, then send out the lightning at frame 48. It lasts 180, 270 or 360 frames by the level of the ability.
+     */
+    void update_raikouha_skill();
+
+    /**
+     * @brief Update Shisentou: create the shock wave at Nel's place and wait for the end of the motion.
+     */
+    // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
+    void update_shisentou_skill();
+
+    /** @brief Update Touga: at frame 36 throw three ice daggers in a fan. They share one particle object. */
+    void update_touga_skill();
+
+    /**
+     * @brief Update Uraouka Sakkou.
+     *
+     * Nel runs at the target and gets faster. When an opponent is near she starts a row of strikes and turns to it before each of them, else the skill ends.
+     *
+     */
+    void update_uraouka_sakkou_skill();
+
     BattleEffectHandle<BattleEffect> ability_effect;
-    s32 strike_target;
+    BattleActor* strike_target;
     u8 unk2ed0[0x20];
-    BattleEffectHandle<Battle2CD5C0Object> raikouha_effect;
+    BattleEffectHandle<BattleRaikouhaEffect> raikouha_effect;
     BattleEffectHandle<BattleFujinEffect> fujin_effect;
     BattleEffectHandle<void> kokuyousen_effect;
     BattleEffectHandle<BattleEffect> attack_effect;
@@ -116,26 +170,5 @@ public:
 };
 
 void* func_002CF9D0(Battle2CF9D0Object* self);
-
-/**
- * @brief Update the attack in which Nel hits the ground around her and throws three objects in a fan.
- * @param self Nel.
- */
-void update_nel_dagger_throw(BattleNelActor* self);
-
-/**
- * @brief Update the heavy attack: rush at the target in a straight line and jump back from the hit.
- *
- * If the button was pressed and the target was hit, Nel goes on with the nearest other opponent within 600 units.
- *
- * @param self Nel.
- */
-void update_nel_rush_attack(BattleNelActor* self);
-
-/**
- * @brief Update the attack in which Nel rises into the air and dives at the target. The dive ends with a hit, an obstacle or its time.
- * @param self Nel.
- */
-void update_nel_dive_attack(Battle2CE840Object5* self);
 
 #endif

@@ -26,7 +26,7 @@ public:
 
     virtual void on_hit_ground();
 
-    virtual void update_homing();
+    virtual void update_homing(const FieldVec4A* position, const FieldVec4A* target_position, FieldVec4A* direction);
 
     FieldVec4A waypoint;
     float waypoint_timer;
@@ -100,8 +100,7 @@ public:
     void set_burst_particle_sizes(float first_size, float second_size);
 
     void* bursts;
-    u8 unk224[0x8];
-    s32 unk22c;
+    u8 unk224[0xC];
 };
 
 /** Battle list node with vtable D_15FA70 in main data. */

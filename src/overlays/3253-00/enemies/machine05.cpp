@@ -20,25 +20,15 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-class BattleActor;
-class BattleEffect;
 class BattleGeneralAttack;
-struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 class Battle331CD0Object3;
 class Battle332200Object3;
 class Battle3325D0Object10;
-struct Battle333C10Object2;
-class Battle335A80Object3;
-struct Battle3368F0Object;
-struct Battle39FAD0Object7;
-struct Battle3B41F0Object2;
 
 extern u8 D_3E5FD0[];
 extern u8 D_3E5FE0[];
@@ -56,8 +46,6 @@ extern u8 D_3E60A0[];
 extern u8 D_3E7628[];
 
 float func_004E7600(void* object0, void* object1);
-
-float func_004E8EE0(void* object0, const void* object1);
 
 /** @brief Run skill 3: rise, fire four shots and land. */
 void BattleMachine05Actor::update_skill_3()
@@ -101,7 +89,7 @@ void BattleMachine05Actor::update_skill_3()
         }
         else
         {
-            this->move_time = move_time + D_1B66B4;
+            this->move_time = move_time + g_frame_ticks;
             void* operand1065_0 = &next_position;
             vu0_blend_xyzw(operand1065_0, &move_start, &move_end, rise_progress);
             const FieldVec4A* origin = &this->position;
@@ -133,7 +121,7 @@ void BattleMachine05Actor::update_skill_3()
 
             while (i < 4)
             {
-                func_004E8EE0(&rotation, &FieldVec4A(-0.9599311f, -1.0471976f + 0.6981317f * i, 0.0f, 1.0f));
+                lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(-0.9599311f, -1.0471976f + 0.6981317f * i, 0.0f, 1.0f));
                 vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
                 battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E6040, 700.0f, &muzzle_position,
                                            &rotation, (const FieldVec4A*)D_3E6060, 0);
@@ -156,7 +144,7 @@ void BattleMachine05Actor::update_skill_3()
         }
         else
         {
-            this->move_time = move_time2 + D_1B66B4;
+            this->move_time = move_time2 + g_frame_ticks;
             void* operand3156_0 = &next_position2;
             vu0_blend_xyzw(operand3156_0, &move_end, &move_start, fall_progress);
             const FieldVec4A* origin = &this->position;
@@ -276,7 +264,7 @@ void BattleMachine05Actor::update_skill_2()
         }
         else
         {
-            this->move_time = move_time + D_1B66B4;
+            this->move_time = move_time + g_frame_ticks;
             void* operand1110_0 = &next_position;
             vu0_blend_xyzw(operand1110_0, &move_start, &move_end, rise_progress);
             const FieldVec4A* origin = &this->position;
@@ -301,7 +289,7 @@ void BattleMachine05Actor::update_skill_2()
         }
 
         muzzle_position = func_004DA6F0(joint);
-        func_004E64E0(&rotation, joint->get_unk90());
+        lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)joint->get_unk90());
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
         float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
@@ -371,7 +359,7 @@ void BattleMachine05Actor::update_skill_2()
         }
         else
         {
-            this->move_time = move_time2 + D_1B66B4;
+            this->move_time = move_time2 + g_frame_ticks;
             void* operand4271_0 = &next_position2;
             vu0_blend_xyzw(operand4271_0, &move_end, &move_start, fall_progress);
             const FieldVec4A* origin = &this->position;
@@ -484,7 +472,7 @@ void BattleMachine05Actor::update_skill_1()
             this->charge_direction.y = move_end.y - move_start.y;
             this->charge_direction.z = move_end.z - move_start.z;
             this->charge_direction.w = move_end.w;
-            func_004EA000(&this->charge_direction);
+            lib_normalize_vector3((float*)&this->charge_direction);
             float hit_distance = cast_battle_ray(&move_start, &this->charge_direction, &move_end, 0, 0, 1, 400.0f, 100.0f);
 
             if (!(hit_distance < 0.0f))
@@ -518,7 +506,7 @@ void BattleMachine05Actor::update_skill_1()
             }
 
             position = func_004DA6F0(body_joint);
-            func_004E64E0(&rotation, body_joint->unk90);
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)body_joint->unk90);
             create_enemy_model_effect((Battle27BD10Object3*)D_3E6090, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
                                       0.0f);
             resident_sound_play_at(g_sound, 0x1D7, (LibTransform*)body_joint, 0, 0, 100, 0x3E8);
@@ -541,7 +529,7 @@ void BattleMachine05Actor::update_skill_1()
             velocity = charge_direction;
         }
 
-        this->move_time = move_time + D_1B66B4;
+        this->move_time = move_time + g_frame_ticks;
         break;
     default:
         if (battle_part_is_finished((BattlePartSet*)part_set.parts))
@@ -626,7 +614,7 @@ void BattleMachine05Actor::update_special_attack_1()
         }
         else
         {
-            this->move_time = move_time + D_1B66B4;
+            this->move_time = move_time + g_frame_ticks;
             void* operand1077_0 = &next_position;
             vu0_blend_xyzw(operand1077_0, &move_start, &move_end, rise_progress);
             FieldVec4A* origin = &this->position;
@@ -644,17 +632,17 @@ void BattleMachine05Actor::update_special_attack_1()
             this->move_time = 0.0f;
             BattleState* battle = g_battle;
             position = this->position;
-            ((BattleStage*)((Battle3325D0Object10*)battle->app->stage_holder->stage))->sample_ground_height(&position, (Battle265660Object3*)&position.y);
+            ((BattleStage*)battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&position.y);
             attack.object =
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6070, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
 
-            void* created = attack.get();
+            BattleGeneralAttack* created = attack.get();
 
             if (is_other_object(created, 0) != 0)
             {
                 BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
-                add_attack_window((Battle3C8390Object2*)created, 8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+                created->add_window(8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
                 void* effect = attack.object;
                 ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
@@ -673,7 +661,7 @@ void BattleMachine05Actor::update_special_attack_1()
         }
         else
         {
-            this->move_time = move_time2 + D_1B66B4;
+            this->move_time = move_time2 + g_frame_ticks;
             void* operand3351_0 = &next_position2;
             vu0_blend_xyzw(operand3351_0, &move_end, &move_start, fall_progress);
             FieldVec4A* origin = &this->position;
@@ -705,8 +693,6 @@ struct Battle332A10Object8
     s32 unk08;
     float unk0c;
 };
-
-float func_004E8EE0(void* object0, const void* object1);
 
 /** @brief Run the attacks: a dash, or one shot from above. */
 void BattleMachine05Actor::update_attack()
@@ -744,7 +730,7 @@ void BattleMachine05Actor::update_attack()
                 charge_direction.y = move_end.y - move_start.y;
                 charge_direction.z = move_end.z - move_start.z;
                 charge_direction.w = move_end.w;
-                func_004EA000(&charge_direction.x);
+                lib_normalize_vector3(&charge_direction.x);
                 float hit_distance = cast_battle_ray(&move_start, &charge_direction.x, &move_end, 0, 0, 1, 400.0f, 100.0f);
 
                 if (!(hit_distance < 0.0f))
@@ -779,7 +765,7 @@ void BattleMachine05Actor::update_attack()
                 velocity = charge_velocity;
             }
 
-            this->move_time = value2fd0 + D_1B66B4;
+            this->move_time = value2fd0 + g_frame_ticks;
             break;
         }
     }
@@ -816,7 +802,7 @@ void BattleMachine05Actor::update_attack()
             }
             else
             {
-                this->move_time = move_time + D_1B66B4;
+                this->move_time = move_time + g_frame_ticks;
                 void* operand3476_0 = &next_position;
                 vu0_blend_xyzw(operand3476_0, &move_start, &move_end, rise_progress);
                 FieldVec4A* origin = &this->position;
@@ -847,7 +833,7 @@ void BattleMachine05Actor::update_attack()
                 }
 
                 muzzle_position = func_004DA6F0(joint);
-                func_004E8EE0(&rotation, &FieldVec4A(-0.9599311f, 0.0f, 0.0f, 1.0f));
+                lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(-0.9599311f, 0.0f, 0.0f, 1.0f));
 
                 vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
                 battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E6040, 700.0f, (FieldVec4A*)&muzzle_position,
@@ -868,7 +854,7 @@ void BattleMachine05Actor::update_attack()
             }
             else
             {
-                this->move_time = move_time2 + D_1B66B4;
+                this->move_time = move_time2 + g_frame_ticks;
                 void* operand5658_0 = &next_position2;
                 vu0_blend_xyzw(operand5658_0, &move_end, &move_start, fall_progress);
                 FieldVec4A* origin = &this->position;
@@ -901,10 +887,8 @@ void BattleMachine05Actor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
-
-float func_004E8EE0(void* object0, const void* object1);
 
 /** @brief Turn the machine to its target once when asked to. */
 void BattleMachine05Actor::update()
@@ -924,7 +908,7 @@ void BattleMachine05Actor::update()
             FieldVec4A angles;
             func_004CDA40(&angles, &this->rotation);
             rotation = angles;
-            rotation.y = 1.5707964f - func_00133158(z, x);
+            rotation.y = 1.5707964f - atan2f(z, x);
             rotation.w = 1.0f;
 
             if (!(rotation.y < 3.1415927f))
@@ -932,7 +916,7 @@ void BattleMachine05Actor::update()
                 rotation.y -= 6.2831855f;
             }
 
-            func_004E8EE0(&rotation2, (const void*)&rotation);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation2, (const float*)&rotation);
             this->rotation = rotation2;
             faces_target = 0;
         }

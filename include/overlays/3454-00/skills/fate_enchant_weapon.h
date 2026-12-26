@@ -9,7 +9,6 @@
 
 struct Battle2B2BA0Object;
 class BattleFaytActor;
-class Battle2B3610Object4;
 class BattleEffect;
 class BattleFaytActor;
 
@@ -68,14 +67,5 @@ public:
     u8 has_ended;
     u8 unk472[0xE];
 };
-
-/**
- * @brief Update the abilities that enchant the weapon.
- *
- * Three of them give the attacks an element. The fourth is the divine weapon, which also calls the angel.
- *
- * @param self Fayt.
- */
-void update_enchant_weapon(Battle2B3610Object4* self);
 
 #endif

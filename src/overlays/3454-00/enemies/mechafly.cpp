@@ -16,15 +16,6 @@
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/effect_global.h"
 
-struct Battle334570Object4
-{
-    u8 unk00[0x561];
-    u8 unk561;
-    u8 unk562[0x696];
-    BattleActionData* unkbf8[2288];
-    float unk2fb8[1];
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -32,17 +23,16 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  *
  * Each one can be hit again only after a delay.
  *
- * @param self Enemy.
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* center, float radius)
+void BattleMechaflyActor::hit_actors_near_mechafly_point(FieldVec4A* center, float radius)
 {
     FieldVec4A center_position;
     FieldVec4A direction;
     FieldVec4A other_position;
     center_position = (*center);
-    float hit_delay = (float)(s32)self->unkbf8[self->unk561]->hit_interval;
+    float hit_delay = (float)(s32)action_data[action]->hit_interval;
 
     if (hit_delay == 0.0f)
     {
@@ -59,7 +49,7 @@ void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* cente
         if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !member->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
-            float hit_delay2 = self->unk2fb8[i];
+            float hit_delay2 = hit_delays[i];
 
             if (hit_delay2 <= 0.0f)
             {
@@ -72,15 +62,15 @@ void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* cente
                     direction.y = center_position.y - direction.y;
                     direction.z = center_position.z - direction.z;
                     direction.w = center_position.w;
-                    func_004CF5E0(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
-                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
-                    self->unk2fb8[i] = hit_delay;
+                    battle_apply_attack_hit(this, member, &direction, 1, action, 0, 0x100, 0, 0);
+                    hit_delays[i] = hit_delay;
                 }
             }
             else
             {
-                self->unk2fb8[i] = hit_delay2 - D_1B6688;
+                hit_delays[i] = hit_delay2 - g_frame_ticks;
             }
         }
 
@@ -201,7 +191,7 @@ void BattleMechaflyActor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame)
+            if (battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame)
             {
                 break;
             }
@@ -214,7 +204,7 @@ void BattleMechaflyActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
             {
                 action_step++;
 
@@ -250,9 +240,9 @@ void BattleMechaflyActor::update_attack()
                 flame_position.z = joint->transform.m[2][3];
                 flame_position.w = 1.0f;
                 lib_matrix_to_quaternion((FieldVec4B*)&rotation, &joint->transform);
-                func_004CCBE0(&rotation, &forward);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
                 vu0_move_along_xyz(&forward, &flame_position, &forward, 400.0f);
-                hit_actors_near_mechafly_point((Battle334570Object4*)this, &forward, 500.0f);
+                hit_actors_near_mechafly_point(&forward, 500.0f);
 
                 BattleEffect* effect = flame_effect.get();
 
@@ -303,7 +293,7 @@ void BattleMechaflyActor::on_state_change(u8 new_state, u8 previous_state)
         this->sound_handle = -1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

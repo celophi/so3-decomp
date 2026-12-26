@@ -20,6 +20,8 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/effect_global.h"
 
+struct Battle333C10Object2;
+
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -57,7 +59,7 @@ void BattleAttackBotActor::hit_actors_near_attack_bot_point(const FieldVec4A* ce
                     other_position.y -= 0.5f * member->height;
                     direction = other_position;
                     subtract_xyz(&direction, &center_position, &direction);
-                    func_004EA000(&direction);
+                    lib_normalize_vector3((float*)&direction);
                     scale_vector(direction, member->radius);
                     direction.x += other_position.x;
                     direction.y += other_position.y;
@@ -69,7 +71,7 @@ void BattleAttackBotActor::hit_actors_near_attack_bot_point(const FieldVec4A* ce
             }
             else
             {
-                hit_delays[i] -= D_1B66B4;
+                hit_delays[i] -= g_frame_ticks;
             }
         }
     }
@@ -320,7 +322,7 @@ void BattleAttackBotActor::update_skill_1()
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
         {
             self->unk570++;
-            func_004E64E0(&rotation, (void*)(self->unk58 + 0x90));
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)(self->unk58 + 0x90));
             LibTransform* joint = self->unk268;
 
             if (joint->matrix_ready == 0)
@@ -479,7 +481,7 @@ void BattleAttackBotActor::on_state_change(u8 new_state, u8 previous_state)
         this->sound_handle = -1;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Let the color of a node pulse. */

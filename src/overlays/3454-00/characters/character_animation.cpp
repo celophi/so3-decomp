@@ -11,6 +11,9 @@
 #include "overlays/3454-00/characters/animation_kernel.h"
 #include "overlays/3454-00/characters/animation_manager.h"
 
+struct Battle2AE610Object;
+class Battle2AE820Object2;
+
 /** @brief Look up the node named DIVIDE once the model has been created. */
 void BattleEffectBody::on_model_created()
 {
@@ -121,8 +124,6 @@ struct Battle2AE430Object2
     u8 unk40;
 };
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Find a part of an enemy's model by its two numbers.
  * @param group First number.
@@ -131,7 +132,7 @@ s32 func_00473940(void* object0, const char* name);
  */
 void* BattleEnemyActor::find_model_part(s32 group, s32 index)
 {
-    Battle2AE430Object* target3 = (Battle2AE430Object*)func_00473940(model, 0);
+    Battle2AE430Object* target3 = (Battle2AE430Object*)lib_find_renderable_entry(model, 0);
 
     if (target3 != 0)
     {
@@ -419,11 +420,6 @@ void func_002AE810(ObjAE810* body, void* new_value)
     body->unk1F8 = new_value;
 }
 
-struct Battle2AE820Object6
-{
-    s32 unk00;
-};
-
 struct Battle2AE820Object
 {
     s32 unk00;
@@ -508,12 +504,12 @@ static inline s32 set_part_model(Battle2AE820Object* part, void* model)
         }
 
         part->unk08 = 0;
-        func_004BDC00((s32)part->unkb0);
+        ((LibAnimation*)part->unkb0)->lib_animation_clear_targets();
     }
 
-    u8 is_bound = func_004BFE10(part->unkb0, model);
+    u8 is_bound = lib_animation_bind_targets(part->unkb0, model);
     part->unk00 = (s32)model;
-    part->unk04 = func_00473390(model, D_3DFE60);
+    part->unk04 = (s32)lib_find_named_entry((const LibEntryManager*)model, (const char*)D_3DFE60);
     part->unk20d = 1;
     return is_bound;
 }
@@ -555,15 +551,15 @@ u8 BattleGeneralAttack::load_motion(s32 data, u32 slot, u8 motion, s32 replace)
         {
             if (target3->unkf0 != 0)
             {
-                func_004BDD10(target3->unkb0);
-                func_00100BE0(target3->unkf0);
+                lib_animation_release_channels((LibAnimation*)target3->unkb0);
+                operator delete[](target3->unkf0);
             }
 
             target3->unk11e = 0;
 
             if (target3->unk118 == 0)
             {
-                func_00100B40(target3->unke0);
+                operator delete(target3->unke0);
             }
 
             target3->unk118 = 1;
@@ -571,7 +567,7 @@ u8 BattleGeneralAttack::load_motion(s32 data, u32 slot, u8 motion, s32 replace)
         }
         else
         {
-            func_004C02C0((s32)target3->unkb0, data);
+            ((LibAnimation*)target3->unkb0)->lib_animation_load_resource((ResidentResourceHeader*)data);
         }
 
         s32 state4 = set_part_model(target3, value50);
@@ -639,37 +635,6 @@ u8 BattleEffectBody::allocate_motions(s32 count)
     part_count = count;
     return 1;
 }
-
-struct Battle2AEC20Object3
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s8 unke8;
-    s8 unke9;
-    u8 unkea[0x1];
-    s8 unkeb;
-    s8 unkec;
-    u8 unked[259];
-    s32 unk1f0;
-    s32 unk1f4;
-    u8 unk1f8[0x1A];
-    s8 unk212;
-    s8 unk213;
-    u8 unk214[1];
-};
-
-struct Battle2AEC20Object
-{
-    s32 unk00;
-};
-
-struct Battle2AEC20Object2
-{
-    s8 unk00;
-};
 
 /** @brief Construct a body with its motions. */
 BattleEffectBody::BattleEffectBody()

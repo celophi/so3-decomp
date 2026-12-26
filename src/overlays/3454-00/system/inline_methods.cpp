@@ -24,31 +24,15 @@ extern u8 g_default_bounding_sphere[];
 extern BootTrackPool<BootPooledVectorCurveTrack>* g_vector_curve_track_pool;
 extern BootTrackPool<BootPooledVectorTrack>* g_vector_track_pool;
 
-void func_00216C00(void* object0);
-
-s32 func_00216F80(void* object0);
-
 void func_00217280(void* object);
-
-void func_00217660(void* object0);
 
 void func_00217720(void* object);
 
-void func_00217990(void* object0);
-
-void func_00217A50(void* object0);
-
-void func_002181B0(void* object0);
-
 void func_00218270(void* object);
-
-void func_00218520(void* object0);
 
 void func_00218990(void* object0);
 
 void func_00219390(void* object0);
-
-void func_4CE4C0(float* output, const float* input);
 
 float lib_float_segment_interpolate(void* object, float key);
 
@@ -149,7 +133,7 @@ void LibOrientedTransform::convert_rotation(const LibVector4* angles)
 {
     FlagFloatQuadOwnertext_0020D730* receiver = (FlagFloatQuadOwnertext_0020D730*)this;
     receiver->flag50 = 1;
-    func_4CE4C0(receiver->values, (const float*)angles);
+    lib_quaternion_from_euler((FieldVec4B*)receiver->values, (const float*)angles);
 }
 
 /**
@@ -160,7 +144,7 @@ void LibOrientedTransform::set_rotation_vector(const LibVector4* angles)
 {
     FlagFloatQuadOwnertext_0020D730* receiver = (FlagFloatQuadOwnertext_0020D730*)this;
     receiver->flag50 = 1;
-    func_4CE4C0(receiver->values, (const float*)angles);
+    lib_quaternion_from_euler((FieldVec4B*)receiver->values, (const float*)angles);
 }
 
 /**
@@ -178,7 +162,7 @@ void LibOrientedTransform::set_rotation(float x, float y, float z)
     value.y = y;
     value.z = z;
     value.w = 1.0f;
-    func_4CE4C0((float*)(transform + 0x30), &value.x);
+    lib_quaternion_from_euler((FieldVec4B*)(transform + 0x30), &value.x);
 }
 
 /**
@@ -393,21 +377,16 @@ struct FieldVtableB5CE0
     const void* vtable;
 };
 
-/**
- * @brief Detach a list object from its owner and destroy it.
- * @param receiver Object, or null.
- */
+/** @brief Take the setup out of its list. */
 BattleSystemSetup::~BattleSystemSetup()
 {
-    FieldVtableB5CE0* object = (FieldVtableB5CE0*)this;
 }
 
 /**
- * @brief Report zero; the base class's answer.
- * @param object Object.
+ * @brief Report the list the setup belongs to.
  * @return Always zero.
  */
-s32 func_00211A80(void* object)
+s32 BattleSystemSetup::get_default_list_kind()
 {
     return 0;
 }
@@ -970,7 +949,7 @@ void LibPooledVectorCurveTrack::release()
  */
 void FieldPooledHermiteVectorTrack::return_to_pool()
 {
-    func_002181B0(this);
+    ((LibVectorCurveTrackBase*)this)->free_keys();
     free_vector_curve_track_slot(g_vector_curve_track_pool, (BootPooledVectorCurveTrack*)this);
 }
 
@@ -1006,7 +985,7 @@ void LibPooledVectorTrack::release()
  */
 void FieldPooledVectorTrack::return_to_pool()
 {
-    func_00217660(this);
+    ((LibVectorTrackBase*)this)->free_keys();
     free_vector_track_slot(g_vector_track_pool, (BootPooledVectorTrack*)this);
 }
 
@@ -2071,7 +2050,7 @@ void* func_00216B90(Battle216B90Object* self, s16 delete_flag)
     if (self != 0)
     {
         self->unk00 = (s32)D_15D220;
-        func_00216C00(self);
+        ((FieldFloatTrackBase*)self)->free_keys();
 
         if (self != 0)
         {
@@ -2099,11 +2078,6 @@ void FieldFloatTrackBase::free_keys()
 
     keys = 0;
 }
-
-struct Battle216C50Object
-{
-    s32 unk00;
-};
 
 /** @brief Free the keys of a rotation curve track and destroy it. */
 FieldQuaternionCurveTrackBase::~FieldQuaternionCurveTrackBase()
@@ -2152,7 +2126,7 @@ void* func_00216D10(Battle216D10Object* self, s16 delete_flag)
     if (self != 0)
     {
         self->unk00 = (s32)D_15D100;
-        func_00216F80(self);
+        free_channel_keys((LibTrackRoot*)self);
 
         if (self != 0)
         {
@@ -2661,7 +2635,7 @@ void* func_002176B0(Battle2176B0Object* self, s16 delete_flag)
     if (self != 0)
     {
         self->unk00 = (s32)D_15CFE0;
-        func_00217990(self);
+        ((LibFloatTrackBase*)self)->free_keys();
 
         if (self != 0)
         {
@@ -2840,7 +2814,7 @@ void* func_002179E0(Battle2179E0Object* self, s16 delete_flag)
     if (self != 0)
     {
         self->unk00 = (s32)D_15CF50;
-        func_00217A50(self);
+        ((FieldFloatQuaternionTrackBase*)self)->free_keys();
 
         if (self != 0)
         {
@@ -2999,7 +2973,7 @@ void* func_00217D00(Battle217D00Object* self, s16 delete_flag)
     if (self != 0)
     {
         self->unk00 = (s32)D_15CEC0;
-        func_002181B0(self);
+        ((LibVectorCurveTrackBase*)self)->free_keys();
 
         if (self != 0)
         {
@@ -3014,19 +2988,6 @@ void* func_00217D00(Battle217D00Object* self, s16 delete_flag)
 
     return self;
 }
-
-struct Battle217D70ObjectBits52
-{
-    u8 bit0 : 4;
-    u8 bit4 : 4;
-};
-
-struct Battle217D70ObjectBits53
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
 
 /** @brief Forget the keys of the vector curve track and set its modes and search positions to their defaults. */
 void FieldHermiteVectorTrackBase::reset()
@@ -3310,7 +3271,7 @@ void* func_00218200(Battle218200Object* self, s16 delete_flag)
     if (self != 0)
     {
         self->unk00 = (s32)D_15CE30;
-        func_00218520(self);
+        ((LibFloatCurveTrackBase*)self)->free_keys();
 
         if (self != 0)
         {
@@ -4263,13 +4224,6 @@ s32 FieldVectorTrackBase::append_key_impl(const FieldVec4A*, float)
 {
     return 0;
 }
-
-struct Battle218E50ObjectBits33
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
 
 /**
  * @brief Drop the keys of the vector track and make room for new ones.
@@ -7679,12 +7633,6 @@ void FieldHermiteTrackBase::add_key(const float*, const float*, const float*, fl
     self->func_slot74();
 }
 
-struct Battle21C0C0Object3
-{
-    float unk00;
-    u8 unk04[0x1C];
-};
-
 /**
  * @brief Wrap a position into the span between the first and the last key of the float rotation track.
  * @param position Position on the track.
@@ -7805,19 +7753,6 @@ s32 FieldFloatQuaternionTrackBase::has_key_at(float key) const
 
     return 0;
 }
-
-struct Battle21C250Object2Bits43
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
-struct Battle21C250Object3
-{
-    float unk00;
-    u8 unk04[0x1C];
-};
 
 /**
  * @brief Let the float rotation track use an array of keys that someone else owns.

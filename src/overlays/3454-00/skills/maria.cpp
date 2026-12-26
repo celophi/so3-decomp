@@ -16,17 +16,12 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_laser_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/skills/aiming_device.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/burst_emission.h"
-#include "overlays/3454-00/skills/crescent_locus.h"
+#include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/skills/gravity_bullet.h"
 #include "overlays/3454-00/skills/laser_emission.h"
-#include "overlays/3454-00/skills/magnetic_field.h"
-#include "overlays/3454-00/skills/pluto_horn.h"
-#include "overlays/3454-00/skills/pulse_emission.h"
 #include "overlays/3454-00/skills/radiation_device.h"
-#include "overlays/3454-00/skills/trident_arts.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 /** @brief Find the joints of Maria's model, and the two joints that are bent when she aims her gun. */
@@ -60,7 +55,7 @@ void BattleMariaActor::check_maria_dodge_attack()
             battle_actor_set_state((Battle2A0720Object4*)this, 5);
             FieldVec4A push = dodge_velocity;
             push.y = 0.0f;
-            func_004CF5E0(&push);
+            lib_normalize_vector3((float*)&push);
             push.x *= 20.0f;
             push.z *= 20.0f;
             knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&push, 0, 1);
@@ -89,25 +84,6 @@ class LibTransform;
 
 struct BattleIndexedDataBlock;
 
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2D6F30Object7
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleMariaActor* unk20;
-    s32 unk24;
-    u8 unk28[0x8];
-    s8 unk30;
-    u8 unk31[0x7];
-};
-
 struct Battle2D6F30Object5
 {
     FieldVec4A unk00;
@@ -130,20 +106,11 @@ struct Battle2D6F30Object8
 void BattleMariaActor::create_muzzle_flash(Battle2D6F30Object5* color)
 {
     Battle2D6F30Object6 effect_data;
-    Battle2D6F30Object7 settings;
-    FieldVec4A gun_position;
-    FieldVec4A direction;
-    FieldVec4A angles;
-    Battle2D6F30Object8 flash_rotation;
     set_indexed_data((CachedDescriptorF2520*)&effect_data, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
-    settings.unk1c = 0;
-    settings.unk00 = (s32)&effect_data;
-    settings.unk18 = 0;
-    settings.unk04 = 0x1D;
-    settings.unk10 = 0;
-    settings.unk08 = 30;
-    settings.unk14 = 0;
-    settings.unk30 = 0;
+    BattleEffectSettings settings;
+    settings.data = (BattleIndexedData*)&effect_data;
+    settings.model_entry = 29;
+    settings.animation_entry = 30;
     LibTransform* gun_node = control_joint3;
 
     if (gun_node->matrix_ready == 0)
@@ -151,23 +118,27 @@ void BattleMariaActor::create_muzzle_flash(Battle2D6F30Object5* color)
         gun_node->update_transform_matrix();
     }
 
+    FieldVec4A gun_position;
     gun_position.x = gun_node->transform.m[0][3];
     gun_position.y = gun_node->transform.m[1][3];
     float gun_z = gun_node->transform.m[2][3];
+    FieldVec4A direction;
+    FieldVec4A angles;
     clear_vector((LibVector4*)&angles);
     gun_position.z = gun_z;
     gun_position.w = 1.0f;
-    settings.unk0c = (s32)&gun_position;
+    settings.position = &gun_position;
     angles.y = -1.0f;
     vu0_dot_matrix_rows((void*)gun_node->get_transform_matrix(), &angles, &direction);
-    settings.unk10 = (s32)&direction;
+    settings.direction = &direction;
     clear_vector((LibVector4*)&angles);
-    func_004CEE30(&angles, &direction, 0.0f);
-    func_004CE4C0(&flash_rotation, &angles);
-    settings.unk20 = this;
-    settings.unk14 = (s32)&flash_rotation;
-    settings.unk24 = (s32)target;
-    s32 flash = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+    Battle2D6F30Object8 flash_rotation;
+    lib_quaternion_from_euler((FieldVec4B*)&flash_rotation, (const float*)&angles);
+    settings.attacker = this;
+    settings.rotation = (FieldVec4A*)&flash_rotation;
+    settings.target = target;
+    BattleEffect* flash = create_effect_from_settings(&settings);
     s32 index = 0;
 
     if (flash != 0)
@@ -175,7 +146,7 @@ void BattleMariaActor::create_muzzle_flash(Battle2D6F30Object5* color)
         while (index < 2)
         {
             s32 emitter_index = index & 0xFF;
-            Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)((void*)(flash + 0x290)), emitter_index);
+            Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&flash->pool, emitter_index);
 
             if (emitter != 0)
             {
@@ -287,7 +258,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
     bool has_failed;
     s32 effect_slot;
     float scale2;
-    void* memory = (void*)func_00100AC0(640, 0);
+    void* memory = operator new(640, 0);
 
     if (memory != 0)
     {
@@ -339,14 +310,14 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
         }
         else
         {
-            func_004CCBE0((void*)((s32)sound_emitter + 0x30), &direction);
+            ((FieldVec4B*)&sound_emitter->orientation)->lib_quaternion_inverse_z_direction(&direction);
             laser->unkf0 = direction;
             laser->unk1e2 = 0;
         }
 
         clear_vector((LibVector4*)&angles);
-        func_004CEE30(&angles, &direction, 0.0f);
-        func_004CE4C0(laser->unk90, &angles);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+        lib_quaternion_from_euler((FieldVec4B*)laser->unk90, (const float*)&angles);
         vu0_move_along_xyz(&laser_position, &laser_position, &direction, 80.0f);
         laser->unk60 = laser_position;
         set_indexed_data((CachedDescriptorF2520*)&shot_data,
@@ -355,7 +326,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
 
         if (laser->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&shot_data, 0x1C), 0, 0) & 0xFF)
         {
-            effect_slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), laser, 1, 2);
+            effect_slot = g_battle->app->effects->add(laser, 1, 2);
 
             if (effect_slot >= 0)
             {
@@ -369,7 +340,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
         if (has_failed)
         {
             laser->func_slot10();
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
@@ -380,24 +351,15 @@ class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
 
-struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle2A23E0Object;
 struct Battle2A23E0Object2;
-struct Battle2D8420Object2;
-class Battle2D8AD0Object2;
-class Battle2D8AD0Object4;
-class Battle2D9570Object5;
-struct Battle3ADD30Object;
 extern u8 D_160CC0[];
 extern u8 D_160DE0[];
 extern u8 D_160E04[];
 extern Battle2B7510Object D_3E03C0[];
 extern u8 D_3E0C50[];
 extern u8 D_3E0C68[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 /** @brief Update the ability Maria is using, unless the player cancels it into another one. */
 void BattleMariaActor::update_ability()
@@ -407,34 +369,34 @@ void BattleMariaActor::update_ability()
         switch (ability)
         {
         case 0x29:
-            update_aiming_device_skill(this);
+            update_aiming_device_skill();
             return;
         case 0x2A:
-            update_pluto_horn_skill((BattleMariaActor*)this);
+            update_pluto_horn_skill();
             return;
         case 0x2B:
-            update_laser_emission_skill((Battle2D8AD0Object4*)this);
+            update_laser_emission_skill();
             return;
         case 0x2C:
             update_crescent_locus_skill();
             return;
         case 0x2D:
-            update_maria_pulse_emission((BattleMariaActor*)this);
+            update_maria_pulse_emission();
             return;
         case 0x2E:
-            update_magnetic_field_skill(this);
+            update_magnetic_field_skill();
             return;
         case 0x2F:
-            update_trident_arts_skill((BattleMariaActor*)this);
+            update_trident_arts_skill();
             return;
         case 0x30:
-            update_gravity_bullet_skill((Battle2D9570Object5*)this);
+            update_gravity_bullet_skill();
             return;
         case 0x31:
-            update_burst_emission_skill((Battle2D5870Object5*)this);
+            update_burst_emission_skill();
             return;
         case 50:
-            update_radiation_device_skill((Battle2D4100Object4*)this);
+            update_radiation_device_skill();
             break;
         }
     }
@@ -447,12 +409,12 @@ void BattleMariaActor::stop_maria_skill_effects()
 {
     ability_active = 0;
     has_placed_object = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
     BattleMariaActor* maria = this;
 
     if (sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
+        g_battle->app->sequencers->schedule_release(sequencer, 3);
         maria->sequencer = 0;
     }
 
@@ -537,7 +499,7 @@ void BattleMariaActor::aim_maria_gun()
     goal.y = target_node->transform.m[1][3];
     goal.z = target_node->transform.m[2][3];
     goal.w = 1.0f;
-    func_004CCBE0((void*)((s32)sound_emitter + 0x30), &direction);
+    ((FieldVec4B*)&sound_emitter->orientation)->lib_quaternion_inverse_z_direction(&direction);
     turn_direction_by_yaw_pitch(&gun_position, &goal, (FieldVec4A*)&direction, 0.0f, 0.55850536f);
 
     if (!(aim_flags & 0x10) && g_battle->status->pause_flags == 0)
@@ -568,7 +530,7 @@ void BattleMariaActor::aim_maria_gun()
             spread = 0.034906585f + 0.05235988f * random_share;
         }
 
-        turn_direction_toward(&zero, &random_direction, (Battle3ADD30Object*)&direction, spread, 1);
+        turn_direction_toward(&zero, &random_direction, (FieldVec4A*)&direction, spread, 1);
     }
 
     aim_direction = direction;
@@ -578,7 +540,7 @@ void BattleMariaActor::aim_maria_gun()
     if (aim_flags & 1)
     {
         direction.y = 0.0f;
-        func_004CF5E0(&direction);
+        lib_normalize_vector3((float*)&direction);
         LibTransform* bent_gun_joint = this->gun_joint;
         hand_goal.x = bent_gun_joint->transform.m[0][3];
         hand_goal.y = bent_gun_joint->transform.m[1][3];
@@ -619,7 +581,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
         case 0:
             if (!(battle_get_part_frame(&part_set) < D_3E03C0[shot].unk00 - 6.0f))
             {
-                ((BattleActor*)((Battle2A23E0Object*)this))->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
+                ((BattleActor*)this)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
 
                 if (shot != 2)
                 {
@@ -659,7 +621,7 @@ void BattleMariaActor::update_maria_shot(s32 shot)
                     gun_position.w = 1.0f;
                     axis.y = -1.0f;
                     vu0_dot_matrix_rows((void*)gun_node->get_transform_matrix(), &axis, &gun_direction);
-                    func_004CF5E0(&gun_direction);
+                    lib_normalize_vector3((float*)&gun_direction);
                     aim_direction = gun_direction;
                 }
 
@@ -830,13 +792,7 @@ void BattleMariaActor::change_maria_state(u8 state, s32 previous_state)
                     {
                         ability_active = 0;
                         has_placed_object = 0;
-                        void* field_sequencer = this->sequencer;
-
-                        if (field_sequencer != 0)
-                        {
-                            schedule_sequencer_release(g_battle->app->sequencers, field_sequencer, 3);
-                            this->sequencer = 0;
-                        }
+                        release_sequencer(3);
 
                         field_effect->unk3a9 = 1;
                         field_effect->unk360 = 0x3EAAAAAB;
@@ -851,13 +807,7 @@ void BattleMariaActor::change_maria_state(u8 state, s32 previous_state)
             case 0x30:
                 ability_active = 0;
                 has_placed_object = 0;
-                void* bullet_sequencer = this->sequencer;
-
-                if (bullet_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, bullet_sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 if (g_battle->status->phase <= 5 && action_step <= 1)
                 {
@@ -880,13 +830,9 @@ void BattleMariaActor::change_maria_state(u8 state, s32 previous_state)
                 break;
             default:
                 ability_active = 0;
-                void* sequencer = this->sequencer;
+                BattleSequencer* sequencer = this->sequencer;
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 break;
             }

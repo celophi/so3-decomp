@@ -7,7 +7,6 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/battle_field_modifier.h"
@@ -28,7 +27,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
@@ -160,12 +158,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
     FieldVec4A direction;
     FieldVec4A position;
     BattleIndexedData* records = &effect_records;
-    void* memory = operator new(0x5D0, 288, D_3E7E28);
-
-    if (memory != 0)
-    {
-        memory = (void*)func_003C3BC0(memory);
-    }
+    void* memory = new (288, D_3E7E28) BattleGeneralAttack;
 
     BattleGeneralAttack* attack = (BattleGeneralAttack*)memory;
 
@@ -178,11 +171,8 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
         position = this->position;
         position.y = 0.0f;
         vu0_begin_move_along_xyzw(&position, &direction, radius);
-        attack->target = target;
-        attack->attacker = this;
-        static_cast<BattleEffectOwner&>(*attack).link_owner();
-        attack->attack_kind = 1;
-        attack->attack_index = 0x12;
+        attack->set_actors(target, this);
+        attack->set_attack(1, 0x12);
         attack->unk458[0] = 0;
         vu0_store_moved_along_xyzw(&attack->position);
         s32 data = battle_get_indexed_entry(records, 0x14);
@@ -191,7 +181,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
 
         if (attack->load((void*)battle_get_indexed_entry(records, 0x12), battle_get_indexed_entry(records, 0x13), data, 1) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 2);
+            s32 slot = g_battle->app->effects->add(attack, 1, 2);
 
             if (slot >= 0)
             {
@@ -199,12 +189,12 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
                 attack->slot = slot;
                 attack->hit_interval = 20.0f;
                 BattleActionData* action_data = this->action_data[action];
-                s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, 32.0f, 80.0f);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
-                window = add_attack_window((Battle3C8390Object2*)attack, 8, 50.0f, 80.0f);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
-                window = add_attack_window((Battle3C8390Object2*)attack, 0x10, 65.0f, 80.0f);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
+                s32 window = attack->add_window(4, 32.0f, 80.0f);
+                attack->set_window_sound(window, action_data->hit_sound);
+                window = attack->add_window(8, 50.0f, 80.0f);
+                attack->set_window_sound(window, action_data->hit_sound);
+                window = attack->add_window(0x10, 65.0f, 80.0f);
+                attack->set_window_sound(window, action_data->hit_sound);
                 is_ready = 1;
             }
         }
@@ -213,7 +203,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
         {
             attack->destroy();
             attack = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 

@@ -23,7 +23,6 @@
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-struct IndexedRecordTableOwnertext_003C1A40;
 extern float D_3E4ED0[];
 extern u8 D_3E4EE0[];
 extern u8 D_3E4EF0[];
@@ -96,7 +95,7 @@ void hit_actors_around_phantom_striker(void* enemy, s32 hit_kind, s32 action, fl
 
                 if (distance < 0.0f)
                 {
-                    func_004EA000(&contact);
+                    lib_normalize_vector3((float*)&contact);
                     float actor_radius = actor->radius;
                     contact.x *= actor_radius;
                     contact.y *= actor_radius;
@@ -138,7 +137,7 @@ void BattlePhantomStrikerActor::update_skill_4()
             (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E4F50, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 30.0f);
 
-        void* attack = this->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -148,8 +147,8 @@ void BattlePhantomStrikerActor::update_skill_4()
             float start_time = (float)(u32)start_frame;
             s32 end_frame = timing->end_frame;
             float end_time = (float)(u32)end_frame;
-            add_attack_window((Battle3C8390Object2*)attack, 0x80, start_time, end_time);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window(0x80, start_time, end_time);
+            this->attack.object->set_window_sound(1, action_data->unk54);
             void* attack2 = this->attack.object;
             ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x33), 0);
         }
@@ -205,14 +204,14 @@ void BattlePhantomStrikerActor::update_skill_3()
                                                                                            (Battle27BF90Object7*)position, (Battle27BF90Object8*)rotation,
                                                                                            (s32)model, (Battle27BF90Object9*)&this->attack.slot, (float)0.0f);
 
-        void* attack = this->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
             Battle3638F0Object2* action_data = (Battle3638F0Object2*)this->action_data[action];
             Battle3638F0Object3* window_timing = (Battle3638F0Object3*)action_data->unk28;
-            add_attack_window((Battle3C8390Object2*)attack, (s8)8, (float)(u32)window_timing->unk02, (float)(u32)window_timing->unk04);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window((s8)8, (float)(u32)window_timing->unk02, (float)(u32)window_timing->unk04);
+            this->attack.object->set_window_sound(1, action_data->unk54);
             void* attack2 = this->attack.object;
             ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)50), (s32)0);
         }
@@ -240,11 +239,11 @@ void BattlePhantomStrikerActor::update_skill_3()
             if (burst != 0)
             {
                 Battle3638F0Object2* burst_action_data = (Battle3638F0Object2*)this->action_data[action];
-                set_attack_windows_enabled((Battle3C8350Object*)burst, 0);
+                burst->set_windows_enabled(0);
                 burst->window_count = 0;
                 Battle3638F0Object6* burst_timing = (Battle3638F0Object6*)burst_action_data->unk30;
-                add_attack_window((Battle3C8390Object2*)burst, (s8)4, (float)(u32)burst_timing->unk02, (float)(u32)burst_timing->unk04);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)burst, 0, burst_action_data->unk56);
+                burst->add_window((s8)4, (float)(u32)burst_timing->unk02, (float)(u32)burst_timing->unk04);
+                burst->set_window_sound(0, burst_action_data->unk56);
                 burst->hit_interval = 65535.0f;
             }
 
@@ -475,15 +474,15 @@ void BattlePhantomStrikerActor::update_attack()
                 float start_time = (float)(u32)start_frame;
                 u16 end_frame = timing->unk04;
                 float end_time = (float)(u32)end_frame;
-                add_attack_window((Battle3C8390Object2*)target, 8, start_time, end_time);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+                target->add_window(8, start_time, end_time);
+                this->attack.object->set_window_sound(1, action_data->unk54);
                 Battle364290Object4* timing2 = (Battle364290Object4*)((u8*)action_data + 0x30);
                 u16 start_frame2 = timing2->unk02;
                 float start_time2 = (float)(u32)start_frame2;
                 u16 end_frame2 = timing2->unk04;
                 float end_time2 = (float)(u32)end_frame2;
-                add_attack_window((Battle3C8390Object2*)this->attack.object, 0x10, start_time2, end_time2);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 2, action_data->unk56);
+                this->attack.object->add_window(0x10, start_time2, end_time2);
+                this->attack.object->set_window_sound(2, action_data->unk56);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2D), 0);
             }
@@ -788,7 +787,7 @@ void BattlePhantomStrikerActor::on_model_created()
         break;
     case 0x1F1:
         variant = 4;
-        color_track = (Battle364B30Object*)func_00367820(D_1B6694);
+        color_track = (Battle364B30Object*)func_00367820((s32)g_vector_track_pool);
         ((Battle364B30Object*)color_track)->func_slot0C(7);
         ((Battle364B30Object*)color_track)->func_slot18(0);
         color.x = 1.5f;

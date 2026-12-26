@@ -16,7 +16,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/adray.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
@@ -25,7 +25,7 @@ void BattleSeaGateEffect::on_model_created()
 {
     N57Owner600text_002EF9F0* effect = (N57Owner600text_002EF9F0*)this;
     ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = func_473940(effect->unk50, D_3E1018);
+    effect->unk600 = (u32)lib_find_renderable_entry((LibEntryManager*)effect->unk50, (const char*)D_3E1018);
 }
 
 /**
@@ -58,7 +58,7 @@ void BattleSeaGateEffect::update()
         return;
     }
 
-    func_003C83D0((Battle3C83D0Object6*)self);
+    BattleGeneralAttack::update();
 
     switch (self->third_step)
     {
@@ -87,10 +87,10 @@ void BattleSeaGateEffect::update()
                 }
             }
 
-            func_004CF5E0(&direction);
+            lib_normalize_vector3((float*)&direction);
             self->turn_angle = func_004CD010(dot(direction, 0.0f, 0.0f, 1.0f));
             clear_vector((LibVector4*)&angles);
-            func_004CEE30(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
             self->third_step++;
             self->start_effect_sequencer((void*)self->spin_sequence, 0);
@@ -113,30 +113,19 @@ void BattleSeaGateEffect::update()
     case 2:
         if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 120.0f))
         {
-            Battle2B8150Object6* transform = (Battle2B8150Object6*)operator new(0x210, 0);
+            LibTransform* transform = new (0) LibTransform;
 
             if (transform != 0)
             {
-                transform = (Battle2B8150Object6*)func_004DAD90(transform);
-            }
-
-            if (transform != 0)
-            {
-                void* sequencer = (void*)(s32)self->sequencer;
-
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 30);
-                    self->sequencer = 0;
-                }
+                self->release_sequencer(30);
 
                 if (!get_emitter_position((BattleEffectOwner*)&self->pool, &node_position, 3))
                 {
                     node_position = self->position;
                 }
 
-                transform->func_slot20(&node_position);
-                self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer((Battle3ACD10Object2*)transform, (void*)self->end_sequence, 1));
+                transform->set_translation_vector((const LibVector4*)&node_position);
+                self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer(transform, (void*)self->end_sequence, 1));
             }
 
             self->third_step++;
@@ -146,25 +135,6 @@ void BattleSeaGateEffect::update()
     }
 }
 
-struct Battle2F0E00Object4
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleAdrayActor* unk20;
-    BattleAdrayActor* unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xB];
-};
-
 /**
  * @brief Run Adray's Sea Gate: an effect while he prepares, then an attack on the ground under the target.
  * @param self Actor to work on.
@@ -173,70 +143,58 @@ struct Battle2F0E00Object4
 void update_adray_sea_gate(BattleAdrayActor* self)
 {
     float marker;
-    Battle2F0E00Object4 settings;
-    FieldVec4A target_position;
 
     switch (self->action_step)
     {
     case 0:
+    {
         ((BattleAdrayActor*)self)->reset_adray_skill_effects();
         self->ability_active = 1;
         self->has_placed_object = 1;
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot(self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         ((BattleActor*)self)->loop_motion_section(5, 1, 1, 0);
         self->action_step++;
-        void* old_sequencer = (void*)(s32)self->sequencer;
+        self->release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
-
-        void* skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot(self->ability)];
-        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 7)));
-        settings.unk1c = 0;
-        settings.unk18 = 0;
-        settings.unk10 = 0;
-        settings.unk14 = 0;
-        settings.unk00 = (s32)skill_data;
-        settings.unk08 = 1;
-        settings.unk0c = (s32)&self->position;
-        settings.unk30 = 0;
-        settings.unk04 = 0;
-        settings.unk14 = (s32)&self->rotation;
-        settings.unk18 = (s32)self->model;
-        settings.unk20 = self;
-        settings.unk24 = self;
-        void* start_effect = create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+        BattleIndexedData* skill_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot(self->ability)];
+        self->sequencer = (BattleSequencer*)((s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry(skill_data, 7)));
+        BattleEffectSettings settings;
+        settings.data = skill_data;
+        settings.animation_entry = 1;
+        settings.position = &self->position;
+        settings.model_entry = 0;
+        settings.rotation = &self->rotation;
+        settings.parent = self->model;
+        settings.attacker = self;
+        settings.target = self;
+        BattleEffect* start_effect = create_effect_from_settings(&settings);
 
         if (start_effect != 0)
         {
             ((BattleActor*)start_effect)->loop_motion_section(5, 1, 1, 0);
-            self->skill_effect.pool = settings.unk2a;
-            self->skill_effect.slot = settings.unk28;
-            self->skill_effect.serial = settings.unk2c;
+            self->skill_effect.pool = settings.pool;
+            self->skill_effect.slot = settings.slot;
+            self->skill_effect.serial = settings.serial;
         }
 
         self->skill_effect.object = (BattleGeneralAttack*)((s32)start_effect);
         break;
+    }
     case 1:
         get_motion_marker((BattlePartSet*)&self->part_set, &marker);
 
         if (!(marker < 1.0f))
         {
             battle_set_part_frame((BattlePartSet*)&self->part_set, 30.0f);
-            BattleSeaGateEffect* new_effect = (BattleSeaGateEffect*)new (0) BattleSeaGateEffect;
+            BattleSeaGateEffect* new_effect = new (0) BattleSeaGateEffect;
             BattleSeaGateEffect* effect = new_effect;
 
             if (effect != 0)
             {
-                effect->target = (void*)self->target;
-                effect->attacker = (void*)self;
-                ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
+                effect->set_actors(self->target, self);
                 s32 ability = self->ability;
-                effect->attack_kind = 2;
-                effect->attack_index = ability;
+                effect->set_attack(2, ability);
+                FieldVec4A target_position;
                 target_position = self->target->position;
                 target_position.y = get_ground_height(&target_position);
                 effect->position = target_position;
@@ -251,8 +209,11 @@ void update_adray_sea_gate(BattleAdrayActor* self)
                                             battle_get_indexed_entry((BattleIndexedData*)attack_data, 3), shape_data, 1) &
                         0xFF)
                     {
-                        shape_start = g_battle->app->effects;
-                        s32 slot = battle_add_effect((Battle243E90Object3*)shape_start, effect, 1, 2);
+                        s32 slot;
+                        s32 second_window;
+                        s32 third_window;
+                        BattleEffectManager* effects = g_battle->app->effects;
+                        slot = effects->add(effect, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -263,18 +224,18 @@ void update_adray_sea_gate(BattleAdrayActor* self)
                             has_failed = 0;
                             effect->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E05D0));
                             effect->hit_interval = 60.0f;
-                            add_attack_window((Battle3C8390Object2*)effect, 4, 42.0f, 140.0f);
-                            s32 second_window = add_attack_window((Battle3C8390Object2*)effect, 8, 50.0f, 75.0f);
-                            s32 third_window = add_attack_window((Battle3C8390Object2*)effect, 8, 130.0f, 160.0f);
-                            set_attack_window_power_rate((Battle3C80E0Object2*)effect, second_window, 0.5f);
-                            set_attack_window_power_rate((Battle3C80E0Object2*)effect, third_window, 0.5f);
+                            effect->add_window(4, 42.0f, 140.0f);
+                            second_window = effect->add_window(8, 50.0f, 75.0f);
+                            third_window = effect->add_window(8, 130.0f, 160.0f);
+                            effect->set_window_power_rate(second_window, 0.5f);
+                            effect->set_window_power_rate(third_window, 0.5f);
                             s32 end_sequence = battle_get_indexed_entry((BattleIndexedData*)attack_data, 9);
                             effect->spin_sequence = battle_get_indexed_entry((BattleIndexedData*)attack_data, 8);
                             effect->end_sequence = end_sequence;
                             self->sea_gate_effect.object = (BattleEffect*)effect;
                             self->sea_gate_effect.pool = 2;
                             self->sea_gate_effect.slot = slot;
-                            self->sea_gate_effect.serial = battle_get_effect_serial((Battle243E00Object2*)shape_start, 2, slot);
+                            self->sea_gate_effect.serial = effects->get_serial(2, slot);
                         }
                     }
                 }
@@ -299,13 +260,7 @@ void update_adray_sea_gate(BattleAdrayActor* self)
             self->has_placed_object = 0;
             self->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* finished_sequencer = (void*)(s32)self->sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                self->sequencer = 0;
-            }
+            self->release_sequencer(3);
         }
 
         break;

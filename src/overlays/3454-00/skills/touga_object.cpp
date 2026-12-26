@@ -3,15 +3,11 @@
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 
-class Battle2B8150Object6;
 class LibTransform;
 
 struct Battle2D1AA0Object;
 struct Battle2D1AA0Object2;
 class Battle2D1AA0Object3;
-struct Battle2D1AA0Object4;
-struct Battle2D1AA0Object5;
-
 struct Battle2D1AA0Object8
 {
     u8 unk00[0x40];
@@ -34,7 +30,7 @@ struct Battle2D1AA0Object8
     u8 unk2b4;
     u8 unk2b5[0x1B];
     Battle2D1AA0Object3* unk2d0;
-    Battle2B8150Object6* unk2d4;
+    LibTransform* unk2d4;
     s32 unk2d8;
     u8 unk2dc;
 };
@@ -100,21 +96,9 @@ public:
     u8 unk04[0x1D9];
     s8 unk1dd;
     u8 unk1de[0x46];
-    Battle2D1AA0Object4* unk224;
+    LibParticleEmitter* unk224;
     u8 unk228[0x4];
     s32 unk22c;
-};
-
-struct Battle2D1AA0Object4
-{
-    u8 unk00[0x3E4];
-    Battle2D1AA0Object5* unk3e4;
-};
-
-struct Battle2D1AA0Object5
-{
-    u8 unk00[0xA80];
-    Battle2B8150Object5* unka80;
 };
 
 /**
@@ -139,7 +123,7 @@ void BattleTougaKunai::update()
             self->unk1dd = 1;
         }
 
-        func_003C9480((Battle3C9480Object4*)self);
+        ((BattleGeneralFlightModel*)self)->BattleGeneralFlightModel::update();
 
         if (self->unk2b4 == 0)
         {
@@ -179,15 +163,15 @@ void BattleTougaKunai::update()
 
             if (particles != 0)
             {
-                Battle2D1AA0Object4* particle_emitter = particles->unk224;
+                LibParticleEmitter* particle_emitter = particles->unk224;
 
                 if (stops_particles && particle_emitter != 0)
                 {
-                    Battle2D1AA0Object5* emitter_data = particle_emitter->unk3e4;
+                    LibImageModel* emitter_data = particle_emitter->source;
 
                     if (emitter_data != 0)
                     {
-                        Battle2B8150Object5* grid = emitter_data->unka80;
+                        Battle2B8150Object5* grid = (Battle2B8150Object5*)emitter_data->reference;
                         grid->unk4c = 1;
                         grid->unk30 = 0;
                     }
@@ -202,17 +186,12 @@ void BattleTougaKunai::update()
                 }
 
                 self->unk2d0 = 0;
-                Battle2B8150Object6* sound_emitter = (Battle2B8150Object6*)operator new(0x210, 0);
+                LibTransform* sound_emitter = new (0) LibTransform;
 
                 if (sound_emitter != 0)
                 {
-                    sound_emitter = (Battle2B8150Object6*)func_004DAD90(sound_emitter);
-                }
-
-                if (sound_emitter != 0)
-                {
-                    sound_emitter->func_slot20(&last_position);
-                    self->unk2d8 = resident_sound_play_at(g_sound, 0x1E2, (LibTransform*)sound_emitter, 0, 0, 0x7F, 0);
+                    sound_emitter->set_translation_vector((const LibVector4*)&last_position);
+                    self->unk2d8 = resident_sound_play_at(g_sound, 0x1E2, sound_emitter, 0, 0, 0x7F, 0);
                     self->unk2d4 = sound_emitter;
                 }
 

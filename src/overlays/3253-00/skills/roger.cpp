@@ -16,35 +16,23 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3253-00/skills/cannon_shield.h"
 #include "overlays/3253-00/skills/cannon_shield_object.h"
 #include "overlays/3253-00/skills/heat_axe.h"
 #include "overlays/3253-00/skills/heat_whip.h"
 #include "overlays/3253-00/skills/last_ditch.h"
-#include "overlays/3253-00/skills/piercing_claw.h"
-#include "overlays/3253-00/skills/raging_helmet.h"
-#include "overlays/3253-00/skills/star_fall.h"
-#include "overlays/3253-00/skills/stream_attack.h"
+#include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/skills/stream_attack_object.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/skills/turrell_mine.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
-class Battle2B2050Object;
 class BattleActor;
 class BattleEffect;
-class LibTransform;
 
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
 class BattlePlayerActor;
-
-class Battle2C80E0Object5;
-class Battle2C86F0Object3;
-class Battle2C9920Object11;
-class Battle2CA9D0Object4;
-struct Battle3B5870Object;
 
 extern u8 D_15B980[];
 extern u8 D_3E2D78[];
@@ -52,14 +40,12 @@ extern u8 D_3E2D88[];
 extern u8 D_3E2D98[];
 extern u8 D_3E2DA0[];
 
-u32 func_0010DA50();
-
 float func_004E7600(void* object0, void* object1);
 
 /** @brief Update the ability Roger is using, unless the player cancels it into another one. */
 void BattleRogerActor::update_ability()
 {
-    if (can_cancel == 0 || !check_ability_cancel((Battle278710Object4*)this, 0))
+    if (can_cancel == 0 || !check_ability_cancel((BattlePlayerActor*)this, 0))
     {
         switch (ability)
         {
@@ -113,7 +99,7 @@ void BattleRogerActor::record_roger_damage_dealt(void* target, s32 unused, s32 u
         if (!(hp_damage <= 0) || mp_damage > 0)
         {
             if (!((BattleActor*)target)->is_down() && !((BattleActor*)target)->get_actor_disable_flags() &&
-                !(battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)this) < 2.3561945f) &&
+                !(battle_get_angle_to((BattleEffectBody*)target, (BattleActor*)this) < 2.3561945f) &&
                 !((BattleActor*)target)->get_actor_disable_flags() && g_battle->status->phase < 5)
             {
                 ((BattleActor*)target)->spin_actor(5.0f, 0.6981317f);
@@ -170,7 +156,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
         speed /= rush_timer;
         speed = ee_min(speed, 50.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)this, &velocity, 0, 1);
+        knock_back_actor((BattleActor*)this, &velocity, 0, 1);
         float timer = rush_timer - g_frame_ticks;
         rush_timer = timer;
 
@@ -183,7 +169,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)this, &zero, 0, 1);
+        knock_back_actor((BattleActor*)this, &zero, 0, 1);
         action_step++;
         break;
     }
@@ -211,16 +197,14 @@ s32 BattleRogerActor::update_roger_light_chain()
                 FieldVec4A place = position;
                 effect->position = place;
                 effect->rotation = rotation;
-                effect->target = this;
-                effect->attacker = this;
-                static_cast<BattleEffectOwner&>(*effect).link_owner();
+                effect->set_actors(this, this);
                 bool has_failed = 1;
                 set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
 
                 if (effect->load((void*)battle_get_indexed_entry(&records, 0x1B), battle_get_indexed_entry(&records, 0x1C), 0, 0) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 slot = battle_add_effect(effects, effect, 1, 2);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 slot = effects->add(effect, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -233,7 +217,7 @@ s32 BattleRogerActor::update_roger_light_chain()
                         effect->slot = slot;
                         attack_effect.pool = 2;
                         attack_effect.slot = slot;
-                        attack_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        attack_effect.serial = effects->get_serial(2, slot);
                     }
                 }
 
@@ -357,7 +341,7 @@ void BattleRogerActor::update_attack()
 {
     u8 action = this->action;
 
-    if (0 <= action && action <= 5 && check_ability_cancel((Battle278710Object4*)this, 4) != 0)
+    if (0 <= action && action <= 5 && check_ability_cancel((BattlePlayerActor*)this, 4) != 0)
     {
         can_cancel = 1;
         return;
@@ -369,7 +353,7 @@ void BattleRogerActor::update_attack()
         update_dash_attack_loop(10.0f, 12.0f);
         break;
     case 0xD:
-        if (can_cancel != 0 && check_ability_cancel((Battle278710Object4*)this, 0))
+        if (can_cancel != 0 && check_ability_cancel((BattlePlayerActor*)this, 0))
         {
             return;
         }
@@ -423,13 +407,9 @@ void BattleRogerActor::change_roger_state(u8 new_state, s32 previous_state)
                 break;
             case 90:
                 ability_active = 0;
-                void* sequencer = this->sequencer;
+                BattleSequencer* sequencer = this->sequencer;
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 BattleEffect* effect = (BattleEffect*)ability_effect.object;
 
@@ -460,13 +440,7 @@ void BattleRogerActor::change_roger_state(u8 new_state, s32 previous_state)
                 break;
             default:
                 ability_active = 0;
-                void* last_sequencer = this->sequencer;
-
-                if (last_sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 break;
             }

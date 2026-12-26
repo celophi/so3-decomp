@@ -65,7 +65,7 @@ public:
     s32 sound_handle;
     u8 is_orbiting;
     u8 unk302d[0x3];
-    s32 sequencer;
+    BattleSequencer* skill_sequencer;
     u8 unk3034[0xC];
 };
 

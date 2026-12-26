@@ -17,12 +17,11 @@
 #include "overlays/3454-00/skills/mirage_aerial_raid.h"
 #include "overlays/3454-00/skills/mirage_avenger_charge.h"
 #include "overlays/3454-00/skills/mirage_blazing_cannon.h"
-#include "overlays/3454-00/skills/mirage_crescent_locus.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/skills/mirage_current_knuckle.h"
 #include "overlays/3454-00/skills/mirage_hammer_of_might.h"
 #include "overlays/3454-00/skills/mirage_infinity_arts.h"
-#include "overlays/3454-00/skills/mirage_might_discharge.h"
-#include "overlays/3454-00/skills/mirage_triple_kick.h"
 
 /**
  * @brief Let the player continue attack 6 with another attack, once its motion is over.
@@ -252,7 +251,7 @@ void BattleMirageActor::update_ability()
             update_mirage_acrobat_locus((Battle2ED490Object3*)this);
             return;
         case 0x7D:
-            update_mirage_infinity_arts((Battle2EAB50Object5*)this);
+            update_mirage_infinity_arts((BattleMirageActor*)this);
             return;
         case 0x7E:
             update_mirage_crescent_locus();
@@ -271,13 +270,7 @@ void BattleMirageActor::update_ability()
 void BattleMirageActor::stop_mirage_skill(float last_frame)
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {

@@ -13,10 +13,9 @@
 #include "overlays/3454-00/characters/character_equipment.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_status.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/interface/bonus_announcement.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/hit_counter.h"
 
 struct Battle3BC5C0Object4;
@@ -25,14 +24,11 @@ class LibTransform;
 
 class BattleEnemyActor;
 
-struct Battle2440D0Object3;
 struct Battle2A4430Object;
 class Battle2A4430Object4;
 class Battle2A4430Object6;
 class Battle2A4430Object7;
 extern u16 D_3DCBC0[];
-
-s32 func_0010CF80();
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -220,7 +216,7 @@ s32 BattleActor::try_survive_defeat()
             chance = 140.0f;
         }
 
-        if (chance <= 160.0f * func_0010C8E0())
+        if (chance <= 160.0f * resident_random_fraction())
         {
             return 0;
         }
@@ -245,7 +241,7 @@ s32 BattleActor::try_survive_defeat()
         }
 
         recover_mp(current_record, mp);
-        func_00112400(D_1B65F8, 0x1A1, 0, 0, 0x7F, 0x40, 0);
+        resident_sound_play(g_sound, 0x1A1, 0, 0, 0x7F, 0x40, 0);
     }
     else
     {
@@ -259,7 +255,7 @@ s32 BattleActor::try_survive_defeat()
             lower_mp(record, 1);
         }
 
-        func_00112400(D_1B65F8, 0x1A1, 0, 0, 0x7F, 0x40, 0);
+        resident_sound_play(g_sound, 0x1A1, 0, 0, 0x7F, 0x40, 0);
         add_word_popup((s32)g_battle->app->word_popups, this, 0, 0, 0);
 
         if (get_equipment() != 0)
@@ -429,13 +425,6 @@ void BattleActor::recover_fury()
         }
     }
 }
-
-struct Battle2A4430Object8Bits540
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 3;
-};
 
 struct Battle2A4430Object8
 {
@@ -654,7 +643,7 @@ void BattlePooledEffect::release()
 
         if (slot >= 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk14, slot);
+            g_battle->app->effects->remove(self->unk14, slot);
         }
         else
         {
@@ -673,7 +662,7 @@ void BattleTimedEmitter::release()
 
         if (value18 >= 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, pool, value18);
+            g_battle->app->effects->remove(pool, value18);
         }
         else
         {
@@ -902,8 +891,6 @@ public:
     Battle3BC5C0Object4* unkba4;
 };
 
-u16 func_00457470(u16 value0, void* object1, s32 value2);
-
 /**
  * @brief Lower a timer that is still running, stopping at zero.
  * @param timer Timer, changed in place.
@@ -1010,7 +997,7 @@ static inline void set_earned_experience(BattleState* battle, s32 value)
         value = 0xEB2;
     }
 
-    s32 key = (func_0010CF80() & 0xFFFF) + (((u32)func_0010CF80() % 0x18) << 16);
+    s32 key = (resident_next_random_word() & 0xFFFF) + ((resident_next_random_word() % 0x18) << 16);
     battle->status->encoded_experience = value ^ key;
     battle->status->experience_key = key;
 }
@@ -1029,7 +1016,7 @@ static inline s32 get_earned_money(const BattleStatus* battle)
         return (encoded ^ 0xC843D) - 0x22D1;
     }
 
-    return func_0010CF80() & 0x3F;
+    return (s32)resident_next_random_word() & 0x3F;
 }
 
 /**
@@ -1065,7 +1052,7 @@ static inline s32 get_defeated_count(const LibSystemSettings* record)
     s32 checksum = record->checksum;
     const u8* end = (const u8*)&record->checksum;
 
-    if (checksum != (func_00457470(record->key, (void*)&record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
+    if (checksum != (lib_compute_checksum(record->key, &record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
     {
         return 0;
     }
@@ -1083,13 +1070,13 @@ static inline void set_defeated_count(LibSystemSettings* record, s32 count)
     s32 checksum = record->checksum;
     const u8* end = (const u8*)&record->checksum;
 
-    if (checksum == (func_00457470(record->key, (void*)&record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
+    if (checksum == (lib_compute_checksum(record->key, &record->checksum_start, end - (u8*)&record->checksum_start) & 0xFFFF))
     {
         count = clamp_biased(count, 99999);
         record->unk38 = count ^ 0x7CE3C7F7;
-        record->key = func_0010CF80();
+        record->key = (s32)resident_next_random_word();
         end = (const u8*)&record->checksum;
-        record->checksum = func_00457470(record->key, (void*)&record->checksum_start, end - (u8*)&record->checksum_start);
+        record->checksum = lib_compute_checksum(record->key, &record->checksum_start, end - (u8*)&record->checksum_start);
     }
 }
 
@@ -1322,7 +1309,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 if (sound >= 0)
                 {
                     LibTransform* emitter = delayed_target->sound_emitter;
-                    play_emitter_sound(emitter, sound, 0x7F, (s32)(-1500.0f + ee_abs(2000.0f) * func_0010C8E0()));
+                    play_emitter_sound(emitter, sound, 0x7F, (s32)(-1500.0f + ee_abs(2000.0f) * resident_random_fraction()));
                 }
 
                 if (mark_downed_target(self, delayed_target) && self->func_slotAC() != 0)

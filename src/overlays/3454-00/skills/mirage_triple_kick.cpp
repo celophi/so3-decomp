@@ -1,4 +1,5 @@
-#include "overlays/3454-00/skills/mirage_triple_kick.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -32,70 +33,62 @@ struct Battle2EF230Object2
  */
 void BattleMirageActor::update_mirage_triple_kick()
 {
-    Battle2EE910Object3 settings;
     u8 step = action_step;
 
     switch (step)
     {
     case 0:
+    {
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat((BattlePartSet*)part_set.parts, 0);
+        set_motion_repeat(&part_set, 0);
         action_step++;
-        void* old_sequencer = sequencer;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
-
-        void* skill_data = &ability_data[find_ability_slot(ability)];
-        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 5));
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        settings.unk00 = (s32)skill_data;
-        settings.unk04 = 0;
-        settings.unk08 = 2;
-        settings.unk0c = 1;
-        settings.unk10 = (s32)&position;
-        settings.unk18 = (s32)&rotation;
-        settings.unk1c = (s32)model;
-        settings.unk24 = this;
-        settings.unk28 = (s32)target;
-        settings.unk2c = 2;
-        settings.unk30 = ability;
-        settings.unk34 = 15.0f;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(skill_data, 5));
+        BattleAttackSettings settings;
+        settings.data = skill_data;
+        settings.model_entry = 0;
+        settings.animation_entry = 2;
+        settings.shape_entry = 1;
+        settings.position = &position;
+        settings.rotation = &rotation;
+        settings.parent = model;
+        settings.attacker = this;
+        settings.target = target;
+        settings.attack_kind = 2;
+        settings.attack_index = ability;
+        settings.hit_interval = 15.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
             attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E0FF8);
-            s32 first_window = add_attack_window((Battle3C8390Object2*)attack, 4, 14.0f, 22.0f);
-            s32 second_window = add_attack_window((Battle3C8390Object2*)attack, 4, 48.0f, 56.0f);
-            s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 83.0f, 96.0f);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, first_window, 20.0f, 45.0f);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, first_window, 0x20);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, 40.0f, 50.0f);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, 0x20);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 70.0f, 35.0f);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0x20);
-            skill_effect.pool = settings.unk3a;
-            skill_effect.slot = settings.unk38;
-            skill_effect.serial = settings.unk3c;
+            s32 first_window = attack->add_window(4, 14.0f, 22.0f);
+            s32 second_window = attack->add_window(4, 48.0f, 56.0f);
+            s32 last_window = attack->add_window(4, 83.0f, 96.0f);
+            attack->set_window_knockback(first_window, 20.0f, 45.0f);
+            attack->set_window_knockback_resistance(first_window, 0x20);
+            attack->set_window_knockback(second_window, 40.0f, 50.0f);
+            attack->set_window_knockback_resistance(second_window, 0x20);
+            attack->set_window_knockback(last_window, 70.0f, 35.0f);
+            attack->set_window_knockback_resistance(last_window, 0x20);
+            skill_effect.pool = settings.pool;
+            skill_effect.slot = settings.slot;
+            skill_effect.serial = settings.serial;
         }
 
         skill_effect.object = attack;
         break;
+    }
     case 1:
     case 3:
         Battle2B7510Object* turn = (Battle2B7510Object*)((s32)((Battle2EF230Object2*)D_3E0160) + (step != 1) * 0xC);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < turn->unk00))
+        if (!(battle_get_part_frame(&part_set) < turn->unk00))
         {
             turn_to_actor(target, turn->unk04);
             action_step++;
@@ -107,7 +100,7 @@ void BattleMirageActor::update_mirage_triple_kick()
         s32 move_offset = step != 2;
         move_offset *= 0xC;
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < *(float*)((u8*)((Battle2EF230Object2*)D_3E0160) + move_offset + 8)))
+        if (!(battle_get_part_frame(&part_set) < *(float*)((u8*)D_3E0160 + move_offset + 8)))
         {
             BattleGeneralAttack* running_attack = skill_effect.object;
 
@@ -122,18 +115,12 @@ void BattleMirageActor::update_mirage_triple_kick()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             ability_active = 0;
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* finished_sequencer = sequencer;
-
-            if (finished_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, finished_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/enemies/giant_bat.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
 
@@ -23,9 +23,7 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
-struct Battle34FBC0Object5;
 struct Battle350230Object;
 struct Battle350230Object5;
 extern u8 D_3E54C0[];
@@ -97,7 +95,7 @@ public:
     FieldVec4A unkf0;
     u8 unk100[0x74];
     s32 unk174;
-    Battle34FBC0Object5* unk178;
+    BattleBatActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -117,16 +115,6 @@ public:
     u8 unk2d8[0x8];
     FieldVec4A unk2e0;
     FieldVec4A unk2f0;
-};
-
-struct Battle34FBC0Object5
-{
-    u8 unk00[0x56A];
-    u8 unk561;
-    u8 unk562[0x61D];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcc0[0x4];
 };
 
 class Battle34FBC0Object2
@@ -174,7 +162,7 @@ struct Battle34FBC0Object6
  * @param direction Direction to fly in.
  * @param range Distance it flies.
  */
-void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range)
+void shoot_bat_sound_wave(BattleBatActor* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range)
 {
     FieldVec4A start_scale;
     FieldVec4A scale_step;
@@ -183,10 +171,10 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
 
     if (wave != 0)
     {
-        wave->unk174 = self->unkb88;
+        wave->unk174 = (s32)self->target;
         wave->unk178 = self;
         ((Battle34FBC0Object2*)&wave->unkd0)->func_slot2C();
-        s32 action = self->unk561;
+        s32 action = self->action;
         wave->unk198 = 1;
         wave->unk19c = action;
         wave->unk2b5 = 1;
@@ -196,7 +184,7 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
         wave->unkdc = range;
         init_flight_homing((FlightHoming*)&wave->unk220, 0, 0, 0.0f);
         wave->unk60 = (*position);
-        void* records = self->unkcc0;
+        void* records = (u8*)&self->effect_records;
         wave->unkf0 = direction->unk00;
         wave->unk1e2 = 0;
         wave->unk220 = D_3E54D0[0];
@@ -218,7 +206,7 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
 
         if (copied_shape_data != 0 && wave->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), copied_shape_data, 1) != 0)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), wave, 1, 2);
+            s32 slot = g_battle->app->effects->add(wave, 1, 2);
 
             if (slot >= 0)
             {
@@ -232,7 +220,7 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
         {
             wave->func_slot10();
             wave = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
 
         if (wave == 0)
@@ -352,7 +340,7 @@ void BattleBatActor::update_skill_1()
             start.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
             func_004E7600(&rotation, &direction);
-            shoot_bat_sound_wave((Battle34FBC0Object5*)this, (Battle34FBC0Object6*)D_3E54C0, (FieldVec4A*)&start, &direction, 500.0f);
+            shoot_bat_sound_wave((BattleBatActor*)this, (Battle34FBC0Object6*)D_3E54C0, (FieldVec4A*)&start, &direction, 500.0f);
         }
 
         break;
@@ -529,7 +517,7 @@ void BattleBatActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

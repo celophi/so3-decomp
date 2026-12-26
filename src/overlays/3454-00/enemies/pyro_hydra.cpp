@@ -15,7 +15,7 @@
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct Battle32A320Object
@@ -60,8 +60,8 @@ void update_lobbed_flight(Battle32A320Object* self)
         direction.w *= path_step;
         path_direction = direction;
         direction.y += self->unk2f0;
-        func_004CF5E0(&direction);
-        func_004CCC50(&new_rotation, &direction, 0.0f);
+        lib_normalize_vector3((float*)&direction);
+        lib_quaternion_from_direction_xz((float*)&new_rotation, (const LibVector4*)&direction, 0.0f);
         self->unkb0 = new_rotation;
     }
 
@@ -74,7 +74,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle32A420Object6;
 class Battle32A960Object7;
@@ -310,7 +309,7 @@ void shoot_pyro_hydra_fireball(BattlePyroHydraActor* self, Battle32A420Object6* 
         s32 action = self->action;
         fireball->unk1b8 = 1;
         fireball->unk1bc = action;
-        set_flight_homing((Battle3C9A30Object*)&fireball->unk240, 0, 0, 0.0f);
+        ((BattleFlightState*)&fireball->unk240)->set_homing(0, 0, 0.0f);
         void* records = (u8*)&self->effect_records;
         fireball->unkf8 = 1;
         fireball->unkfc = duration;
@@ -334,7 +333,7 @@ void shoot_pyro_hydra_fireball(BattlePyroHydraActor* self, Battle32A420Object6* 
                     actor += 0x20;
                 }
 
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, actor, 1, 2);
+                s32 slot = g_battle->app->effects->add(actor, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -447,8 +446,6 @@ public:
     u8 unk61;
 };
 
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Look up one of the attack's six timing entries.
  * @param data Attack data.
@@ -522,7 +519,7 @@ void BattlePyroHydraActor::update_skill_3()
                 angles.y += 0.34906584f * (i - 1);
                 const FieldVec4A* start = &self->unk60;
                 const FieldVec4A* end = &self->unkb88->position;
-                float angle = func_00142148(end->x - start->x, end->z - start->z);
+                float angle = atan2f(end->x - start->x, end->z - start->z);
                 float difference = angle - angles.y;
                 bool is_left = true;
 
@@ -556,7 +553,7 @@ void BattlePyroHydraActor::update_skill_3()
                 angles.x = 1.0f - angles.x;
                 angles.x *= -0.6981317f;
                 angles.x += 0.17453292f;
-                func_004CE4C0(&rotation, &angles);
+                lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
                 shoot_pyro_hydra_fireball((BattlePyroHydraActor*)self, (Battle32A420Object6*)D_3E27D0, &position,
                                           &rotation, 2000.0f);
             }
@@ -839,7 +836,7 @@ void BattlePyroHydraActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 struct Battle32B2F0Object2

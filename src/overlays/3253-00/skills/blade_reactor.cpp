@@ -1,4 +1,5 @@
-#include "overlays/3253-00/skills/blade_reactor.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -22,21 +23,11 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 struct BattlePartSet;
-class BattlePlayerActor;
 
 class Battle278C40Object2;
 class Battle2A0720Object4;
-struct Battle2B17D0Object2;
-struct Battle2B2C30Object;
-struct Battle3AC5F0Object5;
-class Battle3B31B0Object2;
-struct Battle3C8390Object2;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 extern float D_3E1F20[];
-extern u8 D_3E2F60[];
-
-u32 func_0010DA50();
 
 float func_004E7600(void* object0, void* object1);
 
@@ -69,13 +60,7 @@ BattleDivineWeaponAngel::~BattleDivineWeaponAngel()
 void BattleFaytActor::stop_sidestep_attack()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -110,185 +95,11 @@ struct Battle2B17D0Object3Bits546
     u8 bit2 : 6;
 };
 
-struct Battle2B17D0Object9
-{
-    u8 unk00[0x8];
-};
-
-class Battle2B17D0Object3
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-        virtual void func_slot24();
-
-        virtual void func_slot28();
-
-        virtual void func_slot2C();
-
-        virtual void func_slot30();
-
-        virtual void func_slot34();
-
-        virtual void func_slot38();
-
-        virtual void func_slot3C();
-
-        virtual void func_slot40();
-
-        virtual void func_slot44();
-
-        virtual void func_slot48();
-
-        virtual void func_slot4C();
-
-        virtual void func_slot50();
-
-        virtual void func_slot54();
-
-        virtual void func_slot58();
-
-        virtual void func_slot5C();
-
-        virtual void func_slot60();
-
-        virtual void func_slot64();
-
-        virtual void func_slot68();
-
-        virtual void func_slot6C();
-
-        virtual void func_slot70();
-
-        virtual void func_slot74();
-
-        virtual void func_slot78();
-
-        virtual void func_slot7C();
-
-        virtual void func_slot80();
-
-        virtual void func_slot84();
-
-        virtual void func_slot88();
-
-        virtual void func_slot8C();
-
-        virtual void func_slot90();
-
-        virtual void func_slot94();
-
-        virtual void func_slot98();
-
-        virtual void func_slot9C();
-
-        virtual void func_slotA0();
-
-        virtual void func_slotA4();
-
-        virtual void func_slotA8();
-
-        virtual void func_slotAC();
-
-        virtual void func_slotB0();
-
-        virtual void func_slotB4();
-
-        virtual void func_slotB8();
-
-        virtual void func_slotBC();
-
-        virtual void func_slotC0();
-
-        virtual void func_slotC4();
-
-        virtual u8 func_slotC8();
-
-        u8 unk04[0x5C];
-        FieldVec4A unk60;
-        u8 unk70[0x20];
-        u8 unk90[352];
-        u8 unk1f0[854];
-        u8 slows_in_air;
-
-        u8 is_ready;
-
-        u8 touches_ground;
-
-        u8 ignores_gravity;
-
-        u8 skips_state_update;
-
-        u8 has_vanished;
-
-        u8 unk545_2;
-
-        u8 aligns_to_model;
-
-        u8 is_landing;
-
-        u8 fades_when_blocking_view;
-
-        u8 snaps_to_standing;
-
-        u8 was_restarted;
-        u8 unk547[0x28];
-        u8 unk571;
-        u8 unk572[0x125];
-        float unk698;
-        u8 unk69c[0x18];
-        float unk6b4;
-        u8 unk6b8[0x3D0];
-        FieldVec4A unka90;
-        u8 unkaa0[0xE8];
-        BattleActor* unkb88;
-        u8 unkb8c[0x2C];
-        s32 unkbb8;
-        u8 unkbbc[0x125];
-        s8 unkcd1;
-        u8 unkcd2[0xC];
-        u8 unkcdf;
-        u8 unkce0[0x5];
-        s8 unkce5;
-        u8 unkce6[0xA7];
-        Battle2B17D0Object9 unkda4[6];
-        u8 unkdd4[0x20E8];
-        Battle2B17D0Object2* unk2ec0;
-        s16 unk2ec4;
-        s16 unk2ec6;
-        s32 unk2ec8;
-        u8 unk2ec0_old[0x10];
-};
-
 struct Battle2B17D0Object5
 {
     u8 unk00[0x8];
     float unk08;
     float unk0c;
-};
-
-struct Battle2B17D0Object2
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x23C];
-    s32 unk33c;
-    u8 unk340[0x54];
-    float unk394;
-    u8 unk398[0x12];
-    s8 unk3aa;
 };
 
 struct Battle2B17D0Object4
@@ -349,16 +160,16 @@ void BattleFaytActor::update_sidestep_attack()
         float step = 0.80285144f;
         float left = angle - step;
         float right = step + angle;
-        func_004E6CF0(left, &sine_cosine);
+        lib_compute_sine_cosine_pair_degree9(left, (LibVector4*)&sine_cosine);
         clear_vector((LibVector4*)&left_direction);
         left_direction.x = sine_cosine.unk08;
         left_direction.z = sine_cosine.unk0c;
-        func_004EA000(&left_direction);
-        func_004E6CF0(right, &sine_cosine);
+        lib_normalize_vector3((float*)&left_direction);
+        lib_compute_sine_cosine_pair_degree9(right, (LibVector4*)&sine_cosine);
         clear_vector((LibVector4*)&right_direction);
         right_direction.x = sine_cosine.unk08;
         right_direction.z = sine_cosine.unk0c;
-        func_004EA000(&right_direction);
+        lib_normalize_vector3((float*)&right_direction);
         g_ground_test_radius = 5.0f;
         float left_distance = cast_battle_ray(&origin, &left_direction, &hit, 1, this, 1, 500.0f, 100.0f);
         float right_distance = cast_battle_ray(&origin, &right_direction, &hit, 1, this, 1, 500.0f, 100.0f);
@@ -417,13 +228,9 @@ void BattleFaytActor::update_sidestep_attack()
             set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
             action_counter2++;
             BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
-            void* sequencer = this->sequencer;
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
 
             this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 5));
 
@@ -436,12 +243,9 @@ void BattleFaytActor::update_sidestep_attack()
 
             if (attack != 0)
             {
-                attack->target = target;
-                attack->attacker = this;
-                static_cast<BattleEffectOwner&>(*attack).link_owner();
+                attack->set_actors(target, this);
                 s32 ability = this->ability;
-                attack->attack_kind = 2;
-                attack->attack_index = ability;
+                attack->set_attack(2, ability);
                 position = this->position;
                 attack->position = position;
                 rotation = this->rotation;
@@ -454,8 +258,8 @@ void BattleFaytActor::update_sidestep_attack()
                 {
                     if (attack->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 2), shape_data, 1) & 0xFF)
                     {
-                        void* effects = g_battle->app->effects;
-                        s32 slot = battle_add_effect((Battle243E90Object3*)effects, attack, 1, 2);
+                        BattleEffectManager* effects = g_battle->app->effects;
+                        s32 slot = effects->add(attack, 1, 2);
 
                         if (slot >= 0)
                         {
@@ -463,10 +267,10 @@ void BattleFaytActor::update_sidestep_attack()
                             attack->slot = slot;
                             attack->hit_interval = 8.0f;
                             has_failed = 0;
-                            add_attack_window((Battle3C8390Object2*)attack, 4, 26.0f, 45.0f);
+                            attack->add_window(4, 26.0f, 45.0f);
                             ability_effect.pool = 2;
                             ability_effect.slot = slot;
-                            ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                            ability_effect.serial = effects->get_serial(2, slot);
                         }
                     }
                 }
@@ -495,13 +299,7 @@ void BattleFaytActor::update_sidestep_attack()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = this->sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -514,13 +312,7 @@ void BattleFaytActor::update_sidestep_attack()
 void BattleFaytActor::func_002B7190()
 {
     ability_active = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -567,11 +359,7 @@ void BattleFaytActor::func_002B7280()
         action_step++;
         BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
 
-        if (this->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, this->sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, 5));
 
@@ -584,12 +372,9 @@ void BattleFaytActor::func_002B7280()
 
         if (attack != 0)
         {
-            attack->target = target;
-            attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*attack).link_owner();
+            attack->set_actors(target, this);
             s32 ability = this->ability;
-            attack->attack_kind = 2;
-            attack->attack_index = ability;
+            attack->set_attack(2, ability);
             attack->position = position = this->position;
             attack->rotation = rotation = this->rotation;
             attack->emitter_count = 9;
@@ -602,8 +387,8 @@ void BattleFaytActor::func_002B7280()
                 if (attack->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 1), shape_data, 1) & 0xFF)
                 {
                     s32 slot;
-                    void* effects = g_battle->app->effects;
-                    slot = battle_add_effect((Battle243E90Object3*)effects, attack, 1, 2);
+                    BattleEffectManager* effects = g_battle->app->effects;
+                    slot = effects->add(attack, 1, 2);
 
                     if (slot >= 0)
                     {
@@ -611,13 +396,13 @@ void BattleFaytActor::func_002B7280()
                         attack->slot = slot;
                         attack->hit_interval = 8.0f;
                         has_failed = 0;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 21.0f, 41.0f);
-                        s32 window = add_attack_window((Battle3C8390Object2*)attack, 8, 57.0f, 87.0f);
-                        set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x20);
-                        set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x153);
+                        attack->add_window(4, 21.0f, 41.0f);
+                        s32 window = attack->add_window(8, 57.0f, 87.0f);
+                        attack->set_window_knockback_resistance(window, 0x20);
+                        attack->set_window_sound(window, 0x153);
                         ability_effect.pool = 2;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                        ability_effect.serial = effects->get_serial(2, slot);
                     }
                 }
             }
@@ -644,13 +429,9 @@ void BattleFaytActor::func_002B7280()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer = this->sequencer;
+            BattleSequencer* sequencer = this->sequencer;
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -756,7 +537,7 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
     {
         height = position.y;
         func_004E7600(&this->rotation, &forward);
-        Battle2B2050Object* node = (Battle2B2050Object*)func_4A0B70((u32)model, D_3E2020);
+        Battle2B2050Object* node = (Battle2B2050Object*)lib_find_named_entry(model, D_3E2020);
 
         if (node->unk61 == 0)
         {
@@ -791,12 +572,9 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
 
     if (attack != 0)
     {
-        attack->target = target;
-        attack->attacker = this;
-        static_cast<BattleEffectOwner&>(*attack).link_owner();
+        attack->set_actors(target, this);
         s32 ability = this->ability;
-        attack->attack_kind = 2;
-        attack->attack_index = ability;
+        attack->set_attack(2, ability);
         attack->position = position;
         attack->rotation = rotation = this->rotation;
         attack->model->linked = model;
@@ -809,7 +587,7 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
         {
             if (attack->load((void*)battle_get_indexed_entry(data, first), battle_get_indexed_entry(data, second), shape_data, 1) & 0xFF)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, attack, 1, 4);
+                s32 slot = g_battle->app->effects->add(attack, 1, 4);
 
                 if (slot >= 0)
                 {
@@ -820,11 +598,11 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
                     if (strike != 0)
                     {
                         attack->shape_follows_node = 1;
-                        attack->shape_node = (void*)func_4A0B70((u32)attack->model, D_3E2048);
+                        attack->shape_node = (void*)lib_find_named_entry(attack->model, D_3E2048);
                     }
 
                     attack->hit_interval = hit_interval;
-                    add_attack_window((Battle3C8390Object2*)attack, 4, start_frame, end_frame);
+                    attack->add_window(4, start_frame, end_frame);
                 }
             }
         }
@@ -889,13 +667,9 @@ void BattleFaytActor::update_blade_reactor()
         create_blade_reactor_attack(0);
         void* record = &ability_data[find_ability_slot((s32)ability)];
 
-        if (this->sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, this->sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
-        void* last_sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)record, 0xB));
+        BattleSequencer* last_sequencer = (BattleSequencer*)battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)record, 0xB));
 
         if (last_sequencer == 0)
         {
@@ -904,7 +678,7 @@ void BattleFaytActor::update_blade_reactor()
 
         if (last_sequencer != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 300);
+            g_battle->app->sequencers->schedule_release(last_sequencer, 300);
         }
 
         break;
@@ -944,7 +718,7 @@ void BattleFaytActor::update_blade_reactor()
             action_counter3 = 1;
         }
 
-        float timer = unkcc0 + D_1B66B4;
+        float timer = unkcc0 + g_frame_ticks;
         unkcc0 = timer;
 
         if (!(timer < wait_time))
@@ -957,7 +731,7 @@ void BattleFaytActor::update_blade_reactor()
                 action_counter2 = 0;
                 action_counter3 = 0;
                 create_blade_reactor_attack(1);
-                void* sequencer3 = battle_start_sequencer(
+                BattleSequencer* sequencer3 = battle_start_sequencer(
                     this,
                     (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xC));
 
@@ -968,7 +742,7 @@ void BattleFaytActor::update_blade_reactor()
 
                 if (sequencer3 != 0)
                 {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 300);
+                    g_battle->app->sequencers->schedule_release(sequencer3, 300);
                 }
             }
             else
@@ -987,7 +761,7 @@ void BattleFaytActor::update_blade_reactor()
             action_counter2 = 0;
             action_counter3 = 0;
             create_blade_reactor_attack(1);
-            void* sequencer4 = battle_start_sequencer(
+            BattleSequencer* sequencer4 = battle_start_sequencer(
                 this, (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xC));
 
             if (sequencer4 == 0)
@@ -997,7 +771,7 @@ void BattleFaytActor::update_blade_reactor()
 
             if (sequencer4 != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer4, 300);
+                g_battle->app->sequencers->schedule_release(sequencer4, 300);
             }
         }
         else if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 59.0f))
@@ -1040,7 +814,7 @@ void BattleFaytActor::update_blade_reactor()
             action_counter3 = 1;
         }
 
-        float timer2 = unkcc0 + D_1B66B4;
+        float timer2 = unkcc0 + g_frame_ticks;
         unkcc0 = timer2;
 
         if (!(timer2 < 0.0f))
@@ -1052,7 +826,7 @@ void BattleFaytActor::update_blade_reactor()
                 action_step = 8;
                 action_counter2 = 0;
                 action_counter3 = 0;
-                void* sequencer5 = battle_start_sequencer(
+                BattleSequencer* sequencer5 = battle_start_sequencer(
                     this,
                     (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xD));
 
@@ -1063,7 +837,7 @@ void BattleFaytActor::update_blade_reactor()
 
                 if (sequencer5 != 0)
                 {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer5, 300);
+                    g_battle->app->sequencers->schedule_release(sequencer5, 300);
                 }
             }
             else
@@ -1079,7 +853,7 @@ void BattleFaytActor::update_blade_reactor()
             action_step = 8;
             action_counter2 = 0;
             action_counter3 = 0;
-            void* sequencer6 = battle_start_sequencer(
+            BattleSequencer* sequencer6 = battle_start_sequencer(
                 this, (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&ability_data[find_ability_slot((s32)ability)])), 0xD));
 
             if (sequencer6 == 0)
@@ -1089,7 +863,7 @@ void BattleFaytActor::update_blade_reactor()
 
             if (sequencer6 != 0)
             {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer6, 300);
+                g_battle->app->sequencers->schedule_release(sequencer6, 300);
             }
         }
         else if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 151.0f))
@@ -1118,7 +892,7 @@ void BattleFaytActor::update_blade_reactor()
             last_wait_time = 0.0f;
         }
 
-        float timer3 = unkcc0 + D_1B66B4;
+        float timer3 = unkcc0 + g_frame_ticks;
         unkcc0 = timer3;
 
         if (!(timer3 < last_wait_time))
@@ -1143,12 +917,8 @@ void BattleFaytActor::update_blade_reactor()
     {
         ability_active = 0;
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
     }
 }

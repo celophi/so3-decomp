@@ -1,59 +1,40 @@
 #include "overlays/3454-00/interface/battle_interface_input.h"
-
-struct Battle220790Object4
-{
-    s16 unk00;
-    u8 unk02[0xC2];
-};
-
-struct Battle220790Object5
-{
-    u8 unk00[0x20];
-    u8 unk20[0xF4];
-};
-
-struct Battle220790Object2
-{
-    u8 unk00[0xC7E8];
-    Battle220790Object4 unkc7e8[10];
-    Battle220790Object5 unkcf90[10];
-};
+#include "overlays/1067-00/field_runtime.h"
 
 /**
- * @brief Find the equipment values of a character: first among the eight party records, then among the ten records of
- *        the field values.
- * @param battle Battle state, not used.
+ * @brief Find the name of a character: first among the eight party records, then among the ten records of the field
+ *        values.
  * @param character_id Character to look for.
- * @return Values inside the character's equipment record, or 0 when there is no such character.
+ * @return Name inside the character's equipment record, or null when there is no such character.
  */
-void* func_00220790(void* battle, s32 character_id)
+char* BattleCharacterNames::get_character_name(s32 character_id)
 {
-    BattleState* root = g_battle;
-    Battle220790Object5* party_equipment = (Battle220790Object5*)root->party_equipment;
-    Battle220790Object4* party_records = (Battle220790Object4*)root->party_records;
+    BattleState* battle = g_battle;
+    LibCharacterEquipment* equipment = battle->party_equipment;
+    LibCharacterRecord* records = battle->party_records;
 
     for (s32 i = 0; i < 8; i++)
     {
-        if (character_id == party_records[i].unk00)
+        if (character_id == records[i].character_id)
         {
-            party_equipment += i;
-            return party_equipment->unk20;
+            equipment += i;
+            return equipment->character_name;
         }
     }
 
-    s32 j;
-    Battle220790Object5* field_equipment;
-    Battle220790Object4* field_records;
-    Battle220790Object2* field_values = root->field_values;
-    field_records = field_values->unkc7e8;
-    field_equipment = field_values->unkcf90;
+    s32 i;
+    LibCharacterEquipment* reserve_equipment;
+    LibCharacterRecord* reserve_records;
+    FieldRuntimeValues* field_values = battle->field_values;
+    reserve_records = field_values->reserve_records;
+    reserve_equipment = field_values->reserve_equipment;
 
-    for (j = 0; j < 10; j++)
+    for (i = 0; i < 10; i++)
     {
-        if (character_id == field_records[j].unk00)
+        if (character_id == reserve_records[i].character_id)
         {
-            field_equipment += j;
-            return field_equipment->unk20;
+            reserve_equipment += i;
+            return reserve_equipment->character_name;
         }
     }
 
@@ -117,7 +98,7 @@ s32 is_off_screen(BattleState* battle, const FieldVec4A* position)
     float y = battle->viewport_height;
     vu0_set_vf20_vf21_vf22_vf23_vf30(near_width, x, height, y, 2048.0f);
     vu0_div_q_vf20x_vf21x();
-    vu0_load_matrix(battle->app->screen_matrix);
+    vu0_load_matrix(&battle->app->screen_matrix);
     vu0_load_position_vf5(position);
     vu0_link_wait_q();
     vu0_addq_x_vf31_vf0_q();
@@ -137,41 +118,35 @@ s32 is_off_screen(BattleState* battle, const FieldVec4A* position)
 }
 
 /**
- * @brief Fill the shared battle state: controllers, the viewport of the display, and the system settings and party
+ * @brief Fill the shared battle state: the pads, the viewport of the display, and the system settings and party
  *        records of the resident data.
- * @param self Battle state.
- * @param app Battle application, which holds the controllers and the display.
+ * @param app Battle app, which holds the pads and the display.
  */
-void init_battle_data(BattleState* self, BattleApp* app)
+void BattleState::init(BattleApp* app)
 {
-    memset(self, 0, 120);
-    self->app = app;
-    self->pads = app->pads;
-    LibDisplay* display = self->app->display;
-    self->aspect_ratio = 1.3333334f * (1.0714285f * display->display_area.height) / display->display_area.width;
-    self->viewport_left = 0x800 - display->display_area.width / 2;
-    self->viewport_top = 0x800 - display->display_area.height / 2;
-    self->viewport_right = 0x800 + display->display_area.width / 2;
-    self->viewport_bottom = 0x800 + display->display_area.height / 2;
-    ((LibDisplay*)display)->get_area_scale(&self->area_scale_x, &self->area_scale_y);
-    self->viewport_width = self->viewport_right - self->viewport_left;
-    self->viewport_height = self->viewport_bottom - self->viewport_top;
-    s32 entries = (s32)resident_get_entry_table(resident_get_system());
-    self->settings = (LibSystemSettings*)(resident_find_entry((void*)entries, 1));
-    self->party_records = (void*)(resident_find_entry((void*)entries, 2));
-    self->party_equipment = (void*)(resident_find_entry((void*)entries, 3));
-    self->bonus_values = (LibProtectedValues*)(resident_find_entry((void*)entries, 7));
-    self->field_values = (Battle220790Object2*)(resident_find_entry((void*)entries, 4));
+    memset(this, 0, sizeof(*this));
+    this->app = app;
+    pads = app->pads;
+    LibDisplay* display = this->app->display;
+    aspect_ratio = 1.3333334f * (1.0714285f * display->display_area.height) / display->display_area.width;
+    viewport_left = 0x800 - display->display_area.width / 2;
+    viewport_top = 0x800 - display->display_area.height / 2;
+    viewport_right = 0x800 + display->display_area.width / 2;
+    viewport_bottom = 0x800 + display->display_area.height / 2;
+    display->get_area_scale(&area_scale_x, &area_scale_y);
+    viewport_width = viewport_right - viewport_left;
+    viewport_height = viewport_bottom - viewport_top;
+    ResidentEntryTable* entries = resident_get_entry_table(resident_get_system());
+    settings = (LibSystemSettings*)resident_find_entry(entries, 1);
+    party_records = (LibCharacterRecord*)resident_find_entry(entries, 2);
+    party_equipment = (LibCharacterEquipment*)resident_find_entry(entries, 3);
+    bonus_values = (LibProtectedValues*)resident_find_entry(entries, 7);
+    field_values = (FieldRuntimeValues*)resident_find_entry(entries, 4);
 }
 
-/**
- * @brief Construct the shared battle state with the frame time of the current frame.
- * @param self Battle state.
- * @return The battle state.
- */
-void* construct_battle_data(BattleState* self)
+/** @brief Start with the frame time of the current frame. */
+BattleState::BattleState()
 {
-    self->frame_ticks = g_frame_ticks;
-    self->frame_step = g_frame_ticks;
-    return self;
+    frame_ticks = g_frame_ticks;
+    frame_step = g_frame_ticks;
 }

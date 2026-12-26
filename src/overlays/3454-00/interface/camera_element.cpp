@@ -1,33 +1,10 @@
-#include "overlays/3454-00/interface/camera_element.h"
+#include "overlays/3454-00/battle_camera.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/lib/blur.h"
 #include "overlays/lib/camera.h"
-
-class BattleActor;
-class LibTransform;
-
-class Battle244780Object;
-struct Battle244930Object;
-class Battle244930Object2;
-struct Battle244BB0Object2;
-struct Battle244BB0Object4;
-struct Battle2458F0Object2;
-struct Battle2458F0Object6;
-struct Battle2458F0Object7;
-struct Battle2458F0Object8;
-struct Battle245E50Object3;
-struct Battle245E50Object5;
-struct Battle245E50Object7;
-struct Battle245E50Object8;
-struct Battle2462E0Object4;
-struct Battle2462E0Object6;
-struct Battle2462E0Object7;
-struct Battle24A850Object7;
-struct Battle265660Object2;
-struct Battle265660Object3;
 
 extern u8 D_1B60C0[8];
 extern u8 D_1B60C8[4];
@@ -42,24 +19,15 @@ extern s8 D_1B6470;
 extern s8 D_1B6474;
 extern float D_1B6478;
 extern float D_1B647C;
-extern void* D_1B6650;
 extern u8 D_3DC690[];
 extern float D_3DC8A8[];
 extern float D_3DC8B8[];
 extern FieldVec4B D_3E65F0;
 extern FieldVec4B D_3E6600;
 
-s32 func_0010CAA0(s32 value0);
-
-s32 func_0010CF80();
-
-float func_004CCBE0(void* object0, void* object1);
-
 void func_004CE980(void* object0, const void* object1);
 
 void func_004CF6C0(void* object0, const void* object1, const void* object2);
-
-void func_004CFF80(void* object0);
 
 s32 func_004E29E0(void* object0, void* object1);
 
@@ -78,7 +46,7 @@ void BattleCamera::apply_camera_state()
         camera->width_scale = distance_scale;
         camera->copy_translation((const LibVector4*)&position);
         FieldVec4A orientation = position;
-        func_004CEE30(&orientation, &target, roll);
+        lib_direction_angles_xz((LibVector4*)&orientation, (const LibVector4*)&target, roll);
         camera->convert_rotation((const LibVector4*)&orientation);
     }
 
@@ -164,8 +132,6 @@ BattleCameraElement::~BattleCameraElement()
 }
 #pragma pop
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Set the screen area and depth range a camera draws to.
  * @param target Camera.
@@ -198,7 +164,7 @@ static inline void set_viewport(LibCamera* target, float x, float y, float near_
 BattleCameraElement::BattleCameraElement(void* display)
 {
     BattleCameraElement* self = (BattleCameraElement*)this;
-    LibCamera* camera = (LibCamera*)func_00100AC0(0x880, 0);
+    LibCamera* camera = (LibCamera*)operator new(0x880, 0);
 
     if (camera != 0)
     {

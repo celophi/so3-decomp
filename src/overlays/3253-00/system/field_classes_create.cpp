@@ -17,10 +17,8 @@ class BattleActor;
 
 class BattleEnemyActor;
 
-struct Battle220570Object;
 struct Battle221920Object2;
 struct Battle23DAE0Object6;
-class Battle265080Object;
 struct Battle266080Object2;
 /** The battle app's copies of the party's records and equipment. */
 struct BattlePartyRecords
@@ -88,7 +86,7 @@ void create_stage_and_party(BattleSetup* self)
         break;
     }
 
-    set_current_stage((Battle265080Object*)self->app->stage_holder, (s32)field);
+    self->app->stage_holder->set_stage((BattleStage*)field);
     characters = self->app->characters;
     files = self->files;
     has_controlled_id = false;
@@ -131,7 +129,7 @@ void create_stage_and_party(BattleSetup* self)
 
             for (s32 ability = 0; ability < 0x20; ability++)
             {
-                if (func_004093B0((void*)actor->get_equipment(), actor->record->character_id, ability, 0, 0, 0, 0, 0) != 0)
+                if (((LibCharacterEquipment*)actor->get_equipment())->get_skill_mastery(actor->record->character_id, ability, 0, 0, 0, 0, 0) != 0)
                 {
                     actor->has_skills = 1;
                     break;
@@ -159,14 +157,7 @@ void create_stage_and_party(BattleSetup* self)
 
     if (self->app->kernel == 0)
     {
-        void* kernel = operator new(0xD0, 2199, D_3DFA28);
-
-        if (kernel != 0)
-        {
-            kernel = construct_battle_kernel((Battle220570Object*)kernel);
-        }
-
-        self->app->kernel = (BattleKernel*)kernel;
+        self->app->kernel = new (2199, D_3DFA28) BattleKernel;
     }
 
     void* menu = operator new(0x24, 2203, D_3DFA28);
@@ -190,7 +181,7 @@ void create_stage_and_party(BattleSetup* self)
     BattleNoticePanel* notices = new (2223, D_3DFA28) BattleNoticePanel;
     ((LibRenderer*)g_renderer)->append_node(notices, -1);
     g_battle->app->notices = notices;
-    func_0013DAA0(0);
+    FlushCache(0);
 }
 
 /**

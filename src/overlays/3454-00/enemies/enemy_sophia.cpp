@@ -9,11 +9,11 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/characters/magic_manager.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/sophia_attack_long_effect.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
@@ -25,25 +25,6 @@ class BattleEnemyActor;
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
 
-struct Battle308170Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleEnemySophiaActor* unk20;
-    BattleEnemySophiaActor* unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xB];
-};
-
 /**
  * @brief Run Meteor Swarm: show the cast effect, start the magic on the target near the end of the motion and hold the
  *        pose until the magic is over.
@@ -51,47 +32,40 @@ struct Battle308170Object2
 void BattleEnemySophiaActor::update_skill_6()
 {
     s32 marker;
-    Battle308170Object2 settings;
     s32 step = action_step;
 
     switch (step)
     {
     case 0:
+    {
         action_step = step + 1;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(records, 0x27));
-        settings.unk1c = 0;
-        settings.unk18 = 0;
-        settings.unk10 = 0;
-        settings.unk14 = 0;
-        settings.unk00 = (s32)records;
-        settings.unk04 = 0x25;
-        settings.unk08 = 0x26;
-        settings.unk0c = (s32)&position;
-        settings.unk30 = 0;
-        settings.unk14 = (s32)&rotation;
-        settings.unk18 = (s32)model;
-        settings.unk20 = this;
-        settings.unk24 = this;
-        s32 effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+        BattleEffectSettings settings;
+        settings.data = records;
+        settings.model_entry = 37;
+        settings.animation_entry = 38;
+        settings.position = &position;
+        settings.rotation = &rotation;
+        settings.parent = model;
+        settings.attacker = this;
+        settings.target = this;
+        BattleEffect* effect = create_effect_from_settings(&settings);
 
         if (effect != 0)
         {
-            magic_effect.pool = settings.unk2a;
-            magic_effect.slot = settings.unk28;
-            magic_effect.serial = settings.unk2c;
+            magic_effect.pool = settings.pool;
+            magic_effect.slot = settings.slot;
+            magic_effect.serial = settings.serial;
         }
 
         magic_effect.object = (BattleEffect*)effect;
         break;
+    }
     case 1:
         if (!(battle_get_part_frame(&part_set) < 50.0f))
         {
@@ -107,7 +81,7 @@ void BattleEnemySophiaActor::update_skill_6()
     case 2:
         if (!(battle_get_part_frame(&part_set) < 458.0f))
         {
-            s32 entry = start_magic_on_target(g_battle->app->magic, 0x11, this, (s32)target, (void*)battle_get_indexed_entry(&effect_records, 0x2D), 0);
+            s32 entry = g_battle->app->magic->start_on_target(SPELL_METEOR_SWARM, this, target, (void*)battle_get_indexed_entry(&effect_records, 0x2D), 0);
 
             if (entry >= 0)
             {
@@ -134,13 +108,13 @@ void BattleEnemySophiaActor::update_skill_6()
 
         break;
     case 4:
-        void* counter = (void*)action_counter2;
+        s32 counter = action_counter2;
 
-        if ((s32)counter != 0xFF)
+        if (counter != 0xFF)
         {
-            if (is_magic_slot_finished((s32)g_battle->app->magic, counter) != 0)
+            if (g_battle->app->magic->is_slot_finished(counter) != 0)
             {
-                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)counter);
+                g_battle->app->magic->release_slot(counter);
                 set_motion_repeat(&part_set, 0);
                 action_step++;
                 return;
@@ -164,44 +138,17 @@ void BattleEnemySophiaActor::update_skill_6()
     }
 }
 
-struct Battle308440Object4
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleEnemySophiaActor* unk20;
-    BattleEnemySophiaActor* unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
 /** @brief Run Lightning Blast: show the cast effect, turn to the target and start the magic. */
 void BattleEnemySophiaActor::update_skill_5()
 {
-    Battle308440Object4 settings;
-
     if (action_step <= 2 && g_battle->status->phase >= 6)
     {
         BattleSequencer* sequencer = this->sequencer;
 
         if (sequencer != 0)
         {
-            sequencer->signal7 = 1;
-            BattleSequencer* sequencer2 = this->sequencer;
-
-            if (sequencer2 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 20);
-                this->sequencer = 0;
-            }
+            sequencer->signals[7] = 1;
+            release_sequencer(20);
         }
 
         action_step = 3;
@@ -212,44 +159,42 @@ void BattleEnemySophiaActor::update_skill_5()
     switch (step)
     {
     case 0:
+    {
         action_step = step + 1;
         BattleSequencer* sequencer3 = this->sequencer;
         BattleIndexedData* records = &effect_records;
 
         if (sequencer3 != 0)
         {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 3);
+            g_battle->app->sequencers->schedule_release(sequencer3, 3);
             this->sequencer = 0;
         }
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(records, 0x24));
-        settings.unk1c = 0;
-        settings.unk18 = 0;
-        settings.unk10 = 0;
-        settings.unk14 = 0;
-        settings.unk00 = (s32)records;
-        settings.unk04 = 0x22;
-        settings.unk08 = 0x23;
-        settings.unk0c = (s32)&position;
-        settings.unk30 = 0;
-        settings.unk14 = (s32)&rotation;
-        settings.unk18 = (s32)model;
-        settings.unk20 = this;
-        settings.unk24 = this;
-        BattleEffect* effect = (BattleEffect*)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+        BattleEffectSettings settings;
+        settings.data = records;
+        settings.model_entry = 34;
+        settings.animation_entry = 35;
+        settings.position = &position;
+        settings.rotation = &rotation;
+        settings.parent = model;
+        settings.attacker = this;
+        settings.target = this;
+        BattleEffect* effect = create_effect_from_settings(&settings);
 
         if (effect != 0)
         {
             effect->follows_owner_position = 1;
             effect->follows_owner_rotation = 1;
             effect->follows_owner_direction = 0;
-            magic_effect.pool = settings.unk2a;
-            magic_effect.slot = settings.unk28;
-            magic_effect.serial = settings.unk2c;
+            magic_effect.pool = settings.pool;
+            magic_effect.slot = settings.slot;
+            magic_effect.serial = settings.serial;
         }
 
         magic_effect.object = effect;
         break;
+    }
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 121.0f))
         {
@@ -266,17 +211,11 @@ void BattleEnemySophiaActor::update_skill_5()
 
             if (sequencer4 != 0)
             {
-                sequencer4->signal7 = 1;
-                BattleSequencer* sequencer5 = this->sequencer;
-
-                if (sequencer5 != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer5, 20);
-                    this->sequencer = 0;
-                }
+                sequencer4->signals[7] = 1;
+                release_sequencer(20);
             }
 
-            start_magic_on_target(g_battle->app->magic, 4, this, (s32)this->target, (void*)battle_get_indexed_entry(&effect_records, 0x2C), 0);
+            g_battle->app->magic->start_on_target(SPELL_LIGHTNING_BLAST, this, this->target, (void*)battle_get_indexed_entry(&effect_records, 0x2C), 0);
             return;
         }
 
@@ -285,13 +224,7 @@ void BattleEnemySophiaActor::update_skill_5()
         if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer6 = this->sequencer;
-
-            if (sequencer6 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer6, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -318,28 +251,18 @@ void BattleEnemySophiaActor::update_skill_4()
         void* entry = (void*)battle_get_indexed_entry(&effect_records, 0x2B);
         set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)entry);
         set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&records, 0));
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&records, 6));
-        start_magic_on_target(g_battle->app->magic, 0xF, this, (s32)target, entry, 0);
+        g_battle->app->magic->start_on_target(SPELL_BLOOD_SCYLLA, this, target, entry, 0);
         break;
     default:
         if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer2 = this->sequencer;
-
-            if (sequencer2 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -354,7 +277,7 @@ void BattleEnemySophiaActor::update_skill_3()
     case 0:
         if (!(battle_get_part_frame(&part_set) < 90.0f))
         {
-            start_magic_on_target(g_battle->app->magic, 7, this, (s32)target, (void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
+            g_battle->app->magic->start_on_target(SPELL_GREMLIN_LAIR, this, target, (void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
             action_step++;
         }
 
@@ -380,7 +303,7 @@ void BattleEnemySophiaActor::update_skill_2()
         if (!(battle_get_part_frame(&part_set) < 97.0f))
         {
             action_step++;
-            s32 entry = start_magic_on_target(g_battle->app->magic, 0xB, this, (s32)target, (void*)battle_get_indexed_entry(&effect_records, 0x29), 0);
+            s32 entry = g_battle->app->magic->start_on_target(SPELL_RAY, this, target, (void*)battle_get_indexed_entry(&effect_records, 0x29), 0);
 
             if (entry >= 0)
             {
@@ -404,13 +327,13 @@ void BattleEnemySophiaActor::update_skill_2()
 
         break;
     case 2:
-        void* counter = (void*)action_counter2;
+        s32 counter = action_counter2;
 
-        if ((s32)counter != 0xFF)
+        if (counter != 0xFF)
         {
-            if (is_magic_slot_finished((s32)g_battle->app->magic, counter) != 0)
+            if (g_battle->app->magic->is_slot_finished(counter) != 0)
             {
-                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)counter);
+                g_battle->app->magic->release_slot(counter);
                 set_motion_repeat(&part_set, 0);
                 action_step++;
                 return;
@@ -428,13 +351,7 @@ void BattleEnemySophiaActor::update_skill_2()
         if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer = (void*)(s32)this->sequencer;
-
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
@@ -459,97 +376,64 @@ void BattleEnemySophiaActor::update_skill_1()
         void* entry = (void*)battle_get_indexed_entry(&effect_records, 40);
         set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)entry);
         set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&records, 0));
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&records, 5));
-        start_magic_on_target(g_battle->app->magic, 8, this, (s32)target, entry, 0);
+        g_battle->app->magic->start_on_target(SPELL_IFRIT_SWORD, this, target, entry, 0);
         break;
     default:
         if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* sequencer2 = this->sequencer;
-
-            if (sequencer2 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;
     }
 }
 
-struct Battle308BE0Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleEnemySophiaActor* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-};
-
 /**
  * @brief Run the heavy attack for the close distance: one attack whose shape follows a node of its model.
  */
 void BattleEnemySophiaActor::update_enemy_sophia_close_heavy_attack()
 {
-    Battle308BE0Object3 settings;
     s32 step = action_step;
 
     switch (step)
     {
     case 0:
+    {
         action_step = step + 1;
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
-        settings.unk00 = (s32)&effect_records;
-        settings.unk04 = 0x18;
-        settings.unk08 = 0x1A;
-        settings.unk0c = 0x19;
-        settings.unk10 = (s32)&position;
-        settings.unk18 = (s32)&rotation;
-        settings.unk1c = (s32)model;
-        settings.unk24 = this;
-        settings.unk28 = (s32)target;
-        settings.unk2c = 1;
-        settings.unk30 = action;
-        settings.unk34 = 15.0f;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleAttackSettings settings;
+        settings.data = &effect_records;
+        settings.model_entry = 24;
+        settings.animation_entry = 26;
+        settings.shape_entry = 25;
+        settings.position = &position;
+        settings.rotation = &rotation;
+        settings.parent = model;
+        settings.attacker = this;
+        settings.target = target;
+        settings.attack_kind = 1;
+        settings.attack_index = action;
+        settings.hit_interval = 15.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
             attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
-            add_attack_window((Battle3C8390Object2*)attack, 4, 119.0f, 162.0f);
-            swing_attack.pool = settings.unk3a;
-            swing_attack.slot = settings.unk38;
-            swing_attack.serial = settings.unk3c;
+            attack->add_window(4, 119.0f, 162.0f);
+            swing_attack.pool = settings.pool;
+            swing_attack.slot = settings.slot;
+            swing_attack.serial = settings.serial;
         }
 
         swing_attack.object = attack;
         break;
+    }
     case 1:
         if (!(battle_get_part_frame(&part_set) < 162.0f))
         {
@@ -587,7 +471,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
     s32 charge_kind;
     bool is_strong;
     bool has_failed;
-    void* effects;
+    BattleEffectManager* effects;
     s32 slot;
     BattleSophiaPachinkoCharge* slingshot_charge;
     step = action_step;
@@ -608,8 +492,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
             ((BattleEffectOwner*)&effect2->pool)->link_owner();
             records = &effect_records;
             action = this->action;
-            effect2->attack_kind = 1;
-            effect2->attack_index = action;
+            effect2->set_attack(1, action);
             entry = battle_get_indexed_entry((BattleIndexedData*)records, 0x1B);
 
             if (this->action == 2)
@@ -630,7 +513,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
             if (effect2->load((void*)entry, entry2, 0, 0) & 0xFF)
             {
                 effects = g_battle->app->effects;
-                slot = battle_add_effect((Battle243E90Object3*)effects, effect2, 1, 2);
+                slot = effects->add(effect2, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -648,7 +531,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
                     effect2->shot_kind = is_strong;
                     this->slingshot_charge.pool = 2;
                     this->slingshot_charge.slot = slot;
-                    this->slingshot_charge.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                    this->slingshot_charge.serial = effects->get_serial(2, slot);
                 }
             }
 
@@ -682,7 +565,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
         action_step = step + 1;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (battle_part_is_finished(&part_set))
         {
             start_next_state();
         }
@@ -715,13 +598,7 @@ void BattleEnemySophiaActor::update_attack()
  */
 void BattleEnemySophiaActor::end_enemy_sophia_cast_effect(u8 fades)
 {
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
     {
@@ -791,10 +668,7 @@ void BattleEnemySophiaActor::on_state_change(u8 new_state, u8 previous_state)
                     slingshot_charge->fade_rate = 0.035714287f;
                 }
 
-                this->slingshot_charge.object = 0;
-                this->slingshot_charge.pool = -1;
-                this->slingshot_charge.slot = -1;
-                this->slingshot_charge.serial = -1;
+                this->slingshot_charge.clear();
             }
 
             BattleGeneralAttack* swing_attack = this->swing_attack.object;
@@ -809,10 +683,7 @@ void BattleEnemySophiaActor::on_state_change(u8 new_state, u8 previous_state)
                     swing_attack->fade_rate = 0.035714287f;
                 }
 
-                this->swing_attack.object = 0;
-                this->swing_attack.pool = -1;
-                this->swing_attack.slot = -1;
-                this->swing_attack.serial = -1;
+                this->swing_attack.clear();
             }
         }
     }

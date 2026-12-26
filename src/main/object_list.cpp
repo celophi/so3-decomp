@@ -486,7 +486,7 @@ void resident_image_object_update_transform(ResidentImageObject* object, const R
 
     if (object->shared_image)
     {
-        image = &static_cast<ResidentDisplayManager*>(g_renderer)->images[object->shared_image - 1];
+        image = &reinterpret_cast<ResidentDisplayManager*>(g_renderer)->images[object->shared_image - 1];
     }
     else
     {

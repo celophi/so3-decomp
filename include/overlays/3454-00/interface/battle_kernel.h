@@ -4,30 +4,13 @@
 #include "types.h"
 #include "overlays/lib/clip_region.h"
 
-struct Battle21C310Object3;
+class BattleScreenFade;
 class BattleVersusPause;
-struct Battle21CBF0Object2;
-struct Battle21CC20Object10;
+class BattleKernel;
 class BattlePlayerActor;
-struct Battle21CF80Object;
 class BattleActor;
 class FieldVec4A;
-struct Battle21D180Object7;
-class BattleActor;
-struct Battle21D680Object;
-struct Battle21D990Object2;
-struct Battle21DCB0Object2;
-class BattleActor;
-struct Battle21DE40Object9;
-struct Battle21E2C0Object;
-struct Battle21E410Object;
-struct Battle21E570Object2;
-struct Battle21E710Object6;
-struct Battle21F1B0Object;
-struct Battle220570Object;
-class BattlePlayerActor;
 
-class Battle21CA70Object;
 struct LibTextWidget;
 
 /** Pause screen of a versus battle, with vtable D_15D360 in main data. */
@@ -41,18 +24,18 @@ public:
     /** Run the pause of a versus battle: wait for a player to pause, show the blinking texts, then resume, or quit */
     virtual void update();
 
-    s32 unk14;
+    s32 step;
     s32 unk18;
     s32 unk1c;
     s32 unk20;
-    s32 unk24;
-    LibTextWidget* unk28[2];
-    Battle21CA70Object* unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    float unk40;
-    u16 unk44;
+    s32 player;
+    LibTextWidget* labels[2];
+    BattleScreenFade* fade;
+    float blink_time;
+    float label_alpha;
+    s32 blink_step;
+    float quit_hold_time;
+    u16 pause_buttons;
     u8 unk46[0x2];
 };
 
@@ -60,14 +43,14 @@ public:
  * @brief Darken the screen behind the versus pause.
  * @param self Pause of a versus battle; it keeps the fade, or 0 when it could not be made.
  */
-void create_pause_fade(Battle21C310Object3* self);
+void create_pause_fade(BattleVersusPause* self);
 
 /**
  * @brief Forget how long a player's attack buttons were held, and ignore them until they are released.
  * @param kernel Battle kernel.
  * @param player Player, 0 or 1.
  */
-void reset_attack_input(Battle21CBF0Object2* kernel, void* player);
+void reset_attack_input(BattleKernel* kernel, s32 player);
 
 /**
  * @brief Turn a player's light and heavy attack buttons into short and long presses and hand them to the actor. A
@@ -76,7 +59,7 @@ void reset_attack_input(Battle21CBF0Object2* kernel, void* player);
  * @param slot Player, 0 or 1.
  * @param actor Actor the player controls.
  */
-void handle_attack_buttons(Battle21CC20Object10* self, s32 slot, BattlePlayerActor* actor);
+void handle_attack_buttons(BattleKernel* self, s32 slot, BattlePlayerActor* actor);
 
 /**
  * @brief Start a dodge when the stick points backwards or sideways from the way the actor faces.
@@ -85,7 +68,7 @@ void handle_attack_buttons(Battle21CC20Object10* self, s32 slot, BattlePlayerAct
  * @param stick Direction of the stick, relative to the camera.
  * @return One when a dodge was started, else zero.
  */
-s32 try_dodge(Battle21CF80Object* self, BattleActor* actor, FieldVec4A* stick);
+s32 try_dodge(BattleKernel* self, BattleActor* actor, FieldVec4A* stick);
 
 /**
  * @brief Move an actor by a player's stick or direction buttons, and start a dodge when the player asks for one.
@@ -93,14 +76,14 @@ s32 try_dodge(Battle21CF80Object* self, BattleActor* actor, FieldVec4A* stick);
  * @param index Player, 0 or 1.
  * @param actor Actor the player controls.
  */
-void handle_movement_input(Battle21D180Object7* self, s32 index, BattleActor* actor);
+void handle_movement_input(BattleKernel* self, s32 index, BattleActor* actor);
 
 /**
  * @brief Check whether the battle is decided, and store its outcome.
  * @param self Battle kernel.
  * @return Whether the battle is over.
  */
-bool battle_check_outcome(Battle21D680Object* self);
+bool battle_check_outcome(BattleKernel* self);
 
 /**
  * @brief Run the target selector of a player and take over the target when it closes.
@@ -111,7 +94,7 @@ bool battle_check_outcome(Battle21D680Object* self);
  *         button that chose the target.
  * TODO: My guess is that the third argument of the selector's start marks the sides that are lit up.
  */
-s32 update_target_selection(Battle21D990Object2* self, s32 player, void* member);
+s32 update_target_selection(BattleKernel* self, s32 player, void* member);
 
 /**
  * @brief Change the target of a player and point the target marker at it.
@@ -121,14 +104,14 @@ s32 update_target_selection(Battle21D990Object2* self, s32 player, void* member)
  * @param new_target New target; the nearest opponent is taken when it is zero or on the member's own side.
  * @param forced Nonzero to update the marker even when the target stays the same.
  */
-void set_player_target(Battle21DCB0Object2* self, s32 player, BattleActor* member, s32 new_target, s32 forced);
+void set_player_target(BattleKernel* self, s32 player, BattleActor* member, BattleActor* new_target, s32 forced);
 
 /**
  * @brief Let the player take over the previous or next party member, and move the marker, the camera and the target
  *        along.
  * @param self Battle kernel.
  */
-void handle_member_switch(Battle21DE40Object9* self);
+void handle_member_switch(BattleKernel* self);
 
 /**
  * @brief Start choosing the target of an item. The factors of the item decide which sides can be chosen and how far
@@ -136,14 +119,14 @@ void handle_member_switch(Battle21DE40Object9* self);
  * @param self Battle kernel.
  * @param item_number Number of the item, 1 to 3000.
  */
-void start_item_target_selection(Battle21E2C0Object* self, s16 item_number);
+void start_item_target_selection(BattleKernel* self, s16 item_number);
 
 /**
  * @brief Open the battle menu when its buttons are pressed and nothing forbids it.
  * @param self Battle kernel.
  * @return Whether the menu was opened.
  */
-u8 try_open_menu(Battle21E410Object* self);
+u8 try_open_menu(BattleKernel* self);
 
 /**
  * @brief Run the target selection of a player who chooses targets by hand, and attack the target once it is chosen.
@@ -151,21 +134,21 @@ u8 try_open_menu(Battle21E410Object* self);
  * @param player Player, 0 or 1.
  * @param member Actor the player controls.
  */
-void update_attack_target_selection(Battle21E570Object2* self, s32 player, BattlePlayerActor* member);
+void update_attack_target_selection(BattleKernel* self, s32 player, BattlePlayerActor* member);
 
 /**
  * @brief Run one frame of the fight for the players: loss timers, member switch, movement, attacks, target selection,
  *        camera and menu.
  * @param self Battle kernel.
  */
-void update_battle_control(Battle21E710Object6* self);
+void update_battle_control(BattleKernel* self);
 
 /**
  * @brief Close the battle's gauges, markers and menu when the fight ends. A full bonus gauge is lost when the party
  *        escaped.
  * @param self Battle kernel.
  */
-void close_battle_interface(Battle21F1B0Object* self);
+void close_battle_interface(BattleKernel* self);
 
 /**
  * @brief Create the battle's gauges, markers and target selectors, and give each player a first target.
@@ -179,7 +162,5 @@ void create_battle_interface(void* kernel);
  * @param kernel Battle kernel.
  */
 void update_battle_ending(void* kernel);
-
-void* construct_battle_kernel(Battle220570Object* self);
 
 #endif

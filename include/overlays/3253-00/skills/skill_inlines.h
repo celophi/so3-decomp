@@ -13,7 +13,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 extern const char D_3E1FA0[];
@@ -78,9 +78,9 @@ class BattleRootParticle;
  * @brief Get the object that keeps all running effects.
  * @return The effect manager.
  */
-static inline Battle243E90Object3* get_effect_manager()
+static inline BattleEffectManager* get_effect_manager()
 {
-    return (Battle243E90Object3*)g_battle->app->effects;
+    return g_battle->app->effects;
 }
 
 /**
@@ -163,8 +163,7 @@ static inline void check_attack_number(s32 value, s32 line, const char* file)
  */
 template <class Effect> static inline void set_effect_origin(Effect* effect, s32 kind, s32 index)
 {
-    effect->attack_kind = kind;
-    effect->attack_index = index;
+    effect->set_attack(kind, index);
 }
 
 /**
@@ -198,103 +197,6 @@ static inline void set_skill_model_color(LibColorModel* model, const FieldVec4A*
 {
     *(FieldVec4A*)&model->color_modulation = *color;
     vu0_multiply_xyzw(&model->combined_color_factor, &model->base_color_factor, &model->color_modulation);
-}
-
-/** Flight data of a missile, by offset in its flight state. */
-struct SkillFlight
-{
-    FieldVec4A speed;
-    FieldVec4A end_position;
-    FieldVec4A landing_point;
-    u8 unk30[0x20];
-    FieldVec4A turning;
-    s32 homing_mode;
-    u8 unk64[0x4];
-    BattleRootParticle* trail;
-    s32 trail_kind;
-    float trail_scale;
-    u8 unk74[0x4];
-    float homing_time;
-    u8 unk7c[0xC];
-    float unk88;
-    u8 unk8c[0x4];
-    s8 hit_target_flags;
-    s8 has_landing_point;
-    u8 unk92;
-    u8 is_homing;
-    u8 unk94;
-    s8 unk95;
-    u8 unk96[0x3];
-    s8 unk99;
-};
-
-/**
- * @brief Get the flight data of a missile.
- * @param missile Missile.
- * @return Its flight data.
- */
-template <class Missile> static inline SkillFlight* get_skill_flight(Missile* missile)
-{
-    return (SkillFlight*)missile->unk460;
-}
-
-/**
- * @brief Choose how a missile turns toward its goal.
- * @param missile Missile.
- * @param mode Kind of homing.
- * @param turning Turn speeds of the mode, or null to keep the old ones.
- * @param duration Time after which it stops turning.
- */
-template <class Missile> static inline void set_skill_flight_homing(Missile* missile, s32 mode, const FieldVec4A* turning, float duration)
-{
-    get_skill_flight(missile)->homing_mode = mode;
-
-    if (turning)
-    {
-        *(FieldVec4A*)&missile->unk460[0x50] = *turning;
-    }
-
-    get_skill_flight(missile)->homing_time = duration;
-
-    if (!(duration <= 0.0f))
-    {
-        get_skill_flight(missile)->is_homing = 1;
-    }
-}
-
-/** What a hit of an effect does in place of the values of its attacker. */
-struct SkillHitSettings
-{
-    float knockback_forward;
-    float knockback_up;
-    s32 sound;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-};
-
-/**
- * @brief Get the values that an effect uses for its hits.
- * @param effect Effect to look at.
- * @return Its values.
- */
-template <class Effect> static inline SkillHitSettings* get_hit_settings(Effect* effect)
-{
-    return (SkillHitSettings*)&effect->hit_emitter_index;
-}
-
-/**
- * @brief Check whether the effect of a handle is still there.
- * @param handle Handle of the effect.
- * @return Whether the effect is still registered.
- */
-template <class Effect> static inline bool is_effect_live(const BattleEffectHandle<Effect>* handle)
-{
-    BattleState* battle = g_battle;
-    s32 pool = handle->pool;
-    s32 slot = handle->slot;
-    s32 serial = handle->serial;
-    return battle_is_effect_loaded((Battle243D50Object*)battle->app->effects, pool, slot, serial);
 }
 
 /**

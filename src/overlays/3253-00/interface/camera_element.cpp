@@ -1,32 +1,10 @@
-#include "overlays/3253-00/interface/camera_element.h"
+#include "overlays/3454-00/battle_camera.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/lib/blur.h"
 #include "overlays/lib/camera.h"
-
-
-class Battle244780Object;
-struct Battle244780Object2;
-struct Battle244930Object;
-class Battle244930Object2;
-struct Battle244BB0Object2;
-struct Battle244BB0Object4;
-struct Battle2458F0Object2;
-struct Battle2458F0Object3;
-struct Battle2458F0Object6;
-struct Battle2458F0Object7;
-struct Battle2458F0Object8;
-struct Battle2462E0Object2;
-class Battle2462E0Object3;
-struct Battle2462E0Object4;
-struct Battle2462E0Object6;
-struct Battle2462E0Object7;
-struct Battle248AA0Object2;
-struct Battle248AA0Object5;
-struct Battle24A850Object7;
-struct Battle265660Object2;
 
 extern u8 D_1B6070[8];
 extern u8 D_1B6078[4];
@@ -41,16 +19,11 @@ extern s8 D_1B6454;
 extern s8 D_1B6458;
 extern float D_1B645C;
 extern float D_1B6460;
-extern void* D_1B667C;
 extern u8 D_3DCDD0[];
 extern float D_3DCFC8[];
 extern float D_3DCFD8[];
 extern FieldVec4B D_3EC560;
 extern FieldVec4B D_3EC570;
-
-s32 func_0010D570(s32 value0);
-
-s32 func_0010DA50();
 
 float func_004E7600(void* object0, void* object1);
 
@@ -163,8 +136,6 @@ BattleCameraElement::~BattleCameraElement()
 }
 #pragma pop
 
-s32 func_00100E70(u32 size, s32 line, const char* file);
-
 /**
  * @brief Set the screen area and depth range a camera draws to.
  * @param target Camera.
@@ -196,7 +167,7 @@ static inline void set_viewport(LibCamera* target, float x, float y, float near_
  */
 BattleCameraElement::BattleCameraElement(void* display)
 {
-    LibCamera* new_camera = (LibCamera*)func_00100E70(0x880, 39, D_3E0F00);
+    LibCamera* new_camera = (LibCamera*)operator new(0x880, 39, D_3E0F00);
 
     if (new_camera != 0)
     {

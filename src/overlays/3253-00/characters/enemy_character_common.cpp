@@ -10,9 +10,9 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/general_laser_object.h"
-#include "overlays/3253-00/effects/root_particle_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
@@ -22,13 +22,9 @@ class BattleEnemyActor;
 class Battle27B490Object4;
 struct Battle27B490Object5;
 class Battle27B870Object4;
-struct Battle27B870Object5;
-struct Battle39DE90Object;
 struct Battle3B4160Object;
 struct Battle3B4160Object2;
 struct Battle3C7DA0Object;
-struct Battle3C8390Object2;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 float func_004E7600(void* object0, void* object1);
 
@@ -202,14 +198,14 @@ s32 BattleEnemyActor::shoot_enemy_projectile(s32 record, Battle27B1F0Object3* se
 
         if (target->func_slot50(battle_get_indexed_entry((BattleIndexedData*)((void*)((s32)this + 0xCD0)), record), 0, 0) & 0xFF)
         {
-            void* valueb4 = g_battle->app->effects;
-            result = battle_add_effect((Battle243E90Object3*)valueb4, target, 1, 2);
+            BattleEffectManager* valueb4 = g_battle->app->effects;
+            result = valueb4->add(target, 1, 2);
 
             if (result >= 0)
             {
                 target->unkd0 = 2;
                 target->unkd4 = result;
-                result2 = battle_get_effect_serial((Battle243E00Object2*)valueb4, 2, result);
+                result2 = valueb4->get_serial(2, result);
                 state2 = 0;
             }
         }
@@ -422,8 +418,6 @@ struct Battle27B490Object9
     Battle27B490Object* unk0c;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
 /**
  * @brief Shoot a projectile with a model at the target of an enemy.
  * @param self Enemy that shoots.
@@ -487,14 +481,14 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00),
                                 battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), data, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, flight, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(flight, 1, 2);
 
             if (slot >= 0)
             {
                 flight->unk290 = 2;
                 flight->unk294 = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
+                serial = effects->get_serial(2, slot);
                 s32 effect_index = files->unk0c;
                 has_failed = 0;
 
@@ -519,7 +513,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         {
             flight->func_slot10();
             flight = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
 
         if (flight == 0)
@@ -593,7 +587,7 @@ public:
     s32 unke8;
     u8 unkec[0x88];
     s32 unk174;
-    Battle27B870Object5* unk178;
+    BattleEnemyActor* unk178;
     u8 unk17c[0x1C];
     s32 unk198;
     s32 unk19c;
@@ -613,16 +607,6 @@ public:
     s8 unk2a5;
     u8 unk2a6[0x2];
     s8 unk2a8;
-};
-
-struct Battle27B870Object5
-{
-    u8 unk00[0x56A];
-    u8 unk56a;
-    u8 unk56b[0x61D];
-    s32 unkb88;
-    u8 unkb8c[0x144];
-    u8 unkcd0[0x4];
 };
 
 class Battle27B870Object2
@@ -728,8 +712,6 @@ struct Battle27B870Object10
     Battle27B870Object* unk0c;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
 Battle27B870Object4* create_effect(void* records, s32 index);
 
 /**
@@ -747,7 +729,7 @@ Battle27B870Object4* create_effect(void* records, s32 index);
  * @return Projectile, or null if it could not be created.
  * TODO: My guess is that hit_value is the time the projectile lives.
  */
-s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Object6* files, float hit_value, FieldVec4A* position,
+s32 battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6* files, float hit_value, FieldVec4A* position,
                                      FieldVec4A* rotation, Battle27B870Object9* velocity, Battle27B870Object10* handle)
 {
     bool has_failed;
@@ -758,10 +740,10 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
 
     if (flight != 0)
     {
-        flight->unk174 = self->unkb88;
+        flight->unk174 = (s32)self->target;
         flight->unk178 = self;
         ((Battle27B870Object2*)&flight->unkd0)->func_slot2C();
-        s32 action = self->unk56a;
+        s32 action = self->action;
         flight->unk198 = 1;
         flight->unk19c = action;
         flight->unk2a5 = 1;
@@ -780,7 +762,7 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
         flight->unkdc = hit_value;
         set_hit_flash((Battle3B4160Object*)&flight->unkd0, (s8)2, (Battle3B4160Object2*)0);
         s32 data_index = files->unk04;
-        void* records = self->unkcd0;
+        void* records = (u8*)&self->effect_records;
 
         if (data_index >= 0)
         {
@@ -797,14 +779,14 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
 
         if (flight->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), data, 1) != 0)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, flight, 1, 2);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(flight, 1, 2);
 
             if (slot >= 0)
             {
                 flight->unkd0 = 2;
                 flight->unkd4 = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, (s32)2, slot);
+                serial = effects->get_serial((s32)2, slot);
                 s32 effect_index = files->unk08;
                 has_failed = 0;
 
@@ -829,7 +811,7 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
         {
             flight->func_slot10();
             flight = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
 
         if (flight == 0)
@@ -886,13 +868,8 @@ void* BattleEnemyActor::create_enemy_model_effect(Battle27BD10Object3* records, 
     s32 value4;
     void* state4;
     s32 result3;
-    void* valueb4;
-    target = (BattleEffect*)operator new(0x450, 246, D_3E1770);
-
-    if (target != 0)
-    {
-        target = (BattleEffect*)func_003AE200(target);
-    }
+    BattleEffectManager* valueb4;
+    target = new (246, D_3E1770) BattleEffect;
 
     result2 = -1;
     result = -1;
@@ -962,13 +939,13 @@ void* BattleEnemyActor::create_enemy_model_effect(Battle27BD10Object3* records, 
         if (target->load((void*)(battle_get_indexed_entry((BattleIndexedData*)state4, records->unk00)), result3, 0, 0) & 0xFF)
         {
             valueb4 = g_battle->app->effects;
-            result2 = battle_add_effect((Battle243E90Object3*)valueb4, target, 1, state2);
+            result2 = valueb4->add(target, 1, state2);
 
             if (result2 >= 0)
             {
                 target->pool = state2;
                 target->slot = result2;
-                result = battle_get_effect_serial((Battle243E00Object2*)valueb4, state2, result2);
+                result = valueb4->get_serial(state2, result2);
                 state = 0;
             }
         }
@@ -1038,12 +1015,7 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
 {
     s32 motion;
     s32 window_kind = hit_kind;
-    BattleGeneralAttack* attack = (BattleGeneralAttack*)operator new(0x5D0, 157, D_3E1770);
-
-    if (attack != 0)
-    {
-        attack = (BattleGeneralAttack*)func_003C3BC0(attack);
-    }
+    BattleGeneralAttack* attack = new (157, D_3E1770) BattleGeneralAttack;
 
     s32 slot = -1;
     s32 serial = -1;
@@ -1051,12 +1023,9 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
 
     if (attack != 0)
     {
-        attack->target = target;
-        attack->attacker = this;
-        static_cast<BattleEffectOwner&>(*attack).link_owner();
+        attack->set_actors(target, this);
         s32 action = this->action;
-        attack->attack_kind = 1;
-        attack->attack_index = action;
+        attack->set_attack(1, action);
         attack->emitter_count = files->unk0c;
 
         if (position != 0)
@@ -1098,14 +1067,14 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
 
         if (attack->load((void*)battle_get_indexed_entry(records, files->unk00), motion, data, 1) & 0xFF)
         {
-            void* effects = g_battle->app->effects;
-            slot = battle_add_effect((Battle243E90Object3*)effects, attack, 1, list);
+            BattleEffectManager* effects = g_battle->app->effects;
+            slot = effects->add(attack, 1, list);
 
             if (slot >= 0)
             {
                 attack->pool = list;
                 attack->slot = slot;
-                serial = battle_get_effect_serial((Battle243E00Object2*)effects, list, slot);
+                serial = effects->get_serial(list, slot);
                 has_failed = 0;
 
                 if (window_kind != 0)
@@ -1120,8 +1089,8 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
                     }
 
                     attack->hit_interval = duration;
-                    add_attack_window((Battle3C8390Object2*)attack, (u8)window_kind, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
-                    set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, action_data->hit_sound);
+                    attack->add_window((u8)window_kind, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+                    attack->set_window_sound(0, action_data->hit_sound);
                 }
             }
         }
@@ -1243,14 +1212,14 @@ void* BattleEnemyActor::create_enemy_effect(s32 record, FieldVec4A* position, Fi
 
         if (target2->load((void*)battle_get_indexed_entry(&effect_records, state), 0, 0) & 0xFF)
         {
-            void* valueb4 = g_battle->app->effects;
-            result2 = battle_add_effect((Battle243E90Object3*)valueb4, target2, 1, state2);
+            BattleEffectManager* valueb4 = g_battle->app->effects;
+            result2 = valueb4->add(target2, 1, state2);
 
             if (result2 >= 0)
             {
                 target2->pool = state2;
                 target2->slot = result2;
-                result = battle_get_effect_serial((Battle243E00Object2*)valueb4, state2, result2);
+                result = valueb4->get_serial(state2, result2);
                 state3 = 0;
             }
         }
@@ -1281,52 +1250,6 @@ struct Battle27C4C0Object
     u8 unkcc0[1];
 };
 
-class Battle27C4C0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
-
 /**
  * @brief Create an effect from a record of an enemy without placing it.
  * @param enemy Enemy that owns the record.
@@ -1337,32 +1260,27 @@ void* create_unplaced_enemy_effect(void* enemy, s32 record)
 {
     Battle27C4C0Object* self = (Battle27C4C0Object*)enemy;
     void* state2 = self->unkcc0;
-    Battle27C4C0Object2* target = (Battle27C4C0Object2*)operator new(0x220, 64, D_3E1770);
-
-    if (target != 0)
-    {
-        target = (Battle27C4C0Object2*)func_003977C0((Battle39DE90Object*)target);
-    }
+    BattleRootParticle* target = new (64, D_3E1770) BattleRootParticle;
 
     if (target != 0)
     {
         bool state = 1;
 
-        if (target->func_slot50(battle_get_indexed_entry((BattleIndexedData*)state2, record), 0, 0) & 0xFF)
+        if (target->load((void*)battle_get_indexed_entry((BattleIndexedData*)state2, record), 0, 0) & 0xFF)
         {
-            s32 result = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, target, 1, 2);
+            s32 result = g_battle->app->effects->add(target, 1, 2);
 
             if (result >= 0)
             {
                 state = 0;
-                target->unkd0 = 2;
-                target->unkd4 = result;
+                target->pool = 2;
+                target->slot = result;
             }
         }
 
         if (state)
         {
-            target->func_slot10();
+            target->destroy();
             target = 0;
             FlushCache(0);
         }
@@ -1406,6 +1324,6 @@ s32 get_direction_between_nodes(void* self, LibTransform* from, LibTransform* to
     direction->y = to_y - from_y;
     direction->z = to_z - from_z;
     direction->w = 1.0f;
-    func_004EA000(direction);
+    lib_normalize_vector3((float*)direction);
     return 0;
 }

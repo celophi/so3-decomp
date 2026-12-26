@@ -33,4 +33,15 @@ inline LibLight::LibLight() : color(1.0f)
     direction.set_identity();
 }
 
+/**
+ * @brief Set the color of a light.
+ * @param light The light.
+ * @param color New color with the brightness in its fourth component.
+ */
+static inline void set_light_color(LibLight* light, const FieldVec4A& color)
+{
+    // TODO: My guess is that the assignment operator returned a copy; the extra copy is in the original code.
+    FieldVec4A copy = *(FieldVec4A*)&light->color = color;
+}
+
 #endif

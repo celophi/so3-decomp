@@ -2,7 +2,6 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/interface/battle_camp.h"
 #include "overlays/3253-00/characters/character_element.h"
-#include "overlays/3253-00/system/battle_app.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -10,18 +9,17 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_player_actor.h"
+#include "overlays/3454-00/battle_packets.h"
 
 class BattleActor;
 
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-struct Battle1DF530Object;
 struct Battle220D50Object7;
 struct Battle2212A0Object;
 struct Battle2217B0Object;
 struct Battle221920Object;
-struct Battle290CB0Object;
 
 extern u8 D_159070[];
 
@@ -65,7 +63,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
         return;
     }
 
-    ResidentHeap* packet_heap = reinterpret_cast<ResidentHeap*>(g_battle->app->packet_heap);
+    ResidentHeap* packet_heap = g_battle->app->packet_heap;
 
     if (packet_heap != 0)
     {
@@ -81,7 +79,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
 
     if (buffer == 0)
     {
-        s32 low_block = allocate_low_block((Battle1DF530Object*)g_battle->app, 0x31DBC, 0x80);
+        s32 low_block = g_battle->app->allocate_low_block(0x31DBC, 0x80);
 
         if (low_block != 0)
         {
@@ -217,7 +215,7 @@ void start_escape(Battle2212A0Object* self)
 
         if (member != 0 && !member->is_down() && member->is_enemy != 1)
         {
-            escape_delay = 30.0f * func_0010D3B0() + base_delay * member->walk_speed;
+            escape_delay = 30.0f * resident_random_fraction() + base_delay * member->walk_speed;
 
             if (escape_delay < 20.0f)
             {
@@ -272,7 +270,7 @@ void update_blocked_commands(Battle2212A0Object* self)
             blocked |= 0xF;
         }
 
-        if (((BattleEnemyActor*)((Battle290CB0Object*)member))->can_enemy_cast() == 0 || member->func_00297650())
+        if (((BattleEnemyActor*)member)->can_enemy_cast() == 0 || member->func_00297650())
         {
             blocked |= 1;
         }
@@ -353,11 +351,11 @@ struct Battle2212A0Menu
 
     void open(s32 flags)
     {
-        func_0043AC10(unk1338, 320.0f, 170.0f);
+        ((LibCallbackTransform*)unk1338)->set_position(320.0f, 170.0f);
         unk1364 = 1;
         unk135c = 1;
         unk1360 = 0;
-        g_battle->app->kernel->unkf4_bits.can_switch_member = 0;
+        g_battle->app->kernel->can_switch_member = 0;
         unk139b = flags;
         unk13a1 = 0;
         unk13a2 = 0;
@@ -374,8 +372,6 @@ struct Battle2212A0Object
     u8 unk1c[0x4];
     Battle2212A0Menu* unk20;
 };
-
-void queue_notice(void* self, s32 value, s32 value2, s32 value3);
 
 /**
  * @brief Return a character of the list.
@@ -462,7 +458,7 @@ void update_menu_control(Battle2212A0Object* self)
                     }
                     else
                     {
-                        resident_sound_play(((ResidentSound*)D_1B6624), 3, 0, 0, 0x7F, 0x40, 0);
+                        resident_sound_play((g_sound), 3, 0, 0, 0x7F, 0x40, 0);
                     }
 
                     break;
@@ -474,7 +470,7 @@ void update_menu_control(Battle2212A0Object* self)
                     s32 ignored;
                     s32 ignored2;
                     s32 ignored3;
-                    func_004093B0((void*)actor->get_equipment(), actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
+                    ((LibCharacterEquipment*)actor->get_equipment())->get_skill_mastery(actor->record->character_id, menu->unk136c, &skill, &ignored2, &ignored, &ignored3, 0);
                     actor->start_cast_on_target(g_battle->app->kernel->item_target, skill);
                     break;
                 }
@@ -490,7 +486,7 @@ void update_menu_control(Battle2212A0Object* self)
                     }
                     else if (choice == 1)
                     {
-                        queue_notice(g_battle->app->notices, g_battle->app->kernel->item_target, 1, -1);
+                        g_battle->app->notices->queue_notice(g_battle->app->kernel->item_target, 1, -1);
                     }
 
                     if (choice == 0 || choice == 1)

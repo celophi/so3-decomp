@@ -27,7 +27,7 @@ public:
     FieldVec4A middle_point;
     FieldVec4A goal;
     FieldVec4A next_position;
-    void* sequencer;
+    BattleSequencer* light_sequencer;
     void* curve;
     void* glow;
     LibLight* light;

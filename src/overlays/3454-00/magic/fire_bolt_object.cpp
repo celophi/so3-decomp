@@ -13,7 +13,7 @@
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/faint_light_object.h"
 #include "overlays/3454-00/effects/inline_methods.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/cannon_shield_object.h"
 
 /**
@@ -37,8 +37,6 @@ extern u8 D_170370[];
 extern u8 D_3E4150[];
 extern u8 D_3E4160[];
 extern u8 D_3E4170[];
-
-float func_004CCBE0(void* object0, void* object1);
 
 class Battle38C870Object2
 {
@@ -281,7 +279,7 @@ void BattleFireBoltEffect::update()
         return;
     }
 
-    func_003B3710((Battle3B3710Object4*)self);
+    ((BattleModelEffect*)self)->BattleModelEffect::update();
 
     if (self->state <= 3)
     {
@@ -351,15 +349,15 @@ void BattleFireBoltEffect::update()
         {
             vector3 = ((BattleActor*)self->target)->position;
             vector3.y = lowered(vector3.y, ((BattleActor*)self->target)->height);
-            float scale = to_radians(0.1f * scale2 * D_1B6688);
+            float scale = to_radians(0.1f * scale2 * g_frame_ticks);
             turn_direction_by_yaw_pitch(state3, &vector3, (FieldVec4A*)&vector2, scale, 1.5f * scale);
             clear_vector((LibVector4*)&vector4);
-            func_004CEE30(&vector4, &vector2, 0.0f);
-            func_004CE4C0(&self->rotation, &vector4);
+            lib_direction_angles_xz((LibVector4*)&vector4, (const LibVector4*)&vector2, 0.0f);
+            lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&vector4);
             self->direction = vector2;
         }
 
-        vu0_advance_vf1(&vector2, 35.0f, D_1B6688);
+        vu0_advance_vf1(&vector2, 35.0f, g_frame_ticks);
         vu0_store_grid_frame_vector(&vector5);
         data.unk0c = 1;
         data.unk0d = 1;
@@ -458,7 +456,7 @@ void BattleFireBoltEffect::update()
 
             if (target14->func_slot50(self->explosion_data, 0, 0) & 0xFF)
             {
-                s32 result3 = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, target14, 1, 2);
+                s32 result3 = g_battle->app->effects->add(target14, 1, 2);
 
                 if (result3 >= 0)
                 {
@@ -486,7 +484,7 @@ void BattleFireBoltEffect::update()
             {
                 target14->func_slot10();
                 target14 = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
@@ -496,20 +494,7 @@ void BattleFireBoltEffect::update()
 
         if (target5 != 0)
         {
-            target5->range = 250.0f;
-
-            switch (target5->falloff)
-            {
-            case 0:
-            case 1:
-                target5->cutoff_attenuation = target5->range / target5->cutoff_distance;
-                break;
-            case 2:
-                float value268 = target5->range;
-                float value27c = target5->cutoff_distance;
-                target5->cutoff_attenuation = value268 * value268 / (value27c * value27c);
-                break;
-            }
+            target5->set_range(250.0f);
 
             BattleLightMapModel* target15 = self->unk238;
 
@@ -530,8 +515,8 @@ void BattleFireBoltEffect::update()
         self->state = 4;
         break;
     case 4:
-        func_004CCBE0(&self->rotation, &vector8);
-        vu0_load_vf1_advanced(&vector8, &self->position, 35.0f, D_1B6688, 0.05f);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&vector8);
+        vu0_load_vf1_advanced(&vector8, &self->position, 35.0f, g_frame_ticks, 0.05f);
         vu0_store_grid_frame_vector(&vector9);
         self->position = vector9;
         Battle38C870Object7* target = (Battle38C870Object7*)self->explosion;
@@ -570,7 +555,7 @@ void BattleFireBoltEffect::update()
         break;
     }
 
-    scale2 += D_1B6688;
+    scale2 += g_frame_ticks;
     self->timer = scale2;
 }
 
@@ -585,9 +570,6 @@ void BattleFireBoltEffect::update()
 s32 load_fire_bolt(BattleFireBoltEffect* self, void* model_data, s32 shape_data, s32 owns_shape_data)
 {
     bool was_added;
-    float scale;
-    float scale2;
-    float scale3;
 
     if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) & 0xFF))
     {
@@ -615,9 +597,9 @@ s32 load_fire_bolt(BattleFireBoltEffect* self, void* model_data, s32 shape_data,
         glow->segment_count = 0xC;
         was_added = 0;
 
-        if (glow->owner_slot08() != 0)
+        if (glow->owner_slot08())
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, glow, 0, 2);
+            s32 slot = g_battle->app->effects->add(glow, 0, 2);
 
             if (slot >= 0)
             {
@@ -635,72 +617,27 @@ s32 load_fire_bolt(BattleFireBoltEffect* self, void* model_data, s32 shape_data,
         }
     }
 
-    LibLight* light = (LibLight*)new (0) LibLight;
+    LibLight* light = new (0) LibLight;
 
     if (light != 0)
     {
         self->light = (LibLight*)light;
         light->set_translation_vector((const LibVector4*)&self->position);
         light->kind = 5;
-        light->falloff = 2;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            scale = light->range / light->cutoff_distance;
-            light->cutoff_attenuation = scale;
-            break;
-        case 2:
-            float value27c = light->cutoff_distance;
-            float value268 = light->range;
-            scale = value268 * value268 / (value27c * value27c);
-            light->cutoff_attenuation = scale;
-            break;
-        }
+        light->set_falloff(2);
 
         light->color.x = 0.8f;
         light->color.y = 0.4f;
         light->color.z = 0.0f;
         light->color.w = 0.0f;
-        light->range = 200.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            scale2 = light->range / light->cutoff_distance;
-            light->cutoff_attenuation = scale2;
-            break;
-        case 2:
-            float value27c2 = light->cutoff_distance;
-            float value2682 = light->range;
-            scale2 = value2682 * value2682 / (value27c2 * value27c2);
-            light->cutoff_attenuation = scale2;
-            break;
-        }
+        light->set_range(200.0f);
 
         light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
         light->has_cutoff = 1;
-        light->cutoff_distance = 500.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            scale3 = light->range / light->cutoff_distance;
-            light->cutoff_attenuation = scale3;
-            break;
-        case 2:
-            float value27c3 = light->cutoff_distance;
-            float value2683 = light->range;
-            scale3 = value2683 * value2683 / (value27c3 * value27c3);
-            light->cutoff_attenuation = scale3;
-            break;
-        }
+        light->set_cutoff_distance(500.0f);
 
         g_light_list->append_node(light, -1);
     }

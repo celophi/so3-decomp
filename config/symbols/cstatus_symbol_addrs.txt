@@ -379,7 +379,7 @@ lib_text_measure_bounds__FP13LibTextWidget = 0x004C69B0; // type:func absolute:T
 
 lib_list_indicator_init__FP16LibListIndicatorfffff = 0x0041A930; // type:func absolute:True allow_duplicated:True
 lib_object_detach_owner = 0x004D65C0; // type:func absolute:True
-lib_text_init_resource_rectangle__FP13LibTextWidgetiiUcffff = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
+lib_text_init_resource_rectangle__FP13LibTextWidgetffffiiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 init_resource_rectangle__13LibTextWidgetFffffiUiUc = 0x004C7FE0; // type:func absolute:True allow_duplicated:True
 lib_release_resource_slot__FPvi = 0x00465430; // type:func absolute:True
 lib_multiline_text_init_resource_rectangle = 0x00461720; // type:func absolute:True
@@ -481,7 +481,7 @@ status_initialize_character_display = 0x0034C870; // type:func absolute:True all
 
 __ct__15LibListReceiverFv = 0x004CA050; // type:func absolute:True
 __ct__20LibCallbackTransformFv = 0x0044B2D0; // type:func absolute:True
-lib_container_init__FP12LibContaineriffifi = 0x004C6510; // type:func absolute:True
+lib_container_init__FP12LibContainerffiifi = 0x004C6510; // type:func absolute:True
 lib_queue_display_object__FP12FieldRuntimeP17LibTransformOwner = 0x00465B20; // type:func absolute:True
 lib_marker_init_rectangle__FP9LibMarkerffff = 0x00421170; // type:func absolute:True
 lib_item_code_init_rectangle__FP17LibItemCodeWidgetffffUsUcUc = 0x00413F70; // type:func absolute:True

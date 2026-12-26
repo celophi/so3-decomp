@@ -1,4 +1,3 @@
-#include "overlays/3454-00/interface/factor_tooltip.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
@@ -63,24 +62,22 @@ void EquipTooltipFrame::draw()
  * @param y Vertical position.
  * @param delay Ticks to wait.
  */
-void BattleFactorTooltip::show_factor_tooltip(Battle226F00Object8* texts, float x, float y, float delay)
+void BattleFactorTooltip::show_factor_tooltip(const u16* texts, float x, float y, float delay)
 {
-    if (texts->unk0 > 0 && visible == 0)
+    if (texts[0] > 0 && visible == 0)
     {
-        position_z += g_field_runtime->rate;
+        rest_time += g_field_runtime->rate;
 
-        if (!(position_z < delay))
+        if (!(rest_time < delay))
         {
             position_x = x;
             position_y = y;
-            factor_ids[0] = texts->unk0;
-            factor_ids[1] = texts->unk2;
-            factor_ids[2] = texts->unk4;
-            factor_ids[3] = texts->unk6;
-            factor_ids[4] = texts->unk8;
-            factor_ids[5] = texts->unka;
-            factor_ids[6] = texts->unkc;
-            factor_ids[7] = texts->unke;
+
+            for (s32 i = 0; i < 8; i++)
+            {
+                this->texts[i] = texts[i];
+            }
+
             state = 1;
             visible = 1;
         }
@@ -107,9 +104,9 @@ void BattleFactorTooltip::update_state()
 
         for (s32 i = 0; i < 8; i++, text++)
         {
-            if (factor_ids[i])
+            if (texts[i])
             {
-                lib_text_set_resource(text, slot, factor_ids[i], 0);
+                lib_text_set_resource(text, slot, texts[i], 0);
                 text->enabled = 1;
                 LibTextExtent* extent = lib_text_measure_bounds(text);
 
@@ -183,11 +180,11 @@ void BattleFactorTooltip::update_state()
  * @param windows Menu windows that own the tooltip.
  * @return One on success, else zero.
  */
-s32 BattleFactorTooltip::init_factor_tooltip(void* windows)
+s32 BattleFactorTooltip::init_factor_tooltip(BattleMenuWindows* windows)
 {
     bool is_frame_ready;
-    this->windows = (BattleMenuWindows*)((s32)windows);
-    lib_container_init(this, 5, 0, 0, 0.0f, 0.0f, 0.0f);
+    this->windows = windows;
+    lib_container_init(this, 0, 0, 5, 0.0f, 0.0f, 0.0f);
     type_id = 0x7FF2;
 
     if (lib_allocate_drawing_storage(&frame.storage, 0x12) == 0)
@@ -212,7 +209,7 @@ s32 BattleFactorTooltip::init_factor_tooltip(void* windows)
 
     do
     {
-        if (lib_text_init_resource_rectangle(text, 0, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f) == 0)
+        if (lib_text_init_resource_rectangle(text, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0) == 0)
         {
             return 0;
         }
@@ -230,7 +227,7 @@ s32 BattleFactorTooltip::init_factor_tooltip(void* windows)
         index++;
     } while (index < 8);
 
-    position_z = 0.0f;
+    rest_time = 0.0f;
     state = 0;
     visible = 0;
     return 1;

@@ -13,7 +13,6 @@
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/interface/technique_name.h"
 
@@ -24,18 +23,11 @@ class BattleEnemyActor;
 struct Battle27DCE0Object;
 struct Battle27DDF0Object;
 struct Battle27E060Object2;
-struct Battle27E740Object3;
-struct Battle27EAF0Object7;
-struct Battle27F2D0Object2;
 class Battle28D2C0Object10;
 struct Battle28DAA0Actor;
 struct Battle28F080Object2;
 
 extern u16 D_1B60C0[4];
-
-u32 func_0010D570(s32 value0);
-
-s32 func_0010DA50();
 
 float func_004E7600(void* object0, void* object1);
 
@@ -198,7 +190,7 @@ void BattleEnemyActor::begin_skill(s32 announces)
         vector.x = position.x - vector.x;
         vector.y = position.y - vector.y;
         vector.z = position.z - vector.z;
-        func_004EA000(&vector);
+        lib_normalize_vector3((float*)&vector);
         vector.x = -vector.x;
         vector.y = 0.0f;
         vector.z = -vector.z;
@@ -250,7 +242,7 @@ void BattleEnemyActor::begin_attack()
         direction.x = self->position.x - direction.x;
         direction.y = self->position.y - direction.y;
         direction.z = self->position.z - direction.z;
-        func_004EA000(&direction);
+        lib_normalize_vector3((float*)&direction);
         direction.x = -direction.x;
         direction.y = 0.0f;
         direction.z = -direction.z;
@@ -362,7 +354,7 @@ s32 BattleEnemyActor::start_enemy_special_in_reach()
         return 0;
     }
 
-    s32 choice = choices[func_0010D570(count)];
+    s32 choice = choices[resident_random_below(count)];
     BattleActionData* skill = (BattleActionData*)action_data[choice];
 
     if (skill == 0)
@@ -372,7 +364,7 @@ s32 BattleEnemyActor::start_enemy_special_in_reach()
 
     FieldVec4A direction;
     func_004E7600(&rotation, &direction);
-    float angle = func_00133158(direction.z, direction.x) - 3.1415927f;
+    float angle = atan2f(direction.z, direction.x) - 3.1415927f;
     BattleCharacterManager* manager = g_battle->app->characters;
     float min_distance = skill->min_range * 8;
     float max_distance = skill->max_range * 8;
@@ -390,7 +382,7 @@ s32 BattleEnemyActor::start_enemy_special_in_reach()
 
         if (gap <= max_distance && !(gap < min_distance))
         {
-            float turn = func_00133158(target->position.z - position.z, target->position.x - position.x) - angle;
+            float turn = atan2f(target->position.z - position.z, target->position.x - position.x) - angle;
 
             if (turn >= 3.1415927f)
             {
@@ -415,207 +407,26 @@ s32 BattleEnemyActor::start_enemy_special_in_reach()
     return 0;
 }
 
-class Battle27E740Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84(s32 value0);
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual void func_slot108();
-
-    virtual void func_slot10C();
-
-    virtual void func_slot110();
-
-    virtual void func_slot114();
-
-    virtual void func_slot118();
-
-    virtual void func_slot11C();
-
-    virtual void func_slot12C(s32 value0);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x44];
-    s8 unk55f;
-    u8 unk560[0x6];
-    s8 unk566;
-    u8 unk567[0x4C0];
-    FieldVec4A unka30;
-    u8 unka40[0x64];
-    float unkaa4;
-    float unkaa8;
-    float unkaac;
-    u8 unkab0[0x4];
-    float unkab4;
-    float unkab8;
-    float unkabc;
-    s32 unkac0;
-    u8 unkac4[0x2C];
-    u8 unkaf0[16];
-    u8 unkb00[136];
-    BattleActor* unkb88;
-    u8 unkb8c[0x6C];
-    Battle27E740Object3* unkbf8[197];
-    u8 unkf0c[0x12];
-    u8 unkf0e;
-};
-
-struct Battle27E740Object3
-{
-    u8 unk00[0x14];
-    u16 unk14;
-    u16 unk16;
-};
-
 /**
  * @brief Horizontal distance between two actors, less both radii.
  * @param self First actor.
  * @param other Second actor.
  * @return Distance, or the largest float without a second actor.
  */
-static inline float get_gap(Battle27E740Object2* self, BattleActor* other)
+static inline float get_gap(BattleEnemyActor* self, BattleActor* other)
 {
     if (other == 0)
     {
         return 3.4028235e38f;
     }
 
-    FieldVec4A offset = self->unk60;
+    FieldVec4A offset = self->position;
     const FieldVec4A* position = &other->position;
     offset.x -= position->x;
     offset.y = 0.0f;
     offset.z -= position->z;
     float radius = other->radius;
-    float own_radius = self->unk520;
+    float own_radius = self->radius;
     return vector_length(&offset) - radius - own_radius;
 }
 
@@ -623,25 +434,25 @@ static inline float get_gap(Battle27E740Object2* self, BattleActor* other)
  * @brief Point an actor at its destination.
  * @param self Actor.
  */
-static inline void set_heading(Battle27E740Object2* self)
+static inline void set_heading(BattleEnemyActor* self)
 {
     FieldVec4A direction;
-    vu0_difference_xyz(&direction, self->unkaf0, self->unkb00);
+    vu0_difference_xyz(&direction, &self->path_target, &self->path_start);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00133158(direction.z, direction.x);
+    self->path_angle = atan2f(direction.z, direction.x);
 }
 
 /**
  * @brief Point an actor at its destination and start its movement.
  * @param self Actor.
  */
-static inline void start_moving(Battle27E740Object2* self)
+static inline void start_moving(BattleEnemyActor* self)
 {
     set_heading(self);
     self->unkab4 = self->unkab8;
-    self->unkac0 = 0;
-    self->unkaa4 = self->unk520 - 4.0f;
-    self->unk566 = 0;
+    self->unkac0 = 0.0f;
+    self->path_radius = self->radius - 4.0f;
+    self->path_state = 0;
     battle_actor_set_state((Battle2A0720Object4*)self, 1);
 }
 
@@ -651,7 +462,7 @@ static inline void start_moving(Battle27E740Object2* self)
  * @param action Skill from 0x12 to 0x23.
  * @param opponent Target, or null to pick one.
  */
-void start_enemy_skill(Battle27E740Object2* self, s32 action, BattleActor* opponent)
+void start_enemy_skill(BattleEnemyActor* self, s32 action, BattleActor* opponent)
 {
     if (action <= 0x11 || action >= 0x24)
     {
@@ -662,23 +473,23 @@ void start_enemy_skill(Battle27E740Object2* self, s32 action, BattleActor* oppon
 
     if (opponent == 0)
     {
-        target = (BattleActor*)((BattleActor*)self)->choose_attack_target(self->unkf0e);
+        target = (BattleActor*)((BattleActor*)self)->choose_attack_target(self->target_choice_chance);
     }
 
     if (target != 0)
     {
-        clear_vector((LibVector4*)&self->unka30);
-        self->unkb88 = target;
-        self->unkabc = 8.0f + ee_abs(3.0f) * func_0010D3B0();
+        clear_vector((LibVector4*)&self->destination);
+        self->target = target;
+        self->unkabc = 8.0f + ee_abs(3.0f) * resident_random_fraction();
 
         float gap = get_gap(self, target);
-        Battle27E740Object3* target2 = self->unkbf8[action];
+        BattleActionData* target2 = self->action_data[action];
 
         if (target2 != 0)
         {
             bool state;
 
-            if (target2->unk14 * 8 <= gap && !(target2->unk16 * 8 < gap))
+            if (target2->min_range * 8 <= gap && !(target2->max_range * 8 < gap))
             {
                 state = true;
             }
@@ -687,17 +498,17 @@ void start_enemy_skill(Battle27E740Object2* self, s32 action, BattleActor* oppon
                 state = false;
             }
 
-            self->func_slot84(action & 0xFF);
+            self->set_action(action & 0xFF);
 
             if (state)
             {
                 battle_actor_set_state((Battle2A0720Object4*)self, 0xC);
-                self->func_slot12C(1);
+                self->begin_skill(1);
                 return;
             }
 
             start_moving(self);
-            self->unk55f = 0xC;
+            self->next_state = 0xC;
         }
     }
 }
@@ -734,7 +545,7 @@ void BattleEnemyActor::start_enemy_cast(s32 ability)
 
         if (count > 0)
         {
-            s32 target = candidates.unk00[func_0010D570(count)];
+            s32 target = candidates.unk00[resident_random_below(count)];
             clear_vector((LibVector4*)&destination);
             this->target = (BattleActor*)target;
             cast_ability = ability;
@@ -915,7 +726,7 @@ public:
     u8 unkb58[0x30];
     BattleActor* unkb88;
     u8 unkb8c[0x6C];
-    Battle27EAF0Object7* unkbf8[18];
+    BattleActionData* unkbf8[18];
     u8 unkc40[0x2D8];
     s32 unkf08;
     u8 unkf0c[0x2];
@@ -924,13 +735,6 @@ public:
     s8 unkf11;
     u8 unkf12[0x6];
     u8 unkf18;
-};
-
-struct Battle27EAF0Object7
-{
-    u8 unk00[0x14];
-    u16 unk14;
-    u16 unk16;
 };
 
 /**
@@ -965,7 +769,7 @@ static inline void set_heading(Battle27EAF0Object8* self)
     FieldVec4A direction;
     vu0_difference_xyz(&direction, self->unkaf0, self->unkb00);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00133158(direction.z, direction.x);
+    self->unkaa8 = atan2f(direction.z, direction.x);
 }
 
 /**
@@ -990,7 +794,7 @@ static inline void start_moving(Battle27EAF0Object8* self)
  */
 static inline float random_from(float low, float high)
 {
-    return low + ee_abs(high - low) * func_0010D3B0();
+    return low + ee_abs(high - low) * resident_random_fraction();
 }
 
 /**
@@ -1045,7 +849,7 @@ void BattleEnemyActor::start_random_attack()
                     last = 0xF;
                 }
 
-                Battle27EAF0Object7** entry = self->unkbf8;
+                BattleActionData** entry = self->unkbf8;
 
                 for (s32 i = first; i < last; entry++, i++)
                 {
@@ -1060,7 +864,7 @@ void BattleEnemyActor::start_random_attack()
                     return;
                 }
 
-                index = choices[func_0010D570(count)];
+                index = choices[resident_random_below(count)];
             }
 
             if (index <= -1 || index >= 0xF)
@@ -1086,11 +890,11 @@ void BattleEnemyActor::start_random_attack()
                 return;
             }
 
-            index = special_choices[func_0010D570(count)];
+            index = special_choices[resident_random_below(count)];
             special = true;
         }
 
-        Battle27EAF0Object7* skill = self->unkbf8[index];
+        BattleActionData* skill = self->unkbf8[index];
 
         if (skill == 0)
         {
@@ -1103,7 +907,7 @@ void BattleEnemyActor::start_random_attack()
         float gap = get_gap(self, target);
         bool in_range;
 
-        if (skill->unk14 * 8 <= gap && !(skill->unk16 * 8 < gap))
+        if (skill->min_range * 8 <= gap && !(skill->max_range * 8 < gap))
         {
             in_range = true;
         }
@@ -1440,18 +1244,6 @@ public:
     s8 unkf18;
 };
 
-struct Battle27F2D0Object2
-{
-    u8 unk00[0x25];
-    u8 unk25[2];
-    u8 unk27;
-    u8 unk28[0x78];
-    u16 unka0;
-    u16 unka2;
-};
-
-u16 func_0046BB80(u16 value0, void* object1, s32 value2);
-
 /**
  * @brief Point an actor at its destination.
  * @param self Actor.
@@ -1461,7 +1253,7 @@ static inline void set_heading(Battle27F2D0Object5* self)
     FieldVec4A direction;
     vu0_difference_xyz(&direction, self->unkaf0, self->unkb00);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00133158(direction.z, direction.x);
+    self->unkaa8 = atan2f(direction.z, direction.x);
 }
 
 /**
@@ -1505,21 +1297,21 @@ void BattleEnemyActor::choose_behavior()
 {
     Battle27F2D0Object5* self = (Battle27F2D0Object5*)this;
     self->unkd0c += g_battle->frame_ticks;
-    s32 roll = func_0010DA50() & 0xFFFF;
-    Battle27F2D0Object2* settings = (Battle27F2D0Object2*)g_battle->settings;
+    s32 roll = (s32)resident_next_random_word() & 0xFFFF;
+    LibSystemSettings* settings = (LibSystemSettings*)g_battle->settings;
     u8 difficulty;
-    u16 checksum = settings->unka0;
+    u16 checksum = settings->checksum;
 
-    if (checksum != (func_0046BB80(settings->unka2, settings->unk25, (u8*)&settings->unka0 - settings->unk25) & 0xFFFF))
+    if (checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - (u8*)&settings->checksum_start) & 0xFFFF))
     {
         difficulty = 0;
     }
     else
     {
-        difficulty = settings->unk27;
+        difficulty = settings->difficulty;
     }
 
-    if (roll < D_1B60C0[difficulty] && self->unkf0c > func_0010D570(0xFF) && self->func_slot144() != 0)
+    if (roll < D_1B60C0[difficulty] && self->unkf0c > resident_random_below(0xFF) && self->func_slot144() != 0)
     {
         return;
     }
@@ -1543,7 +1335,7 @@ void BattleEnemyActor::choose_behavior()
 
         for (s32 i = 0; i < 6; i++, choice++)
         {
-            if (choice->unk00 != 0 && choice->unk00 > func_0010D570(0xFF))
+            if (choice->unk00 != 0 && choice->unk00 > resident_random_below(0xFF))
             {
                 switch (choice->unk01)
                 {
@@ -1604,11 +1396,11 @@ void BattleEnemyActor::choose_behavior()
                 case 5:
                     if (choice->unk02 != 0)
                     {
-                        self->unkd10 = (float)(choice->unk02 + func_0010D570(30));
+                        self->unkd10 = (float)(choice->unk02 + resident_random_below(30));
                     }
                     else
                     {
-                        self->unkd10 = 40.0f + 50.0f * func_0010D3B0();
+                        self->unkd10 = 40.0f + 50.0f * resident_random_fraction();
                     }
 
                     self->unkf0f = 0;
@@ -1622,7 +1414,7 @@ void BattleEnemyActor::choose_behavior()
             }
         }
     }
-    else if (self->unkf0f == 0xFF && behavior->unk01 > func_0010D570(0xFF))
+    else if (self->unkf0f == 0xFF && behavior->unk01 > resident_random_below(0xFF))
     {
         if (((BattleActor*)self)->choose_random_destination(450.0f) != 0)
         {
@@ -1841,7 +1633,7 @@ static inline void set_heading(Battle27F800Object4* self)
     FieldVec4A direction;
     vu0_difference_xyz(&direction, self->unkaf0, self->unkb00);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00133158(direction.z, direction.x);
+    self->unkaa8 = atan2f(direction.z, direction.x);
 }
 
 /**
@@ -1992,7 +1784,7 @@ void update_enemy_actor(Battle27F800Object4* self)
 
                         if (read_character_flags(self->unkb84) & 0x10)
                         {
-                            if ((u32)(func_0010DA50() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
+                            if ((u32)((s32)resident_next_random_word() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
                             {
                                 start_moving(self);
                                 self->unk55f = 0;
@@ -2075,7 +1867,7 @@ void update_enemy_actor(Battle27F800Object4* self)
             }
         }
 
-        ((BattleActor*)((Battle2A7900Object8*)self))->BattleActor::update();
+        ((BattleActor*)self)->BattleActor::update();
     }
 }
 
@@ -2103,11 +1895,11 @@ BattleEnemyActor::BattleEnemyActor()
     drop_chance_key = battle_random();
     behavior_kind = 0;
     dropped_item_count = 0;
-    memset(&behavior_settings, 0, 480);
-    encoding_key = (*(s32*)0x10000000 + 1) * func_0010DA50();
+    memset(behaviors, 0, sizeof(behaviors));
+    encoding_key = (*(s32*)0x10000000 + 1) * (s32)resident_next_random_word();
     s32 frame_count = g_battle->app->frame_count;
-    s32 ticks = func_00120ED0(D_1B661C);
-    s32 random = func_0010DA50();
+    s32 ticks = resident_input_get_seconds((const ResidentInputSystem*)(s32)g_input_system);
+    s32 random = resident_next_random_word();
     random += frame_count;
     drop_item_key = ticks + random;
     enters_by_falling = 0;

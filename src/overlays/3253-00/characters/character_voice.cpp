@@ -1,4 +1,3 @@
-#include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -299,7 +298,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
 
         for (s32 i = 0; i < count; i++)
         {
-            if (affinities[i] > 10 && func_0010D570(0x1180) <= affinities[i] * 60)
+            if (affinities[i] > 10 && resident_random_below(0x1180) <= affinities[i] * 60)
             {
                 partners[i]->play_general_reply_voice();
                 BattleActor* partner = partners[i];
@@ -330,7 +329,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
     }
     else if (voice_id >= 50 && g_battle->settings->battle_voices != 0)
     {
-        if (!is_status_immune((const BattleObjectB84*)this) && ((u32)func_0010DA50() & 0xFFFF) > 20000)
+        if (!is_status_immune((const BattleObjectB84*)this) && ((u32)resident_next_random_word() & 0xFFFF) > 20000)
         {
             return -1;
         }
@@ -429,7 +428,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
 
         if (voice == -1)
         {
-            voice = D_3DD11C[motion] + func_0010D710(0, variants);
+            voice = D_3DD11C[motion] + resident_random_range(0, variants);
         }
 
         if (voice > 10)
@@ -439,9 +438,9 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
                 return voice;
             }
 
-            if (func_00102FF0(D_1B6614) != 0)
+            if (resident_poll_resource_queue(g_resource_queue) != 0)
             {
-                s32 handle = func_001127D0(D_1B6624, voice, sound_emitter, 0, 0x7F, 0);
+                s32 handle = resident_sound_play_voice(g_sound, voice, sound_emitter, 0, 0x7F, 0);
                 voice_handles[voice_index] = handle;
                 voice_index ^= 1;
                 return handle;
@@ -504,25 +503,25 @@ void BattleActor::play_damage_voice(s32 damage)
                     return;
                 }
 
-                if (((u32)func_0010DA50() & 0xFFFF) > 20000)
+                if (((u32)resident_next_random_word() & 0xFFFF) > 20000)
                 {
                     return;
                 }
 
                 if ((hp >= (max_hp >> 2) && hp - damage < (max_hp >> 2)) || (hp >= (max_hp >> 3) && hp - damage < (max_hp >> 3)))
                 {
-                    if (((u32)func_0010DA50() & 0xFFFF) < 0xC350)
+                    if (((u32)resident_next_random_word() & 0xFFFF) < 0xC350)
                     {
                         voice = 5;
                     }
                     else
                     {
-                        voice = func_0010D570(3) + 3;
+                        voice = resident_random_below(3) + 3;
                     }
                 }
                 else if ((max_hp >> 4) < damage)
                 {
-                    if (((u32)func_0010DA50() & 0xFFFF) < 0xA7F8)
+                    if (((u32)resident_next_random_word() & 0xFFFF) < 0xA7F8)
                     {
                         voice = 5;
                     }
@@ -533,13 +532,13 @@ void BattleActor::play_damage_voice(s32 damage)
                 }
                 else
                 {
-                    if (((u32)func_0010DA50() & 0xFFFF) < 0x9470)
+                    if (((u32)resident_next_random_word() & 0xFFFF) < 0x9470)
                     {
                         voice = 3;
                     }
                     else
                     {
-                        voice = func_0010D570(2) + 3;
+                        voice = resident_random_below(2) + 3;
                     }
                 }
 

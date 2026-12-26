@@ -5,9 +5,11 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle382E70Object3;
+class BattleLaserEmitter;
 class BattleRayBullet;
 struct Battle382E70Object2;
+
+struct BattleIndexedData;
 
 /** Battle object with vtable D_16C130 in main data. */
 class BattleRayBullet : public BattleEffect
@@ -87,9 +89,19 @@ public:
      */
     void hit_actor_with_ray(void* origin, s32 emitter, Battle382DB0Object2* target);
 
-    s32 file_index;
+    /**
+     * @brief Load the circle 1200 above its target and make the object that draws its lasers.
+     * @param model_data Model file.
+     * @param animation_data Animation file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero if the effect frees the hit shape.
+     * @return One if the effect was loaded, zero otherwise.
+     */
+    s32 load_ray_sky_circle(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
+    BattleIndexedData* file_index;
     Battle382E70Object2* dark_light;
-    Battle382E70Object3* lasers;
+    BattleLaserEmitter* lasers;
     s32 laser_texture;
     u8 pattern_index;
     u8 unk471[0xF];

@@ -14,7 +14,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
@@ -24,8 +24,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 struct Battle351350Object;
 extern FieldVec4A D_3E1890[];
@@ -196,8 +194,6 @@ struct Battle350EB0Object10
     u8 unk30[0x10];
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Store three numbers in a row.
  * @param out Receives the numbers.
@@ -239,7 +235,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
             s32 action = self->action;
             bullet->unk198 = 1;
             bullet->unk19c = action;
-            set_flight_homing((Battle3C9A30Object*)&bullet->unk220, 0, 0, 0.0f);
+            ((BattleFlightState*)&bullet->unk220)->set_homing(0, 0, 0.0f);
             float range = ((float*)D_3E18C0)[self->variant];
             bullet->unkd8 = 1;
             bullet->unkdc = range;
@@ -259,7 +255,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
             clear_vector((LibVector4*)&direction);
             direction.y = -1.0f;
             vu0_dot_matrix_rows(&node->transform, &direction, &direction);
-            func_004CF5E0(&direction);
+            lib_normalize_vector3((float*)&direction);
             bullet->unkf0 = direction;
             bullet->unk1e2 = 0;
             resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
@@ -281,7 +277,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
 
             if (shape_data != 0 && bullet->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, record->unk00), shape_data, 1) != 0)
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, bullet, (s32)1, (s32)2);
+                s32 slot = g_battle->app->effects->add(bullet, (s32)1, (s32)2);
 
                 if (slot >= 0)
                 {
@@ -350,7 +346,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
             if (has_failed)
             {
                 bullet->func_slot10();
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
     }
@@ -625,8 +621,8 @@ void BattleSgActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[6] + 0x20);
-        float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+        BattleActionTiming* timing = &action_data[6]->timings[0];
+        float frame = battle_get_part_frame(&part_set);
 
         if (!(frame < (float)(u32)timing->start_frame - 5.0f))
         {
@@ -647,7 +643,7 @@ void BattleSgActor::update_skill_1()
                     s32 action = this->action;
                     flight->unk358 = 1;
                     flight->unk35c = action;
-                    set_flight_homing((Battle3C9A30Object*)&flight->unk460, 0, 0, 0.0f);
+                    ((BattleFlightState*)&flight->unk460)->set_homing(0, 0, 0.0f);
                     flight->unk4f5 = 1;
                     float range = D_3E18C0[variant];
                     flight->unk298 = 1;
@@ -667,7 +663,7 @@ void BattleSgActor::update_skill_1()
                     clear_vector((LibVector4*)&direction2);
                     direction2.y = -1.0f;
                     vu0_dot_matrix_rows(&node->transform, &direction2, &direction2);
-                    func_004CF5E0(&direction2);
+                    lib_normalize_vector3((float*)&direction2);
                     flight->unk2b0 = direction2;
                     flight->unk3a2 = 0;
                     resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
@@ -682,7 +678,7 @@ void BattleSgActor::update_skill_1()
                         if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, D_3E1940[0]),
                                                 battle_get_indexed_entry((BattleIndexedData*)records, D_3E1944[0]), shape_data, 1) != 0)
                         {
-                            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, flight, 1, 2);
+                            s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
                             if (slot >= 0)
                             {
@@ -755,8 +751,8 @@ void BattleSgActor::update_special_attack_1()
         {
             BattleActionData* action_data = this->action_data[action];
             BattleActionTiming* target5 = &action_data->timings[1];
-            add_attack_window((Battle3C8390Object2*)attack, 8, (float)(u32)target5->start_frame, (float)(u32)target5->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window(8, (float)(u32)target5->start_frame, (float)(u32)target5->end_frame);
+            this->attack.object->set_window_sound(1, action_data->unk54);
         }
 
         action_step++;
@@ -799,7 +795,7 @@ void BattleSgActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Look up the joints and the weapon node, and pick the variant from the character id. */

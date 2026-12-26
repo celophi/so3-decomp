@@ -59,7 +59,6 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/field_light.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/1067-00/retained_field.h"
@@ -1009,8 +1008,7 @@ s32 FieldDisplayScript::create_light_actor(u32 count)
     position.z = (float)(s32)*current++;
     light->set_translation_vector(&position);
     light->kind = *(const u8*)current;
-    light->falloff = *current++ >> 8;
-    field_light_update_attenuation(light);
+    light->set_falloff(*current++ >> 8);
     light->mask = *current++;
     u32 flags = *current++;
 
@@ -1083,8 +1081,7 @@ s32 FieldDisplayScript::create_light_actor(u32 count)
     light->color.y = (float)((color >> 8) & 0xFF) / 255.0f;
     light->color.z = (float)((color >> 16) & 0xFF) / 255.0f;
     float near = *(const float*)current++;
-    light->range = *(const float*)current++;
-    field_light_update_attenuation(light);
+    light->set_range(*(const float*)current++);
     float range = *(const float*)current++;
     light->unk284 = *(const float*)current++;
     light->cone_angle = *(const float*)current++;
@@ -1092,8 +1089,7 @@ s32 FieldDisplayScript::create_light_actor(u32 count)
     light->outer_cone_angle = *(const float*)current++;
     lib_light_update_cone(light);
     light->unk274 = near;
-    light->cutoff_distance = range;
-    field_light_update_attenuation(light);
+    light->set_cutoff_distance(range);
     g_light_list->append_node(light, -1);
     actor->light = light;
     actor->bind_transform(light);

@@ -269,6 +269,27 @@ public:
     }
 
     /**
+     * @brief Read how many objects still use this model.
+     * @return User count.
+     */
+    s32 get_user_count() const
+    {
+        return user_count;
+    }
+
+    /** @brief Drop one user and destroy the model with the last one. */
+    void release_user()
+    {
+        if (user_count > 0)
+        {
+            if (--user_count == 0)
+            {
+                destroy();
+            }
+        }
+    }
+
+    /**
      * @brief Hold a shared object and add to its reference count.
      * @param object Shared object to hold.
      */

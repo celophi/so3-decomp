@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3253-00/effects/general_laser_object.h"
 #include "overlays/3253-00/effects/inline_methods.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cannon_shield_object.h"
 #include "overlays/3253-00/skills/roger.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
@@ -37,7 +37,7 @@ void BattleStreamAttackShell::hit_actor_with_stream_shell(FieldVec4A* origin, Fi
 
         if (bursts->load((void*)battle_get_indexed_entry(record, 8), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, bursts, 1, 2);
+            s32 slot = g_battle->app->effects->add(bursts, 1, 2);
 
             if (slot >= 0)
             {
@@ -112,7 +112,7 @@ void BattleStreamAttackEffect::hit_actor_with_stream_attack(FieldVec4A* origin, 
     clear_vector((LibVector4*)&zero);
     float angle = battle_get_angle_between(&zero, &velocity, 0);
     angle -= 1.1868238f;
-    func_004E6CF0(angle, &sine_cosine);
+    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
     velocity.x = 18.0f * sine_cosine.z;
     velocity.z = 18.0f * sine_cosine.w;
     actor->velocity = velocity;
@@ -201,21 +201,21 @@ void BattleStreamAttackEffect::update()
                         laser->range = 800.0f;
                         laser->ray_radius = 160.0f;
                         laser->step_count = 3;
-                        func_004E6CF0(angle, &sine_cosine);
+                        lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                         clear_vector((LibVector4*)&laser_direction);
                         laser_direction.x = sine_cosine.z;
                         laser_direction.z = sine_cosine.w;
-                        func_004EA000(&laser_direction);
+                        lib_normalize_vector3((float*)&laser_direction);
                         clear_vector((LibVector4*)&laser_angles);
                         func_004E9850(&laser_angles, &laser_direction, 0.0f);
-                        func_004E8EE0(&laser->rotation, &laser_angles);
+                        lib_quaternion_from_euler((FieldVec4B*)&laser->rotation, (const float*)&laser_angles);
                         vu0_move_along_xyz(&laser_position, &origin, &laser_direction, 80.0f);
                         laser->position = laser_position;
                         bool has_laser_failed = 1;
 
                         if (laser->load((void*)battle_get_indexed_entry(laser_record, 7), 0, 0) & 0xFF)
                         {
-                            s32 laser_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, laser, 1, 2);
+                            s32 laser_slot = g_battle->app->effects->add(laser, 1, 2);
 
                             if (laser_slot >= 0)
                             {
@@ -309,17 +309,17 @@ void BattleStreamAttackEffect::update()
                         homing.y = 0.017453292f;
                         homing.w = 0.0f;
                         homing.z = 0.20943952f;
-                        set_skill_flight_homing(shell, 2, &homing, 12.0f);
+                        shell->set_homing(2, &homing, 12.0f);
                     }
                     else
                     {
-                        set_skill_flight_homing(shell, 0, 0, 0.0f);
+                        shell->set_homing(0, 0, 0.0f);
                     }
 
-                    get_skill_flight(shell)->unk95 = 1;
+                    shell->deletes_itself = 1;
                     shell->end_mode = 1;
                     shell->end_limit = 800.0f;
-                    LibTransform* node = (LibTransform*)func_4A0B70((u32)model, D_3E28B8);
+                    LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E28B8);
 
                     if (!node->matrix_ready)
                     {
@@ -337,7 +337,7 @@ void BattleStreamAttackEffect::update()
                     shell->direction = shell_direction;
                     shell->takes_rotation_direction = 0;
                     set_vector((LibVector4*)&shell_speed, 55.0f, 0.0f, 55.0f, 0.0f);
-                    *(FieldVec4A*)shell->unk460 = shell_speed;
+                    shell->speed = shell_speed;
                     BattleIndexedData* shell_record = record;
                     s32 shape_source = battle_get_indexed_entry(shell_record, 6);
                     s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(shell_record, 7) - shape_source);
@@ -345,27 +345,26 @@ void BattleStreamAttackEffect::update()
 
                     if (shape_data != 0 && shell->load((void*)battle_get_indexed_entry(shell_record, 5), shape_data, 1) & 0xFF)
                     {
-                        s32 shell_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shell, 1, 2);
+                        s32 shell_slot = g_battle->app->effects->add(shell, 1, 2);
 
                         if (shell_slot >= 0)
                         {
                             has_shell_failed = 0;
                             shell->record = record;
-                            get_skill_flight(shell)->unk88 = 15.0f;
-                            get_skill_flight(shell)->unk99 = 1;
+                            shell->hit_line_radius = 15.0f;
+                            shell->hits_along_path = 1;
                             shell->hit_mode = 1;
                             shell->pool = 2;
                             shell->slot = shell_slot;
-                            SkillHitSettings* hit = get_hit_settings(shell);
-                            hit->knockback_forward = 40.0f;
-                            hit->knockback_up = 20.0f;
-                            shell->hit_override_flags |= 1;
-                            hit->sound = 0x181;
-                            shell->hit_override_flags |= 2;
-                            hit->unk10 = 0x20;
-                            shell->hit_override_flags |= 8;
-                            hit->unk14 = 0xFF;
-                            shell->hit_override_flags |= 0x10;
+                            shell->hit_override.knockback_forward = 40.0f;
+                            shell->hit_override.knockback_up = 20.0f;
+                            shell->hit_override_flags |= HIT_OVERRIDES_KNOCKBACK;
+                            shell->hit_override.sound = 0x181;
+                            shell->hit_override_flags |= HIT_OVERRIDES_SOUND;
+                            shell->hit_override.knockback_resistance = 0x20;
+                            shell->hit_override_flags |= HIT_OVERRIDES_KNOCKBACK_RESISTANCE;
+                            shell->hit_override.down_chance = 0xFF;
+                            shell->hit_override_flags |= HIT_OVERRIDES_DOWN_CHANCE;
                             shell->power = 0x200;
                         }
                     }
@@ -397,13 +396,9 @@ void BattleStreamAttackEffect::update()
 void BattleRogerActor::stop_stream_attack()
 {
     ability_active = 0;
-    void* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     for (s32 i = 0; i < 2; i++)
     {

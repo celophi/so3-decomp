@@ -31,7 +31,7 @@ void BattleSootieActor::start_skill(s32 action, s32 opponent)
         }
     }
 
-    start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+    start_enemy_skill((BattleEnemyActor*)this, action, (BattleActor*)opponent);
 }
 
 struct Battle33A430Object5
@@ -53,14 +53,14 @@ void BattleSootieActor::update_skill_3()
         self_destruct_attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle33A430Object*)D_3E5E40) + variant * 0x10)), 4, (Battle27BF90Object7*)&position, 0, (s32)model,
             (Battle27BF90Object9*)&self_destruct_attack.slot, 15.0f);
 
-        void* effect = self_destruct_attack.get();
+        BattleGeneralAttack* effect = self_destruct_attack.get();
 
         if (is_other_object(effect, 0) != 0)
         {
             BattleActionData* timing = action_data[20];
             BattleActionTiming* timing2 = &timing->timings[1];
-            add_attack_window((Battle3C8390Object2*)effect, 8, (float)(u32)timing2->start_frame, (float)(u32)timing2->end_frame);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self_destruct_attack.object, 1, timing->unk54);
+            effect->add_window(8, (float)(u32)timing2->start_frame, (float)(u32)timing2->end_frame);
+            self_destruct_attack.object->set_window_sound(1, timing->unk54);
         }
     }
 }

@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/kyoumensatsu.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -11,8 +10,6 @@
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
-
-struct Battle3C8150Object2;
 
 extern u8 D_3E1E40[];
 
@@ -41,13 +38,7 @@ void BattleNelActor::update_kyoumensatsu_skill()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        void* old_sequencer = sequencer;
-
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 5));
@@ -61,12 +52,9 @@ void BattleNelActor::update_kyoumensatsu_skill()
 
         if (attack != 0)
         {
-            attack->target = target;
-            attack->attacker = this;
-            static_cast<BattleEffectOwner&>(*attack).link_owner();
+            attack->set_actors(target, this);
             s32 ability = this->ability;
-            attack->attack_kind = 2;
-            attack->attack_index = ability;
+            attack->set_attack(2, ability);
             attack->emitter_count = 11;
             attack->model->linked = (LibEntryManager*)model;
             start_position = position;
@@ -81,8 +69,8 @@ void BattleNelActor::update_kyoumensatsu_skill()
             {
                 if (attack->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 2), shape, 1) & 0xFF)
                 {
-                    Battle243E90Object3* effects = get_effect_manager();
-                    s32 slot = battle_add_effect(effects, attack, 1, 4);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 slot = effects->add(attack, 1, 4);
 
                     if (slot >= 0)
                     {
@@ -90,31 +78,31 @@ void BattleNelActor::update_kyoumensatsu_skill()
                         has_failed = 0;
                         attack->slot = slot;
                         attack->hit_interval = 15.0f;
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 33.0f, 41.0f);
-                        add_attack_window((Battle3C8390Object2*)attack, 4, 50.0f, 58.0f);
-                        s32 third_window = add_attack_window((Battle3C8390Object2*)attack, 4, 75.0f, 83.0f);
-                        s32 fourth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 94.0f, 106.0f);
-                        s32 fifth_window = add_attack_window((Battle3C8390Object2*)attack, 8, 140.0f, 155.0f);
-                        s32 sixth_window = add_attack_window((Battle3C8390Object2*)attack, 8, 160.0f, 162.0f);
-                        s32 seventh_window = add_attack_window((Battle3C8390Object2*)attack, 8, 209.0f, 215.0f);
-                        set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, 22.0f, 28.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, 0xFF);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, fourth_window, 28.0f, 52.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, fourth_window, 0xFF);
-                        set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, fourth_window, 0x153);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, fifth_window, 6.0f, 20.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, fifth_window, 0xFF);
-                        set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, fifth_window, 0x154);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, sixth_window, 20.0f, 54.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, sixth_window, 0xFF);
-                        set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, sixth_window, 0x154);
-                        set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, 20.0f, 60.0f);
-                        set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, 0xFF);
-                        set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, seventh_window, 0x153);
+                        attack->add_window(4, 33.0f, 41.0f);
+                        attack->add_window(4, 50.0f, 58.0f);
+                        s32 third_window = attack->add_window(4, 75.0f, 83.0f);
+                        s32 fourth_window = attack->add_window(4, 94.0f, 106.0f);
+                        s32 fifth_window = attack->add_window(8, 140.0f, 155.0f);
+                        s32 sixth_window = attack->add_window(8, 160.0f, 162.0f);
+                        s32 seventh_window = attack->add_window(8, 209.0f, 215.0f);
+                        attack->set_all_windows_resistance(0x20);
+                        attack->set_window_knockback(third_window, 22.0f, 28.0f);
+                        attack->set_window_down_chance(third_window, 0xFF);
+                        attack->set_window_knockback(fourth_window, 28.0f, 52.0f);
+                        attack->set_window_down_chance(fourth_window, 0xFF);
+                        attack->set_window_sound(fourth_window, 0x153);
+                        attack->set_window_knockback(fifth_window, 6.0f, 20.0f);
+                        attack->set_window_down_chance(fifth_window, 0xFF);
+                        attack->set_window_sound(fifth_window, 0x154);
+                        attack->set_window_knockback(sixth_window, 20.0f, 54.0f);
+                        attack->set_window_down_chance(sixth_window, 0xFF);
+                        attack->set_window_sound(sixth_window, 0x154);
+                        attack->set_window_knockback(seventh_window, 20.0f, 60.0f);
+                        attack->set_window_down_chance(seventh_window, 0xFF);
+                        attack->set_window_sound(seventh_window, 0x153);
                         ability_effect.pool = 4;
                         ability_effect.slot = slot;
-                        ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
+                        ability_effect.serial = effects->get_serial(4, slot);
                     }
                 }
             }
@@ -184,13 +172,7 @@ void BattleNelActor::update_kyoumensatsu_skill()
             ability_active = 0;
             ability_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            void* last_sequencer = sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

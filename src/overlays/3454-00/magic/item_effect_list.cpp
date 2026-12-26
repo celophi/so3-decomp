@@ -1,4 +1,3 @@
-#include "overlays/3454-00/magic/item_effect_list.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_item_effects.h"
@@ -8,17 +7,13 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/character_equipment.h"
 #include "overlays/3454-00/characters/character_status.h"
-#include "overlays/3454-00/characters/character_voice.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/guard_mark_effect_custom.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
-#include "overlays/3454-00/system/battle_app.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
-struct BattleIndexedData;
 
-struct Battle37BD80Object2;
 struct Battle37D400Object5;
 
 class Battle377A40Burst
@@ -384,7 +379,7 @@ static inline void play_colored_paired_effect(BattleItemEffectPlayer* self, s32 
  */
 static inline void start_light(BattleItemEffectPlayer* self, u32 color)
 {
-    Battle377A40Light* light = (Battle377A40Light*)func_00100AC0(0x150, 0);
+    Battle377A40Light* light = (Battle377A40Light*)operator new(0x150, 0);
 
     if (light != 0)
     {
@@ -393,7 +388,7 @@ static inline void start_light(BattleItemEffectPlayer* self, u32 color)
 
     if (light != 0)
     {
-        s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, light, 1, 2);
+        s32 slot = g_battle->app->effects->add(light, 1, 2);
 
         if (slot >= 0)
         {
@@ -970,7 +965,7 @@ void BattleItemEffectPlayer::change_hp_mp(s32 hp_change, s32 mp_change)
         else
         {
             resident_sound_play(g_sound, 0x1B6, 0, 0, 0x7F, 0x40, 0);
-            ((BattleItemEffectPlayer*)((Battle37BD80Object2*)this))->react_to_item_damage(-(hp_change - 0x1E4 + (mp_change - 0x129)));
+            ((BattleItemEffectPlayer*)this)->react_to_item_damage(-(hp_change - 0x1E4 + (mp_change - 0x129)));
             BattleTrophies* trophies = g_battle->status->trophies;
 
             if (battle_get_side(target, 0) == 0)
@@ -1258,7 +1253,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
         return;
     case 0x160:
         target->poison_actor(0);
-        ((BattleItemEffectPlayer*)((Battle37BD80Object2*)this))->react_to_item_damage(0);
+        ((BattleItemEffectPlayer*)this)->react_to_item_damage(0);
         return;
     case 0x161:
         target->paralyze_actor(0);

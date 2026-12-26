@@ -4036,7 +4036,7 @@ void* InventorStatusList::create_row(s32 index)
 s32 func_00352020(InventorStatusList* object, u32 associated, s32 count)
 {
     object->text_source = associated;
-    lib_container_init(object, 5, 64.0f, 128.0f, 0, 0.0f, 0);
+    lib_container_init(object, 64.0f, 128.0f, 5, 0, 0.0f, 0);
     object->type_id = 0x6FF6;
     float height = 322.0f;
     s32 visible_rows = static_cast<s32>(height) / 27.0f;
@@ -4878,7 +4878,7 @@ s32 ItemDetailsWindow::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_placed_container(associated, 0, 9, 0xA28, 28.0f, 82.0f, 0.0f);
     unke8 = new (0) LibContainer;
-    lib_container_init(unke8, 5, 28.0f, 82.0f, 0, 0.0f, 0);
+    lib_container_init(unke8, 28.0f, 82.0f, 5, 0, 0.0f, 0);
     lib_queue_display_object(g_field_runtime, static_cast<LibCallbackTransform*>(unke8));
     unkf8 = new (0) LibPanel;
     lib_panel_init_rectangle(unkf8, 1, 0.0f, 0.0f, 584.0f, 374.0f, 88.0f);
@@ -8111,7 +8111,7 @@ s32 InventoryItemInstanceList::create_list_widgets(u32 associated)
     FieldMenuWindow::create_placed_container(associated, 0, 9, 2600, 25.0f, 83.0f, 0.0f);
     FieldMenuListState::marker_tracks = 1;
     detail_container = new (0) LibContainer;
-    lib_container_init(detail_container, 5, 25.0f, 83.0f, 0, 0.0f, 0);
+    lib_container_init(detail_container, 25.0f, 83.0f, 5, 0, 0.0f, 0);
     lib_queue_display_object(g_field_runtime, detail_container);
     unk18c = new (0) LibPanel;
     lib_panel_init_rectangle(unk18c, 1, 0.0f, 0.0f, 590.0f, 370.0f, 88.0f);
@@ -13972,7 +13972,7 @@ s32 ItemCreationMainMenu::create_widgets(u32 associated)
     {
         LibTextWidget* text = new (0) LibTextWidget;
         float y = 20.0f + 34.0f * index;
-        lib_text_init_resource_rectangle(text, (s32)associated, 0x32D3 + index, 0, 22.0f, y, 0.0f, 0.0f);
+        lib_text_init_resource_rectangle(text, 22.0f, y, 0.0f, 0.0f, (s32)associated, 0x32D3 + index, 0);
         text->set_scale(0.9f, 0.9f);
         text->unk88 = -1.0f;
         text->needs_redraw = 1;
@@ -14104,7 +14104,7 @@ s32 ItemCreationStatusBanner::create_widgets(u32 associated)
     }
 
     heading_text = new (0) LibTextWidget;
-    lib_text_init_resource_rectangle(heading_text, (s32)associated, 0x32C8, 0, 16.0f, 6.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(heading_text, 16.0f, 6.0f, 0.0f, 0.0f, (s32)associated, 0x32C8, 0);
     LibTextWidget* heading = heading_text;
     heading->unk88 = -1.0f;
     heading->needs_redraw = 1;
@@ -14117,13 +14117,13 @@ s32 ItemCreationStatusBanner::create_widgets(u32 associated)
     lib_scissor_init_rectangle(message_frame, message_frame_x, 0.0f, message_frame_width, 56.0f);
     lib_container_attach_widget(window_container, message_frame);
     func_0036F270(&scissors, message_frame);
-    lib_text_init_resource_rectangle(message_text, (s32)associated, 0x32CB, 0, message_start_x, 6.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(message_text, message_start_x, 6.0f, 0.0f, 0.0f, (s32)associated, 0x32CB, 0);
     lib_container_attach_widget(window_container, message_text);
     func_0036F1A0(&texts, message_text);
     lib_scissor_init_reset(unkd0, 1);
     lib_container_attach_widget(window_container, unkd0);
     func_0036F270(&scissors, unkd0);
-    lib_text_init_resource_rectangle(footer, (s32)associated, 0x32CA, 0, 36.0f, 39.0f, 0.0f, 0.0f);
+    lib_text_init_resource_rectangle(footer, 36.0f, 39.0f, 0.0f, 0.0f, (s32)associated, 0x32CA, 0);
     footer->draw_scale_y = 0.65f;
     footer->draw_scale = 0.65f;
     footer->needs_redraw = 1;

@@ -12,8 +12,6 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-struct Obj27E060;
-
 extern u8 D_3E5C90[];
 extern u8 D_3E5CA0[];
 extern u8 D_3E5C80[];
@@ -96,9 +94,9 @@ void BattleIncapacitatorActor::update_skill_1()
             float hit_frame = (float)(u32)start_frame;
             s32 end_frame = timing->end_frame;
             float last_hit_frame = (float)(u32)end_frame;
-            add_attack_window((Battle3C8390Object2*)attack, 4, hit_frame, last_hit_frame);
+            attack->add_window(4, hit_frame, last_hit_frame);
             BattleGeneralAttack* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack2))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1C), 0);
+            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1C), 0);
         }
 
         action_step++;
@@ -179,7 +177,7 @@ void BattleIncapacitatorActor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */

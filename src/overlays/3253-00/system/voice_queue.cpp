@@ -1,6 +1,5 @@
 #include "overlays/3454-00/battle_voice_queue.h"
 #include "overlays/3253-00/characters/character_element.h"
-#include "overlays/3253-00/characters/character_voice.h"
 
 /**
  * @brief Start a line at the end of the battle; an actor that is out of the battle says nothing.

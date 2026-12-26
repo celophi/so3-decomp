@@ -2,12 +2,6 @@
 
 extern s32 D_3DE5E0[];
 
-void func_004333A0(void* object0, void* object1, s16 value2, s16 value3, s16 value4, s16 value5, s16 value6, s16 value7, s16 value8);
-
-void func_004D5870(const void* object0);
-
-u32 func_004D93A0(void* object0, void* object1, u32 value2, s32 value3, s32 value4, s32 value5, u16 value6, s32 value7);
-
 s32 func_004DBC70(void* object0);
 
 /** @brief After the delay, write the clock, the trophy's key and the captured picture in gray into the record. */
@@ -136,7 +130,7 @@ void BattleScreenCapture::build_packet(const void* matrix, void* context)
     if (follows_position != 0)
     {
         FieldVec4A screen;
-        func_004D5870(matrix);
+        lib_load_camera_screen_matrix((const LibCamera*)matrix);
         vu0_wait_microprogram();
         vu0_start_microprogram_vf5(&position);
         vu0_wait_microprogram();
@@ -193,17 +187,17 @@ void BattleScreenCapture::build_packet(const void* matrix, void* context)
     request.psm = 2;
     request.width_log2 = 6;
     request.height_log2 = 7;
-    address = func_004D93A0(g_texture_cache, &request, 0x42634069, 1, 0, 0, 1, 0);
+    address = g_texture_cache->find_texture(&request, 0x42634069, 1, 0, 0, 1, 0);
 
     if (address == 0)
     {
-        func_004A7030(g_texture_cache);
+        g_texture_cache->clear_stamps();
         packet_built = 0;
         return;
     }
 
-    func_004333A0(capture, pixels, address >> 6, 1, 2, 0, 0, 0x40, 0x60);
-    func_004A7030(g_texture_cache);
+    lib_image_capture_store(capture, pixels, address >> 6, 1, 2, 0, 0, 0x40, 0x60);
+    g_texture_cache->clear_stamps();
     s32 left = (0x800 - area->width / 2) * 16;
     s32 top = (0x800 - area->height / 2) * 16;
     *cursor++ = GIF_TAG_NREG(1) | 0xC;

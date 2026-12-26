@@ -30,7 +30,12 @@ public:
 
     u8 unk14[0x140];
     s32 unk154;
-    u8 unk158[0x1C];
+    s32 unk158;
+    u8 unk15c[0x4];
+    s32 unk160;
+    s32 unk164;
+    s32 unk168;
+    u8 unk16c[0x8];
     s32 unk174;
     u8 unk178[0x8];
     s32 unk180;

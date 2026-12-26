@@ -154,8 +154,8 @@ BattleScreenPass::BattleScreenPass()
     viewport_width = data->viewport_width;
     viewport_height = data->viewport_height;
     opacity = 0.0f;
-    is_first_packet_ready = 0;
-    is_second_packet_ready = 0;
+    is_buffer_ready[0] = 0;
+    is_buffer_ready[1] = 0;
     is_packet_ready = 0;
     fill_index = 0;
     packet_index = 0;
@@ -180,7 +180,7 @@ void BattleScreenDmaPass::submit_dma(u32 channel)
  */
 void BattleScreenDmaPass::complete_dma(u32 channel)
 {
-    func_4EABF0(this);
+    lib_finish_packet(this);
 }
 
 /** @brief Queue the pass on the VIF1 DMA queue. */
@@ -258,7 +258,7 @@ void BattleScreenDmaPass::begin_packet(ResidentPacket* packet)
  */
 void complete_screen_packet(void* self)
 {
-    func_4EABF0(self);
+    lib_finish_packet((LibTransformOwner*)self);
 }
 
 struct Battle1FF1E0Object

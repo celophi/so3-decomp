@@ -10,7 +10,7 @@
 #include "overlays/3253-00/characters/character_manager.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
 class BattleEnemyActor;
@@ -114,8 +114,6 @@ u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float 
     return 0;
 }
 
-u8 func_0046F370(void* object0, void* object1, void* object2);
-
 float func_004E7600(void* object0, void* object1);
 
 /**
@@ -138,16 +136,11 @@ BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 o
         return 0;
     }
 
-    BattleSequencer* sequencer = (BattleSequencer*)operator new(0x200, 981, D_3E9FA0);
+    BattleSequencer* sequencer = new (981, D_3E9FA0) BattleSequencer;
 
     if (sequencer != 0)
     {
-        sequencer = (BattleSequencer*)construct_battle_sequencer(sequencer);
-    }
-
-    if (sequencer != 0)
-    {
-        set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
+        sequencer->set_sequence((BattleSequence*)data);
 
         if (self != 0)
         {
@@ -160,10 +153,9 @@ BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 o
             sequencer->owns_transform = 0;
         }
 
-        if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, sequencer) == 0)
+        if (g_battle->app->sequencers->add(sequencer) == 0)
         {
             delete sequencer;
-
             sequencer = 0;
             FlushCache(0);
         }
@@ -181,64 +173,38 @@ BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 o
     return sequencer;
 }
 
-struct Battle3ACE50ObjectBase
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    u8 unk10[0x1E8];
-    s8 unk1fc;
-    u8 unk1fd[0x3];
-};
-
-class Battle3ACE50Object : public Battle3ACE50ObjectBase
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C(s32 value0);
-};
-
 /**
  * @brief Start a sequence at an actor.
  * @param data Sequence data.
  * @return The sequencer, or null if it could not start.
  */
-void* BattleEnemyActor::start_actor_sequencer(void* data)
+BattleSequencer* BattleEnemyActor::start_actor_sequencer(void* data)
 {
     if (data == 0)
     {
         return 0;
     }
 
-    Battle3ACE50Object* sequencer = (Battle3ACE50Object*)operator new(0x200, 941, D_3E9FA0);
+    BattleSequencer* sequencer = new (941, D_3E9FA0) BattleSequencer;
 
     if (sequencer != 0)
     {
-        sequencer = (Battle3ACE50Object*)construct_battle_sequencer(sequencer);
-    }
-
-    if (sequencer != 0)
-    {
-        set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
+        sequencer->set_sequence((BattleSequence*)data);
 
         if (this != 0)
         {
-            sequencer->unk0c = (s32)sound_emitter;
-            sequencer->unk1fc = 0;
+            sequencer->transform = sound_emitter;
+            sequencer->owns_transform = 0;
         }
         else
         {
-            sequencer->unk0c = 0;
-            sequencer->unk1fc = 0;
+            sequencer->transform = 0;
+            sequencer->owns_transform = 0;
         }
 
-        if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, (BattleSequencer*)sequencer) == 0)
+        if (g_battle->app->sequencers->add(sequencer) == 0)
         {
-            if (sequencer != 0)
-            {
-                sequencer->func_slot0C(1);
-            }
-
+            delete sequencer;
             sequencer = 0;
             FlushCache(0);
         }
@@ -260,22 +226,16 @@ BattleSequencer* battle_start_sequencer(void* actor, void* data)
         return 0;
     }
 
-    BattleSequencer* sequencer = (BattleSequencer*)operator new(0x200, 910, D_3E9FA0);
+    BattleSequencer* sequencer = new (910, D_3E9FA0) BattleSequencer;
 
     if (sequencer != 0)
     {
-        sequencer = (BattleSequencer*)construct_battle_sequencer(sequencer);
-    }
+        sequencer->set_sequence((BattleSequence*)data);
+        sequencer->actor = (BattleActor*)actor;
 
-    if (sequencer != 0)
-    {
-        set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
-        sequencer->actor = (s32)actor;
-
-        if (add_sequencer((Battle262920Object*)g_battle->app->sequencers, sequencer) == 0)
+        if (g_battle->app->sequencers->add(sequencer) == 0)
         {
             delete sequencer;
-
             sequencer = 0;
             FlushCache(0);
         }
@@ -360,7 +320,7 @@ void trace_battle_ray(Battle3AD110Object2* query)
     {
         vu0_move_along_xyz_vf2(&end, &position, &direction, length);
 
-        if ((bool)!func_0046F370(ground_shape, &position, &end))
+        if ((bool)!collision_hits_segment(ground_shape, &position, &end))
         {
             query->unk18 = -1.0f;
             return;
@@ -381,12 +341,12 @@ void trace_battle_ray(Battle3AD110Object2* query)
 
             if (has_hit == 0)
             {
-                has_hit = func_0046F370(ground_shape, &position, &next_position) & 0xFF;
+                has_hit = (u8)collision_hits_segment(ground_shape, &position, &next_position);
             }
         }
         else
         {
-            has_hit = func_0046F370(ground_shape, &position, &next_position) & 0xFF;
+            has_hit = (u8)collision_hits_segment(ground_shape, &position, &next_position);
         }
 
         if (has_hit != 0)
@@ -483,32 +443,19 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
     return query.unk18;
 }
 
-struct Battle3AD460Object
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[1];
-};
-
-struct Battle3AD460Object2
-{
-    u8 unk00[0x60];
-    u8 unk60[1];
-};
-
 /**
  * @brief Get the angle between where an actor looks and where another object is, seen from above.
  * @param self Actor that looks.
  * @param other Object to look at.
  * @return Angle in radians.
  */
-float battle_get_angle_to(Battle3AD460Object* self, Battle3AD460Object2* other)
+float battle_get_angle_to(BattleEffectBody* self, BattleActor* other)
 {
     FieldVec4A facing;
     FieldVec4A direction;
-    func_004E7600(self->unk90, &facing);
-    vu0_horizontal_difference_xyz(&direction, other->unk60, self->unk60);
-    func_004EA000(&direction);
+    func_004E7600(&self->rotation, &facing);
+    vu0_horizontal_difference_xyz(&direction, &other->position, &self->position);
+    lib_normalize_vector3((float*)&direction);
     return func_004CD010(facing.x * direction.x + facing.y * direction.y + facing.z * direction.z);
 }
 
@@ -825,7 +772,7 @@ struct Battle3ADD30Object2
  * @param max_angle Largest turn.
  * @param always_turns Nonzero to turn by the full angle even past the goal.
  */
-void turn_direction_toward(void* self, void* goal, FieldVec4A* direction, float max_angle, s32 always_turns)
+void turn_direction_toward(const void* self, const void* goal, FieldVec4A* direction, float max_angle, s32 always_turns)
 {
     FieldVec4A old_direction;
     FieldVec4A goal_direction;
@@ -837,7 +784,7 @@ void turn_direction_toward(void* self, void* goal, FieldVec4A* direction, float 
     vu0_particle_load_angle_velocity(self);
     old_direction = (*direction);
     vu0_store_difference_vf12_vf13(&goal_direction);
-    func_004EA000(&goal_direction);
+    lib_normalize_vector3((float*)&goal_direction);
 
     if (always_turns == 0)
     {
@@ -855,12 +802,12 @@ void turn_direction_toward(void* self, void* goal, FieldVec4A* direction, float 
         angle = -max_angle;
     }
 
-    func_004E6CF0(angle, &sine_cosine);
+    lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
     vu0_cross_xyz_unit_w(&axis, &old_direction, &goal_direction);
     vu0_cross_xyz_unit_w(&side, &old_direction, &axis);
     vu0_turn_about_axis_vf12(&side, &old_direction, &axis, axis.z * old_direction.z + (axis.x * old_direction.x + axis.y * old_direction.y));
     vu0_store_vf12(direction);
-    func_004EA000(direction);
+    lib_normalize_vector3((float*)direction);
 }
 
 /**
@@ -911,7 +858,7 @@ float battle_get_angle_between(FieldVec4A* start, FieldVec4A* end, u8 is_vertica
  * @param max_angle Largest turn in radians.
  * @return Sine of the new pitch, which is the height of the direction.
  */
-float turn_pitch_toward(void* start, void* goal, void* direction, float max_angle)
+float turn_pitch_toward(const void* start, const void* goal, const void* direction, float max_angle)
 {
     FieldVec4A origin;
     clear_vector((LibVector4*)&origin);
@@ -939,7 +886,7 @@ float turn_pitch_toward(void* start, void* goal, void* direction, float max_angl
  * @param direction Direction to turn.
  * @param max_angle Largest turn in radians.
  */
-void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_angle)
+void turn_yaw_toward(const void* start, const void* goal, FieldVec4A* direction, float max_angle)
 {
     FieldVec4A origin;
     FieldVec4A sine_and_cosine;
@@ -972,7 +919,7 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
         yaw = ee_min(yaw, goal_yaw);
     }
 
-    func_004E6CF0(yaw, &sine_and_cosine);
+    lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&sine_and_cosine);
     direction->x = sine_and_cosine.z;
     direction->z = sine_and_cosine.w;
 }
@@ -990,6 +937,6 @@ void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, 
     FieldVec4A new_direction = (*direction);
     turn_yaw_toward(self, goal, &new_direction, yaw_step);
     new_direction.y = turn_pitch_toward(self, goal, direction, pitch_step);
-    func_004EA000(&new_direction);
+    lib_normalize_vector3((float*)&new_direction);
     (*direction) = new_direction;
 }

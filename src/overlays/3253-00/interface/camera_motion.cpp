@@ -167,25 +167,25 @@ void BattleCamera::update_boss_dying_camera()
         char distance_text[16];
         char near_text[16];
         char far_text[16];
-        func_004D9980(D_1B6644, 350, 50);
-        func_004D91E0(D_1B6644, 0x80808080, 24, 24);
-        func_004D9590(D_1B6644, D_3E0F78);
-        func_004D9590(D_1B6644, D_3E0F80);
-        func_004D9590(D_1B6644, func_0010E1E0(actor_text, D_1B6450, 0, 0x20));
-        func_004D9590(D_1B6644, D_3E0F88);
-        func_004D9590(D_1B6644, D_3E0F90);
-        func_004D9590(D_1B6644, D_3E0F80);
-        func_004D9590(D_1B6644, func_0010E1E0(distance_text, distance, 0, 0x20));
-        func_004D9590(D_1B6644, D_3E0F88);
-        func_004D9590(D_1B6644, D_3E0F98);
-        func_004D9590(D_1B6644, D_3E0F80);
-        func_004D9590(D_1B6644, func_0010E1E0(near_text, 100.0f * near_side, 0, 0x20));
-        func_004D9590(D_1B6644, D_3E0F88);
-        func_004D9590(D_1B6644, D_3E0FA0);
-        func_004D9590(D_1B6644, D_3E0F80);
-        func_004D9590(D_1B6644, func_0010E1E0(far_text, 100.0f * far_side, 0, 0x20));
-        func_004D9590(D_1B6644, D_3E0F88);
-        func_004D91E0(D_1B6644, 0x80808080, 16, 16);
+        func_004D9980((LibScreenText*)g_screen_text, 350, 50);
+        func_004D91E0((LibScreenText*)g_screen_text, 0x80808080, 24, 24);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F78);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
+        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(actor_text, D_1B6450, 0, 0x20));
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F90);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
+        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(distance_text, (s32)distance, 0, 0x20));
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F98);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
+        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(near_text, (s32)(100.0f * near_side), 0, 0x20));
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0FA0);
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
+        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(far_text, (s32)(100.0f * far_side), 0, 0x20));
+        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
+        func_004D91E0((LibScreenText*)g_screen_text, 0x80808080, 16, 16);
 
         if (D_1B6450 < closeup_player_count)
         {
@@ -333,8 +333,8 @@ void BattleCamera::place_camera_around_actor(BattleActor* actor, s32 preset)
     center.y += target_offset.y;
     center.z += target_offset.z;
     float fit_distance = ((LibCamera*)camera)->pixel_aspect * (projection_distance * ((height + 0.38f * height) / 416.0f));
-    func_004E6CF0(0.017453292f * (this->yaw - 90.0f), &yaw);
-    func_004E6CF0(0.017453292f * pitch, &slope);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * (this->yaw - 90.0f), (LibVector4*)&yaw);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * pitch, (LibVector4*)&slope);
     float distance = fit_distance + added_distance;
     goal_position.x = center.x + yaw.z * (distance * slope.z);
     goal_position.y = center.y - slope.w * distance;
@@ -353,8 +353,8 @@ static inline void place_on_orbit(FieldVec4A& out, FieldVec4B& center, float yaw
 {
     FieldVec4A direction;
     FieldVec4A slope;
-    func_004E6CF0(0.017453292f * (yaw - 90.0f), &direction);
-    func_004E6CF0(0.017453292f * pitch, &slope);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * (yaw - 90.0f), (LibVector4*)&direction);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * pitch, (LibVector4*)&slope);
     out.x = center.x + direction.z * (distance * slope.z);
     out.y = center.y - slope.w * distance;
     out.z = center.z + direction.w * (distance * slope.z);
@@ -395,8 +395,8 @@ void BattleCamera::frame_closeup_actors(float tilt_offset, float margin)
     max_side = -3.4028235e38f;
     min_y = 3.4028235e38f;
     max_y = -3.4028235e38f;
-    yaw = func_00133158(far_position.z - near_position.z, far_position.x - near_position.x);
-    func_004E6CF0(-yaw, &turn);
+    yaw = atan2f(far_position.z - near_position.z, far_position.x - near_position.x);
+    lib_compute_sine_cosine_pair_degree9(-yaw, (LibVector4*)&turn);
 
     for (s32 i = 0; i < 2; i++)
     {
@@ -444,7 +444,7 @@ void BattleCamera::frame_closeup_actors(float tilt_offset, float margin)
 
     width = max_side - min_side;
     height = max_y - min_y;
-    func_004E6CF0(yaw, &turn);
+    lib_compute_sine_cosine_pair_degree9(yaw, (LibVector4*)&turn);
     float middle = min_side + 0.5f * width;
     // TODO: going through a reference for this one coordinate looks odd, but it keeps the stores in order.
     float& center_z = center.z;
@@ -506,7 +506,7 @@ void BattleCamera::frame_closeup_actors(float tilt_offset, float margin)
         scale_delays[0] = 24.0f;
     }
 
-    func_004E6CF0(0.017453292f * this->yaw, &side_turn);
+    lib_compute_sine_cosine_pair_degree9(0.017453292f * this->yaw, (LibVector4*)&side_turn);
     float side_x = 30.0f * side_turn.w;
     float side_z = -30.0f * side_turn.z;
     target_offset.x = side_x;
@@ -864,7 +864,7 @@ void BattleCamera::measure_fighter_bounds(s32 side, float yaw, float pivot_x, fl
 
     if (!is_unturned)
     {
-        func_004E6CF0(0.017453292f * yaw, &turn);
+        lib_compute_sine_cosine_pair_degree9(0.017453292f * yaw, (LibVector4*)&turn);
     }
 
     has_actor = 0;
@@ -1184,7 +1184,7 @@ void BattleCamera::move_camera_to_goal()
                 if (!(ee_abs(length) <= limits[i]))
                 {
                     float distance = ticks * limits[i];
-                    func_004EA000(&step);
+                    lib_normalize_vector3((float*)&step);
                     step.x *= distance;
                     step.y *= distance;
                     step.z *= distance;
@@ -1247,7 +1247,7 @@ void BattleCamera::avoid_camera_obstacles()
             probe = position;
             g_ground_test_radius = 10.0f;
 
-            if (collision_hits_segment(ground, &probe, &sight) != 0)
+            if (collision_hits_segment(ground, &probe, &sight))
             {
                 s32 step;
                 s32 flags = D_51DEB0.surface->flags;
@@ -1273,9 +1273,9 @@ void BattleCamera::avoid_camera_obstacles()
                                 yaw = angle;
                             }
 
-                            if (collision_hits_segment(ground, &probe, &sight) != 0)
+                            if (collision_hits_segment(ground, &probe, &sight))
                             {
-                                func_004E6CF0(0.017453292f * yaw, &turn);
+                                lib_compute_sine_cosine_pair_degree9(0.017453292f * yaw, (LibVector4*)&turn);
                                 float offset_x = position.x - sight.x;
                                 probe.x = sight.x + (turn.z * offset_x - turn.w * (position.z - sight.z));
                                 probe.z = sight.z + (turn.z * (position.z - sight.z) + turn.w * offset_x);
@@ -1305,7 +1305,7 @@ void BattleCamera::avoid_camera_obstacles()
                         height -= 40.0f;
                         probe.y -= 40.0f;
 
-                        if (collision_hits_segment(ground, &probe, &sight) == 0)
+                        if (!collision_hits_segment(ground, &probe, &sight))
                         {
                             float distance_scale = this->distance_scale;
 
@@ -1373,7 +1373,7 @@ void BattleCamera::avoid_camera_obstacles()
                 }
             }
 
-            func_004E6CF0(0.017453292f * obstacle_yaw, &turn);
+            lib_compute_sine_cosine_pair_degree9(0.017453292f * obstacle_yaw, (LibVector4*)&turn);
             float turned_x = sight.x + (turn.z * (position.x - sight.x) - turn.w * (position.z - sight.z));
             position.x = turned_x;
             position.z = sight.z + (turn.w * (turned_x - sight.x) + turn.z * (position.z - sight.z));

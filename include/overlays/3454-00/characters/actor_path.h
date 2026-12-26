@@ -6,7 +6,7 @@
 
 struct Battle2716B0Object2;
 struct Battle271FE0Object;
-struct Battle272160Object;
+class BattleCharacterManager;
 
 /** Keeps the actors inside the stage, with vtable D_15F640 in main data. */
 class BattleActorLimits : public LibListObject
@@ -16,14 +16,14 @@ public:
 
     virtual ~BattleActorLimits();
 
-    /** Return one stored number of the object. */
+    /** Return the kind of update list the object belongs to. */
     virtual s32 get_default_list_kind();
 
     /** Keep the actors on the stage while the battle runs. */
     virtual void update();
 
-    Battle272160Object* unk14;
-    s32 unk18;
+    BattleCharacterManager* characters;
+    s32 list_kind;
 };
 
 /**
@@ -55,6 +55,6 @@ s32 follow_path_points(Battle271FE0Object* self, void* velocity, float speed, fl
  * @brief Move actors back that have left the stage or fallen through the ground.
  * @param self Character manager.
  */
-void keep_actors_on_stage(Battle272160Object* self);
+void keep_actors_on_stage(BattleCharacterManager* self);
 
 #endif

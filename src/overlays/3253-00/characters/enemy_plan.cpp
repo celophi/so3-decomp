@@ -25,8 +25,6 @@ class Battle28C690Object10;
 class Battle28CC60Object10;
 extern float D_1B6470;
 
-u32 func_0010D570(s32 value0);
-
 float func_004E7600(void* object0, void* object1);
 
 struct Battle28AC40Object5
@@ -188,7 +186,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
         opponent_side = 0;
     }
 
-    if (func_0010D570(100) < (u32)self->unk2f64)
+    if (resident_random_below(100) < (u32)self->unk2f64)
     {
         return 0;
     }
@@ -252,7 +250,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
     {
         self->unk2f48 = 1.0f;
 
-        if ((u32)chance < func_0010D570(100))
+        if ((u32)chance < resident_random_below(100))
         {
             return 0;
         }
@@ -469,7 +467,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
 {
     s32 fury_cost;
 
-    if (func_0010D570(100) < self->unk2f64)
+    if (resident_random_below(100) < self->unk2f64)
     {
         return 0;
     }
@@ -933,7 +931,7 @@ s32 BattleEnemyActor::start_planned_special_attack(BattleActor* target)
         return 0;
     }
 
-    if (func_0010D570(100) < hesitation_chance)
+    if (resident_random_below(100) < hesitation_chance)
     {
         return 0;
     }
@@ -964,7 +962,7 @@ s32 BattleEnemyActor::start_planned_special_attack(BattleActor* target)
         return 0;
     }
 
-    u8 choice = choices[func_0010D570(count)];
+    u8 choice = choices[resident_random_below(count)];
     this->target = target;
     set_action(choice);
     battle_actor_set_state((Battle2A0720Object4*)this, 0xD);
@@ -1239,7 +1237,7 @@ static inline void set_heading(Battle28C690Object10* self)
     FieldVec4A direction;
     vu0_difference_xyz(&direction, &self->unkaf0, &self->unkb00);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00133158(direction.z, direction.x);
+    self->unkaa8 = atan2f(direction.z, direction.x);
 }
 
 /**
@@ -1320,7 +1318,7 @@ s32 start_fast_enemy_attack(Battle28C690Object10* self, s32 attack_kind, BattleA
         return 0;
     }
 
-    if (func_0010D570(100) < self->unk2f64)
+    if (resident_random_below(100) < self->unk2f64)
     {
         return 0;
     }
@@ -1347,7 +1345,7 @@ s32 start_fast_enemy_attack(Battle28C690Object10* self, s32 attack_kind, BattleA
             {
                 Battle28C690Skill* skill = self->unkbf8[choice->unk02];
 
-                if (skill != 0 && attack_kind == skill->unk6a && func_0010D570(0xFF) < chance)
+                if (skill != 0 && attack_kind == skill->unk6a && resident_random_below(0xFF) < chance)
                 {
                     if (attack_kind == 1 || is_fast_enough(self, choice->unk02, target_fury, gap))
                     {
@@ -1395,9 +1393,9 @@ s32 start_fast_enemy_attack(Battle28C690Object10* self, s32 attack_kind, BattleA
 
     clear_vector((LibVector4*)&self->unka30);
     self->unkb88 = target;
-    self->unkabc = 8.0f + ee_abs(3.0f) * func_0010D3B0();
+    self->unkabc = 8.0f + ee_abs(3.0f) * resident_random_fraction();
 
-    s32 index = candidates[func_0010D570(count)];
+    s32 index = candidates[resident_random_below(count)];
     Battle28C690Skill* chosen = self->unkbf8[index];
     bool is_in_range;
 
@@ -1695,7 +1693,7 @@ static inline void set_heading(Battle28CC60Object10* self)
     FieldVec4A direction;
     vu0_difference_xyz(&direction, &self->unkaf0, &self->unkb00);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00133158(direction.z, direction.x);
+    self->unkaa8 = atan2f(direction.z, direction.x);
 }
 
 /**
@@ -1779,7 +1777,7 @@ s32 start_planned_enemy_attack(Battle28CC60Object10* self, s32 attack_kind, Batt
         return 0;
     }
 
-    if (func_0010D570(100) < self->unk2f64)
+    if (resident_random_below(100) < self->unk2f64)
     {
         return 0;
     }
@@ -1816,9 +1814,9 @@ s32 start_planned_enemy_attack(Battle28CC60Object10* self, s32 attack_kind, Batt
             {
                 Battle28CC60Skill* skill = self->unkbf8[choice->unk02];
 
-                if (skill != 0 && attack_kind == skill->unk6a && func_0010D570(0xFF) < chance)
+                if (skill != 0 && attack_kind == skill->unk6a && resident_random_below(0xFF) < chance)
                 {
-                    if (must_be_fast == 0 || is_fast_enough(self, choice->unk02, slot, gap) || func_0010D570(100) < 30)
+                    if (must_be_fast == 0 || is_fast_enough(self, choice->unk02, slot, gap) || resident_random_below(100) < 30)
                     {
                         if (can_pay_attack_fury((Battle290590Object3*)self, choice->unk02, 0, &fury_cost, 1.0f) != 0)
                         {
@@ -1864,9 +1862,9 @@ s32 start_planned_enemy_attack(Battle28CC60Object10* self, s32 attack_kind, Batt
 
     clear_vector((LibVector4*)&self->unka30);
     self->unkb88 = target;
-    self->unkabc = 8.0f + ee_abs(3.0f) * func_0010D3B0();
+    self->unkabc = 8.0f + ee_abs(3.0f) * resident_random_fraction();
 
-    s32 index = candidates[func_0010D570(count)];
+    s32 index = candidates[resident_random_below(count)];
     Battle28CC60Skill* chosen = self->unkbf8[index];
     bool is_in_range;
 
@@ -2176,7 +2174,7 @@ static inline void set_heading(Battle28D2C0Object10* self, FieldVec4A* from, Fie
 
     vu0_difference_xyz(&heading, from, to);
     self->unkaac = 0.0f;
-    self->unkaa8 = func_00133158(heading.z, heading.x);
+    self->unkaa8 = atan2f(heading.z, heading.x);
 }
 
 /**
@@ -2304,7 +2302,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
 
             offset = make_delta(origin, &self->unk2f1c->position);
             start = offset;
-            func_004EA000(&offset);
+            lib_normalize_vector3((float*)&offset);
             offset.x *= distance;
             offset.z *= distance;
 
@@ -2314,7 +2312,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
 
             if (!(D_3DD540[dodge_level].unk04 <= 0.5f) || self->unk2f15 != 0)
             {
-                if (func_0010D570(100) < 50)
+                if (resident_random_below(100) < 50)
                 {
                     order[0] = 0;
                     order[1] = 1;
@@ -2431,7 +2429,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
         break;
 
     case 6:
-        if (func_0010D570(100) >= self->unk2f80)
+        if (resident_random_below(100) >= self->unk2f80)
         {
             if (start_planned_enemy_attack((Battle28CC60Object10*)self, 0, (BattleActor*)self->unk2f1c, 0) == 0)
             {
@@ -2752,7 +2750,7 @@ static inline void start_plan(Battle28DAA0Actor* self, s32 kind, Battle28DAA0Act
  */
 void plan_enemy_action(Battle28DAA0Actor* self)
 {
-    if (D_1B66BC == 0.0f)
+    if (g_frame_seconds == 0.0f)
     {
         return;
     }
@@ -2782,13 +2780,13 @@ void plan_enemy_action(Battle28DAA0Actor* self)
     s32 attackers = 0;
     self->plan = BATTLE_PLAN_NONE;
     self->plan_target = 0;
-    self->time += D_1B66BC;
-    self->unk2f54 += D_1B66BC;
+    self->time += g_frame_seconds;
+    self->unk2f54 += g_frame_seconds;
     s32 priority = 0;
 
     if (!(D_1B6470 <= 0.0f))
     {
-        D_1B6470 -= D_1B66BC;
+        D_1B6470 -= g_frame_seconds;
         D_1B6470 = ee_max(D_1B6470, 0.0f);
     }
 
@@ -2799,7 +2797,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
         if (!(distance <= 2.0f))
         {
-            self->speed = distance / D_1B66BC;
+            self->speed = distance / g_frame_seconds;
             self->speed_known = 1;
         }
     }
@@ -2808,7 +2806,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
     {
         if (!(self->cooldowns[i] <= 0.0f))
         {
-            self->cooldowns[i] -= D_1B66BC;
+            self->cooldowns[i] -= g_frame_seconds;
             self->cooldowns[i] = ee_max(self->cooldowns[i], 0.0f);
         }
     }
@@ -2817,7 +2815,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
     if (self->state == 0)
     {
-        self->idle_time += D_1B66BC;
+        self->idle_time += g_frame_seconds;
 
         if (self->acting != 0 && ((self->evading != 0 && !(self->idle_time <= 10.0f)) || (self->evading == 0 && !(self->idle_time <= 0.2f))))
         {
@@ -2864,7 +2862,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
         }
         else
         {
-            self->state_times[i] += D_1B66BC;
+            self->state_times[i] += g_frame_seconds;
         }
 
         if (enemy->target == self && !(nearest_gap <= gap) && gap < 1000.0f)
@@ -2939,13 +2937,13 @@ void plan_enemy_action(Battle28DAA0Actor* self)
                         // TODO: the clamped chance isn't used, looks like an original bug.
                         s32 chance = limit_chance(self->light_dodge_chance + self->threats[action].entries[i].light_dodge_bonus - 50);
 
-                        if (func_0010D570(100) < self->light_dodge_chance && self->state_times[i] < self->threats[action].entries[i].hit_time - 0.4f)
+                        if (resident_random_below(100) < self->light_dodge_chance && self->state_times[i] < self->threats[action].entries[i].hit_time - 0.4f)
                         {
                             priority = self->threats[action].entries[i].priority;
                             set_plan(self, BATTLE_PLAN_DODGE_LIGHT, action, enemy);
                         }
                         else if (has_guard_skill(self) && ((BattleActor*)self)->is_behind_in_reach((BattleActor*)enemy) &&
-                                 func_0010D570(100) < self->guard_skill_chance)
+                                 resident_random_below(100) < self->guard_skill_chance)
                         {
                             priority = self->threats[action].entries[i].priority;
                             set_plan(self, BATTLE_PLAN_GUARD_SKILL, action, enemy);
@@ -2961,18 +2959,18 @@ void plan_enemy_action(Battle28DAA0Actor* self)
                 {
                     s32 chance = limit_chance(self->heavy_dodge_chance + self->threats[action].entries[i].heavy_dodge_bonus - 50);
 
-                    if (func_0010D570(100) < chance && self->state_times[i] < self->threats[action].entries[i].hit_time - 0.4f)
+                    if (resident_random_below(100) < chance && self->state_times[i] < self->threats[action].entries[i].hit_time - 0.4f)
                     {
                         if (priority < self->threats[action].entries[i].priority)
                         {
                             priority = self->threats[action].entries[i].priority;
                             set_plan(self, BATTLE_PLAN_DODGE_HEAVY, action, enemy);
 
-                            if (func_0010D570(100) < self->follow_up_chance)
+                            if (resident_random_below(100) < self->follow_up_chance)
                             {
                                 self->follow_up = 1;
                             }
-                            else if (func_0010D570(100) < self->second_follow_up_chance)
+                            else if (resident_random_below(100) < self->second_follow_up_chance)
                             {
                                 self->follow_up = 2;
                             }
@@ -3022,7 +3020,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
             {
                 self->cooldowns[0] = 0.1f;
 
-                if (func_0010D570(100) < self->approach_chance)
+                if (resident_random_below(100) < self->approach_chance)
                 {
                     set_plan(self, BATTLE_PLAN_APPROACH, 0, enemy);
                 }
@@ -3073,7 +3071,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
     {
         self->cooldowns[1] = 0.1f;
 
-        if (func_0010D570(100) < self->attack_chance && !(character_fury(self->record) <= 40.0f))
+        if (resident_random_below(100) < self->attack_chance && !(character_fury(self->record) <= 40.0f))
         {
             Battle28DAA0Actor* target = 0;
             float target_gap = 1e30f;
@@ -3104,23 +3102,23 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
             if (target != 0)
             {
-                if (func_0010D570(100) < 50 && plan_enemy_attack_spell((Battle28AC40Object2*)self, target) != 0)
+                if (resident_random_below(100) < 50 && plan_enemy_attack_spell((Battle28AC40Object2*)self, target) != 0)
                 {
                     priority = 1;
                 }
 
                 if (priority == 0)
                 {
-                    if (has_guard_skill(self) && ((BattleActor*)self)->is_behind_in_reach((BattleActor*)target) && func_0010D570(100) < 50 &&
+                    if (has_guard_skill(self) && ((BattleActor*)self)->is_behind_in_reach((BattleActor*)target) && resident_random_below(100) < 50 &&
                         character_fury(target->record) < 95.0f)
                     {
                         start_plan(self, BATTLE_PLAN_GUARD_SKILL, target);
                     }
-                    else if (!(character_fury(target->record) <= 90.0f) && func_0010D570(100) < self->heavy_attack_chance)
+                    else if (!(character_fury(target->record) <= 90.0f) && resident_random_below(100) < self->heavy_attack_chance)
                     {
                         start_plan(self, BATTLE_PLAN_HEAVY_ATTACK, target);
                     }
-                    else if (func_0010D570(100) < self->forced_heavy_chance)
+                    else if (resident_random_below(100) < self->forced_heavy_chance)
                     {
                         start_plan(self, BATTLE_PLAN_HEAVY_ATTACK, target);
                     }
@@ -3137,7 +3135,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
     {
         self->cooldowns[3] = 0.25f;
 
-        if (func_0010D570(100) < self->wait_chance)
+        if (resident_random_below(100) < self->wait_chance)
         {
             self->waits = 1;
         }

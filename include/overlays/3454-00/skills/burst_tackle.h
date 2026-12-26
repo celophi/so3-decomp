@@ -37,16 +37,4 @@ public:
  */
 void create_tackle_burst(void* self, Battle2DF130Object4* position);
 
-/**
- * @brief End the rush of Burst Tackle: play the last part of the motion and show a ring where it hit.
- * @param self Actor to work on.
- */
-void end_cliff_burst_tackle(BattleCliffActor* self);
-
-/**
- * @brief Run Cliff's Burst Tackle. He rushes at the target, turning toward it, until he hits, is blocked or the time runs out.
- * @param self Actor to work on.
- */
-void update_cliff_burst_tackle(BattleCliffActor* self);
-
 #endif

@@ -240,7 +240,7 @@ void lib_initialize(LibDisplay* display, s32 depth_far, s32 texture_cache_size, 
     D_001B6634 = new (0) LibCameraCopier;
     D_001B665C = new (0) LibClass174570;
     g_lib_update_list = new (0) LibResidentUpdateList;
-    g_sound->unk0c = static_cast<ResidentSoundRenderer*>(g_renderer);
+    g_sound->unk0c = reinterpret_cast<ResidentSoundRenderer*>(g_renderer);
     g_float_track_pool = new (0) LibTrackPool<LibPooledFloatTrack>;
     g_vector_track_pool = new (0) LibTrackPool<LibPooledVectorTrack>;
     g_slerp_quaternion_track_pool = new (0) LibTrackPool<LibPooledSlerpQuaternionTrack>;

@@ -14,15 +14,12 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/enemies/pyro_hydra.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-
-struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 extern u8 D_3DD9F0[];
 extern s32 D_3DD9F4[];
@@ -271,10 +268,6 @@ struct Battle33FF70Object10
     u8 unk31[0xF];
 };
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
-float func_004CE4C0(void* object0, const void* object1);
-
 /**
  * @brief Lob a seed with a trail.
  * @param self Enemy.
@@ -312,7 +305,7 @@ void lob_grape_vine_seed(BattleGrapeVineActor* self, FieldVec4A* position, void*
         s32 slot = self->action;
         seed->unk1b8 = 1;
         seed->unk1bc = slot;
-        set_flight_homing((Battle3C9A30Object*)&seed->unk240, 0, 0, 0.0f);
+        ((BattleFlightState*)&seed->unk240)->set_homing(0, 0, 0.0f);
         seed->unkf8 = 1;
         seed->unkfc = 0x459C4000;
         seed->unk2d5 = 1;
@@ -322,7 +315,7 @@ void lob_grape_vine_seed(BattleGrapeVineActor* self, FieldVec4A* position, void*
         seed_scale.w = 1.0f;
         seed->unk240 = seed_scale;
         seed->unk80 = (*position);
-        func_004CE4C0(&rotation, angles);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)angles);
         effect_records = (u8*)&self->effect_records;
         seed->unkb0 = rotation;
         shape_data = battle_get_indexed_entry((BattleIndexedData*)effect_records, names->unk04);
@@ -341,7 +334,7 @@ void lob_grape_vine_seed(BattleGrapeVineActor* self, FieldVec4A* position, void*
                     seed_effect += 0x20;
                 }
 
-                s32 slot2 = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), (void*)seed_effect, 1, 2);
+                s32 slot2 = g_battle->app->effects->add((void*)seed_effect, 1, 2);
 
                 if (slot2 >= 0)
                 {
@@ -378,7 +371,7 @@ void lob_grape_vine_seed(BattleGrapeVineActor* self, FieldVec4A* position, void*
                 seed->func_slotA0(1);
             }
 
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 }
@@ -417,15 +410,15 @@ void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward
     if (is_other_object(attack, 0) != 0)
     {
         attack->hit_interval = 3.4028235e+38f;
-        s32 window_index = add_attack_window((Battle3C8390Object2*)root_attack.object, 4, 0.0f, 3.4028235e38f);
+        s32 window_index = root_attack.object->add_window(4, 0.0f, 3.4028235e38f);
 
         if (down_chance != -1)
         {
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, forward_knockback, up_knockback);
-            set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, down_chance);
-            set_attack_window_knockback_power((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, 0x20);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, 0);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, 0x18D);
+            root_attack.object->set_window_knockback(window_index, forward_knockback, up_knockback);
+            root_attack.object->set_window_down_chance(window_index, down_chance);
+            root_attack.object->set_window_knockback_power(window_index, 0x20);
+            root_attack.object->set_window_knockback_resistance(window_index, 0);
+            root_attack.object->set_window_sound(window_index, 0x18D);
         }
 
         func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&root_position, 0, 10.0f);
@@ -550,9 +543,9 @@ void BattleGrapeVineActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
+        BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             launch_angles.x = 0.08726646f;
             Battle340630Object3* mouth_node;
@@ -561,7 +554,7 @@ void BattleGrapeVineActor::update_skill_2()
             *angle = angles.y;
             launch_angles.z = 0.0f;
             launch_angles.w = 1.0f;
-            mouth_node = (Battle340630Object3*)func_00473390(model, D_3E3DD8);
+            mouth_node = (Battle340630Object3*)lib_find_named_entry(model, (const char*)D_3E3DD8);
 
             if (mouth_node->unk61 == 0)
             {
@@ -691,7 +684,7 @@ void BattleGrapeVineActor::update_skill_1()
     case 2:
         step = get_event((BattleActionData*)action_data[action], action_step);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)step->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)step->start_frame))
         {
             action_step++;
             FieldVec4A* opponent_position = (FieldVec4A*)((s32)this->target + 0x60);

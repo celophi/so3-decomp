@@ -5,10 +5,44 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-/** Battle object with vtable D_170160 in main data. */
+/** One range of animation frames in which an attack can hit. The flags say which values replace the attacker's own. */
+struct BattleAttackWindow
+{
+    enum
+    {
+        OVERRIDES_KNOCKBACK = 0x01,
+        OVERRIDES_HIT_SOUND = 0x02,
+        OVERRIDES_KNOCKBACK_POWER = 0x04,
+        OVERRIDES_KNOCKBACK_RESISTANCE = 0x08,
+        OVERRIDES_DOWN_CHANCE = 0x10,
+        HITS_SILENTLY = 0x20
+    };
+
+    float knockback_forward;
+    float knockback_up;
+    s32 hit_sound;
+    s32 knockback_power;
+    s32 knockback_resistance;
+    s32 down_chance;
+#ifndef SO3_BATTLE_3253
+    float power_rate;
+#endif
+    float start_frame;
+    float end_frame;
+    u8 override_flags;
+    u8 shape_mask;
+    u8 is_enabled;
+};
+
+/** An attack that hits while its animation is inside one of up to ten windows. The vtable is D_170160 in main data. */
 class BattleGeneralAttack : public BattleEffect
 {
 public:
+    enum
+    {
+        WINDOW_COUNT = 10
+    };
+
     BattleGeneralAttack();
 
     virtual ~BattleGeneralAttack()
@@ -80,53 +114,102 @@ public:
      */
     void start_effect_sequencer(void* data, s32 stays_in_place);
 
-    u8 unk460[0x1C];
-    float unk47c;
-    float unk480;
-    u8 unk484[0x1];
-    u8 unk485;
-    u8 unk486;
-#ifdef SO3_BATTLE_3253
-    u8 unk487[0x3D];
-#else
-    u8 unk487[0x5];
-    void* unk48c;
-    void* unk490;
-    u8 unk494[0x4];
-    s32 unk498;
-    s32 unk49c;
-    s32 unk4a0;
-    s8 unk4a4;
-    u8 unk4a5[0x1];
-    s8 unk4a6;
-    u8 unk4a7[0x7];
-    s8 unk4ae;
-    u8 unk4af[0x21];
+    /**
+     * @brief Add a window of animation frames in which the attack can hit.
+     * @param shape_mask Shapes of the attack that are tested, one bit each.
+     * @param start_frame First frame that hits.
+     * @param end_frame Last frame that hits.
+     * @return Index of the window.
+     */
+    s32 add_window(s32 shape_mask, float start_frame, float end_frame);
+
+#ifndef SO3_BATTLE_3253
+    /**
+     * @brief Scale the power of one hit window.
+     * @param index Hit window.
+     * @param rate Power rate, one for full power.
+     */
+    void set_window_power_rate(s32 index, float rate);
 #endif
-    float unk4d0;
-#ifdef SO3_BATTLE_3253
-    u8 unk4d4[0x20];
-#else
-    u8 unk4d4[0x24];
-#endif
-    float unk4f8;
-#ifdef SO3_BATTLE_3253
-    u8 unk4fc[0x68];
-#else
-    u8 unk4fc[0x74];
-#endif
-    float unk570;
-#ifdef SO3_BATTLE_3253
-    u8 unk574[0x70];
-#else
-    u8 unk574[0x7C];
-#endif
+
+    /**
+     * @brief Replace the chance to knock the target down for a range of hit windows.
+     * @param first First window.
+     * @param last Last window, included.
+     * @param chance Chance out of 255.
+     */
+    void set_windows_down_chance(s32 first, s32 last, s32 chance);
+
+    /**
+     * @brief Use one knockback resistance for every hit window that was added.
+     * @param resistance Knockback resistance.
+     */
+    void set_all_windows_resistance(s32 resistance);
+
+    /**
+     * @brief Replace the chance that a hit knocks the target down.
+     * @param index Hit window.
+     * @param chance Chance out of 255.
+     */
+    void set_window_down_chance(s32 index, s32 chance);
+
+    /**
+     * @brief Replace the knockback resistance that the target's record would give.
+     * @param index Hit window.
+     * @param resistance Knockback resistance.
+     */
+    void set_window_knockback_resistance(s32 index, s32 resistance);
+
+    /**
+     * @brief Replace the knockback power that the attacker's record would give.
+     * @param index Hit window.
+     * @param power Knockback power.
+     */
+    void set_window_knockback_power(s32 index, s32 power);
+
+    /**
+     * @brief Replace the hit sound of one hit window.
+     * @param index Hit window.
+     * @param sound Sound to play on a hit.
+     */
+    void set_window_sound(s32 index, s32 sound);
+
+    /**
+     * @brief Replace the knockback of one hit window.
+     * @param index Hit window.
+     * @param forward Push away from the hit.
+     * @param up Push upward.
+     */
+    void set_window_knockback(s32 index, float forward, float up);
+
+    /**
+     * @brief Make the hits of one window silent.
+     * @param index Hit window.
+     */
+    void silence_window(s32 index);
+
+    /**
+     * @brief Turn all ten hit windows on or off.
+     * @param enabled Nonzero to let the windows hit.
+     */
+    void set_windows_enabled(u8 enabled);
+
+    /**
+     * @brief Let one hit window hit.
+     * @param index Hit window.
+     */
+    void enable_window(s32 index)
+    {
+        windows[index].is_enabled = 1;
+    }
+
+    BattleAttackWindow windows[WINDOW_COUNT];
     s32 window_count;
     u8 hit_target_flags;
     u8 window_index;
     u8 has_hit;
 #ifndef SO3_BATTLE_3253
-    u8 unk5f7;
+    u8 has_hit_target;
 #endif
     u8 ends_with_animation;
     u8 releases_at_end;

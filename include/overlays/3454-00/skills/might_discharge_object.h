@@ -32,6 +32,22 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Create one part of the shock wave.
+     * @param part Zero for the ring in front of the actor, one for the two waves on the ground.
+     */
+    void create_might_discharge_wave(u8 part);
+
+    /**
+     * @brief Load the effect, and make its two glows and its light.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_might_discharge_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     void* charge_node;
     s32 glows[2];
     BattleObject* light;
@@ -39,13 +55,6 @@ public:
     s32 unk474;
     u8 unk478[0x8];
 };
-
-/**
- * @brief Create one part of the shock wave.
- * @param self Effect to work on.
- * @param part Zero for the ring in front of the actor, one for the two waves on the ground.
- */
-void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part);
 
 /**
  * @brief Set a quaternion to no rotation.

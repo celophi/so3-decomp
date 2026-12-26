@@ -9,7 +9,6 @@ class BattleArcDemonActor;
 class BattleGeneralAttack;
 class BattleArcDemonActor;
 struct Battle367A10Object5;
-struct Battle367E00Object;
 struct Battle368280Object3;
 class FieldVec4A;
 struct Battle368280Object5;
@@ -74,7 +73,7 @@ public:
     float target_opacity;
     float fade_speed;
     u8 move_result;
-    s32 skill_sequencer;
+    BattleSequencer* skill_sequencer;
     float hit_timers[11];
 };
 
@@ -84,8 +83,6 @@ public:
  * @return Character, or null.
  */
 s32 choose_random_character(s32 unused);
-
-
 
 /**
  * @brief Start two more dark rings in the wave effect.

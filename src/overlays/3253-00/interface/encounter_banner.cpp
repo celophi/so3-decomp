@@ -43,12 +43,12 @@ void draw_encounter_banner(Battle242B00Window* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
-    func_001225D0(((void*)buffer), g_normal_blend_alpha[0]);
+    resident_packet_set_alpha_2((ResidentPacket*)((void*)buffer), g_normal_blend_alpha[0]);
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), block);
-    func_001222F0(((void*)buffer), (s64)page | 0x626C20000LL | (s64)block << 37);
-    BattleBonusSprite* packet = (BattleBonusSprite*)func_001231C0(((void*)buffer), (s32)12);
+    resident_packet_set_tex0_2((ResidentPacket*)((void*)buffer), (s64)page | 0x626C20000LL | (s64)block << 37);
+    BattleBonusSprite* packet = (BattleBonusSprite*)resident_packet_reserve((ResidentPacket*)((void*)buffer), 12);
     float scale_x = self->unka8;
     float scale_y = self->unkac;
     float alpha = self->unkb8;
@@ -96,11 +96,11 @@ void draw_encounter_banner(Battle242B00Window* self)
     }
 
     packet += 2;
-    func_00123130(((void*)buffer), ((void*)packet));
+    resident_packet_align_cursor((ResidentPacket*)((void*)buffer), (u8*)((void*)packet));
     x = 320.0f * scale_x + origin_x;
     x -= 0.5f * self->unk10c;
     y += 26.0f;
-    packet = (BattleBonusSprite*)func_001231C0(((void*)buffer), (s32)18);
+    packet = (BattleBonusSprite*)resident_packet_reserve((ResidentPacket*)((void*)buffer), 18);
     alpha *= self->unk110;
 
     for (s32 i = 0; i < 3; i++)
@@ -125,7 +125,7 @@ void draw_encounter_banner(Battle242B00Window* self)
         packet++;
     }
 
-    func_00123130(((void*)buffer), ((void*)packet));
+    resident_packet_align_cursor((ResidentPacket*)((void*)buffer), (u8*)((void*)packet));
     self->unkbc[self->unkbf] = 1;
 }
 
@@ -175,7 +175,7 @@ void BattleEncounterBanner::update()
         {
         case 0:
             self->unkb8 = 1.0f;
-            func_00112FE0(D_1B6624, 0x15, 0, 0, 0x7F, 0x40, 0);
+            resident_sound_play(g_sound, 0x15, 0, 0, 0x7F, 0x40, 0);
             self->unke0++;
         case 1:
             if (0 < whole_ticks)
@@ -302,7 +302,7 @@ void BattleEncounterBanner::update()
         if (self->unk118 != 0)
         {
             self->unkbe = 0;
-            func_004D7EB0(self);
+            resident_thread_wakeup(self);
             self->func_slot10();
             return;
         }

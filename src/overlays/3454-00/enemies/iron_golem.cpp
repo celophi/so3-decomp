@@ -25,8 +25,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 class BattleIronGolemActor;
-struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle352390Object4;
 
@@ -35,52 +33,6 @@ extern const float D_3DD9B0[];
 extern const float D_3DD9C0[];
 extern u8 D_3E1860[];
 extern u8 D_3E1870[];
-
-struct Battle352390Object2Bits541
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle352390Object2Bits542
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-struct Battle352390Object2
-{
-    u8 unk00[0x541];
-    u8 has_played_escape_voice : 1;
-    u8 is_defeat_handled : 1;
-    u8 tracks_with_head : 1;
-    u8 has_experience_bonus : 1;
-    u8 has_aura : 1;
-    u8 unk541_5 : 1;
-    u8 overrides_knockback : 1;
-    u8 overrides_hit_sound : 1;
-    u8 overrides_knockback_power : 1;
-    u8 overrides_knockback_resistance : 1;
-    u8 unk542_2 : 1;
-    u8 suppresses_hits : 1;
-    u8 renews_disable_2 : 1;
-    u8 is_changing_equipment : 1;
-    u8 renews_disable_4 : 1;
-    u8 is_updating_conditions : 1;
-    u8 unk543[0x1E];
-    u8 unk561;
-    u8 unk562[0x66];
-    s32 unk5c8;
-    u8 unk5cc[0x168];
-    float unk734;
-    float unk738;
-    u8 unk73c[0x44C];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2424];
-    FieldVec4A unk2fb0;
-};
 
 struct Battle352390Object4
 {
@@ -159,15 +111,15 @@ void hit_actors_near_iron_golem_impact(void* golem)
     s32 i;
     Battle352390Object4* actor;
     s32 side;
-    Battle352390Object2* self;
+    BattleIronGolemActor* self;
     s32 target_side;
     FieldVec4A impact;
 
     FieldVec4A unused_copy;
     FieldVec4A contact;
-    self = (Battle352390Object2*)golem;
-    target_side = battle_get_side(self->unkb88, 0) & 0xFF;
-    impact = self->unk2fb0;
+    self = (BattleIronGolemActor*)golem;
+    target_side = battle_get_side(self->target, 0) & 0xFF;
+    impact = self->impact_position;
     BattleState* world = g_battle;
     characters = (BattleCharacterManager*)world->app->characters;
     i = 0;
@@ -194,13 +146,13 @@ void hit_actors_near_iron_golem_impact(void* golem)
             float radius = widen * width;
             contact.x += dx * radius;
             contact.z += dz * radius;
-            self->unk542_2 = 1;
-            self->unk5c8 = 0x80;
+            self->overrides_down_chance = 1;
+            self->down_chance = 0x80;
             self->overrides_knockback = 1;
-            self->unk734 = 30.0f;
-            self->unk738 = 20.0f;
-            battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, &impact, 0xC0, 0, 0);
-            self->unk542_2 = 0;
+            self->knockback_forward = 30.0f;
+            self->knockback_up = 20.0f;
+            battle_apply_attack_hit(self, actor, &contact, 1, self->action, &impact, 0xC0, 0, 0);
+            self->overrides_down_chance = 0;
             self->overrides_knockback = 0;
         }
 
@@ -285,7 +237,7 @@ void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_s
 {
     FieldVec4A impact;
 
-    Battle3525E0Object* node = (Battle3525E0Object*)func_00473390(model, node_name);
+    Battle3525E0Object* node = (Battle3525E0Object*)lib_find_named_entry(model, (const char*)node_name);
 
     if (node->unk61 == 0)
     {
@@ -454,7 +406,7 @@ void BattleIronGolemActor::update_skill_1()
     case 4:
     case 1:
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < D_3DD9A0[(action_step - 1) / 3]))
+        if (!(battle_get_part_frame(&part_set) < D_3DD9A0[(action_step - 1) / 3]))
         {
             turn_to_actor(this->target, 0.1f);
             action_step++;
@@ -470,7 +422,7 @@ void BattleIronGolemActor::update_skill_1()
         {
             attack2->rotation = rotation;
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < D_3DD9B0[(action_step - 2) / 3]))
+            if (!(battle_get_part_frame(&part_set) < D_3DD9B0[(action_step - 2) / 3]))
             {
                 action_step++;
             }
@@ -483,7 +435,7 @@ void BattleIronGolemActor::update_skill_1()
     case 6:
     case 3:
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < D_3DD9C0[(action_step - 3) / 3]))
+        if (!(battle_get_part_frame(&part_set) < D_3DD9C0[(action_step - 3) / 3]))
         {
             resident_sound_play_at(g_sound, 0x1D8, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -491,7 +443,7 @@ void BattleIronGolemActor::update_skill_1()
 
         break;
     case 10:
-        if (battle_get_part_frame((BattlePartSet*)part_set.parts) < 72.0f)
+        if (battle_get_part_frame(&part_set) < 72.0f)
         {
             action_step = 4;
         }
@@ -518,7 +470,7 @@ void BattleIronGolemActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

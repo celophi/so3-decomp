@@ -1,111 +1,70 @@
-#include "overlays/3454-00/system/system_init.h"
 #include "overlays/3454-00/battle_script.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/characters/battle_field.h"
-#include "overlays/3454-00/characters/character_manager.h"
-#include "overlays/3454-00/system/battle_app.h"
+#include "overlays/3454-00/battle_magic_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/system/disc_error.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/battle_data.h"
-#include "overlays/3454-00/interface/background_decompress.h"
+#include "overlays/3454-00/battle_data_read_manager.h"
+#include "overlays/3454-00/battle_decompressor.h"
+#include "overlays/3454-00/battle_occlusion_fader.h"
+#include "overlays/3454-00/battle_resident_entries.h"
 #include "overlays/3454-00/battle_setup.h"
 #include "overlays/3454-00/characters/actor_path.h"
 
-struct Battle1DF7C0Object;
-struct Battle1DF930Object;
-class Battle1DF930Object11;
-struct Battle1DF930Object18;
-struct Battle1DFDF0Object2;
-struct Battle1E0050Object3;
-struct Battle1E0050Object4;
-struct Battle1E0520Object;
-struct Battle1E0520Object14;
-class Battle1E0520Object7;
-class Battle1E0520Object9;
-struct Battle1E0CD0Object2;
-struct Battle1E0CD0Object3;
-struct Battle1E0E20Object2;
 struct Battle1EE070Object8;
+
+/** Memory that a block keeps in front of its data for the heap's header and the alignment. */
+enum
+{
+    PACKET_HEAP_HEADER_SIZE = 0x830,
+    PACKET_HEAP_ALIGNMENT = 0x80
+};
+
 extern u8 D_174610[];
 extern u8 D_174684[];
 extern u8 D_1B6090[8];
 extern s8 D_1B646C[8];
-extern s32 D_1B6624;
-extern Battle1DDA10Object* D_1B6650;
-extern Battle1E0520Object7* D_1B6654;
 extern u8 D_3DC300[];
 extern s32 D_3DC480[];
 extern u8 D_3DC490[8][4];
 
-s32 func_00100B00(u32 value0, s32 value1);
-
-s32 func_0010CAA0(s32 value0);
-
-void func_001138B0(Battle1DF930Object11* heap, s32 value1, u32 size);
-
-void func_00113AB0(Battle1DF930Object11* heap, s32 value1, u32 size);
-
-s32 func_00113E40(void* object0);
-
-s32 func_002591A0(void* object0, void* value1);
-
-void func_003F4BF0(void* object0);
-
-void func_0045F5E0();
-
-s32 func_004654A0(void* object0, void* object1);
-
-void func_004C6510(float value0, float value1, float value2, void* object3, s32 value4, s32 value5, s32 value6);
-
-struct Battle1DF7C0Object5
+enum
 {
-    u8 unk00[0x2C];
-    Battle1DF7C0Object* unk2c;
+    MAX_PACKET_MEMORY = 0x6C0000,
+    MAX_COPY_SIZE = 0x100000,
+    MUSIC_BUFFER_SIZE = 0x9C000
 };
 
-struct Battle1DF7C0Object
-{
-    u8 unk0[0xBC];
-    s32 unkbc;
-    u8 unkc0[0x18];
-    s32 unkd8;
-};
-
-/**
- * @brief Load the system messages, then create the disc error panel and the object that sets the battle up.
- * @param self System setup.
- */
-void start_battle_setup(Battle1DF7C0Object5* self)
+/** @brief Load the system messages, then create the disc error panel and the object that sets the battle up. */
+void BattleSystemSetup::start_battle_setup()
 {
     s32 random_bits;
-    Battle1DF7C0Object* app = self->unk2c;
+    BattleApp* app = this->app;
     void* spare_block = 0;
 
-    if (*(s32*)0x10000000 & 1)
+    if (TIMER0_COUNT & 1)
     {
-        spare_block = (void*)func_00100B00(30, 0);
+        spare_block = operator new[](30, 0);
     }
-    else if (func_0011DF70(D_1B65F0) & 1)
+    else if (resident_input_get_seconds(g_input_system) & 1)
     {
-        spare_block = (void*)func_00100B00(0xC3, 0);
+        spare_block = operator new[](0xC3, 0);
     }
     else if (random_bits & 1)
     {
-        spare_block = (void*)func_00100B00(0x76, 0);
+        spare_block = operator new[](0x76, 0);
     }
 
     BattleStatus* status = g_battle->status;
-    status->system_messages = func_004654A0(g_field_runtime, D_3DC300);
-    BattleDiscError* disc_error = new (0) BattleDiscError;
-
-    app->unkd8 = (s32)disc_error;
-    g_update_list->append_node((void*)app->unkd8, -1);
-    BattleStatus* status2 = g_battle->status;
-    s32 seconds = func_0011DF70(D_1B65F0);
-    status2->random_padding = (void*)(func_00100B00(((seconds + resident_next_random_word()) & 0x7F) << 5, 0));
-    void* setup = (void*)func_00100AC0(0x4E0, 0);
+    status->system_messages = lib_bind_resource_slot(g_field_runtime, D_3DC300);
+    app->disc_error = new (0) BattleDiscError;
+    g_update_list->append_node(app->disc_error, -1);
+    BattleStatus* padded_status = g_battle->status;
+    s32 seconds = resident_input_get_seconds(g_input_system);
+    padded_status->random_padding = operator new[](((seconds + resident_next_random_word()) & 0x7F) << 5, 0);
+    void* setup = operator new(0x4E0, 0);
 
     if (setup != 0)
     {
@@ -113,43 +72,8 @@ void start_battle_setup(Battle1DF7C0Object5* self)
     }
 
     g_update_list->append_node(setup, -1);
-    func_00100B40(spare_block);
+    operator delete(spare_block);
 }
-
-struct Battle1DF930Object13
-{
-    u8 unk00[0x2C];
-    Battle1DF930Object* unk2c;
-    u8 unk30[0x8];
-    Battle1DF930Object11* unk38;
-    u8 unk3c[0x3];
-    u8 unk3f;
-    u8 unk40;
-};
-
-struct Battle1DF930Object
-{
-    u8 unk00[0xB0];
-    Battle1DF930Object11* unkb0;
-    u8 unkb4[0x2C];
-    Battle1DF930Object11* unke0;
-};
-
-class Battle1DF930Object11
-{
-public:
-    u8 unk00[0x54];
-
-    virtual void func_slot08(s32 value0);
-};
-
-struct Battle1DF930Object18
-{
-    u8 unk00[0x88];
-    s32 unk88;
-    u8 unk8c[0x54];
-    s32 unke0[4];
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -162,7 +86,7 @@ struct Battle1DF930Object18
  */
 static inline s32 get_block_size(s32 offset, s32 size)
 {
-    return (s32)((u8*)(size + 0x830 + offset) + 0x80);
+    return (s32)((u8*)(size + PACKET_HEAP_HEADER_SIZE + offset) + PACKET_HEAP_ALIGNMENT);
 }
 
 /**
@@ -170,19 +94,18 @@ static inline s32 get_block_size(s32 offset, s32 size)
  * @param address Address of the header.
  * @return The address.
  */
-static inline s32 get_header(s32 address)
+static inline void* get_header(s32 address)
 {
-    return (((s32)((u8*)address + 0x20) + 0xF) & ~0xF) - 0x20;
+    return (void*)((((s32)((u8*)address + 0x20) + 0xF) & ~0xF) - 0x20);
 }
 
 /**
  * @brief Give the packet heap its memory, trying up to eight layouts of one to four blocks, and give the field's
  *        heap a block of its own. When no layout fits, the battle runs without a packet heap.
- * @param self System setup.
  */
-void create_packet_heap(Battle1DF930Object13* self)
+void BattleSystemSetup::create_packet_heap()
 {
-    Battle1DF930Object* app = self->unk2c;
+    BattleApp* app = this->app;
     probe_largest_free_block();
     probe_block(0x6000);
     bool is_created = false;
@@ -193,52 +116,52 @@ void create_packet_heap(Battle1DF930Object13* self)
         s32 headers[4];
         s32 sizes[4];
 
-        for (s32 slot = 3; slot >= 0; slot--)
+        for (s32 i = 3; i >= 0; i--)
         {
-            allocations[slot] = 0;
-            headers[slot] = 0;
+            allocations[i] = 0;
+            headers[i] = 0;
         }
 
         bool has_failed = false;
 
-        for (s32 slot2 = 0; slot2 < 4; slot2++)
+        for (s32 i = 0; i < 4; i++)
         {
-            s32 megabytes = D_3DC490[layout][slot2];
+            s32 megabytes = D_3DC490[layout][i];
 
             if (megabytes == 0)
             {
                 break;
             }
 
-            sizes[slot2] = megabytes << 20;
+            sizes[i] = megabytes << 20;
 
-            if (slot2 == 0)
+            if (i == 0)
             {
-                sizes[slot2] += 0x140000;
+                sizes[i] += 0x140000;
 
-                if (self->unk3f != 0)
+                if (has_large_enemy_file != 0)
                 {
-                    sizes[slot2] += 0x120000;
+                    sizes[i] += 0x120000;
                 }
             }
 
             s32 size;
 
-            if (func_0010CAA0(2) != 0)
+            if ((s32)resident_random_below(2) != 0)
             {
-                size = get_block_size(((func_0011DF70(D_1B65F0) + resident_next_random_word()) & 0x7F) << 6, sizes[slot2]);
+                size = get_block_size(((resident_input_get_seconds(g_input_system) + resident_next_random_word()) & 0x7F) << 6, sizes[i]);
             }
             else
             {
-                size = get_block_size(((*(s32*)0x10000000 + battle_random()) & 0x7F) << 6, sizes[slot2]);
+                size = get_block_size(((TIMER0_COUNT + battle_random()) & 0x7F) << 6, sizes[i]);
             }
 
-            s32 allocation = allocate_low_block((Battle1DF530Object*)app, size, 0x80);
+            s32 allocation = app->allocate_low_block(size, 0x80);
 
             if (allocation != 0)
             {
-                allocations[slot2] = allocation;
-                headers[slot2] = allocation + (func_0010CAA0(0x40) << 5);
+                allocations[i] = allocation;
+                headers[i] = allocation + ((s32)resident_random_below(0x40) << 5);
             }
             else
             {
@@ -251,63 +174,59 @@ void create_packet_heap(Battle1DF930Object13* self)
         {
             bool is_first = true;
 
-            for (s32 slot3 = 3; slot3 >= 0; slot3--)
+            for (s32 i = 3; i >= 0; i--)
             {
-                if (allocations[slot3] != 0)
+                if (allocations[i] != 0)
                 {
                     if (is_first)
                     {
-                        func_001138B0(self->unk38, get_header(headers[slot3]), sizes[slot3]);
+                        resident_heap_set_range(packet_heap, get_header(headers[i]), sizes[i]);
                         is_first = false;
                     }
                     else
                     {
-                        func_00113AB0(self->unk38, get_header(headers[slot3]), sizes[slot3]);
+                        resident_heap_add_child_range(packet_heap, get_header(headers[i]), sizes[i]);
                     }
 
-                    ((Battle1DF930Object18*)g_battle->status)->unke0[slot3] = allocations[slot3];
+                    g_battle->status->packet_heap_allocations[i] = allocations[i];
                 }
             }
 
-            func_00100C80((s32)self->unk38);
-            (*(Battle1DF930Object11**)&g_payload_heap) = self->unk38;
+            resident_exchange_allocation_heap(packet_heap);
+            g_payload_heap = packet_heap;
             is_created = true;
-            (*(Battle1DF930Object11**)&g_override_packet_heap) = self->unk38;
-            app->unke0 = self->unk38;
+            g_override_packet_heap = packet_heap;
+            app->packet_heap = packet_heap;
             break;
         }
 
-        for (s32 slot4 = 0; slot4 < 4; slot4++)
+        for (s32 i = 0; i < 4; i++)
         {
-            if (allocations[slot4] != 0)
+            if (allocations[i] != 0)
             {
-                func_00139928(allocations[slot4]);
-                allocations[slot4] = 0;
+                free((void*)allocations[i]);
+                allocations[i] = 0;
             }
         }
     }
 
     if (!is_created)
     {
-        if (self->unk38 != 0)
-        {
-            self->unk38->func_slot08(1);
-        }
-
-        self->unk38 = 0;
-        (*(Battle1DF930Object11**)&g_payload_heap) = 0;
-        (*(Battle1DF930Object11**)&g_override_packet_heap) = 0;
+        delete packet_heap;
+        packet_heap = 0;
+        g_payload_heap = 0;
+        g_override_packet_heap = 0;
     }
 
-    app->unkb0 = *(Battle1DF930Object11**)(func_00101440(func_00101290(func_0010D8E0()), 5) + 0x8B4);
-    Battle1DF930Object11* field_heap = app->unkb0;
+    app->field_heap = get_saved_field()->battle_heap;
+    ResidentHeap* field_heap = app->field_heap;
     s32 size;
 
-    if (self->unk40 != 0)
+    if (needs_small_field_heap != 0)
     {
         size = 0x60000;
     }
-    else if (self->unk3f != 0)
+    else if (has_large_enemy_file != 0)
     {
         size = 0xA8000;
     }
@@ -316,130 +235,106 @@ void create_packet_heap(Battle1DF930Object13* self)
         size = 0x180000;
     }
 
-    s32 allocation = allocate_low_block((Battle1DF530Object*)app, get_block_size((func_0010CAA0(0x80)) << 6, size + 0x50000), 0x80);
+    s32 allocation = app->allocate_low_block(get_block_size((s32)resident_random_below(0x80) << 6, size + 0x50000), 0x80);
 
     if (allocation != 0)
     {
-        func_00113AB0(field_heap, get_header(allocation + (func_0010CAA0(0x40) << 5)), size + 0x50000);
-        (*(Battle1DF930Object11**)&D_1B6684) = field_heap;
+        resident_heap_add_child_range(field_heap, get_header(allocation + ((s32)resident_random_below(0x40) << 5)), size + 0x50000);
+        g_field_allocation_heap = field_heap;
     }
     else
     {
-        if (self->unk38 != 0)
+        if (packet_heap != 0)
         {
-            (*(Battle1DF930Object11**)&D_1B6684) = self->unk38;
+            g_field_allocation_heap = packet_heap;
         }
         else
         {
-            (*(Battle1DF930Object11**)&D_1B6684) = 0;
+            g_field_allocation_heap = 0;
         }
 
-        app->unkb0 = 0;
+        app->field_heap = 0;
     }
 
-    ((Battle1DF930Object18*)g_battle->status)->unk88 = allocation;
+    g_battle->status->field_heap_allocation = allocation;
     probe_largest_free_block();
 }
 #pragma pop
 
-struct Battle1DFDF0Object
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    s32 unk1c;
-    u8 unk20[0xC];
-    Battle1DFDF0Object2* unk2c;
-    u8 unk30[0x8];
-    s32 unk38;
-    u8 unk3c;
-};
-
-struct Battle1DFDF0Object2
-{
-    u8 unk00[0xC];
-    u32 unk0c;
-};
-
 /**
- * @brief Run the current step of the copy.
- * @param self System setup.
- * @param app Holds the size of the packet heap in use.
- * @param battle_setup Loaded battle files.
+ * @brief Run the current step of the copy into the packet heap.
+ * @param files Loaded battle files.
  * @param is_done Set when all files are copied or the heap has taken as much as it may.
  */
-static inline void copy_files_step(Battle1DFDF0Object* self, Battle1DFDF0Object2* app, void* battle_setup, bool& is_done)
+inline void BattleSystemSetup::copy_files_step(BattleApp* app, LibBattleSetup* files, bool& is_done)
 {
-    u32 copied_bytes;
-    bool is_first;
-    s32 file_index;
-    void* source;
-    s32 file_size;
-    s32 block;
-
-    switch (self->unk18)
+    switch (file_step)
     {
     case 0:
-        self->unk1c = 1;
-        self->unk18++;
+        file_index = LibBattleSetup::FILE_STAGE;
+        file_step++;
     case 1:
-        copied_bytes = 0;
-        is_first = 1;
+        u32 copied_bytes = 0;
+        bool is_first = true;
 
         do
         {
-            for (file_index = self->unk1c; file_index < 0x1A; file_index++)
+            s32 file;
+
+            for (file = file_index; file < LibBattleSetup::FILE_COUNT; file++)
             {
-                source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
+                void* source = (void*)files->get_file_buffer(file);
 
                 if (source == 0)
                 {
                     continue;
                 }
 
-                if (file_index == 0x19)
+                u32 size;
+
+                if (file == LibBattleSetup::FILE_MUSIC)
                 {
-                    file_size = 0x9C000;
+                    size = MUSIC_BUFFER_SIZE;
                 }
                 else
                 {
-                    s32 file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                    file_size = func_0011C8C0(D_1B65E4, file_key);
+                    size = resident_get_resource_size(g_resource_archive, files->get_file_key(file));
                 }
 
-                if (app->unk0c + file_size > 0x6C0000)
+                if (app->used_packet_memory + size > MAX_PACKET_MEMORY)
                 {
-                    is_done = 1;
+                    is_done = true;
                     return;
                 }
 
-                copied_bytes += file_size;
+                copied_bytes += size;
 
-                if (!is_first && copied_bytes > 0x100000)
+                if (!is_first && copied_bytes > MAX_COPY_SIZE)
                 {
                     break;
                 }
 
-                block = func_001135B0(self->unk38, file_size + 0x80);
-                func_00121FE0(0);
+                s32 block = (s32)resident_heap_allocate_top(packet_heap, size + 0x80);
+                FlushCache(0);
 
                 if (block != 0)
                 {
-                    memcpy((void*)((block + 0x7F) & ~0x7F), source, file_size);
-                    func_003F4BC0(battle_setup, file_index, block, 1);
-                    func_00100B40(source);
-                    is_first = 0;
-                    app->unk0c += file_size;
+                    memcpy((void*)((block + 0x7F) & ~0x7F), source, size);
+                    files->set_file_buffer(file, block, 1);
+                    operator delete(source);
+                    is_first = false;
+                    app->used_packet_memory += size;
                 }
 
-                self->unk1c = file_index + 1;
+                file_index = file + 1;
             }
 
-            if (file_index >= 0x1A)
+            if (file >= LibBattleSetup::FILE_COUNT)
             {
-                is_done = 1;
+                is_done = true;
                 break;
             }
-        } while (copied_bytes <= 0x100000);
+        } while (copied_bytes <= MAX_COPY_SIZE);
 
         break;
     }
@@ -447,440 +342,239 @@ static inline void copy_files_step(Battle1DFDF0Object* self, Battle1DFDF0Object2
 
 /**
  * @brief Copy the battle files that are already loaded into the packet heap, about one megabyte per call.
- * @param self System setup.
  * @return Whether all files are copied or the heap has taken as much as it may.
  */
-u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
+u8 BattleSystemSetup::move_files_to_packet_heap()
 {
-    bool is_done;
-    Battle1DFDF0Object2* app;
-    void* battle_setup;
-
-    if (self->unk38 == 0 || self->unk3c != 0)
+    if (packet_heap == 0 || are_files_moved != 0)
     {
-        self->unk18 = 0;
-        self->unk1c = 0;
+        file_step = 0;
+        file_index = 0;
         return 1;
     }
 
-    app = self->unk2c;
-    battle_setup = (void*)(func_00101440(func_00101290(func_0010D8E0()), 6) + 4);
-    is_done = 0;
+    BattleApp* app = this->app;
+    LibBattleSetup* files = &get_loader_storage()->battle_setup;
+    bool is_done = false;
     probe_largest_free_block();
-
-    copy_files_step(self, app, battle_setup, is_done);
+    copy_files_step(app, files, is_done);
 
     if (is_done)
     {
-        self->unk3c = 1;
-        self->unk18 = 0;
-        self->unk1c = 0;
+        are_files_moved = 1;
+        file_step = 0;
+        file_index = 0;
     }
 
     probe_largest_free_block();
     return is_done;
 }
 
-struct Battle1E0050Object2
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    s32 unk1c;
-    u8 unk20[0x4];
-    s32 unk24;
-    s32 unk28;
-    Battle1E0050Object3* unk2c;
-    s32 unk30;
-    s32 unk34;
-    u8 unk38[0x5];
-    u8 unk3d;
-    u8 unk3e;
-    s8 unk3f;
-    s8 unk40;
-};
-
-struct Battle1E0050Object
-{
-    u8 unk00[0x790];
-    Battle1E0050Object4* unk790;
-};
-
-struct Battle1E0050Object4
-{
-    u8 unk00[0xD0];
-    s32 unkd0;
-};
-
-struct Battle1E0050Object3
-{
-    u8 unk00[0x54];
-    s32 unk54[1];
-};
-
 /**
  * @brief Move the battle files that are already loaded out of the way: first all to low memory, then all to high
  *        memory, about one megabyte per call. This leaves the free memory in one piece.
- * @param self System setup.
  * @return Whether all files have been moved.
  */
-bool compact_loaded_files(Battle1E0050Object2* self)
+bool BattleSystemSetup::compact_loaded_files()
 {
-    Battle1E0050Object3* app;
-    Battle1E0050Object* battle_setup;
-    bool is_done;
-    s32 step;
-    s32 battle_id;
-    u32 copied_bytes;
-    bool is_first;
-    s32 file_index;
-    void* source;
-    u32 file_size;
-    s32 low_block;
-    s32 buffer_index;
-    u32 copied_bytes2;
-    bool is_first2;
-    s32 file_index2;
-    s32 source2;
-    u32 file_size2;
-    s32 file_key;
-    s32 high_block;
-    app = self->unk2c;
-    battle_setup = (Battle1E0050Object*)(func_00101440(func_00101290(func_0010D8E0()), 6) + 4);
-    is_done = 0;
+    BattleApp* app = this->app;
+    LibBattleSetup* files = &get_loader_storage()->battle_setup;
+    bool is_done = false;
     probe_largest_free_block();
-    step = self->unk18;
 
-    switch (step)
+    switch (file_step)
     {
     case 0:
-        func_003F4BF0(battle_setup);
-        battle_id = battle_setup->unk790->unkd0;
+        files->func_003F4BF0();
+        s32 battle_id = files->buffer->unk0D0;
 
-        if (func_0011C8C0(D_1B65E4, ((LibBattleSetup*)battle_setup)->get_file_key(2)) >= 0x139000 || battle_id == 0x56)
+        if ((s32)resident_get_resource_size(g_resource_archive, files->get_file_key(LibBattleSetup::FILE_ENEMIES)) >= 0x139000 || battle_id == 0x56)
         {
             if (battle_id == 0x162)
             {
-                self->unk40 = 1;
+                needs_small_field_heap = 1;
             }
 
-            self->unk3f = 1;
+            has_large_enemy_file = 1;
         }
 
-        self->unk18++;
+        file_step++;
     case 1:
-        copied_bytes = 0;
-        is_first = 1;
+    {
+        u32 copied_bytes = 0;
+        bool is_first = true;
 
         do
         {
-            for (file_index = self->unk1c; file_index < 0x1A; file_index++)
+            s32 file;
+
+            for (file = file_index; file < LibBattleSetup::FILE_COUNT; file++)
             {
-                source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
+                void* source = (void*)files->get_file_buffer(file);
 
                 if (source == 0)
                 {
                     continue;
                 }
 
-                if (file_index == 0x19)
+                u32 size;
+
+                if (file == LibBattleSetup::FILE_MUSIC)
                 {
-                    file_size = 0x9C000;
+                    size = MUSIC_BUFFER_SIZE;
                 }
                 else
                 {
-                    file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                    file_size = func_0011C8C0(D_1B65E4, file_key);
+                    size = resident_get_resource_size(g_resource_archive, files->get_file_key(file));
                 }
 
-                copied_bytes += file_size;
+                copied_bytes += size;
 
-                if (!is_first && copied_bytes > 0x100000)
+                if (!is_first && copied_bytes > MAX_COPY_SIZE)
                 {
                     break;
                 }
 
                 probe_largest_free_block();
-                low_block = allocate_low_block((Battle1DF530Object*)app, file_size, 0x80);
-                memcpy((void*)low_block, source, file_size);
-                func_003F4BC0(battle_setup, file_index, low_block, 1);
-                func_00100B40(source);
+                s32 block = app->allocate_low_block(size, 0x80);
+                memcpy((void*)block, source, size);
+                files->set_file_buffer(file, block, 1);
+                operator delete(source);
 
-                if (file_index == 0)
+                if (file == LibBattleSetup::FILE_COMMON)
                 {
-                    self->unk3d = 1;
-                    self->unk24 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                    has_common_file = 1;
+                    common_file_key = files->get_file_key(file);
                 }
-                else if (file_index == 0x18)
+                else if (file == LibBattleSetup::FILE_SOUND_BANK)
                 {
-                    self->unk3e = 1;
-                    self->unk28 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                    has_sound_bank = 1;
+                    sound_bank_key = files->get_file_key(file);
                 }
 
-                is_first = 0;
-                self->unk1c = file_index + 1;
+                is_first = false;
+                file_index = file + 1;
             }
 
-            if (file_index >= 0x1A)
+            if (file >= LibBattleSetup::FILE_COUNT)
             {
-                self->unk18++;
+                file_step++;
                 break;
             }
-        } while (copied_bytes <= 0x100000);
+        } while (copied_bytes <= MAX_COPY_SIZE);
 
         break;
+    }
     case 2:
-        self->unk18 = step + 1;
+        file_step++;
     case 3:
-        if (self->unk3d != 0)
+        if (has_common_file != 0)
         {
-            self->unk30 = allocate_high_block((Battle1DF2F0Object*)app, func_0011C8C0(D_1B65E4, self->unk24), 0x80);
+            common_file_block = app->allocate_high_block(resident_get_resource_size(g_resource_archive, common_file_key), 0x80);
         }
 
-        if (self->unk3e != 0)
+        if (has_sound_bank != 0)
         {
-            self->unk34 = allocate_high_block((Battle1DF2F0Object*)app, func_0011C8C0(D_1B65E4, self->unk28), 0x80);
+            sound_bank_block = app->allocate_high_block(resident_get_resource_size(g_resource_archive, sound_bank_key), 0x80);
         }
 
-        for (buffer_index = 0; buffer_index < 2; buffer_index++)
+        for (s32 i = 0; i < 2; i++)
         {
-            app->unk54[buffer_index] = allocate_high_block((Battle1DF2F0Object*)app, 0x21000, 0x80);
+            app->start_voice_buffers[i] = app->allocate_high_block(0x21000, 0x80);
         }
 
-        self->unk1c = 0x19;
-        self->unk18++;
+        file_index = LibBattleSetup::FILE_MUSIC;
+        file_step++;
         break;
     case 4:
-        copied_bytes2 = 0;
-        is_first2 = 1;
+    {
+        u32 copied_bytes = 0;
+        bool is_first = true;
 
         do
         {
-            for (file_index2 = self->unk1c; file_index2 >= 0; file_index2--)
-            {
-                source2 = (s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index2);
+            s32 file;
 
-                if (source2 == 0)
+            for (file = file_index; file >= 0; file--)
+            {
+                void* source = (void*)files->get_file_buffer(file);
+
+                if (source == 0)
                 {
                     continue;
                 }
 
-                if (file_index2 == 0x19)
+                u32 size;
+
+                if (file == LibBattleSetup::FILE_MUSIC)
                 {
-                    file_size2 = 0x9C000;
+                    size = MUSIC_BUFFER_SIZE;
                 }
                 else
                 {
-                    file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index2);
-                    file_size2 = func_0011C8C0(D_1B65E4, file_key);
+                    size = resident_get_resource_size(g_resource_archive, files->get_file_key(file));
                 }
 
-                copied_bytes2 += file_size2;
+                copied_bytes += size;
 
-                if (!is_first2 && copied_bytes2 > 0x100000)
+                if (!is_first && copied_bytes > MAX_COPY_SIZE)
                 {
                     break;
                 }
 
-                if (self->unk3d != 0 && file_index2 == 0)
+                s32 block;
+
+                if (has_common_file != 0 && file == LibBattleSetup::FILE_COMMON)
                 {
-                    high_block = self->unk30;
+                    block = common_file_block;
                 }
-                else if (self->unk3e != 0 && file_index2 == 0x18)
+                else if (has_sound_bank != 0 && file == LibBattleSetup::FILE_SOUND_BANK)
                 {
-                    high_block = self->unk34;
+                    block = sound_bank_block;
                 }
                 else
                 {
-                    high_block = allocate_high_block((Battle1DF2F0Object*)app, file_size2, 0x80);
+                    block = app->allocate_high_block(size, 0x80);
                 }
 
-                memcpy((void*)high_block, (void*)source2, file_size2);
-                func_003F4BC0(battle_setup, file_index2, high_block, 1);
-                func_00139928(source2);
-                is_first2 = 0;
-                self->unk1c = file_index2 - 1;
+                memcpy((void*)block, source, size);
+                files->set_file_buffer(file, block, 1);
+                free(source);
+                is_first = false;
+                file_index = file - 1;
             }
 
-            if (file_index2 <= -1)
+            if (file <= -1)
             {
-                self->unk18 = 0;
-                is_done = 1;
-                self->unk1c = 0;
+                file_step = 0;
+                is_done = true;
+                file_index = 0;
                 break;
             }
-        } while (copied_bytes2 <= 0x100000);
+        } while (copied_bytes <= MAX_COPY_SIZE);
 
         break;
+    }
     }
 
     probe_largest_free_block();
     return is_done;
 }
 
-struct Battle1E0520Object16
-{
-    u8 unk00[0x2C];
-    Battle1E0520Object* unk2c;
-    u8 unk30[0x8];
-    s32 unk38;
-};
-
-struct Battle1E0520Object
-{
-    u8 unk00[0x60];
-    BattleDecompressor* unk60;
-    s32 unk64;
-    s32 unk68;
-    s32 unk6c;
-    Battle1E0520Object9* unk70;
-    BattleActorLimits* unk74;
-    u8 unk78[0x4];
-    Battle1E0520Object14* unk7c;
-    u8 unk80[0x34];
-    s32 unkb4;
-    s32 unkb8;
-    u8 unkbc[0xC];
-    LibContainer* unkc8[19];
-    BattleItemEffectPlayer* unk114;
-};
-
-struct Battle1E0520Object17
-{
-    s32 unk00;
-    s32 unk04;
-    float unk08;
-    float unk0c;
-};
-
-class Battle1E0520Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    u8 unk04[0x274];
-    float unk278;
-    u8 unk27c[0x14];
-    float unk290;
-    float unk294;
-    float unk298;
-    float unk29c;
-    float unk2a0;
-    float unk2a4;
-    float unk2a8;
-    float unk2ac;
-    u8 unk2b0[0x118];
-    s32 unk3c8;
-    s32 unk3cc;
-    u8 unk3d0[0x1];
-    s8 unk3d1;
-};
-
-struct Battle1E0520Object8
-{
-    u8 unk00[0x382];
-    s8 unk382;
-};
-
-class Battle1E0520Object9
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30(s32 value0);
-};
-
-struct Battle1E0520Object14
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-};
-
-s32 construct_effect_manager(void* object0);
-
-s32 construct_near_actor_fade(void* object0);
-
 // TODO: this one only matches with loop-invariant motion off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_loop_invariants off
 /**
- * @brief Set an object's two bounding corners.
- * @param object Object.
- * @param left Smallest X.
- * @param top Smallest Y.
- * @param near Smallest Z.
- * @param right Largest X.
- * @param bottom Largest Y.
- * @param far Largest Z.
- */
-static inline void set_bounds(Battle1E0520Object7* object, float left, float top, float near, float right, float bottom, float far)
-{
-    object->unk290 = left;
-    object->unk294 = top;
-    object->unk298 = near;
-    object->unk29c = 1.0f;
-    object->unk2a0 = right;
-    object->unk2a4 = bottom;
-    object->unk2a8 = far;
-    object->unk2ac = 1.0f;
-}
-
-/**
- * @brief Set an object's two colours.
- * @param object Object.
- * @param first First colour.
- * @param second Second colour.
- */
-static inline void set_colors(Battle1E0520Object7* object, s32 first, s32 second)
-{
-    object->unk3c8 = first;
-    object->unk3cc = second;
-}
-
-/**
  * @brief Set up the renderer and the scene camera, then create the managers that the battle app holds and the three
  *        layers of the HUD.
- * @param self System setup.
  */
-void create_battle_managers(Battle1E0520Object16* self)
+void BattleSystemSetup::create_managers()
 {
-    Battle1E0520Object17 translation;
-    Battle1E0520Object* app = self->unk2c;
+    BattleApp* app = this->app;
     BattleStatus* status = g_battle->status;
     probe_largest_free_block();
     probe_block(0x6000);
-    g_battle->app->camera->set_up_camera_filter((LibRenderer*)g_renderer, (LibDisplay*)D_1B6650);
+    g_battle->app->camera->set_up_camera_filter(g_renderer, g_display);
     status->image_address = 0xC00;
     status->palette_address = 0x3FF0;
     status->banner_image_address = 0x1000;
@@ -888,125 +582,67 @@ void create_battle_managers(Battle1E0520Object16* self)
     status->unk62 = 0x1400;
     status->unk64 = 0x3FEC;
 
-    if (*((u8*)func_0010D8E0() + 0x15C84) != 0)
+    if (resident_get_system()->progressive)
     {
         status->face_image_address = g_field_runtime->unk5fc;
     }
     else
     {
-        status->face_image_address = ((D_1B6650->unk12e0 & 0x1FF) << 0xB) / 64;
+        status->face_image_address = (g_display->screens[0].buffers[0].environment.context1.frame.base_pointer << 11) / 64;
     }
 
     status->face_palette_address = 0x3FDC;
-    s32 half_width = D_1B6650->unk3c6c / 2;
-    s32 half_height = D_1B6650->unk3c6e / 2;
-    translation.unk08 = -320.0f;
-    translation.unk00 = 0;
-    translation.unk0c = 1.0f;
-    translation.unk04 = 0;
-    D_1B6654->func_slot20((s32)&translation);
-    set_bounds(D_1B6654, 0x800 - half_width, 0x800 - half_height, 100.0f, half_width + 0x800, half_height + 0x800, 1800.0f);
-    set_colors(D_1B6654, 0xFFEE6B, 0xFFFFFF);
-    D_1B6654->unk278 = 1.3333334f * (1.0714285f * D_1B6650->unk3c6e) / D_1B6650->unk3c6c;
-    D_1B6654->unk3d1 = 1;
+    s32 half_width = g_display->display_area.width / 2;
+    s32 half_height = g_display->display_area.height / 2;
+    FieldVec4B position(0.0f, 0.0f, -320.0f, 1.0f);
+    g_scene_camera->set_translation_vector((const LibVector4*)&position);
+    g_scene_camera->set_screen_bounds(0x800 - half_width, 0x800 - half_height, 100.0f, half_width + 0x800, half_height + 0x800, 1800.0f);
+    g_scene_camera->set_depth_range(0xFFEE6B, 0xFFFFFF);
+    g_scene_camera->pixel_aspect = 1.3333334f * (1.0714285f * g_display->display_area.height) / g_display->display_area.width;
+    g_scene_camera->skip_state_packet = 1;
     g_single_payload_lists = 0;
-    ((LibRenderer*)g_renderer)->unk40ce = 0;
-    ((LibRenderer*)g_renderer)->unk40cc = 1;
-    ((LibRenderer*)g_renderer)->unk40d2 = 2;
-    (*(Battle1E0520Object8**)&D_1B6624)->unk382 = 0;
-    func_0045F5E0();
+    g_renderer->unk40ce = 0;
+    g_renderer->unk40cc = 1;
+    g_renderer->unk40d2 = 2;
+    g_light_list->unk382 = 0;
+    reset_shape_test_matrix();
     probe_block(0x6000);
-    Battle1E0520Object9* characters = (Battle1E0520Object9*)func_00100AC0(0x13C, 0);
+    app->characters = new (0) BattleCharacterManager;
+    app->actor_limiter = new (0) BattleActorLimits;
+    app->stage_holder = new (0) BattleStageHolder;
+    FlushCache(0);
+    g_renderer->set_next_list(app->characters);
+    app->characters->set_next_list(app->stage_holder);
+    app->actor_limiter->characters = app->characters;
+    g_update_list->append_node(app->actor_limiter, -1);
+    app->decompressor = new (0) BattleDecompressor;
+    g_update_list->append_node(app->decompressor, -1);
+    app->decompressor->object_kind |= 4;
+    app->file_reader = new (0) BattleDataReadManager(app->decompressor);
+    g_update_list->append_node(app->file_reader, -1);
+    status->image_table = (BattleImageTable*)operator new(sizeof(BattleImageTable), 0);
+    status->face_image_table = (BattleImageTable*)operator new(sizeof(BattleImageTable), 0);
+    status->versus_image_table = (BattleImageTable*)operator new(sizeof(BattleImageTable), 0);
+    app->effects = new (0) BattleEffectManager;
+    app->sequencers = new (0) BattleSequencerManager;
+    g_update_list->append_node(app->sequencers, -1);
+    app->magic = new (0) BattleMagicManager(app->file_reader);
+    g_update_list->append_node(app->magic, -1);
+    app->item_effects = new (0) BattleItemEffectPlayer;
+    app->occlusion_fader = new (0) BattleOcclusionFader;
+    g_update_list->append_node(app->occlusion_fader, -1);
+    app->occlusion_fader->object_kind |= 4;
+    packet_heap = new (0) ResidentHeap;
+    FlushCache(0);
 
-    if (characters != 0)
-    {
-        characters = (Battle1E0520Object9*)construct_character_manager(characters);
-    }
-
-    app->unk70 = characters;
-    BattleActorLimits* actor_limiter = new (0) BattleActorLimits;
-
-    app->unk74 = (BattleActorLimits*)actor_limiter;
-    void* stage_holder = (void*)func_00100AC0(0x7C, 0);
-
-    if (stage_holder != 0)
-    {
-        stage_holder = construct_stage_holder(stage_holder);
-    }
-
-    app->unk6c = (s32)stage_holder;
-    func_00121FE0(0);
-    ((LibRenderer*)g_renderer)->set_next_list(app->unk70);
-    app->unk70->func_slot30(app->unk6c);
-    app->unk74->unk14 = (Battle272160Object*)app->unk70;
-    g_update_list->append_node(app->unk74, -1);
-    BattleDecompressor* decompressor = new (0) BattleDecompressor;
-
-    app->unk60 = (BattleDecompressor*)decompressor;
-    g_update_list->append_node(app->unk60, -1);
-    BattleDecompressor* stored_decompressor = app->unk60;
-    stored_decompressor->object_kind |= 4;
-    void* file_reader = (void*)func_00100AC0(0x64C, 0);
-
-    if (file_reader != 0)
-    {
-        file_reader = (void*)func_002591A0(file_reader, app->unk60);
-    }
-
-    app->unk64 = (s32)file_reader;
-    g_update_list->append_node((void*)app->unk64, -1);
-    status->image_table = (BattleImageTable*)func_00100AC0(8, 0);
-    status->face_image_table = (BattleImageTable*)func_00100AC0(8, 0);
-    status->versus_image_table = (BattleImageTable*)func_00100AC0(8, 0);
-    void* effects = (void*)func_00100AC0(0x94, 0);
-
-    if (effects != 0)
-    {
-        effects = (void*)construct_effect_manager(effects);
-    }
-
-    app->unkb4 = (s32)effects;
-    BattleSequencerManager* sequencers = new (0) BattleSequencerManager;
-
-    app->unkb8 = (s32)sequencers;
-    g_update_list->append_node((void*)app->unkb8, -1);
-    BattleMagicManager* magic = new (0) BattleMagicManager(app->unk64);
-
-    app->unk68 = (s32)magic;
-    g_update_list->append_node((void*)app->unk68, -1);
-    BattleItemEffectPlayer* item_effects = new (0) BattleItemEffectPlayer;
-
-    app->unk114 = item_effects;
-    Battle1E0520Object14* occlusion_fader = (Battle1E0520Object14*)func_00100AC0(0x30, 0);
-
-    if (occlusion_fader != 0)
-    {
-        occlusion_fader = (Battle1E0520Object14*)construct_near_actor_fade(occlusion_fader);
-    }
-
-    app->unk7c = occlusion_fader;
-    g_update_list->append_node(app->unk7c, -1);
-    Battle1E0520Object14* stored_occlusion_fader = app->unk7c;
-    stored_occlusion_fader->unk0f |= 4;
-    void* packet_heap = (void*)func_00100AC0(0x58, 0);
-
-    if (packet_heap != 0)
-    {
-        packet_heap = (void*)func_00113E40(packet_heap);
-    }
-
-    self->unk38 = (s32)packet_heap;
-    func_00121FE0(0);
-
-    for (s32 layer = 0; layer < 3; layer++)
+    for (s32 layer = 0; layer < BattleApp::LAYER_COUNT; layer++)
     {
         LibContainer* container = new (0) LibContainer;
-
-        func_00121FE0(0);
-        s32 draw_order = D_3DC480[layer];
-        func_004C6510(320.0f, 224.0f, (float)(u32)draw_order, container, D_1B646C[layer], D_1B6090[layer], draw_order);
+        FlushCache(0);
+        u32 draw_order = D_3DC480[layer];
+        lib_container_init(container, 320.0f, 224.0f, D_1B646C[layer], D_1B6090[layer], (float)draw_order, draw_order);
         lib_queue_display_object(g_field_runtime, container);
-        app->unkc8[layer] = container;
+        app->layers[layer] = container;
     }
 
     probe_largest_free_block();
@@ -1107,166 +743,71 @@ void copy_transform_translation(void* object, const unsigned __int128* translati
     transform->slots[0] = *translation;
 }
 
-class Battle1E0CD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x10];
-    s32 unk14;
-};
-
-struct Battle1E0CD0Object
-{
-    u8 unk00[0x798];
-    Battle1E0CD0Object2* unk798;
-};
-
-struct Battle1E0CD0Object2
-{
-    u8 unk00[0xA4];
-    Battle1E0CD0Object3* unka4;
-    u8 unka8[0x40];
-    float unke8;
-};
-
-struct Battle1E0CD0Object3
-{
-    u8 unk00[0x2B8];
-    float unk2b8;
-};
-
 /**
  * @brief Run the next step of the system setup and keep the screen transition moving. The last step starts the
  *        battle setup and deletes this object.
- * @param self System setup.
  */
-void update_system_setup(Battle1E0CD0Object4* self)
+void BattleSystemSetup::update()
 {
-    if (self->unk14 > 0)
+    if (step > 0)
     {
-        Battle1E0CD0Object* battle_setup = (Battle1E0CD0Object*)resident_find_entry((resident_get_entry_table(resident_get_system())), 6);
+        FieldLoaderStorage* loader = get_loader_storage();
 
         if (g_battle->status->pause_flags & 8)
         {
-            Battle1E0CD0Object2* screen_warp = battle_setup->unk798;
-            screen_warp->unke8 = 0.0f;
-            Battle1E0CD0Object3* held_object = screen_warp->unka4;
-
-            if (held_object != 0)
-            {
-                held_object->unk2b8 = 0.0f;
-            }
-
+            loader->transition->set_frame_step(0.0f);
             return;
         }
 
-        Battle1E0CD0Object2* screen_warp2 = battle_setup->unk798;
-        float frame_ticks = g_battle->frame_ticks;
-        screen_warp2->unke8 = frame_ticks;
-        Battle1E0CD0Object3* held_object2 = screen_warp2->unka4;
-
-        if (held_object2 != 0)
-        {
-            held_object2->unk2b8 = frame_ticks;
-        }
+        loader->transition->set_frame_step(g_battle->frame_ticks);
     }
 
-    switch (self->unk14)
+    switch (step)
     {
     case 0:
-        create_battle_managers((Battle1E0520Object16*)self);
-        self->unk14++;
+        create_managers();
+        step++;
         break;
     case 1:
-        if (compact_loaded_files((Battle1E0050Object2*)self))
+        if (compact_loaded_files())
         {
-            self->unk14++;
+            step++;
         }
 
         break;
     case 2:
-        create_packet_heap((Battle1DF930Object13*)self);
-        move_files_to_packet_heap((Battle1DFDF0Object*)self);
-        self->unk14++;
+        create_packet_heap();
+        move_files_to_packet_heap();
+        step++;
         break;
     default:
-        if (move_files_to_packet_heap((Battle1DFDF0Object*)self))
+        if (move_files_to_packet_heap())
         {
-            start_battle_setup((Battle1DF7C0Object5*)self);
-            lib_object_detach_owner(self);
-            self->func_slot10();
+            start_battle_setup();
+            lib_object_detach_owner(this);
+            destroy();
         }
 
         break;
     }
 }
 
-struct Battle1E0E20Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    u8 unk24[0x8];
-    s32 unk2c;
-    u8 unk30[0x8];
-    s32 unk38;
-    s8 unk3c;
-    s8 unk3d;
-    s8 unk3e;
-    s8 unk3f;
-    s8 unk40;
-};
-
-struct Battle1E0E20Object
-{
-    u8 unk00[0xA4];
-    Battle1E0E20Object2* unka4;
-    u8 unka8[0x38];
-    s32 unke0;
-};
-
-struct Battle1E0E20Object2
-{
-    u8 unk00[0x2BC];
-    s32 unk2bc;
-};
-
 /**
- * @brief Construct the object that sets the battle's systems up.
+ * @brief Start at the first step.
  * @param app Battle app, kept for the setup steps.
  */
-BattleSystemSetup::BattleSystemSetup(s32 app)
+BattleSystemSetup::BattleSystemSetup(BattleApp* app)
 {
-    unk14 = 0;
-    unk18 = 0;
-    unk1c = 0;
+    step = 0;
+    file_step = 0;
+    file_index = 0;
     unk20 = 0;
-    unk3d = 0;
-    unk3e = 0;
-    unk3f = 0;
-    unk40 = 0;
-    unk2c = app;
-    unk38 = 0;
-    unk3c = 0;
-    Battle1E0E20Object* screen_warp = (Battle1E0E20Object*)*(s32*)((u8*)resident_find_entry((resident_get_entry_table(resident_get_system())), 6) + 0x798);
-    screen_warp->unke0 = 0x3E8;
-    Battle1E0E20Object2* held_object = screen_warp->unka4;
-
-    if (held_object != 0)
-    {
-        held_object->unk2bc = 0x3E8;
-    }
+    has_common_file = 0;
+    has_sound_bank = 0;
+    has_large_enemy_file = 0;
+    needs_small_field_heap = 0;
+    this->app = app;
+    packet_heap = 0;
+    are_files_moved = 0;
+    get_loader_storage()->transition->set_depth_offset(1000);
 }

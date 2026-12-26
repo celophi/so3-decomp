@@ -1089,7 +1089,7 @@ void lib_text_init_rectangle(LibTextWidget* object, float x, float y, float widt
  * @param height Rectangle height.
  * @return Resource initialization status.
  */
-s32 lib_text_init_resource_rectangle(LibTextWidget* object, s32 slot, s32 key, u8 flag, float x, float y, float width, float height)
+s32 lib_text_init_resource_rectangle(LibTextWidget* object, float x, float y, float width, float height, s32 slot, s32 key, u8 flag)
 {
     LibTextRectangleState* state = (LibTextRectangleState*)object;
     state->flag = flag;

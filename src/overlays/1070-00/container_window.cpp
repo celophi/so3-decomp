@@ -369,7 +369,7 @@ void FieldItemTableWindow::set_list_visible(u8 visible)
 s32 FieldItemTableWindow::init(FieldItemDebugger* debugger)
 {
     this->debugger = debugger;
-    lib_container_init(this, 5, 45.0f, 48.0f, 0, 0.0f, 0);
+    lib_container_init(this, 45.0f, 48.0f, 5, 0, 0.0f, 0);
 
     if (!list_frame.init_frame(550.0f, 383.0f))
     {

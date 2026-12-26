@@ -43,8 +43,8 @@ void BattleLennethActor::update_skill_1()
             float start_time = (float)(u32)start_frame;
             s32 end_frame = timing->end_frame;
             float end_time = (float)(u32)end_frame;
-            add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+            attack->add_window(8, start_time, end_time);
+            this->attack.object->set_window_sound(1, action_data->unk54);
             BattleGeneralAttack* attack2 = this->attack.object;
             attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
         }
@@ -85,7 +85,7 @@ void BattleLennethActor::update_special_attack_1()
             (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6FF0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-        void* attack = this->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -135,7 +135,7 @@ void BattleLennethActor::update_lenneth_attack(s32 unused)
                                                                                (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-        void* attack = this->attack.get();
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -149,8 +149,8 @@ void BattleLennethActor::update_lenneth_attack(s32 unused)
                 float start_time = (float)(u32)start_frame;
                 s32 end_frame = timing->end_frame;
                 float end_time = (float)(u32)end_frame;
-                add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
+                attack->add_window(8, start_time, end_time);
+                this->attack.object->set_window_sound(1, action_data->unk54);
             }
 
             void* attack2 = this->attack.object;
@@ -186,5 +186,5 @@ void BattleLennethActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

@@ -10,8 +10,7 @@ class Battle3BEDD0Object2;
 class BattleActor;
 class BattleEnemyActor;
 class BattleCommonSkillEffect;
-struct Battle3BF890Object3;
-
+class BattleDroppedItemEffect;
 /** Battle object with vtable D_169B50 in main data. */
 class BattleCommonSkillEffect : public BattleModelEffect
 {
@@ -60,6 +59,6 @@ public:
  * @param enemy Enemy that drops the item.
  * @return One if the effect was started.
  */
-s32 start_dropped_item_effect(Battle3BF890Object3* self, BattleEnemyActor* enemy);
+s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* enemy);
 
 #endif

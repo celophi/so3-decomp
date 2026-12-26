@@ -8,9 +8,8 @@
 class BattleThunderFlareEffect;
 class BattleThunderFlareEffect;
 class Battle37E5E0Object3;
-class Battle37FD20Object2;
-class Battle37FD20Object3;
-class Battle37FD20Object4;
+class BattleSparkEmitter;
+class BattleThunderEmitter;
 
 /** Battle object with vtable D_16BF90 in main data. */
 class BattleThunderFlareEffect : public BattleEffect
@@ -53,18 +52,12 @@ public:
     /** @brief Let the beam shrink away: a beam that still works skips to its end. Count the ticks since then. */
     void fade_out_thunder_flare();
 
-    /**
-     * @brief Empty the effect list of the script.
-     * @param releases_effects Nonzero to release the effects first, zero to only clear the list.
-     */
-    void release_script_effects(s32 releases_effects);
-
     FieldVec4A base_position;
     void* glow;
     Battle37E5E0Object3* light;
-    Battle37FD20Object2* inner_thunder;
-    Battle37FD20Object3* bolts;
-    Battle37FD20Object4* sparks;
+    BattleThunderEmitter* inner_thunder;
+    BattleThunderEmitter* bolts;
+    BattleSparkEmitter* sparks;
     s32 thunder_texture;
     u8 unk488[0xC];
     u8 has_final_hit;

@@ -11,7 +11,6 @@
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element2.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/enemy_behavior.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
@@ -43,8 +42,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct IndexedRecordTableOwnertext_003C1A40;
-struct Obj27E060;
 
 struct Battle33C7F0Object2;
 struct Battle33CC30Object2;
@@ -106,7 +103,7 @@ void BattleAzazelActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
-        float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+        float frame = battle_get_part_frame(&part_set);
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
@@ -123,7 +120,7 @@ void BattleAzazelActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E2288, &position, &rotation, (s32)model, 0,
                                       0.0f);
@@ -371,7 +368,7 @@ void BattleAzazelActor::update_attack()
                                                                                  (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -384,7 +381,7 @@ void BattleAzazelActor::update_attack()
             if (is_other_object(target, 0) != 0)
             {
                 target->shape_follows_node = 1;
-                target->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E3860));
+                target->shape_node = lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E3860);
             }
 
             resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)self->get_unk268(), 0, 0, 0x7F, 0);
@@ -403,7 +400,7 @@ void BattleAzazelActor::update_attack()
                                                                                  (Battle27BF90Object7*)origin, (Battle27BF90Object8*)rotation, self->unk50,
                                                                                  (Battle27BF90Object9*)&self->unk2f94, (float)30.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+            if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
                 self->unk2f94 = -1;
                 self->unk2f98 = -1;
@@ -416,12 +413,12 @@ void BattleAzazelActor::update_attack()
             if (is_other_object(effect, 0) != 0)
             {
                 effect->shape_follows_node = 1;
-                effect->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E3860));
-                Battle33C7F0Object2* effect2 = (Battle33C7F0Object2*)self->unk2fa0;
+                effect->shape_node = lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E3860);
+                BattleGeneralAttack* effect2 = self->unk2fa0;
                 Battle33C7F0Object2* timing = self->unkbf8[self->unk561];
                 Battle33C7F0Object3* entry = (Battle33C7F0Object3*)timing->unk28;
-                add_attack_window((Battle3C8390Object2*)effect2, (s8)4, (float)(u32)entry->unk02, (float)(u32)entry->unk04);
-                set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self->unk2fa0, (s32)1, (u32)timing->unk54);
+                effect2->add_window((s8)4, (float)(u32)entry->unk02, (float)(u32)entry->unk04);
+                self->unk2fa0->set_window_sound((s32)1, (u32)timing->unk54);
             }
 
             FieldVec4A forward;
@@ -437,7 +434,7 @@ void BattleAzazelActor::update_attack()
             {
                 self->unk570++;
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+                if (g_battle->app->effects->is_loaded(self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
                 {
                     self->unk2f94 = -1;
                     self->unk2f98 = -1;
@@ -507,7 +504,7 @@ void BattleAzazelActor::update()
  */
 void BattleAzazelActor::record_damage_dealt(void* victim, s32 attack_kind, s32 action, s32 hp_damage, s32 mp_damage, u8 was_blocked)
 {
-    if (attack_kind == 1 && action == 0x13 && !(((BattleActor*)((Battle290B90Object*)victim))->get_actor_disable_flags() & 0xFF) && was_blocked == 0 &&
+    if (attack_kind == 1 && action == 0x13 && !(((BattleActor*)victim)->get_actor_disable_flags() & 0xFF) && was_blocked == 0 &&
         (hp_damage != 0 || mp_damage != 0))
     {
         bind_effect.object = (BattleEffect*)(BattleActor*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2278, &((BattleActor*)victim)->position, 0, 0, (Battle27BD10Object6*)&bind_effect.slot, 0.0f);
@@ -539,7 +536,7 @@ void BattleAzazelActor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the effects. */

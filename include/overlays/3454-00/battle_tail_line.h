@@ -2,12 +2,16 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_TAIL_LINE_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_allocation.h"
+#include "overlays/3454-00/battle_model_vector.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_vu0.h"
+#include "overlays/lib/image_model.h"
+#include "overlays/lib/model.h"
 
-struct Battle3CD950Object2;
-class BattleObject;
+class BattleSparkTiledGrid;
 
-/** Base of the battle objects with vtable D_16BB00 in main data. */
+/** What a tail line follows and how the line looks, with vtable D_16BB00 in main data. */
 class BattleTailLineSource
 {
 public:
@@ -20,12 +24,13 @@ public:
     u8 scales_with_distance;
     u8 pause_mask;
     u8 unk2f[0x1];
-    void* delayed_positions;
+    BattleModelVector* delayed_positions;
     s32 delay;
-    u8 delay_index[0x4];
+    s32 delay_index;
     float width_scale;
     float opacity;
 
+    /** @brief Start without a delay, with a fully visible line of normal width. */
     BattleTailLineSource()
     {
         has_opacity = 0;
@@ -37,91 +42,197 @@ public:
         delayed_positions = 0;
     }
 
-    /** @brief Delete the array at unk30. */
-    virtual ~BattleTailLineSource();
+    /** @brief Free the ring of delayed positions. */
+    virtual ~BattleTailLineSource()
+    {
+        delete[] delayed_positions;
+        delayed_positions = 0;
+    }
 
-    virtual void* get_position() = 0;
+    virtual const FieldVec4A* get_position() = 0;
 
     virtual float get_opacity() = 0;
+
+    /**
+     * @brief Let the line follow its goal a number of frames late.
+     * @param frames Number of frames.
+     * @return Whether there was memory for the positions in between.
+     */
+    bool set_delay(s32 frames)
+    {
+        s32 count = frames + 1;
+        delay = frames;
+        delay_index = 0;
+        BattleModelVector* positions = BATTLE_NEW(91, D_3EA930) BattleModelVector[count];
+
+        if (positions != 0)
+        {
+            delayed_positions = positions;
+
+            for (s32 i = 0; i < count; i++, positions++)
+            {
+                *positions = *get_position();
+            }
+
+            return true;
+        }
+
+        return false;
+    }
 };
 
-/** Battle object with vtable D_16BAE0 in main data. */
+/** Source of a tail line that follows a node of a model, with vtable D_16BAE0 in main data. */
 class BattleObjectTailSource : public BattleTailLineSource
 {
 public:
-    virtual ~BattleObjectTailSource();
-
-    virtual void* get_position();
-
-    virtual float get_opacity();
-
-    BattleObject* followed_object;
+    LibTransform* node;
     u8 unk54[0xC];
     FieldVec4A position;
+
+    virtual ~BattleObjectTailSource()
+    {
+    }
+
+    /**
+     * @brief Get where the node is.
+     * @return The position.
+     */
+    virtual const FieldVec4A* get_position()
+    {
+        if (!node->matrix_ready)
+        {
+            node->update_transform_matrix();
+        }
+
+        const LibTransform* moved_node = node;
+        position.x = moved_node->transform.m[0][3];
+        position.y = moved_node->transform.m[1][3];
+        position.z = moved_node->transform.m[2][3];
+        position.w = 1.0f;
+        return &position;
+    }
+
+    /**
+     * @brief Keep the line fully visible.
+     * @return Always one.
+     */
+    virtual float get_opacity()
+    {
+        return 1.0f;
+    }
 };
 
-/** Battle object with vtable D_16CB30 in main data. */
+/** Source of a tail line that follows a flying effect, with vtable D_16CB10 in main data. */
+class BattleFlightTailSource : public BattleTailLineSource
+{
+public:
+    BattleModelObject* flight;
+    u8 unk54[0xC];
+
+    virtual ~BattleFlightTailSource()
+    {
+    }
+
+    /**
+     * @brief Get where the flight is.
+     * @return The position.
+     */
+    virtual const FieldVec4A* get_position()
+    {
+        return &flight->position;
+    }
+
+    /**
+     * @brief Get how opaque the flight is.
+     * @return Opacity.
+     */
+    virtual float get_opacity()
+    {
+        return flight->scale.w;
+    }
+};
+
+/** Source of a tail line that follows a particle of an emitter, with vtable D_16CB30 in main data. */
 class BattleCellTailSource : public BattleTailLineSource
 {
 public:
-    virtual ~BattleCellTailSource();
+    LibCommonGridCell* cell;
+    LibImageModel* model;
+    u8 unk58[0x8];
+    FieldVec4A position;
 
-    virtual void* get_position();
-
-    virtual float get_opacity();
+    virtual ~BattleCellTailSource()
+    {
+    }
 
     /**
-     * @brief Work out where the particle is, for the front of its tail line.
-     * @return Address of the position.
+     * @brief Work out where the particle is.
+     * @return The position.
      */
-    s32 get_cell_tail_position();
+    virtual const FieldVec4A* get_position()
+    {
+        const LibVector4* origin = &model->translation;
+        vu0_add_xyz(&position, origin, &cell->position);
+        return &position;
+    }
 
-    void* cell;
-    void* model;
-    u8 unk58[0x8];
-    u8 position[1];
-    u8 unk61[0xF];
+    /**
+     * @brief Get how opaque the particle is.
+     * @return Opacity, 1 for full.
+     */
+    virtual float get_opacity()
+    {
+        return 0.0078125f * cell->color.floats[3];
+    }
 };
 
-/** Battle object with vtable D_16D650 in main data. */
+/** Source of a tail line that follows the sphere of a magic charge, with vtable D_16D650 in main data. */
 class BattleChargeTailSource : public BattleTailLineSource
 {
 public:
-    virtual ~BattleChargeTailSource();
-
-    virtual void* get_position();
-
-    virtual float get_opacity();
-
-    void* model;
+    LibModel* sphere;
     u8 unk54[0xC];
+
+    virtual ~BattleChargeTailSource()
+    {
+    }
+
+    /**
+     * @brief Get where the sphere is.
+     * @return The position.
+     */
+    virtual const FieldVec4A* get_position()
+    {
+        return (const FieldVec4A*)&sphere->translation;
+    }
+
+    /**
+     * @brief Get how opaque the sphere is.
+     * @return Opacity.
+     */
+    virtual float get_opacity()
+    {
+        return sphere->color_modulation.w;
+    }
 };
 
-/** Battle object with vtable D_16D690 in main data. */
+/** Source of a tail line that follows a spark, with vtable D_16D690 in main data. */
 class BattleSparkTailSource : public BattleTailLineSource
 {
 public:
-    virtual ~BattleSparkTailSource();
-
-    virtual void* get_position();
-
-    virtual float get_opacity();
-
-    /** @brief Return how opaque the spark is, for its tail line. */
-    void get_spark_tail_opacity();
-
-    /**
-     * @brief Work out where the spark is, for the front of its tail line.
-     * @return Address of the position.
-     */
-    s32 get_spark_tail_position();
-
-    Battle3CD950Object2* grid;
-    void* model;
+    BattleSparkTiledGrid* grid;
+    LibImageModel* model;
     s32 cell_index;
     u8 unk5c[0x4];
-    u8 position[1];
-    u8 unk61[0xF];
+    FieldVec4A position;
+
+    virtual ~BattleSparkTailSource()
+    {
+    }
+
+    virtual const FieldVec4A* get_position();
+
+    virtual float get_opacity();
 };
 
 #endif

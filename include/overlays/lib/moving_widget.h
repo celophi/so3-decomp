@@ -57,6 +57,17 @@ public:
     virtual void on_arrived();
 
     /**
+     * @brief Set the position without touching the movement.
+     * @param x Horizontal position.
+     * @param y Vertical position.
+     */
+    void place_at(float x, float y)
+    {
+        position.x = x;
+        position.y = y;
+    }
+
+    /**
      * @brief Check whether the state is still moving towards its target.
      * @return True until the position reaches the target.
      */

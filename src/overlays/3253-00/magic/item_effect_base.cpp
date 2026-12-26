@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_owner.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 
 class BattleEffect;
 
@@ -12,10 +12,8 @@ struct Battle3772A0Object;
 struct Battle3772A0Object2;
 struct Battle377550Object2;
 struct Battle377630Object;
-class Battle377630Object3;
 struct Battle377630Object4;
 struct Battle377630Object5;
-struct Battle377630Object6;
 class Battle3B31B0Object2;
 class Battle3B3710Object4;
 struct Battle3B3C00Object2;
@@ -169,7 +167,7 @@ struct Battle3770D0Object2
  */
 void BattleItemEffect::update_item_effect()
 {
-    func_003AD2A0(this);
+    BattleEffect::update();
 
     if (g_battle->status->pause_flags == 0)
     {
@@ -191,7 +189,7 @@ void BattleItemEffect::update_item_effect()
 /** @brief Update the model of an item effect, and its light unless the effect is already fading. Nothing happens while the battle is paused. */
 void BattleItemEffectModel::update()
 {
-    func_003AE4E0((Battle3B3710Object4*)this);
+    BattleModelEffect::update();
 
     if (g_battle->status->pause_flags == 0)
     {
@@ -272,7 +270,7 @@ u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 an
         return 0;
     }
 
-    slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    slot = g_battle->app->effects->add(self, 1, 2);
 
     if (slot < 0)
     {
@@ -347,7 +345,7 @@ u8 start_item_effect_model_on_actor(Battle3772A0Object* self, void* model_data, 
         return 0;
     }
 
-    s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    s32 slot = g_battle->app->effects->add(self, 1, 2);
 
     if (slot < 0)
     {
@@ -546,48 +544,6 @@ struct Battle377630Object
     float unk22c;
 };
 
-struct Battle377630Object2
-{
-    u8 unk00[0x3E4];
-    Battle377630Object6* unk3e4;
-};
-
-struct Battle377630Object6
-{
-    u8 unk00[0xA80];
-    Battle377630Object3* unka80;
-};
-
-class Battle377630Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual s32 func_slot34();
-
-    virtual s32 func_slot38();
-};
-
 /**
  * @brief Keep the strength of the light, turn the light off and work out how long the animation of the first emitter is.
  * @param self Strength and progress of the light.
@@ -606,12 +562,12 @@ void set_up_item_light(Battle377630Object4* self, Battle377630Object5* links)
             self->unk10 = 0;
         }
 
-        Battle377630Object2* emitter = (Battle377630Object2*)get_effect_emitter((u8*)links, 0);
+        LibParticleEmitter* emitter = (LibParticleEmitter*)get_effect_emitter((u8*)links, 0);
 
         if (emitter != 0)
         {
-            Battle377630Object3* image = emitter->unk3e4->unka80;
-            self->unk14 = 1.0f / (image->func_slot34() * image->func_slot38());
+            LibGridBase* image = emitter->source->reference;
+            self->unk14 = 1.0f / (image->get_cell_count() * image->get_columns());
         }
     }
 }

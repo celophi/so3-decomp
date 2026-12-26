@@ -1,4 +1,3 @@
-#include "overlays/3253-00/skills/souhazan.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -28,16 +27,12 @@ void BattleAlbelActor::update_albel_souhazan()
     {
     case 0:
     {
-        prepare_albel_skill(this);
+        prepare_skill();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            sequencer = 0;
-        }
+        release_sequencer(3);
 
         sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&ability_data[find_ability_slot(ability)], 5));
 
@@ -50,8 +45,8 @@ void BattleAlbelActor::update_albel_souhazan()
 
         if (attack != 0)
         {
-            set_effect_actors(*attack, target, this);
-            set_effect_attack(*attack, 2, ability);
+            attack->set_actors(target, this);
+            attack->set_attack(2, ability);
             FieldVec4A position = this->position;
             attack->position = position;
             FieldVec4A rotation = this->rotation;
@@ -63,8 +58,8 @@ void BattleAlbelActor::update_albel_souhazan()
 
             if (shape_data != 0 && attack->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 2), shape_data, 1) & 0xFF)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, attack, 1, 2);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(attack, 1, 2);
 
                 if (slot >= 0)
                 {
@@ -72,15 +67,15 @@ void BattleAlbelActor::update_albel_souhazan()
                     attack->slot = slot;
                     attack->hit_interval = 14.0f;
                     has_failed = 0;
-                    s32 first_window = add_attack_window(attack, 4, 29.0f, 42.0f);
-                    s32 second_window = add_attack_window(attack, 4, 49.0f, 57.0f);
-                    set_attack_window_knockback_resistance(get_attack_windows(attack), first_window, 0x20);
-                    set_attack_window_knockback_resistance(get_attack_windows(attack), second_window, 0x20);
-                    set_attack_window_knockback(get_attack_windows(attack), second_window, 60.0f, 10.0f);
-                    set_attack_window_sound(get_attack_windows(attack), second_window, 0x13C);
+                    s32 first_window = attack->add_window(4, 29.0f, 42.0f);
+                    s32 second_window = attack->add_window(4, 49.0f, 57.0f);
+                    attack->set_window_knockback_resistance(first_window, 0x20);
+                    attack->set_window_knockback_resistance(second_window, 0x20);
+                    attack->set_window_knockback(second_window, 60.0f, 10.0f);
+                    attack->set_window_sound(second_window, 0x13C);
                     skill_effect.pool = 2;
                     skill_effect.slot = slot;
-                    skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                    skill_effect.serial = manager->get_serial(2, slot);
                 }
             }
 
@@ -142,11 +137,7 @@ void BattleAlbelActor::update_albel_souhazan()
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                sequencer = 0;
-            }
+            release_sequencer(3);
         }
 
         break;

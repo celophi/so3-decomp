@@ -1,8 +1,6 @@
-#include "overlays/3253-00/magic/blood_scylla.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
-#include "overlays/3253-00/interface/effect_manager.h"
-#include "overlays/3253-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -23,8 +21,7 @@ void BattleMagicScript::create_blood_scylla()
         effect->target = targets[0];
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
-        effect->attack_kind = 0;
-        effect->attack_index = 15;
+        effect->set_attack(0, 15);
         bool has_failed = true;
         effect->position = position = caster->position;
         effect->rotation = rotation = caster->rotation;
@@ -32,7 +29,7 @@ void BattleMagicScript::create_blood_scylla()
 
         if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -86,7 +83,7 @@ void BattleMagicScript::update_blood_scylla_spell()
         case 0:
             if (state.is_file_borrowed == 0)
             {
-                ::create_magic_start_rings(this, 6.0f);
+                create_magic_start_rings(6.0f);
             }
 
             create_blood_scylla();
@@ -104,7 +101,7 @@ void BattleMagicScript::update_blood_scylla_spell()
             if (!(timer < 570.0f))
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

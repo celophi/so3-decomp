@@ -4,6 +4,7 @@
 #include "types.h"
 
 class BattleFaintLightModelEntry;
+
 /**
  * @brief Get one color channel of a faint light.
  * @param light Light to read.

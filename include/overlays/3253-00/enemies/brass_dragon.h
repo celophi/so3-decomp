@@ -15,7 +15,6 @@ struct Battle35B6D0Object3;
 class FieldVec4A;
 struct Battle35B6D0Object5;
 struct Battle35B6D0Object6;
-struct Battle35C220Object3;
 
 /** Battle object with vtable D_164140 in main data. */
 class BattleBrassDragonActor : public BattleEnemyActor
@@ -61,7 +60,7 @@ public:
     void hit_actors_near_brass_dragon(FieldVec4A* position, float radius);
 
     s32 variant;
-    BattleObjectRef<Battle35C220Object3> aura;
+    BattleObjectRef<BattleEffect> aura;
     BattleBreathObject* breath;
     Battle35BF10Object2* second_breath;
     float unk2fac[1];

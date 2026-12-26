@@ -34,7 +34,7 @@ public:
     LibTransform* attack_node;
     s32 breath_node;
     BattleObjectRef<BattleGeneralAttack> attack;
-    s32 sequencer;
+    BattleSequencer* skill_sequencer;
     s32 sound_handle;
     u8 unk2fb8[0x8];
 };

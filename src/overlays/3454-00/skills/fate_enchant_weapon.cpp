@@ -1,6 +1,4 @@
 
-class LibScene;
-
 #include "overlays/3454-00/skills/fate_enchant_weapon.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -19,10 +17,11 @@ class LibScene;
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/effects/root_particle_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/fayt.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/skills/cannon_shield_object.h"
+#include "overlays/3454-00/battle_root_particle.h"
 
 struct Battle2B2AF0ObjectBase
 {
@@ -44,7 +43,7 @@ void BattleDivineWeaponAngel::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        func_003B2750((Battle3B2750Object11*)self);
+        BattleEffect::update();
 
         if (self->is_ending == 1 && self->is_finished == 0)
         {
@@ -135,7 +134,7 @@ void BattleEnchantWeaponEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        func_003B2750((Battle3B2750Object11*)self);
+        BattleEffect::update();
 
         if (g_battle->status->phase >= 6 && self->state != 3)
         {
@@ -256,42 +255,12 @@ s32 BattleEnchantWeaponEffect::load_enchant_weapon_effect(void* model_data, s32 
     return 1;
 }
 
-struct Battle2B5C60Object;
 class BattleActor;
 class BattleEffect;
-class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattleIndexedDataBlock;
 struct BattlePartSet;
-class BattlePlayerActor;
-struct IndexedRecordTableOwnertext_003C1A40;
 
-struct Battle243E00Object2;
-struct Battle243E90Object3;
-struct Battle270810Object6;
-class Battle276C80Actor;
-class Battle277C90Object4;
-struct Battle277C90Object5;
-class Battle278710Object4;
-struct Battle27AE10Object2;
-struct Battle290B90Object;
-struct Battle2928D0Object3;
-struct Battle2A1390Object4;
-class Battle2B3100Object;
-class Battle2B3610Object;
-class Battle2B60B0Object2;
-class Battle2B60B0Object4;
-struct Battle2B64D0Object2;
-struct Battle2B64D0Object9;
-struct Battle39DE90Object;
-struct Battle3AC3F0Object5;
-struct Battle3B2F80Object;
-struct Battle3BCBE0Object2;
-struct Battle3BCBE0Object3;
-struct Battle3C83D0Object6;
-struct BattleObjectB84;
-struct CachedDescriptorF2520;
 extern u8 D_15FAF0[];
 extern float D_1B6150[2];
 extern float D_1B6158[2];
@@ -299,10 +268,6 @@ extern const u8 D_3E06A8[];
 extern u8 D_3E06F0[];
 extern u8 D_3E0700[];
 extern u8 D_3E0710[];
-
-u32 func_0010CF80();
-
-float func_004CCBE0(void* object0, void* object1);
 
 class Battle2B2F50Object2
 {
@@ -344,12 +309,9 @@ void BattleFaytActor::create_divine_weapon_angel()
 
     if (effect != 0)
     {
-        effect->target = (void*)((s32)target);
-        effect->attacker = this;
-        ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
+        effect->set_actors(target, this);
         s32 ability = this->ability;
-        effect->attack_kind = 2;
-        effect->attack_index = ability;
+        effect->set_attack(2, ability);
         effect->unk458[0] = 0;
         effect->position = position = this->position;
         effect->rotation = rotation = *(FieldVec4A*)&((LibTransform*)sound_emitter)->orientation;
@@ -358,7 +320,7 @@ void BattleFaytActor::create_divine_weapon_angel()
 
         if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)record, 0)), battle_get_indexed_entry((BattleIndexedData*)record, 1), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -384,129 +346,54 @@ void BattleFaytActor::create_divine_weapon_angel()
     divine_weapon_angel = effect;
 }
 
-struct Battle2B3100Object4
-{
-    u8 unk00[0x8];
-};
-
-struct Battle2B3100Object3
-{
-    u8 unk00[0xCDF];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    Battle2B3100Object4 unkda4[1071];
-    u8 unk2f1c[0x4];
-    Battle2B3100Object* unk2f20;
-};
-
-class Battle2B3100Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(s32 value0, s32 value1);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-};
-
-s32 func_00100AC0(u32 value0, s32 value1);
-
 /**
  * @brief Give off enchantment particles at a position, and create the particle effect on the first call.
- * @param self Fayt.
  * @param position Where the particles appear.
  */
-void emit_enchant_particles(Battle2B3100Object3* self, void* position)
+void BattleFaytActor::emit_enchant_particles(void* position)
 {
-    Battle2B3100Object* particles;
-    Battle2B3100Object* new_effect;
+    BattleRootParticle* particles;
+    BattleRootParticle* new_effect;
     s32 slot;
     bool has_failed;
-    Battle2B3100Object4* record;
-    particles = self->unk2f20;
+    BattleIndexedData* record;
+    particles = (BattleRootParticle*)enchant_particles;
 
     if (particles != 0)
     {
-        particles->func_slot5C((s32)position, 6);
+        particles->queue_particle_request((const FieldVec4A*)position, 6);
         return;
     }
 
-    new_effect = (Battle2B3100Object*)func_00100AC0(0x240, 0);
+    new_effect = new (0) BattleRootParticle;
 
     if (new_effect != 0)
     {
-        new_effect = (Battle2B3100Object*)func_0039DE90((Battle39DE90Object*)new_effect);
-    }
-
-    if (new_effect != 0)
-    {
-        record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
+        record = &ability_data[find_ability_slot(ability)];
         has_failed = 1;
 
-        if (new_effect->func_slot50(battle_get_indexed_entry((BattleIndexedData*)record, 2), 0, 0) & 0xFF)
+        if (new_effect->load((void*)battle_get_indexed_entry(record, 2), 0, 0) & 0xFF)
         {
-            slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), new_effect, 1, 0);
+            slot = g_battle->app->effects->add(new_effect, 1, 0);
 
             if (slot >= 0)
             {
-                new_effect->func_slot5C((s32)position, 6);
-                new_effect->unkd0 = 0;
+                new_effect->queue_particle_request((const FieldVec4A*)position, 6);
+                new_effect->pool = 0;
                 has_failed = 0;
-                new_effect->unkd4 = slot;
+                new_effect->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            new_effect->func_slot10();
+            new_effect->destroy();
             new_effect = 0;
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
-    self->unk2f20 = new_effect;
+    enchant_particles = (BattleEffect*)new_effect;
 }
 
 /**
@@ -520,13 +407,7 @@ void BattleFaytActor::cancel_enchant_weapon()
     {
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer = (void*)(s32)this->sequencer;
-
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         attack_elements &= ~enchant_elements & 0xFF;
 
@@ -559,7 +440,7 @@ void BattleFaytActor::end_enchant_weapon()
 {
     if (this->enchant_effect != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, 4, enchant_effect_slot, enchant_effect_serial);
+        bool is_loaded = g_battle->app->effects->is_loaded(4, enchant_effect_slot, enchant_effect_serial);
 
         if (is_loaded != 0)
         {
@@ -592,13 +473,7 @@ void BattleFaytActor::end_enchant_weapon()
 
     ability_active = 0;
     has_placed_object = 0;
-    void* sequencer = (void*)(s32)this->sequencer;
-
-    if (sequencer != 0)
-    {
-        schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        this->sequencer = 0;
-    }
+    release_sequencer(3);
 
     attack_elements &= ~enchant_elements & 0xFF;
 }
@@ -620,13 +495,9 @@ void BattleFaytActor::update_active_enchant()
 
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer = this->sequencer;
+        BattleSequencer* sequencer = this->sequencer;
 
-        if (sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         attack_elements &= ~enchant_elements & 0xFF;
         return;
@@ -634,7 +505,7 @@ void BattleFaytActor::update_active_enchant()
 
     if (enchant_effect != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, 4, enchant_effect_slot, enchant_effect_serial);
+        bool is_loaded = g_battle->app->effects->is_loaded(4, enchant_effect_slot, enchant_effect_serial);
 
         if (is_loaded)
         {
@@ -658,13 +529,7 @@ void BattleFaytActor::update_active_enchant()
 
                 ability_active = 0;
                 has_placed_object = 0;
-                void* sequencer2 = this->sequencer;
-
-                if (sequencer2 != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 attack_elements &= ~enchant_elements & 0xFF;
                 return;
@@ -675,287 +540,155 @@ void BattleFaytActor::update_active_enchant()
     {
         ability_active = 0;
         has_placed_object = 0;
-        void* sequencer3 = this->sequencer;
-
-        if (sequencer3 != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, sequencer3, 3);
-            this->sequencer = 0;
-        }
+        release_sequencer(3);
 
         attack_elements &= ~enchant_elements & 0xFF;
     }
 }
-
-class Battle2B3610Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    LibEntryManager* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[888];
-    u8 unk568;
-    u8 unk569[0x7];
-    u8 unk570;
-    u8 unk571[0x617];
-    s32 unkb88;
-    u8 unkb8c[0x2C];
-    void* unkbb8;
-    u8 unkbbc[0x115];
-    s8 unkcd1;
-    u8 unkcd2[0x8];
-    s8 unkcda;
-    u8 unkcdb[0x4];
-    u8 unkcdf;
-    u8 unkce0[0xC4];
-    BattleIndexedData unkda4[1069];
-    u8 unk2f0c[0x4];
-    Battle2B3610Object* unk2f10;
-    s32 unk2f14;
-    s32 unk2f18;
-    s32 unk2f1c;
-};
-
-class Battle2B3610Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2B3610Object4* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x45];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-    u8 unk3a8[0xB8];
-    s32 unk460;
-    s32 unk464;
-    u8 unk468[0x8];
-    s8 unk470;
-    s8 unk471;
-};
 
 /**
  * @brief Update the abilities that enchant the weapon.
  *
  * Three of them give the attacks an element. The fourth is the divine weapon, which also calls the angel.
  *
- * @param self Fayt.
  */
-void update_enchant_weapon(Battle2B3610Object4* self)
+void BattleFaytActor::update_enchant_weapon()
 {
     FieldVec4A position;
     FieldVec4A rotation;
-    Battle2B3610Object* new_effect;
+    BattleEnchantWeaponEffect* effect;
     s32 model_index;
     s32 animation_index;
     s32 sequencer_index;
     s32 kind;
-    u8 step = self->unk570;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        ((BattleFaytActor*)self)->end_enchant_weapon();
-        self->unkcd1 = 1;
-        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        self->unk570++;
-        new_effect = (Battle2B3610Object*)new (0) BattleEnchantWeaponEffect;
-        Battle2B3610Object* effect = new_effect;
+        end_enchant_weapon();
+        ability_active = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        action_step++;
+        effect = new (0) BattleEnchantWeaponEffect;
 
         if (effect != 0)
         {
-            effect->unk334 = self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-            s32 ability = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = ability;
-            effect->unk50->linked = self->unk50;
-            effect->unk3a5 = 1;
-            effect->unk3a6 = 1;
-            effect->unk3a7 = 0;
-            effect->unk60 = position = self->unk60;
-            effect->unk90 = rotation = self->unk90;
+            effect->set_actors(target, this);
+            s32 ability = this->ability;
+            effect->set_attack(2, ability);
+            effect->model->linked = model;
+            effect->follows_owner_position = 1;
+            effect->follows_owner_rotation = 1;
+            effect->follows_owner_direction = 0;
+            position = this->position;
+            effect->position = position;
+            rotation = this->rotation;
+            effect->rotation = rotation;
 
-            switch (self->unkcdf)
+            switch (this->ability)
             {
             case 30:
                 sequencer_index = 4;
                 animation_index = 1;
                 model_index = 0;
                 kind = 0;
-                self->unk568 |= 4;
-                self->unk2f1c = 4;
+                attack_elements |= 4;
+                enchant_elements = 4;
                 break;
             case 0x21:
                 model_index = 0;
                 animation_index = 1;
                 kind = 1;
                 sequencer_index = 5;
-                self->unk568 |= 2;
-                self->unk2f1c = 2;
+                attack_elements |= 2;
+                enchant_elements = 2;
                 break;
             case 0x22:
                 animation_index = 1;
                 kind = 2;
                 model_index = 0;
                 sequencer_index = 4;
-                self->unk568 |= 8;
-                self->unk2f1c = 8;
+                attack_elements |= 8;
+                enchant_elements = 8;
                 break;
             case 0x25:
-                ((BattleFaytActor*)self)->create_divine_weapon_angel();
+                create_divine_weapon_angel();
                 animation_index = 3;
-                self->unk2f1c = 0;
+                enchant_elements = 0;
                 model_index = 2;
                 sequencer_index = 6;
                 kind = 3;
                 break;
             }
 
-            void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
+            BattleIndexedData* record = &ability_data[find_ability_slot(this->ability)];
 
-            if (self->unkbb8 != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, self->unkbb8, 3);
-                self->unkbb8 = 0;
-            }
+            release_sequencer(3);
 
-            self->unkbb8 = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, sequencer_index));
+            sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(record, sequencer_index));
+
             bool has_failed = 1;
-            u8 has_loaded = effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, model_index),
-                                                battle_get_indexed_entry((BattleIndexedData*)record, animation_index), 0, 0);
+            u8 has_loaded = effect->load((void*)battle_get_indexed_entry(record, model_index), battle_get_indexed_entry(record, animation_index), 0, 0);
 
             if (has_loaded)
             {
-                void* manager = g_battle->app->effects;
-                s32 slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 4);
+                BattleEffectManager* manager = g_battle->app->effects;
+                s32 slot = manager->add(effect, 1, 4);
 
                 if (slot >= 0)
                 {
-                    effect->unk298 = 3;
-                    effect->unk29c = 0;
-                    effect->unk464 = kind;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
-                    self->unk2f14 = slot;
-                    self->unk2f18 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)4, slot);
+                    effect->end_mode = 3;
+                    effect->end_limit = 0;
+                    effect->enchant_kind = kind;
+                    effect->pool = 4;
+                    effect->slot = slot;
+                    enchant_effect_slot = slot;
+                    enchant_effect_serial = manager->get_serial((s32)4, slot);
                     has_failed = 0;
                 }
             }
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
-                func_00121FE0(0);
+                FlushCache(0);
             }
         }
 
-        self->unk2f10 = effect;
+        enchant_effect = effect;
+
         break;
     case 1:
-        if (self->unk2f10 != 0)
+        if (enchant_effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)4, self->unk2f14, self->unk2f18);
+            bool is_loaded =
+                g_battle->app->effects->is_loaded((s32)4, enchant_effect_slot, enchant_effect_serial);
 
             if (is_loaded)
             {
-                if ((u8)self->unk2f10->unk470 != 0)
+                if ((enchant_effect)->is_active != 0)
                 {
-                    self->unkcda = 1;
-                    self->unk570++;
+                    has_placed_object = 1;
+                    action_step++;
                 }
             }
             else
             {
-                self->unk570++;
+                action_step++;
             }
 
             break;
         }
 
-        self->unk570 = step + 1;
+        action_step = step + 1;
         break;
     case 2:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished(&part_set))
         {
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            self->unk570++;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            action_step++;
         }
 
         break;

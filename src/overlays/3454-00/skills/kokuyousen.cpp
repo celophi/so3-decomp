@@ -11,9 +11,11 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/nel.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+struct Battle2D2660Object2;
 
 /**
  * @brief Hit an actor without ending the flight.
@@ -106,11 +108,11 @@ void BattleKokuyousenEffect::update()
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
     {
         previous_direction = self->unk2b0;
-        func_003C8B30((Battle3C8B30Object4*)self);
+        ((BattleGeneralFlight*)self)->BattleGeneralFlight::update();
 
         if ((g_battle->status->phase > 6 || self->unk39d != 0) && self->unk36f <= 2)
         {
-            finish_flight((Battle3C8A10Object6*)self);
+            ((BattleGeneralFlight*)self)->finish_flight();
             self->unk36f = 3;
             return;
         }
@@ -162,7 +164,7 @@ void BattleKokuyousenEffect::update()
             float previous_yaw = battle_get_angle_between(&zero, &previous_direction, 0);
             float yaw = battle_get_angle_between(&zero, &direction, 0);
             clear_vector((LibVector4*)&angles);
-            func_004CEE30(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             angles.z = ee_min(5.0f * (yaw - previous_yaw), 0.43633232f);
             lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&angles);
             BattleActor* caster = self->unk338;
@@ -176,7 +178,7 @@ void BattleKokuyousenEffect::update()
                 if ((!(caster_position.y < current_position.y) && caster_position.y - height <= 40.0f + current_position.y) ||
                     (!(current_position.y <= caster_position.y) && current_position.y - 40.0f <= caster_position.y))
                 {
-                    finish_flight((Battle3C8A10Object6*)self);
+                    ((BattleGeneralFlight*)self)->finish_flight();
                     self->unk36f++;
                 }
             }
@@ -193,10 +195,10 @@ void BattleKokuyousenEffect::update()
         {
             level_direction = self->unk2b0;
             level_direction.y = 0.0f;
-            func_004CF5E0(&level_direction);
+            lib_normalize_vector3((float*)&level_direction);
             self->unk2b0 = level_direction;
             clear_vector((LibVector4*)&level_angles);
-            func_004CEE30(&level_angles, &level_direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&level_angles, (const LibVector4*)&level_direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&level_angles);
             new_position.y = ground_level - 40.0f;
             self->unk60 = new_position;
@@ -243,271 +245,142 @@ void BattleKokuyousenEffect::update()
 
 class BattleActor;
 struct BattleIndexedData;
-class LibTransform;
 
-struct BattlePartSet;
-class BattlePlayerActor;
-
-class Battle2D2B30Object2;
-struct Battle2D30A0Object4;
-struct Battle2D3390Object2;
-struct Battle3ADD30Object;
-
-float func_004CCBE0(void* object0, void* object1);
-
-struct Battle2D2B30Object6
+/** @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over. */
+void BattleNelActor::update_kokuyousen_skill()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    BattleNelActor* unk20;
-    BattleActor* unk24;
-    s16 unk28;
-    s16 unk2a;
-    s32 unk2c;
-    s8 unk30;
-    u8 unk31[0xF];
-};
-
-class Battle2D2B30Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[512];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleActor* unk334;
-    BattleNelActor* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x34];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    FieldVec4A unk460;
-    u8 unk470[0x85];
-    s8 unk4f5;
-    u8 unk4f6[0xA];
-    s32 unk500;
-    u8 unk504[0xC];
-    s32 unk510;
-};
-
-/**
- * @brief Update Kokuyousen: throw the blade at frame 41 and hold the motion until it is over.
- * @param self Nel.
- */
-void update_kokuyousen_skill(BattleNelActor* self)
-{
-    Battle2D2B30Object6 settings;
-    FieldVec4A start_position;
-    FieldVec4A direction;
-    FieldVec4A goal;
-    FieldVec4A angles;
-    FieldVec4A speed_settings;
-
     if (g_battle->status->phase >= 6)
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        ((BattleNelActor*)self)->stop_nel_skill_effects();
-        self->ability_active = 1;
-        self->has_placed_object = 1;
-        self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold((BattlePartSet*)&self->part_set, (u8)1);
-        self->action_step++;
-        void* old_sequencer = (void*)(s32)self->sequencer;
+    {
+        stop_nel_skill_effects();
+        ability_active = 1;
+        has_placed_object = 1;
+        set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
+        set_motion_hold(&part_set, (u8)1);
+        action_step++;
+        release_sequencer(3);
 
-        if (old_sequencer != 0)
-        {
-            schedule_sequencer_release(g_battle->app->sequencers, old_sequencer, 3);
-            self->sequencer = 0;
-        }
-
-        void* ability_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
-        self->sequencer = (BattleSequencer*)((int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7)));
-        settings.unk1c = 0;
-        settings.unk18 = 0;
-        settings.unk10 = 0;
-        settings.unk14 = 0;
-        settings.unk00 = (s32)ability_data;
-        settings.unk08 = 1;
-        settings.unk0c = (s32)&self->position;
-        settings.unk30 = 0;
-        settings.unk04 = 0;
-        settings.unk14 = (s32)&self->rotation;
-        settings.unk18 = (s32)self->model;
-        settings.unk20 = self;
-        settings.unk24 = self->target;
-        s32 start_effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+        BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = (BattleSequencer*)((int)battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, (s32)7)));
+        BattleEffectSettings settings;
+        settings.data = ability_data;
+        settings.animation_entry = 1;
+        settings.position = &position;
+        settings.model_entry = 0;
+        settings.rotation = &rotation;
+        settings.parent = model;
+        settings.attacker = this;
+        settings.target = target;
+        BattleEffect* start_effect = create_effect_from_settings(&settings);
 
         if (start_effect != 0)
         {
-            self->ability_effect.pool = settings.unk2a;
-            self->ability_effect.slot = settings.unk28;
-            self->ability_effect.serial = settings.unk2c;
+            ability_effect.pool = settings.pool;
+            ability_effect.slot = settings.slot;
+            ability_effect.serial = settings.serial;
         }
 
-        self->ability_effect.object = (BattleEffect*)start_effect;
+        ability_effect.object = (BattleEffect*)start_effect;
         break;
+    }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 41.0f))
+        if (!(battle_get_part_frame(&part_set) < 41.0f))
         {
-            Battle2D2B30Object2* made = (Battle2D2B30Object2*)new (0) BattleKokuyousenEffect;
-            Battle2D2B30Object2* effect = made;
+            BattleKokuyousenEffect* made = new (0) BattleKokuyousenEffect;
+            BattleKokuyousenEffect* effect = made;
 
             if (effect != 0)
             {
-                BattleActor* target_actor = self->target;
-                effect->unk334 = target_actor;
-                effect->unk338 = self;
-                ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
-                s32 ability = self->ability;
-                effect->unk358 = 2;
-                effect->unk35c = ability;
-                set_flight_homing((Battle3C9A30Object*)&effect->unk460, 0, 0, 0.0f);
-                effect->unk4f5 = 1;
-                func_004CCBE0(&self->rotation, &direction);
-                start_position = self->position;
+                BattleActor* target_actor = target;
+                effect->set_actors(target_actor, this);
+                s32 ability = this->ability;
+                effect->set_attack(2, ability);
+                effect->set_homing(0, 0, 0.0f);
+                effect->deletes_itself = 1;
+                FieldVec4A start_position;
+                FieldVec4A direction;
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
+                start_position = position;
 
                 start_position.x += 50.0f * direction.x;
-                start_position.y -= 0.5f * self->height;
+                start_position.y -= 0.5f * height;
                 start_position.z += 50.0f * direction.z;
-                effect->unk60 = start_position;
+                effect->position = start_position;
+                FieldVec4A goal;
                 goal = target_actor->position;
                 goal.y -= 0.5f * target_actor->height;
                 turn_direction_by_yaw_pitch(&start_position, &goal, (FieldVec4A*)&direction, 0.0f, 0.20943952f);
-                effect->unk2b0 = direction;
-                effect->unk3a2 = 0;
+                effect->direction = direction;
+                effect->takes_rotation_direction = 0;
+                FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
-                func_004CEE30(&angles, &direction, 0.0f);
-                func_004CE4C0(effect->unk90, &angles);
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+                lib_quaternion_from_euler((FieldVec4B*)&effect->rotation, (const float*)&angles);
+                FieldVec4A speed_settings;
                 speed_settings.x = 38.87f;
                 speed_settings.y = 0.0f;
                 speed_settings.z = 38.87f;
                 speed_settings.w = 0.0f;
-                effect->unk460 = speed_settings;
-                void* flight_data = &self->ability_data[((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability)];
+                effect->speed = speed_settings;
+                void* flight_data = &this->ability_data[find_ability_slot(this->ability)];
                 s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)3);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)4) - shape_source);
                 bool has_failed = 1;
 
                 if (shape_data != 0)
                 {
-                    if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)2),
+                    if (effect->load((void*)battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)2),
                                             battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)4), shape_data, 1) &
                         0xFF)
                     {
                         s32 effect_slot;
-                        void* manager = (void*)(s32)g_battle->app->effects;
-                        effect_slot = battle_add_effect((Battle243E90Object3*)manager, effect, 1, 2);
+                        BattleEffectManager* manager = g_battle->app->effects;
+                        effect_slot = manager->add(effect, 1, 2);
 
                         if (effect_slot >= 0)
                         {
-                            float chain_bonus = from_sixteenths(self->get_chain_bonus());
+                            float chain_bonus = from_sixteenths(get_chain_bonus());
                             has_failed = 0;
-                            effect->unk394 = chain_bonus;
-                            effect->unk350 = 16.0f;
-                            effect->unk39a = 2;
-                            effect->unk290 = 2;
-                            effect->unk294 = effect_slot;
-                            self->kokuyousen_effect.pool = 2;
-                            self->kokuyousen_effect.slot = effect_slot;
-                            self->kokuyousen_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, effect_slot);
+                            effect->power_rate = chain_bonus;
+                            effect->hit_interval = 16.0f;
+                            effect->hit_mode = 2;
+                            effect->pool = 2;
+                            effect->slot = effect_slot;
+                            kokuyousen_effect.pool = 2;
+                            kokuyousen_effect.slot = effect_slot;
+                            kokuyousen_effect.serial = manager->get_serial((s32)2, effect_slot);
                         }
                     }
                 }
 
                 if (has_failed)
                 {
-                    effect->func_slot10();
+                    effect->destroy();
                     effect = 0;
-                    func_00121FE0(0);
-                    func_00121FE0(0);
+                    FlushCache(0);
+                    FlushCache(0);
                 }
             }
 
-            self->kokuyousen_effect.object = (void*)effect;
-            self->ability_effect.object = 0;
-            self->action_step++;
+            kokuyousen_effect.object = (void*)effect;
+            ability_effect.object = 0;
+            action_step++;
         }
 
         break;
     default:
-        if (is_motion_held((BattlePartSet*)&self->part_set) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            set_motion_hold((BattlePartSet*)&self->part_set, (u8)0);
-            resume_motion((BattlePartSet*)&self->part_set);
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
-            void* last_sequencer = (void*)(s32)self->sequencer;
-
-            if (last_sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, last_sequencer, 3);
-                self->sequencer = 0;
-            }
+            set_motion_hold(&part_set, (u8)0);
+            resume_motion(&part_set);
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
+            release_sequencer(3);
         }
 
         break;

@@ -1,11 +1,9 @@
-#include "overlays/3454-00/magic/healing.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
-#include "overlays/3454-00/interface/effect_manager.h"
-#include "overlays/3454-00/magic/magic_start_effect.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct Battle388630Object
@@ -140,7 +138,7 @@ void BattleMagicScript::create_healing_effect()
 
         if (effect->func_slot50(battle_get_indexed_entry(&data, (s32)0), 0, 0) & 0xFF)
         {
-            s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), effect, 1, 2);
+            s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
@@ -181,7 +179,7 @@ void BattleMagicScript::create_healing_effect()
                 effect->func_slot08(1);
             }
 
-            func_00121FE0(0);
+            FlushCache(0);
         }
     }
 
@@ -200,7 +198,7 @@ void BattleMagicScript::update_healing_spell()
         switch (step)
         {
         case 0:
-            ::create_magic_start_rings(this, 0, 1.0f);
+            create_magic_start_rings(0, 1.0f);
             create_healing_effect();
             step = 1;
             break;
@@ -216,7 +214,7 @@ void BattleMagicScript::update_healing_spell()
             if (!(timer < 240.0f))
             {
                 state.is_finished = 1;
-                file_index = 0;
+                file_data = 0;
                 state.is_running = 0;
             }
 

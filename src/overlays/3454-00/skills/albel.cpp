@@ -11,24 +11,16 @@
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/characters/character_voice.h"
 #include "overlays/3454-00/characters/player_actions.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/interface/camera_motion.h"
-#include "overlays/3454-00/skills/aura_wall.h"
-#include "overlays/3454-00/skills/goumashou.h"
-#include "overlays/3454-00/skills/kikousyou.h"
-#include "overlays/3454-00/skills/kouryuha.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/skills/kuhazan.h"
-#include "overlays/3454-00/skills/makousen.h"
 #include "overlays/3454-00/skills/makousen_object.h"
-#include "overlays/3454-00/skills/mugen_kuhazan.h"
-#include "overlays/3454-00/skills/mugen_souhazan.h"
-#include "overlays/3454-00/skills/shockwave_swirl.h"
-#include "overlays/3454-00/skills/souhazan.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
 /**
@@ -58,34 +50,34 @@ void BattleAlbelActor::update_ability()
         switch (ability)
         {
         case 0x4A:
-            update_albel_kuhazan((BattleAlbelActor*)this);
+            update_albel_kuhazan();
             return;
         case 0x4B:
             update_albel_shockwave_swirl();
             return;
         case 0x4C:
-            update_albel_kikousyou((BattleAlbelActor*)this);
+            update_albel_kikousyou();
             return;
         case 0x4D:
-            update_albel_souhazan(this);
+            update_albel_souhazan();
             return;
         case 0x4E:
             update_albel_kouryuha();
             return;
         case 0x4F:
-            update_albel_goumashou((Battle2E2480Object2*)this);
+            update_albel_goumashou();
             return;
         case 80:
             update_albel_aura_wall();
             return;
         case 0x51:
-            update_albel_makousen((Battle2E5FF0Object4*)this);
+            update_albel_makousen();
             return;
         case 0x52:
-            update_albel_mugen_souhazan((Battle2E78D0Object5*)this);
+            update_albel_mugen_souhazan();
             return;
         case 0x53:
-            update_albel_mugen_kuhazan((BattleAlbelActor*)this);
+            update_albel_mugen_kuhazan();
             break;
         }
     }
@@ -131,7 +123,7 @@ void BattleAlbelActor::update_albel_dash_attack()
                 target_position.z = target_node->transform.m[2][3];
                 target_position.w = 1.0f;
                 vu0_difference_xyz_vf1(&velocity, &position, &target_position);
-                func_004CF5E0(&velocity);
+                lib_normalize_vector3((float*)&velocity);
                 velocity.x *= 50.0f;
                 velocity.y *= 50.0f;
                 velocity.z *= 50.0f;
@@ -139,7 +131,7 @@ void BattleAlbelActor::update_albel_dash_attack()
                 knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
                 dash_velocity = velocity;
                 direction = velocity;
-                func_004CF5E0(&direction);
+                lib_normalize_vector3((float*)&direction);
                 effect_velocity = direction;
                 effect_velocity.x *= 32.0f;
                 effect_velocity.y *= 32.0f;
@@ -150,7 +142,7 @@ void BattleAlbelActor::update_albel_dash_attack()
                 if (dash_effect != 0)
                 {
                     clear_vector((LibVector4*)&angles);
-                    func_004CEE30(&angles, &direction, 0.0f);
+                    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                     dash_effect->direction = direction;
                     dash_effect->takes_rotation_direction = 0;
                     lib_quaternion_from_euler((FieldVec4B*)&dash_effect->rotation, (float*)&angles);
@@ -253,13 +245,13 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
                 clear_vector((LibVector4*)&left_origin);
                 float left_yaw = battle_get_angle_between(&left_origin, &left_offset, 0);
                 left_yaw += 0.43633232f;
-                func_004CC2D0(left_yaw, &left_sine_cosine);
+                lib_compute_sine_cosine_pair_degree9(left_yaw, (LibVector4*)&left_sine_cosine);
                 clear_vector((LibVector4*)&left_direction);
                 left_direction.x = left_sine_cosine.unk08;
                 left_direction.z = left_sine_cosine.unk0c;
-                func_004CF5E0(&left_direction);
+                lib_normalize_vector3((float*)&left_direction);
                 clear_vector((LibVector4*)&left_angles);
-                func_004CEE30(&left_angles, &left_direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&left_angles, (const LibVector4*)&left_direction, 0.0f);
                 turn_to(&left_direction, 0.1f);
             }
 
@@ -295,13 +287,13 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
                 clear_vector((LibVector4*)&right_origin);
                 float right_yaw = battle_get_angle_between(&right_origin, &right_offset, 0);
                 right_yaw -= 0.5235988f;
-                func_004CC2D0(right_yaw, &right_sine_cosine);
+                lib_compute_sine_cosine_pair_degree9(right_yaw, (LibVector4*)&right_sine_cosine);
                 clear_vector((LibVector4*)&right_direction);
                 right_direction.x = right_sine_cosine.unk08;
                 right_direction.z = right_sine_cosine.unk0c;
-                func_004CF5E0(&right_direction);
+                lib_normalize_vector3((float*)&right_direction);
                 clear_vector((LibVector4*)&right_angles);
-                func_004CEE30(&right_angles, &right_direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&right_angles, (const LibVector4*)&right_direction, 0.0f);
                 turn_to(&right_direction, 0.1f);
             }
 
@@ -424,28 +416,6 @@ u8 BattleAlbelActor::update_albel_sidestep_attack()
     return 0;
 }
 
-struct Battle2E4C70Object5
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    BattleAlbelActor* unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    s32 unk3c;
-    u8 unk40[0x8];
-};
-
 struct Battle2E4C70Object4
 {
     u8 unk00[0x8];
@@ -458,62 +428,60 @@ struct Battle2E4C70Object4
 u8 BattleAlbelActor::update_albel_two_step_attack()
 {
     Battle2E4C70Object4 resource;
-    Battle2E4C70Object5 settings;
-    FieldVec4A velocity;
 
     switch (action_step)
     {
     case 0:
-        settings.unk20 = 0;
-        settings.unk1c = 0;
-        settings.unk14 = 0;
-        settings.unk18 = 0;
+    {
+        BattleAttackSettings settings;
         set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
-        settings.unk00 = (s32)&resource;
-        settings.unk04 = 0x1B;
-        settings.unk08 = 0x1D;
-        settings.unk0c = 0x1C;
-        settings.unk10 = (s32)&position;
-        settings.unk18 = (s32)&rotation;
-        settings.unk24 = this;
-        settings.unk28 = (s32)target;
-        settings.unk2c = 1;
-        settings.unk30 = action;
-        settings.unk34 = 30.0f;
-        BattleGeneralAttack* attack = (BattleGeneralAttack*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        settings.data = (BattleIndexedData*)&resource;
+        settings.model_entry = 27;
+        settings.animation_entry = 29;
+        settings.shape_entry = 28;
+        settings.position = &position;
+        settings.rotation = &rotation;
+        settings.attacker = this;
+        settings.target = target;
+        settings.attack_kind = 1;
+        settings.attack_index = action;
+        settings.hit_interval = 30.0f;
+        BattleGeneralAttack* attack = create_attack_from_settings(&settings);
 
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)func_00473390(attack->model, D_3E0E58);
-            add_attack_window((Battle3C8390Object2*)attack, 4, 24.0f, 48.0f);
-            attack_effect.pool = settings.unk3a;
-            attack_effect.slot = settings.unk38;
-            attack_effect.serial = settings.unk3c;
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0E58);
+            attack->add_window(4, 24.0f, 48.0f);
+            attack_effect.pool = settings.pool;
+            attack_effect.slot = settings.slot;
+            attack_effect.serial = settings.serial;
         }
 
         attack_effect.object = attack;
-        set_motion_hold((BattlePartSet*)part_set.parts, 1);
+        set_motion_hold(&part_set, 1);
         action_step++;
         break;
+    }
     case 1:
         if (action_counter2 == 0 && check_chain_input(2, 1, 1) != 0)
         {
             action_counter2 = 1;
         }
 
-        if (is_motion_held((BattlePartSet*)part_set.parts) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
             attack_effect.object = 0;
 
             if (action_counter2 != 0 && pay_skill_step_fury(2, 1, 0) != 0)
             {
-                set_motion_hold((BattlePartSet*)part_set.parts, 0);
-                resume_motion((BattlePartSet*)part_set.parts);
-                skip_motion_movement((BattlePartSet*)part_set.parts);
-                battle_set_part_frame((BattlePartSet*)part_set.parts, (float)63.0f);
+                set_motion_hold(&part_set, 0);
+                resume_motion(&part_set);
+                skip_motion_movement(&part_set);
+                battle_set_part_frame(&part_set, (float)63.0f);
                 action_step++;
-                func_004CCBE0(&rotation, &velocity);
+                FieldVec4A velocity;
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&velocity);
                 velocity.x *= 10.0f;
                 velocity.y = -5.0f;
                 velocity.z *= 10.0f;
@@ -531,106 +499,75 @@ u8 BattleAlbelActor::update_albel_two_step_attack()
     return 0;
 }
 
-class Battle2E4ED0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    u8 unk04[0x1EC];
-    u8 unk1f0[896];
-    u8 unk570;
-    u8 unk571;
-    u8 unk572[0xBA];
-    float unk62c[343];
-    BattleActor* unkb88;
-};
-
 /**
  * @brief Run Albel's attack that goes on while the player presses the button and has fury left.
- * @param self Actor to work on.
  * @return Whether the attack is over.
  */
-u8 update_albel_repeated_attack(Battle2E4ED0Object* self)
+u8 BattleAlbelActor::update_albel_repeated_attack()
 {
     s32 marker;
     s32 i;
 
-    switch (self->unk570)
+    switch (action_step)
     {
     case 0:
-        if (get_motion_marker((BattlePartSet*)((void*)self->unk1f0), (float*)((void*)&marker)))
+        if (get_motion_marker(&part_set, (float*)((void*)&marker)))
         {
-            set_motion_hold((BattlePartSet*)((void*)self->unk1f0), (u8)1);
-            self->unk570++;
+            set_motion_hold(&part_set, (u8)1);
+            action_step++;
         }
 
         break;
     case 1:
     case 2:
-        if (self->unk571 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0, (s32)1, (s32)1) != 0)
+        if (action_counter2 == 0 && ((BattlePlayerActor*)((void*)this))->check_chain_input((s32)0, (s32)1, (s32)1) != 0)
         {
-            self->unk571 = 1;
+            action_counter2 = 1;
         }
 
-        if (is_motion_held((BattlePartSet*)((void*)self->unk1f0)) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            resume_motion((BattlePartSet*)((void*)self->unk1f0));
-            skip_motion_movement((BattlePartSet*)((void*)self->unk1f0));
+            resume_motion(&part_set);
+            skip_motion_movement(&part_set);
 
-            if (self->unk571 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)0, (s32)1, (s32)0) != 0)
+            if (action_counter2 != 0 && ((BattlePlayerActor*)((void*)this))->pay_skill_step_fury((s32)0, (s32)1, (s32)0) != 0)
             {
-                self->unk571 = 0;
-                ((BattleActor*)((void*)self))->turn_to_actor(self->unkb88, (float)0.1f);
+                action_counter2 = 0;
+                ((BattleActor*)((void*)this))->turn_to_actor(target, (float)0.1f);
 
-                if (self->unk570 == 1)
+                if (action_step == 1)
                 {
-                    battle_set_part_frame((BattlePartSet*)((void*)self->unk1f0), (float)34.0f);
-                    self->unk570 = 2;
+                    battle_set_part_frame(&part_set, (float)34.0f);
+                    action_step = 2;
                 }
                 else
                 {
-                    battle_set_part_frame((BattlePartSet*)((void*)self->unk1f0), (float)9.0f);
-                    self->unk570 = 1;
+                    battle_set_part_frame(&part_set, (float)9.0f);
+                    action_step = 1;
                 }
 
                 for (i = 0; i < 11; i++)
                 {
-                    self->unk62c[i] = 0.0f;
+                    hit_timers[i] = 0.0f;
                 }
             }
-            else if (self->unk570 == 1)
+            else if (action_step == 1)
             {
-                battle_set_part_frame((BattlePartSet*)((void*)self->unk1f0), (float)106.0f);
-                self->unk570 = 4;
+                battle_set_part_frame(&part_set, (float)106.0f);
+                action_step = 4;
             }
             else
             {
-                battle_set_part_frame((BattlePartSet*)((void*)self->unk1f0), (float)61.0f);
-                self->unk570 = 3;
+                battle_set_part_frame(&part_set, (float)61.0f);
+                action_step = 3;
             }
         }
 
         break;
     case 3:
-        if (is_motion_held((BattlePartSet*)((void*)self->unk1f0)) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            self->func_slot28();
+            start_next_state();
             return 1;
         }
 
@@ -665,10 +602,10 @@ void BattleAlbelActor::update_attack()
         switch (action_step)
         {
         case 0:
-            if (get_motion_marker((BattlePartSet*)part_set.parts, (float*)&marker))
+            if (get_motion_marker(&part_set, (float*)&marker))
             {
                 action_step++;
-                func_004CCBE0(&rotation, &velocity);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&velocity);
                 velocity.x *= 16.0f;
                 velocity.y = -22.0f;
                 velocity.z *= 16.0f;
@@ -681,7 +618,7 @@ void BattleAlbelActor::update_attack()
 
         break;
     case 0:
-        if (update_albel_repeated_attack((Battle2E4ED0Object*)this) != 0)
+        if (update_albel_repeated_attack() != 0)
         {
             return;
         }
@@ -716,21 +653,12 @@ void BattleAlbelActor::update_attack()
 class BattleActor;
 class BattleGeneralAttack;
 
-struct BattlePartSet;
 class BattlePlayerActor;
-struct FieldArgumentStore12;
-
-struct Battle2E5850Object3;
-class Battle2E5850Object5;
-class Battle2E5850Object6;
-struct Battle2E5D70Object3;
 
 extern u8 D_161350[];
 extern float D_1B6140[2];
 extern u8 D_3E0E90[];
 extern u8 D_3E0EA0[];
-
-u32 func_0010CF80();
 
 /**
  * @brief Clean up after a battle skill or attack that was interrupted, then do what every player character does on a state change.
@@ -779,13 +707,9 @@ void BattleAlbelActor::change_albel_state(u8 new_state, s32 old_state)
                 }
             default:
                 ability_active = 0;
-                void* sequencer = this->sequencer;
+                BattleSequencer* sequencer = this->sequencer;
 
-                if (sequencer != 0)
-                {
-                    schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    this->sequencer = 0;
-                }
+                release_sequencer(3);
 
                 break;
             }
@@ -811,13 +735,7 @@ void BattleAlbelActor::update()
         {
             ability_active = 0;
             has_placed_object = 0;
-            void* sequencer = (void*)(s32)this->sequencer;
-
-            if (sequencer != 0)
-            {
-                schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                this->sequencer = 0;
-            }
+            release_sequencer(3);
         }
     }
 }

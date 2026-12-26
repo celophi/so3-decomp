@@ -6,7 +6,7 @@
 struct Battle2AAA10Object;
 class BattleActor;
 struct Battle2AB240Object2;
-class Battle2AB440Object;
+class BattlePlayerActor;
 class BattleActor;
 class BattleActor;
 class BattleActor;
@@ -79,7 +79,7 @@ void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 abi
  * @brief Count one use of ability 0x94 if the actor has it set.
  * @param self Actor that enters the battle.
  */
-void func_002AB440(Battle2AB440Object* self);
+void func_002AB440(BattlePlayerActor* self);
 
 /**
  * @brief Advance an actor that is disabled.

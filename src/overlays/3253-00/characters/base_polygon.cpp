@@ -66,9 +66,6 @@ void BattleEffectBody::set_visible(u32 is_visible)
     }
 }
 
-class BattleActor;
-
-struct Battle265660Object2;
 class Battle270480Object;
 class Battle270480Object3;
 struct Battle270480Object6;
@@ -81,19 +78,10 @@ class Battle270B40Object6;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
 struct Battle270F90Object;
-struct Battle271160Object;
-struct Battle271330Object10;
-struct Battle271330Object3;
-struct Battle2716B0Object;
-class Battle2716B0Object6;
 extern u8 D_15E450[];
 extern u8 D_3E15F0[];
 extern u8 D_51DE70[];
 extern Battle26BD50Contact D_51DEB0;
-
-void* func_00100E10(u32 size, s32 line, const char* file);
-
-bool func_0046F370(void* object0, void* object1, void* object2);
 
 s32 func_004F04E0(void* object0, void* object1);
 
@@ -742,32 +730,6 @@ void BattleEffectBody::func_00278300(bool is_enabled, s32 force)
     has_part_flag = is_enabled;
 }
 
-class Battle270B40Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0x4];
-    BattleDebugLabel* unk58;
-    LibTransform* unk5c;
-    u8 unk60[16];
-    u8 unk70[32];
-    u8 unk90[48];
-    u8 unkc0;
-};
-
 class Battle270B40Object6
 {
 public:
@@ -820,8 +782,6 @@ struct Battle270B40Object8
     Battle270B40Object8* unk04;
 };
 
-void* func_00100E70(s32 size, s32 line, const char* file);
-
 /**
  * @brief Create the model of an object from its loaded data and add it to the scene.
  * @param self Model object with loaded data.
@@ -837,10 +797,10 @@ void* func_00100E70(s32 size, s32 line, const char* file);
  *
  * TODO: My guess is that textures, resources and shadow hold what their names say.
  */
-u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
+u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
                        u8 keeps_ambient, s32 list_mode, u8 flag)
 {
-    if (self->unk50 == 0)
+    if (self->model == 0)
     {
         return 0;
     }
@@ -859,22 +819,22 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
 
     if (self->unkc0 != 0)
     {
-        self->unk50->unkb1 = 1;
+        self->model->unkb1 = 1;
     }
 
     if (list_mode == 0)
     {
-        loaded = func_004A17F0(self->unk50, textures, resources, lights, shadow, render_list, flag != 0);
-        func_0049FF00(self->unk50, 1);
-        func_0049FD50(self->unk50, 1);
+        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, render_list, flag != 0);
+        func_0049FF00(self->model, 1);
+        func_0049FD50(self->model, 1);
     }
     else if (list_mode == 2 || list_mode == 3)
     {
         LibListSentinel* list_head = render_list->unk04;
-        loaded = func_004A17F0(self->unk50, textures, resources, lights, shadow, render_list, flag != 0);
+        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, render_list, flag != 0);
 
-        func_0049FF00(self->unk50, 1);
-        func_0049FD50(self->unk50, 1);
+        func_0049FF00(self->model, 1);
+        func_0049FD50(self->model, 1);
         bool done;
         Battle270B40Object7* node = (Battle270B40Object7*)list_head->next;
         done = false;
@@ -891,7 +851,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
 
             if (list_mode == 3 || node->unk6e == 0x110)
             {
-                func_004D7EB0(node);
+                resident_thread_wakeup(node);
                 render_list->func_slot2C(g_battle->app->unk100, (s32)node, -1);
             }
 
@@ -900,7 +860,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
     }
     else if (list_mode == 1)
     {
-        Battle270B40Object3* list = (Battle270B40Object3*)func_00100E70(0xF980, 245, D_3E15E0);
+        Battle270B40Object3* list = (Battle270B40Object3*)operator new(0xF980, 245, D_3E15E0);
 
         if (list != 0)
         {
@@ -912,10 +872,10 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
             return 0;
         }
 
-        loaded = func_004A17F0(self->unk50, textures, resources, lights, shadow, list, flag != 0);
+        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, list, flag != 0);
 
-        func_0049FF00(self->unk50, 1);
-        func_0049FD50(self->unk50, 1);
+        func_0049FF00(self->model, 1);
+        func_0049FD50(self->model, 1);
         Battle270B40Object8* node;
         Battle270B40Object8* next = list->unk04;
 
@@ -929,11 +889,11 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
             }
 
             next = next->unk04;
-            func_004D7EB0(node);
+            resident_thread_wakeup(node);
             render_list->func_slot2C((s32)render_list, (s32)node, -1);
         }
 
-        self->unk50->renderer = (LibRenderer*)render_list;
+        self->model->renderer = (LibRenderer*)render_list;
 
         if (list != 0)
         {
@@ -968,19 +928,19 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
         lights->ambient.z = blue;
     }
 
-    self->unk5c = (LibTransform*)func_004A0D10(self->unk50, D_3E15F0);
-    self->func_slot1C();
-    self->unk5c->set_orientation((const LibVector4*)((s32)self->unk90));
-    self->unk5c->set_scale_vector((const LibVector4*)((s32)self->unk70));
-    self->unk5c->set_translation_vector((const LibVector4*)((s32)self->unk60));
-    self->unk58 = new (303, D_3E15E0) BattleDebugLabel;
-    self->unk58->followed = (void*)func_004A1120(self->unk50, 0);
-    g_update_list->append_node(self->unk58, LibUpdateList::DEFAULT_NODE_KIND);
+    self->sound_emitter = (LibTransform*)func_004A0D10(self->model, D_3E15F0);
+    self->on_model_created();
+    self->sound_emitter->set_orientation((const LibVector4*)((s32)&self->rotation));
+    self->sound_emitter->set_scale_vector((const LibVector4*)((s32)&self->model_scale));
+    self->sound_emitter->set_translation_vector((const LibVector4*)((s32)&self->position));
+    self->debug_label = new (303, D_3E15E0) BattleDebugLabel;
+    self->debug_label->followed = (void*)func_004A1120(self->model, 0);
+    g_update_list->append_node(self->debug_label, LibUpdateList::DEFAULT_NODE_KIND);
     ((BattleEffectBody*)self)->func_00278300(0, 1);
     return 1;
 }
 
-u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
+u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
                        u8 keeps_ambient, s32 list_mode, u8 flag);
 
 /** @brief Nothing to do here. */
@@ -1003,27 +963,6 @@ struct Battle270F90Object
     s8 unkb0;
     s8 unkb1;
     s8 unkb2;
-};
-
-struct Battle270F90ObjectInit : Battle270F90Object
-{
-    Battle270F90ObjectInit()
-    {
-        func_004A72F0(this);
-    }
-
-    ~Battle270F90ObjectInit();
-};
-
-struct Battle270F90ObjectMade : Battle270F90ObjectInit
-{
-    Battle270F90ObjectMade()
-    {
-        unk00 = (s32)D_15E450;
-        unkb0 = 0;
-        unkb1 = 0;
-        unkb2 = 0;
-    }
 };
 
 /**
@@ -1082,15 +1021,6 @@ void BattleModelObject::release_battle_model()
 
     this->model = 0;
 }
-
-struct Battle271160Object
-{
-    s32 unk00;
-    u8 unk04[0xAC];
-    s8 unkb0;
-    s8 unkb1;
-    s8 unkb2;
-};
 
 /** @brief Construct a model object without a model. */
 BattleModelObject::BattleModelObject()

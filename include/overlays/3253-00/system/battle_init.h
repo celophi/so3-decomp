@@ -7,7 +7,6 @@ struct Battle1E1020Object3;
 struct Battle1E1180Object4;
 struct Battle1E1320Object2;
 struct Battle1E1630Object4;
-struct Battle1E17F0Object3;
 class BattleSetup;
 struct Battle1E2240Object;
 struct Battle1E2240Object3;

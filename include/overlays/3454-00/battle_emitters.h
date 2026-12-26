@@ -6,14 +6,15 @@
 #include "main/sound.h"
 #include "overlays/3454-00/battle_object.h"
 
+class FieldGrid;
 class LibImageModel;
 
 /** Members of BattleImageModelOwner in front of its vtable pointer. */
 struct BattleImageModelOwnerData
 {
     LibImageModel* model;
-    void* grid;
-    s8 unk08;
+    FieldGrid* grid;
+    u8 has_animated_grid;
     u8 unk09[0x3];
 };
 
@@ -25,7 +26,7 @@ public:
     {
         model = 0;
         grid = 0;
-        unk08 = 0;
+        has_animated_grid = 0;
     }
 
     virtual ~BattleImageModelOwner()
@@ -36,7 +37,7 @@ public:
 
     virtual void set_default_settings(void* settings) = 0;
 
-    virtual void count_live_cells();
+    virtual s32 count_live_cells();
 
     virtual s32 has_live_cells();
 };

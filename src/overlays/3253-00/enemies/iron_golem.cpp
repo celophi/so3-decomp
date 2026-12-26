@@ -28,7 +28,6 @@ class LibTransform;
 class BattleEnemyActor;
 class BattleIronGolemActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 extern const float D_3DDFE0[];
 extern u8 D_3E5350[];
@@ -111,7 +110,7 @@ void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_s
 {
     FieldVec4A impact;
 
-    Battle3525E0Object* node = (Battle3525E0Object*)func_004A0B70(model, node_name);
+    Battle3525E0Object* node = (Battle3525E0Object*)lib_find_named_entry(model, (const char*)node_name);
 
     if (node == 0)
     {
@@ -306,7 +305,7 @@ void BattleIronGolemActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

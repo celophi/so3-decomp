@@ -10,7 +10,6 @@ extern float D_3E1ED0[];
 
 class BattleFairyArtsEffect;
 class BattlePeppitaActor;
-struct Battle2BD950Object;
 
 /** Battle object with vtable D_15B590 in main data. */
 class BattleFairyArtsEffect : public BattleEffect

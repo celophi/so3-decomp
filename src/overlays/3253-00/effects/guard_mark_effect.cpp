@@ -1,14 +1,16 @@
 #include "overlays/3253-00/effects/guard_mark_effect.h"
 #include "overlays/3253-00/system/battle_setup.h"
-#include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/skills/might_discharge_object.h"
 #include "overlays/3253-00/system/character_classes_create.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_spark_settings.h"
 
 class Battle3A9DD0Object3;
 class Battle3AA370Object2;
@@ -49,44 +51,6 @@ struct Battle3A9DD0Object13
     u8 unk1bc;
 };
 
-struct Battle3A9DD0Object14
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x44];
-    s32 unk80;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    float unk90;
-    s32 unk94;
-    u8 unk98[0x4];
-    float unk9c;
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    u8 unkac[0x8];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    u8 unkc4[0xC];
-    s32 unkd0;
-    float unkd4;
-    u8 unkd8[0x4];
-    s32 unkdc;
-    s32 unke0;
-    float unke4;
-    u8 unke8[0x48];
-};
-
 class Battle3A9DD0Object3
 {
 public:
@@ -97,9 +61,9 @@ public:
 
     virtual void func_slot08(s32 value0);
 
-    virtual s32 func_slot0C(Battle3A9DD0Object14* params);
+    virtual s32 func_slot0C(BattleSparkSettings* params);
 
-    virtual void func_slot10(Battle3A9DD0Object14* params);
+    virtual void func_slot10(BattleSparkSettings* params);
 };
 
 struct Battle3A9DD0Object7
@@ -189,7 +153,7 @@ struct Battle3A9DD0Object4LayoutMade2 : Battle3A9DD0Object4LayoutInit2
         unk291 = 0;
         unk294 = 0;
         unk298 = 7;
-        func_002C5F70(this, 3);
+        ((LibTransformOwner*)this)->set_type_id(3);
         set_identity_quaternion((BattleQuaternionView*)unk250);
     }
 };
@@ -220,10 +184,10 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
     s32 texture;
     Battle3A9DD0Object6* self;
     BattleMultiWaveModel* waves;
-    texture = (int)g_battle->app->clut_changer->unk00->unk220;
+    texture = g_battle->app->effect_textures->model->texture;
     // TODO: My guess is that the function got its object in another type; the registers only fit when self is set after the texture.
     self = (Battle3A9DD0Object6*)(s32)object;
-    waves = (BattleMultiWaveModel*)func_00100E70(0xA60, 139, D_3EA240);
+    waves = (BattleMultiWaveModel*)operator new(0xA60, 139, D_3EA240);
 
     if (waves != 0)
     {
@@ -242,7 +206,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
             waves->blend_mode = 2;
             waves->end_mode = 1;
             waves->end_limit = 0.2f;
-            waves->texture = (void*)((int)g_battle->app->clut_changer->unk00->unk220);
+            waves->texture = (void*)(g_battle->app->effect_textures->model->texture);
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
             func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
             Battle3A9DD0Object13* layout_view = layout.unk04;
@@ -250,9 +214,9 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
             waves->uv_end = layout_view->unk1b4;
             waves->unk946 = layout_view->unk1bc;
 
-            if (waves->owner_slot08() != 0)
+            if (waves->owner_slot08())
             {
-                s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
+                s32 slot = g_battle->app->effects->add(waves, 0, 2);
 
                 if (slot >= 0)
                 {
@@ -268,7 +232,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
         {
             waves->destroy();
             waves = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -282,44 +246,44 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
         return 0;
     }
 
-    if ((spark_emitter = (Battle3A9DD0Object3*)func_00100E70(0x10, 173, D_3EA240)) != 0)
+    if ((spark_emitter = (Battle3A9DD0Object3*)operator new(0x10, 173, D_3EA240)) != 0)
     {
         construct_parts((Battle3A9DD0Object3Layout*)spark_emitter);
     }
 
     if (spark_emitter != 0)
     {
-        Battle3A9DD0Object14 params;
+        BattleSparkSettings params;
         spark_emitter->func_slot10(&params);
-        params.unk00 = self->unk30;
-        params.unk8c = 30.0f;
-        params.unk90 = 15.0f;
-        params.unk9c = 20.0f;
-        params.unk94 = 3;
-        params.unk88 = 3;
-        params.unk80 = texture;
-        params.unka0 = 1;
-        params.unka8 = 0.5f;
+        params.position = self->unk30;
+        params.emission_rate = 30.0f;
+        params.offscreen_emission_rate = 15.0f;
+        params.start_radius = 20.0f;
+        params.primitive = 3;
+        params.emission_flags = 3;
+        params.image_file = texture;
+        params.image_index = 1;
+        params.velocity_spread = 0.5f;
         FieldVec4A speed;
         clear_vector((LibVector4*)&speed);
         speed.y = -0.5f;
-        params.unk30 = 250.0f;
-        params.unk34 = 250.0f;
-        params.unk38 = 250.0f;
-        params.unkb4 = -80.0f;
-        params.unkb8 = -120.0f;
-        params.unke4 = 0.7f;
-        params.unk20 = 192.0f;
-        params.unk24 = 128.0f;
-        params.unk28 = 48.0f;
-        params.unk2c = 128.0f;
-        params.unkd0 = 3;
-        params.unkd4 = 1.0f;
-        params.unke0 = 3;
-        params.unkbc = 0.6f;
-        params.unkc0 = 0.6f;
-        params.unkdc = 40;
-        params.unk10 = speed;
+        params.velocity.x = 250.0f;
+        params.velocity.y = 250.0f;
+        params.velocity.z = 250.0f;
+        params.alpha_speed = -80.0f;
+        params.alpha_acceleration = -120.0f;
+        params.gravity = 0.7f;
+        params.color.x = 192.0f;
+        params.color.y = 128.0f;
+        params.color.z = 48.0f;
+        params.color.w = 128.0f;
+        params.trail_kind = 3;
+        params.trail_step = 1.0f;
+        params.trail_length = 3;
+        params.width = 0.6f;
+        params.height = 0.6f;
+        params.spark_count = 40;
+        params.position_range = speed;
 
         if (spark_emitter->func_slot0C(&params) != 0)
         {
@@ -333,7 +297,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
             }
 
             spark_emitter = 0;
-            func_0013DAA0(0);
+            FlushCache(0);
         }
     }
 
@@ -349,59 +313,20 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
         self->unk58 = light;
         light->set_translation_vector((const LibVector4*)((s32)&self->unk30));
         light->kind = 5;
-        light->falloff = 2;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float cutoff = light->cutoff_distance;
-            float range = light->range;
-            light->cutoff_attenuation = range * range / (cutoff * cutoff);
-            break;
-        }
+        light->set_falloff(2);
 
         light->color.x = 1.0f;
         light->color.y = 1.0f;
         light->color.z = 1.0f;
         light->color.w = 1.0f;
-        light->range = 250.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float cutoff2 = light->cutoff_distance;
-            float range2 = light->range;
-            light->cutoff_attenuation = range2 * range2 / (cutoff2 * cutoff2);
-            break;
-        }
+        light->set_range(250.0f);
 
         light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
         light->has_cutoff = 1;
-        light->cutoff_distance = 600.0f;
-
-        switch (light->falloff)
-        {
-        case 0:
-        case 1:
-            light->cutoff_attenuation = light->range / light->cutoff_distance;
-            break;
-        case 2:
-            float cutoff3 = light->cutoff_distance;
-            float range3 = light->range;
-            light->cutoff_attenuation = range3 * range3 / (cutoff3 * cutoff3);
-            break;
-        }
+        light->set_cutoff_distance(600.0f);
 
         g_light_list->append_node(light, -1);
     }
@@ -586,7 +511,7 @@ s32 func_003AA510(Battle3AA510Object2* self, BattleActor* target, s32 hit_point)
     center = (*target_position);
     center.y -= half_height;
     vu0_subtract_from_vf1_xyz(&direction, &center);
-    func_004EA000(&direction);
+    lib_normalize_vector3((float*)&direction);
     vu0_load_vf1_direction_and_scale(&direction, 30.0f + distance);
     vu0_store_vf2_moved_along_vf1(self->unk30);
     vu0_store_opposite_vf1(self->unk40);

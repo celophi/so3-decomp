@@ -20,7 +20,6 @@ class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
-struct Obj27E060;
 
 struct Battle27BD10Object3;
 struct Battle27BD10Object6;
@@ -29,8 +28,6 @@ struct Battle27BF90Object7;
 struct Battle27BF90Object8;
 struct Battle27BF90Object9;
 struct Battle2928D0Object3;
-struct Battle3C8390Object2;
-struct IndexedRecordTableOwnertext_003C1A40;
 
 extern u8 D_3E3800[];
 extern u8 D_3E3810[];
@@ -39,21 +36,13 @@ extern u8 D_3E3830[];
 extern u8 D_3E3840[];
 extern u8 D_3E3850[];
 
-float func_004CCBE0(void* object0, void* object1);
-
 void battle_set_part_frame(BattlePartSet* object, float value);
-
-s32 func_00473940(void* object0, const char* name);
 
 void battle_set_part_frame(BattlePartSet* object, float value);
 
 void battle_set_part_frame(BattlePartSet* object, float value);
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
 void battle_set_part_frame(BattlePartSet* object, float value);
-
-s32 func_00473940(void* object0, const char* name);
 
 struct Battle2F13A0Object
 {
@@ -71,21 +60,9 @@ void battle_set_part_frame(BattlePartSet* object, float value);
 
 void battle_set_part_frame(BattlePartSet* object, float value);
 
-s32 func_00100AC0(u32 value0, s32 value1);
-
-s32 func_00100AC0(u32 value0, s32 value1);
-
-float func_004CE4C0(void* object0, const void* object1);
-
 void battle_set_part_frame(BattlePartSet* object, float value);
 
-s32 func_00473940(void* object0, const char* name);
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
-s32 func_00100AC0(u32 value0, s32 value1);
-
-float func_004CE4C0(void* object0, const void* object1);
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -144,8 +121,6 @@ void BattleSculptureLordActor::update_skill_2()
     enemy_update_action();
 }
 
-float func_004CE4C0(void* object0, const void* object1);
-
 void battle_set_part_frame(BattlePartSet* object, float value);
 
 /**
@@ -179,9 +154,9 @@ void BattleSculptureLordActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (get_motion_marker((BattlePartSet*)part_set.parts, (float*)&marker))
+        if (get_motion_marker(&part_set, (float*)&marker))
         {
-            set_motion_hold((BattlePartSet*)part_set.parts, 1);
+            set_motion_hold(&part_set, 1);
             action_step++;
             dash_goal = this->target->position;
             skill_sounds[1] = resident_sound_play_at(g_sound, 0x202, (LibTransform*)((u32)sound_emitter), 0, 0, 0x7F, 0);
@@ -194,7 +169,7 @@ void BattleSculptureLordActor::update_skill_1()
 
         if (timer < 25.0f)
         {
-            float time = timer + D_1B6688;
+            float time = timer + g_frame_ticks;
             action_timer = time;
 
             if (!(time < 25.0f))
@@ -203,28 +178,28 @@ void BattleSculptureLordActor::update_skill_1()
             }
         }
 
-        func_004CCBE0(&rotation, &direction2);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction2);
         turn_direction_by_yaw_pitch(&this->position, &dash_goal, (FieldVec4A*)&direction2, 0.05235988f, 0.0f);
         clear_vector((LibVector4*)&angles);
-        func_004CEE30(&angles, &direction2, 0.0f);
-        func_004CE4C0(&rotation, (const void*)&angles);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction2, 0.0f);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         vu0_scale_xyz(&velocity, &direction2, 10.0f);
         knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
 
-        if (is_motion_held((BattlePartSet*)part_set.parts) != 0)
+        if (is_motion_held(&part_set) != 0)
         {
-            skip_motion_movement((BattlePartSet*)part_set.parts);
+            skip_motion_movement(&part_set);
 
             if ((battle_random() & 0xFF) > 0x40)
             {
-                battle_set_part_frame((BattlePartSet*)part_set.parts, 29.0f);
+                battle_set_part_frame(&part_set, 29.0f);
 
                 BattleGeneralAttack* attack2 = this->attack.get();
 
                 if (is_other_object(attack2, 0) != 0)
                 {
                     battle_set_part_frame(&attack2->part_set, 29.0f);
-                    set_attack_windows_enabled(this->attack.object, 1);
+                    this->attack.object->set_windows_enabled(1);
                 }
 
                 BattleStage* field = g_battle->app->stage_holder->stage;
@@ -237,12 +212,12 @@ void BattleSculptureLordActor::update_skill_1()
             }
             else
             {
-                set_motion_hold((BattlePartSet*)part_set.parts, 0);
+                set_motion_hold(&part_set, 0);
                 s32 skill_sound = skill_sounds[1];
 
                 if (skill_sound >= 0)
                 {
-                    func_00110920(D_1B65F8, skill_sound, 0);
+                    resident_sound_stop(g_sound, skill_sound, 0);
                     skill_sounds[1] = -1;
                 }
 
@@ -250,14 +225,14 @@ void BattleSculptureLordActor::update_skill_1()
 
                 if (skill_sound2 >= 0)
                 {
-                    func_00110920(D_1B65F8, skill_sound2, 60);
+                    resident_sound_stop(g_sound, skill_sound2, 60);
                     skill_sounds[2] = -1;
                 }
 
                 action_step++;
             }
 
-            resume_motion((BattlePartSet*)part_set.parts);
+            resume_motion(&part_set);
         }
 
         break;
@@ -337,18 +312,18 @@ void BattleSculptureLordActor::update_sculpture_lord_close_heavy_attack()
         if (is_other_object(attack, 0) != 0)
         {
             attack->hit_interval = 20.0f;
-            s32 window = add_attack_window((Battle3C8390Object2*)this->attack.object, 4, 65.0f, 81.0f);
-            s32 window2 = add_attack_window((Battle3C8390Object2*)this->attack.object, 8, 102.0f, 116.0f);
-            s32 window3 = add_attack_window((Battle3C8390Object2*)this->attack.object, 4, 142.0f, 154.0f);
-            s32 window4 = add_attack_window((Battle3C8390Object2*)this->attack.object, 8, 142.0f, 154.0f);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window, 0x185);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window2, 0x185);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window3, 0x187);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window4, 0x187);
-            set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window3, 0xFF);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window3, 50.0f, 30.0f);
-            set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window4, 0xFF);
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, window4, 50.0f, 30.0f);
+            s32 window = this->attack.object->add_window(4, 65.0f, 81.0f);
+            s32 window2 = this->attack.object->add_window(8, 102.0f, 116.0f);
+            s32 window3 = this->attack.object->add_window(4, 142.0f, 154.0f);
+            s32 window4 = this->attack.object->add_window(8, 142.0f, 154.0f);
+            this->attack.object->set_window_sound(window, 0x185);
+            this->attack.object->set_window_sound(window2, 0x185);
+            this->attack.object->set_window_sound(window3, 0x187);
+            this->attack.object->set_window_sound(window4, 0x187);
+            this->attack.object->set_window_down_chance(window3, 0xFF);
+            this->attack.object->set_window_knockback(window3, 50.0f, 30.0f);
+            this->attack.object->set_window_down_chance(window4, 0xFF);
+            this->attack.object->set_window_knockback(window4, 50.0f, 30.0f);
         }
 
         action_step++;
@@ -441,7 +416,7 @@ void BattleSculptureLordActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
+    ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Create the actor with no attack and no effect. */

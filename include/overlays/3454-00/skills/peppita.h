@@ -10,6 +10,8 @@ struct Battle2BAB50Object;
 class BattleEffect;
 
 /** Battle object with vtable D_15FDD0 in main data. */
+struct Battle2B9CC0Object5;
+
 class BattlePeppitaActor : public BattlePlayerActor
 {
 public:
@@ -66,6 +68,35 @@ public:
 
     /** @brief Update the ability that hits the target with a blast. From level 4 on it also hits other opponents near the target. */
     void update_doqun_blast();
+
+    /**
+     * @brief Hit one actor with the blast and show the effect at the point of contact.
+     * @param target Actor to hit.
+     * @param contact Output point of contact, or null to create no sound.
+     */
+    void hit_actor_with_doqun_blast(BattleActor* target, Battle2B9CC0Object5* contact);
+
+    /**
+     * @brief Update the ability with random strikes in a row.
+     *
+     * Each further strike needs the button and fury. The same strike never comes twice in a row.
+     *
+     */
+    void update_dream_combo_skill();
+
+    /** @brief Update the ability that calls a fairy to attack. */
+    void update_fairy_arts_skill();
+
+    /** @brief Update the ability that throws four frozen daggers. */
+    void update_frozen_dagger_skill();
+
+    /**
+     * @brief Update the abilities in which Peppita dances. The first moments protect her from hits.
+     *
+     * The four dances raise the attack, restore HP, restore MP and confuse the opponents.
+     *
+     */
+    void update_souffle_dance_skill();
 
     BattleEffectHandle<BattleEffect> ability_effect;
     u8 unk2ecc[0x24];

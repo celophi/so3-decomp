@@ -7,8 +7,6 @@
 
 class BattleMariaActor;
 
-struct Battle2D9510Object;
-
 /** Battle object with vtable D_15C450 in main data. */
 class BattleGravityBulletEffect : public BattleEffect
 {

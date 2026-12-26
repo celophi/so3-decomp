@@ -49,9 +49,6 @@ void BattleEffectBody::set_visible(u32 is_visible)
     }
 }
 
-class BattleActor;
-
-struct Battle265660Object2;
 class Battle270480Object;
 class Battle270480Object3;
 struct Battle270480Object6;
@@ -65,19 +62,9 @@ struct Battle270810Object7;
 struct Battle270810Object8;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
-struct Battle270F90Object;
-struct Battle271160Object;
-struct Battle271330Object10;
-struct Battle2716B0Object;
-class Battle2716B0Object6;
 extern u8 D_15E450[];
 extern u8 D_3DFED8[];
 extern u8 D_50CAF0[];
-extern Battle26BD50Contact D_50CB30;
-
-void* func_00100B00(u32 value0, s32 value1);
-
-bool func_0045BD20(void* object0, void* object1, void* object2);
 
 s32 func_004D5160(void* object0, void* object1);
 
@@ -835,8 +822,6 @@ struct Battle2709E0Object
     };
 };
 
-s32 func_00473940(void* object0, const char* name);
-
 /**
  * @brief Set one drawing flag on every part of a model, and count the models that have it.
  * @param is_enabled Whether to set the flag.
@@ -851,7 +836,7 @@ void BattleEffectBody::func_002709E0(bool is_enabled, s32 force)
         return;
     }
 
-    Battle2709E0Object* part = (Battle2709E0Object*)func_00473940(model, 0);
+    Battle2709E0Object* part = (Battle2709E0Object*)lib_find_renderable_entry(model, 0);
 
     while (part != 0)
     {
@@ -910,8 +895,6 @@ struct Battle270B40Object8
     Battle270B40Object8* unk04;
 };
 
-void* func_00100AC0(s32 value0, s32 value1);
-
 /**
  * @brief Create the model of an object from its loaded data and add it to the scene.
  * @param self Model object with loaded data.
@@ -935,11 +918,11 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
         return 0;
     }
 
-    void* room = func_00100B00(0x18000, 0);
+    void* room = operator new[](0x18000, 0);
 
     if (room != 0)
     {
-        func_00100B40(room);
+        operator delete(room);
     }
     else
     {
@@ -965,23 +948,23 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
 
     if (list_mode == 0)
     {
-        loaded = func_00474010(self->model, textures, resources, lights, shadow, render_list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, render_list, flag != 0);
 
         if (loaded)
         {
-            func_00472720(self->model, 1);
-            func_00472570(self->model, 1);
+            self->model->skip_static_model_updates(1);
+            lib_scene_enable_box_cull(self->model, 1);
         }
     }
     else if (list_mode == 2 || list_mode == 3)
     {
         LibListSentinel* list_head = render_list->sentinel.previous;
-        loaded = func_00474010(self->model, textures, resources, lights, shadow, render_list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, render_list, flag != 0);
 
         if (loaded)
         {
-            func_00472720(self->model, 1);
-            func_00472570(self->model, 1);
+            self->model->skip_static_model_updates(1);
+            lib_scene_enable_box_cull(self->model, 1);
             bool done;
             Battle270B40Object7* node = (Battle270B40Object7*)list_head->next;
             done = false;
@@ -998,7 +981,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
 
                 if (list_mode == 3 || node->unk6c == 0x110)
                 {
-                    func_004D65C0(node);
+                    lib_object_detach_owner(node);
                     render_list->insert_node_after((void*)g_battle->app->unk100, (void*)((s32)node), -1);
                 }
 
@@ -1008,7 +991,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
     }
     else if (list_mode == 1)
     {
-        Battle270B40Object3* list = (Battle270B40Object3*)func_00100AC0(0xF980, 0);
+        Battle270B40Object3* list = (Battle270B40Object3*)operator new(0xF980, 0);
 
         if (list != 0)
         {
@@ -1020,12 +1003,12 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
             return 0;
         }
 
-        loaded = func_00474010(self->model, textures, resources, lights, shadow, list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)list, flag != 0);
 
         if (loaded)
         {
-            func_00472720(self->model, 1);
-            func_00472570(self->model, 1);
+            self->model->skip_static_model_updates(1);
+            lib_scene_enable_box_cull(self->model, 1);
             Battle270B40Object8* node;
             Battle270B40Object8* next = list->unk04;
 
@@ -1039,7 +1022,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
                 }
 
                 next = next->unk04;
-                func_004D65C0(node);
+                lib_object_detach_owner(node);
                 render_list->insert_node_after((void*)((s32)render_list), (void*)((s32)node), -1);
             }
 
@@ -1079,7 +1062,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
         lights->ambient.z = blue;
     }
 
-    self->sound_emitter = (LibTransform*)func_00473530(self->model, D_3DFED8);
+    self->sound_emitter = (LibTransform*)lib_find_transform_entry(self->model, (const char*)D_3DFED8);
     self->on_model_created();
     self->sound_emitter->set_orientation((const LibVector4*)((s32)&self->rotation));
     self->sound_emitter->set_scale_vector((const LibVector4*)((s32)&self->model_scale));
@@ -1093,44 +1076,6 @@ void BattleModelObject::on_model_created()
 {
 }
 
-struct Battle270F90Object2
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x34];
-    Battle270F90Object* unk50;
-};
-
-struct Battle270F90Object
-{
-    s32 unk00;
-    u8 unk04[0xAC];
-    s8 unkb0;
-    s8 unkb1;
-    s8 unkb2;
-};
-
-struct Battle270F90ObjectInit : Battle270F90Object
-{
-    Battle270F90ObjectInit()
-    {
-    func_004793A0(this);
-    }
-
-    ~Battle270F90ObjectInit();
-};
-
-struct Battle270F90ObjectMade : Battle270F90ObjectInit
-{
-    Battle270F90ObjectMade()
-    {
-    unk00 = (s32)D_15E450;
-    unkb0 = 0;
-    unkb1 = 0;
-    unkb2 = 0;
-    }
-};
-
 /**
  * @brief Give a model object its model data.
  * @param self Model object to change.
@@ -1138,24 +1083,24 @@ struct Battle270F90ObjectMade : Battle270F90ObjectInit
  * @param uses_in_place Nonzero to use the data where it is instead of loading it.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
+void load_model_data(BattleStage* self, void* data, s32 uses_in_place)
 {
-    if (self->unk50 == 0)
+    if (self->model == 0)
     {
-        Battle270F90Object* model = (Battle270F90Object*)new (0) BattleScene;
+        BattleScene* model = new (0) BattleScene;
 
-        self->unk50 = model;
+        self->model = model;
     }
 
     if (uses_in_place == 0)
     {
-        lib_scene_load_data((LibEntryManager*)self->unk50, (struct ResidentResourceHeader*)data);
-        self->unk18 = 0;
+        lib_scene_load_data((LibEntryManager*)self->model, (struct ResidentResourceHeader*)data);
+        self->scene_data = 0;
         return;
     }
 
-    lib_scene_use_data((LibEntryManager*)self->unk50, (u8*)data);
-    self->unk18 = (s32)data;
+    lib_scene_use_data((LibEntryManager*)self->model, (u8*)data);
+    self->scene_data = (s32)data;
 }
 
 /**
@@ -1175,47 +1120,6 @@ void BattleModelObject::release_battle_model()
 
     this->model = 0;
 }
-
-struct Battle271160Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x4];
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    Battle271160Object* unk50;
-    s8 unk54;
-    s8 unk55;
-    s8 unk56;
-    u8 unk57[0x1];
-    s32 unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    FieldVec4A unk80;
-    FieldVec4A unk90;
-    FieldVec4A unka0;
-    FieldVec4A unkb0;
-    s8 unkc0;
-    s8 unkc1;
-};
-
-struct Battle271160Object
-{
-    s32 unk00;
-    u8 unk04[0xAC];
-    s8 unkb0;
-    s8 unkb1;
-    s8 unkb2;
-};
 
 /** @brief Construct a model object without a model. */
 BattleModelObject::BattleModelObject()

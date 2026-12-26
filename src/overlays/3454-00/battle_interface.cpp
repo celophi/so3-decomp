@@ -149,6 +149,7 @@
 #include "interface/battle_end.cpp"
 #include "interface/background_decompress.cpp"
 #include "interface/data_read_manager.cpp"
+#include "interface/occlusion_fader.cpp"
 #include "interface/ghost_trail.cpp"
 #include "interface/direction_arrows.cpp"
 #include "interface/target_cursor.cpp"

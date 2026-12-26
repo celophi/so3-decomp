@@ -10,6 +10,7 @@ struct Battle39EF80Object2;
 struct Battle39EFE0Object3;
 struct Battle39F140Object3;
 class FieldVec4A;
+
 /**
  * @brief Place the points of the range circle around its center and lay them on the ground.
  * @param self Range circle to work on.

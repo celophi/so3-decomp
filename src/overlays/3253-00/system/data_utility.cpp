@@ -28,15 +28,9 @@ struct Battle265660Object3;
 struct Battle26FE50Object2;
 struct Battle270F90Object2;
 struct Battle29FB00Object;
-struct Battle2A2070Object3;
 struct Battle2A2190Object2;
-class Battle2AB440Object;
-
-extern s32 D_1B6650;
 extern const char D_3DFA38[];
 extern const char D_3DFA40[];
-
-void func_00123A00(s32 value0, s32 value1, s32 value2);
 
 struct Battle1E7F00Object16
 {
@@ -84,14 +78,6 @@ struct Battle1E7F00Object15
     Battle1E7F00Object6* unk78[11];
     Battle1E7F00Object7* unka4[11];
     s32 unkd0[1];
-};
-
-struct Battle1E7F00Object6Bits544
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 /**
@@ -490,7 +476,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     }
 
     load_model_data((Battle270F90Object2*)actor, find_entry(file, entry_count, 1), 1);
-    create_battle_model(actor, g_battle->app->display, g_update_list, ((void*)D_1B6650), ((void*)D_1B6654), g_renderer, 1, 2, 0);
+    create_battle_model(actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0);
     ((BattleEffectBody*)actor)->set_model_fog(self->unkd0->camera->camera->fog_enabled);
 
     if (is_enemy == 0)
@@ -533,7 +519,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     {
         s32 size = (s32)find_entry(file, entry_count, 3) - motions;
         motion_allocation = (s32)operator new[](size + 0x100, 2321, D_3DFA28);
-        func_0013DAA0(0);
+        FlushCache(0);
         s32 source = motions;
         motions = (motion_allocation + 0x7F) & ~0x7F;
         memcpy((void*)motions, (void*)source, size + 0x48);
@@ -543,7 +529,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     {
         s32 size = (s32)find_entry(file, entry_count, 3) - motions;
         s32 motion_copy = (s32)operator new[](size + 0x80, 2331, D_3DFA28);
-        func_0013DAA0(0);
+        FlushCache(0);
         memcpy((void*)motion_copy, (void*)motions, size + 0x28);
         actor->unkd54 = motion_copy;
     }
@@ -667,7 +653,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 
                     if ((type & 0xFF00) == 0x7400)
                     {
-                        func_00123A00(self->unkdc, member_index, (s32)find_entry(skill_data, count, j));
+                        resident_sound_bank_set_register((ResidentSoundBankSet*)self->unkdc, member_index, (s32*)find_entry(skill_data, count, j));
                     }
                 }
             }
@@ -691,7 +677,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         actor->func_slotD4();
     }
 
-    func_002B0860((Battle2AB440Object*)actor);
+    func_002B0860((BattlePlayerActor*)actor);
     set_up_ground_path((Battle29FB00Object*)actor);
 
     if (actor->unk533 != 0 && actor->unk6a8 > 0.0f)
@@ -704,7 +690,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     }
 
     battle_set_part_frame(actor->unk1f0, (float)(battle_random() % 80));
-    find_face_parts((Battle2A2070Object3*)actor);
+    find_face_parts((BattlePlayerActor*)actor);
     create_actor_aura((Battle2A2190Object2*)actor);
     ((BattleEffectBody*)actor)->set_visible(0);
     actor->is_ready = 1;

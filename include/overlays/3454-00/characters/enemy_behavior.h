@@ -5,7 +5,7 @@
 
 class BattleEnemyActor;
 class BattleEnemyActor;
-struct Battle27EF40Object2;
+class BattleEnemyActor;
 class Battle27F800Object4;
 class BattleActor;
 
@@ -25,7 +25,7 @@ void start_enemy_skill(BattleEnemyActor* self, s32 action, BattleActor* opponent
  * @param self Enemy.
  * @return Index of the behavior, or -1.
  */
-s32 find_active_behavior(Battle27EF40Object2* self);
+s32 find_active_behavior(BattleEnemyActor* self);
 
 /**
  * @brief Update an enemy for one frame: its height, its plan, its timers, and the handler of its state.

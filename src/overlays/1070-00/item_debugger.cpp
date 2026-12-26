@@ -1289,7 +1289,7 @@ s32 FieldItemEditWindow::init(FieldItemDebugger* debugger, s32 edits_item)
 {
     this->debugger = debugger;
     this->edits_item = edits_item;
-    lib_container_init(this, 5, 28.0f, 63.0f, 0, 0.0f, 0);
+    lib_container_init(this, 28.0f, 63.0f, 5, 0, 0.0f, 0);
 
     if (!frame.init_frame(584.0f, 353.0f))
     {
