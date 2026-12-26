@@ -329,7 +329,7 @@ void BattleGiantBatActor::update_skill_1()
                 action_step++;
             }
 
-            LibTransform* body_joint = (LibTransform*)this->body_joint;
+            LibTransform* body_joint = this->body_joint;
 
             if (!body_joint->matrix_ready)
             {
@@ -348,38 +348,8 @@ void BattleGiantBatActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
-
-class Battle3414C0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
 
 struct Battle3414C0Object4
 {
@@ -415,12 +385,11 @@ static inline void divide(float* number, float divisor)
 
 /**
  * @brief Dive at the target.
- * @param self Enemy.
  * @param settings Times and height of the dive.
  * @param faces_away Nonzero to dive with the back to the target.
  * TODO: My guess is that faces_away turns the bat around.
  */
-void update_giant_bat_dive(BattleGiantBatActor* self, Battle3414C0Object4* settings, s32 faces_away)
+void BattleGiantBatActor::update_giant_bat_dive(Battle3414C0Object4* settings, s32 faces_away)
 {
     float marker;
     float marker2;
@@ -429,89 +398,89 @@ void update_giant_bat_dive(BattleGiantBatActor* self, Battle3414C0Object4* setti
     FieldVec4A direction;
     FieldVec4A unused;
 
-    if (self->target != 0)
+    if (target != 0)
     {
-        s32 step = self->action_step;
+        s32 step = action_step;
 
         switch (step)
         {
         case 0:
-            clear_vector((LibVector4*)&self->dive_movement);
-            self->dive_movement.w = 1.0f;
-            self->action_step++;
+            clear_vector((LibVector4*)&dive_movement);
+            dive_movement.w = 1.0f;
+            action_step++;
             break;
         case 1:
-            get_motion_marker(&self->part_set, &marker);
+            get_motion_marker(&part_set, &marker);
 
             if (!(marker < 1.0f))
             {
-                FieldVec4A* origin = (FieldVec4A*)&self->position.x;
-                self->action_step++;
-                clear_vector((LibVector4*)&self->dive_movement);
-                self->dive_movement.w = 1.0f;
-                float ground_height = ((Battle3414C0Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)origin, 0);
+                FieldVec4A* origin = (FieldVec4A*)&position.x;
+                action_step++;
+                clear_vector((LibVector4*)&dive_movement);
+                dive_movement.w = 1.0f;
+                float ground_height = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)origin), 0);
                 ground_height -= settings->unk04;
                 ground_height -= origin->y;
-                self->dive_movement.y = ground_height;
-                divide(&self->dive_movement.y, settings->unk00);
-                limit_above(&self->dive_movement.y, 0.0f);
+                dive_movement.y = ground_height;
+                divide(&dive_movement.y, settings->unk00);
+                limit_above(&dive_movement.y, 0.0f);
             }
 
             break;
         case 2:
-            get_motion_marker(&self->part_set, &marker2);
+            get_motion_marker(&part_set, &marker2);
 
             if (!(marker2 < 2.0f))
             {
-                self->action_step++;
+                action_step++;
             }
 
-            BattleActor* opponent = self->target;
-            float status = atan2f(opponent->position.x - self->position.x, opponent->position.z - self->position.z);
+            BattleActor* opponent = target;
+            float status = atan2f(opponent->position.x - position.x, opponent->position.z - position.z);
 
             if (faces_away != 0)
             {
                 status += 3.1415927f;
             }
 
-            turn_actor_to_angle(self, status, 0.25f);
+            turn_actor_to_angle(status, 0.25f);
             break;
         case 3:
-            get_motion_marker(&self->part_set, &marker3);
+            get_motion_marker(&part_set, &marker3);
 
             if (!(marker3 < 3.0f))
             {
-                self->action_step++;
-                BattleActor* opponent2 = self->target;
-                direction.x = opponent2->position.x - self->position.x;
-                direction.y = opponent2->position.y - self->position.y;
-                direction.z = opponent2->position.z - self->position.z;
+                action_step++;
+                BattleActor* opponent2 = target;
+                direction.x = opponent2->position.x - position.x;
+                direction.y = opponent2->position.y - position.y;
+                direction.z = opponent2->position.z - position.z;
                 direction.w = opponent2->position.w;
-                float height = self->target->height;
+                float height = target->height;
                 direction.y -= 0.4f * height;
                 float distance = vector_length(&direction);
                 func_004CF5E0(&direction);
                 scale_vector(direction, settings->unk08);
                 direction.w = 1.0f;
-                self->dive_movement = direction;
+                dive_movement = direction;
                 distance /= settings->unk08;
                 float dive_time = distance;
-                self->action_timer = dive_time - 2.0f;
-                loop_motion_section(self, (s32)(dive_time / settings->unk0c) + 1, 3, 3, 0);
+                action_timer = dive_time - 2.0f;
+                loop_motion_section((s32)(dive_time / settings->unk0c) + 1, 3, 3, 0);
             }
 
             break;
         case 4:
-            float time_left = self->action_timer;
+            float time_left = action_timer;
             time_left -= g_frame_ticks;
             float new_time_left = time_left;
 
             if (new_time_left <= 0.0f)
             {
-                self->action_step = step + 1;
+                action_step = step + 1;
             }
 
-            self->action_timer = new_time_left;
+            action_timer = new_time_left;
             break;
         case 5:
             s32 i = 0;
@@ -519,23 +488,23 @@ void update_giant_bat_dive(BattleGiantBatActor* self, Battle3414C0Object4* setti
             while (i < (s32)g_frame_ticks)
             {
                 i++;
-                self->dive_movement.x *= 0.85f;
-                self->dive_movement.y *= 0.75f;
-                self->dive_movement.z *= 0.85f;
+                dive_movement.x *= 0.85f;
+                dive_movement.y *= 0.75f;
+                dive_movement.z *= 0.85f;
             }
 
-            get_motion_marker(&self->part_set, &marker4);
+            get_motion_marker(&part_set, &marker4);
 
             if (!(marker4 < 4.0f))
             {
-                self->action_step++;
-                float speed = ((Battle3414C0Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)&self->position.x, 0);
-                speed -= self->default_flight_height;
-                speed -= self->position.y;
+                action_step++;
+                float speed = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position.x), 0);
+                speed -= default_flight_height;
+                speed -= position.y;
                 speed /= settings->unk10;
-                clear_vector((LibVector4*)&self->dive_movement);
-                self->dive_movement.w = 1.0f;
-                self->dive_movement.y = speed;
+                clear_vector((LibVector4*)&dive_movement);
+                dive_movement.w = 1.0f;
+                dive_movement.y = speed;
             }
 
             break;
@@ -543,13 +512,13 @@ void update_giant_bat_dive(BattleGiantBatActor* self, Battle3414C0Object4* setti
             break;
         }
 
-        self->velocity = self->dive_movement;
+        velocity = dive_movement;
         float ground_height2 =
-            ((Battle3414C0Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)&self->position.x, 0) - (self->velocity.y + self->position.y);
+            ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position.x), 0) - (velocity.y + position.y);
 
         if (ground_height2 < 0.0f)
         {
-            self->velocity.y += ground_height2;
+            velocity.y += ground_height2;
         }
     }
 }
@@ -566,18 +535,18 @@ void BattleGiantBatActor::update_special_attack_1()
 
     if (action_counter2 == 0)
     {
-        store_model_direction(this);
+        store_model_direction();
         this->action_counter2++;
     }
     else if (action_counter2 == 1 && battle_part_is_finished(&part_set))
     {
-        unk545_bits.silent_hit = 1;
-        unk545_bits.has_experience_bonus = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
         this->action_counter2++;
     }
 
-    update_giant_bat_dive(this, (Battle3414C0Object4*)D_3E2010, 1);
-    battle_enemy_update_action(this);
+    update_giant_bat_dive((Battle3414C0Object4*)D_3E2010, 1);
+    battle_enemy_update_action();
 }
 
 /** @brief Run the attacks: dive at the target. */
@@ -587,25 +556,24 @@ void BattleGiantBatActor::update_attack()
 
     if (action == 0)
     {
-        update_giant_bat_dive(this, (Battle3414C0Object4*)D_3E1FD0, 0);
+        update_giant_bat_dive((Battle3414C0Object4*)D_3E1FD0, 0);
     }
     else if (action == 6)
     {
-        update_giant_bat_dive(this, (Battle3414C0Object4*)D_3E1FF0, 0);
+        update_giant_bat_dive((Battle3414C0Object4*)D_3E1FF0, 0);
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
  * @brief Start a motion. The idle motion is sometimes replaced with a variation.
- * @param self Enemy.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the last motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to keep the time of the last motion.
  */
-void set_giant_bat_motion(BattleGiantBatActor* self, s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
+void BattleGiantBatActor::set_giant_bat_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
     motion = motion;
 
@@ -614,7 +582,7 @@ void set_giant_bat_motion(BattleGiantBatActor* self, s32 motion, float blend_fra
         motion = 0x12;
     }
 
-    set_actor_motion(self, motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(motion, blend_frames, is_looping, keeps_time);
 }
 
 /** @brief Pick the variant from the character number. */

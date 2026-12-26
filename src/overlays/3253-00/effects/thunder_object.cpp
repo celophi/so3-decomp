@@ -1854,11 +1854,11 @@ void update_thunder_emission(LibImageModel* self)
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             emit_thunder_strands_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 
@@ -1866,35 +1866,17 @@ void update_thunder_emission(LibImageModel* self)
     }
 }
 
-struct Battle39A2D0Object
-{
-    u8 unk00[0x6E];
-    s16 unk6c;
-    u8 unk6e[0xA34];
-    float unkaa4;
-    u8 unkaa8[0x14];
-    s32 unkabc;
-    u8 unkac0[0x1F];
-    s8 unkadf;
-    s8 unkae0;
-    u8 unkae1[0x2B];
-    void* unkb0c;
-    void* unkb10;
-    u8 unkb14[0x14];
-    s32 unkb28;
-};
-
 /**
  * @brief Set the primitive, blend mode and image of a thunder model.
  * @param self Thunder model to set up.
  */
-void set_up_thunder_model(Battle39A2D0Object* self)
+void set_up_thunder_model(BattleParticleModel* self)
 {
-    self->unk6c = 0x5103;
-    func_004643F0(self, 4, 0, self->unkb28, 0.5f);
-    func_004663C0(self, self->unkb0c, self->unkb10);
-    self->unkadf = 0;
-    self->unkabc = 0;
-    self->unkae0 = 1;
-    self->unkaa4 = 1.0f;
+    self->type_id = 0x5103;
+    func_004643F0(self, 4, 0, self->blend_mode, 0.5f);
+    func_004663C0(self, (void*)self->image_file, (void*)self->image_index);
+    self->pauses_when_culled = 0;
+    self->culled_grace_time = 0.0f;
+    self->blend_bucket = 1;
+    self->bounds_padding = 1.0f;
 }

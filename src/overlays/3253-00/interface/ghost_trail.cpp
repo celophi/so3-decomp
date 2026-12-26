@@ -1179,14 +1179,6 @@ void release_ghost_trail(Battle25A600Object* self)
     resident_enqueue_object(g_resident_release_queues, self);
 }
 
-struct Battle25A650Object3
-{
-    s32 unk00;
-    u8 unk04[0x24];
-    Battle25A650Object* unk28;
-    Battle25A650Object2* unk2c;
-};
-
 class Battle25A650Object
 {
 public:
@@ -1210,19 +1202,19 @@ public:
  * @return The object.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_ghost_trail(Battle25A650Object3* self, s16 delete_flag)
+void* destroy_ghost_trail(LibRenderDataRecord* self, s16 delete_flag)
 {
     if (self != 0)
     {
-        self->unk00 = (s32)D_15A0B0;
-        Battle25A650Object* model = self->unk28;
+        self->next_offset = (s32)D_15A0B0;
+        Battle25A650Object* model = (Battle25A650Object*)self->data;
 
         if (model != 0)
         {
             ((LibModelBase*)model)->release_resource();
         }
 
-        Battle25A650Object2* shape = self->unk2c;
+        Battle25A650Object2* shape = (Battle25A650Object2*)self->unk2c;
 
         if (shape != 0)
         {
@@ -1230,28 +1222,28 @@ void* destroy_ghost_trail(Battle25A650Object3* self, s16 delete_flag)
         }
 
         self->unk2c = 0;
-        Battle25A650Object* released_model = self->unk28;
+        Battle25A650Object* released_model = (Battle25A650Object*)self->data;
 
         if (released_model != 0)
         {
             released_model->func_slot10();
-            self->unk28 = 0;
+            self->data = 0;
         }
 
         FlushCache(0);
 
         if (self != 0)
         {
-            self->unk00 = (s32)D_157610;
+            self->next_offset = (s32)D_157610;
             lib_object_detach_owner(self);
 
             if (self != 0)
             {
-                self->unk00 = (s32)D_157600;
+                self->next_offset = (s32)D_157600;
 
                 if (self != 0)
                 {
-                    self->unk00 = (s32)D_1575F0;
+                    self->next_offset = (s32)D_1575F0;
                 }
             }
         }

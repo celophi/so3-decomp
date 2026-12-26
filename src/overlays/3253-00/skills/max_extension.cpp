@@ -28,7 +28,7 @@
  */
 void hit_actor_with_max_extension(BattleMaxExtensionEffect* self, s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->unk290, origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
     self->is_finished = 0;
 }
 
@@ -49,7 +49,7 @@ void BattleMaxExtensionEffect::update()
     FieldVec4A angles;
     FieldVec4A dust_position;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         s32 fire_node = this->fire_node;
         void* node_rotation = (void*)(fire_node + 0x30);
@@ -70,13 +70,13 @@ void BattleMaxExtensionEffect::update()
 
         func_003C40E0((Battle3C8B30Object4*)this);
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (get_motion_marker(&part_set, (float*)&marker))
             {
                 set_motion_repeat(&part_set, 1);
-                unk36f++;
+                third_step++;
             }
 
             break;
@@ -85,12 +85,12 @@ void BattleMaxExtensionEffect::update()
             {
                 set_motion_repeat(&part_set, 0);
                 can_hit = 0;
-                unk36f++;
+                third_step++;
             }
 
             break;
         default:
-            if (battle_part_is_finished(&part_set) && !has_live_particles((Battle3B5CC0Object7*)&unk290))
+            if (battle_part_is_finished(&part_set) && !has_live_particles((BattleEffectOwner*)&pool))
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -105,7 +105,7 @@ void BattleMaxExtensionEffect::update()
             dust_timer += 4.0f;
             dust_position = position;
             dust_position.y = get_ground_height(&dust_position);
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&dust_position, 0, 50.0f);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&dust_position, 0, 50.0f);
         }
     }
 }
@@ -127,7 +127,7 @@ void stop_cliff_max_extension(BattleCliffActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -200,8 +200,8 @@ void update_cliff_max_extension(BattleCliffActor* self)
                     effect->waits_for_particles = 1;
                     effect->set_range(3, 0);
                     has_failed = 0;
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                     self->skill_effect.pool = 2;
                     self->skill_effect.slot = slot;
                     self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
@@ -280,8 +280,8 @@ void update_cliff_max_extension(BattleCliffActor* self)
                         shot->hit_interval = 6.0f;
                         has_failed = 0;
                         shot->hit_mode = 2;
-                        shot->unk290 = 2;
-                        shot->unk294 = slot;
+                        shot->pool = 2;
+                        shot->slot = slot;
                         *(s32*)&shot->unk378[8] = 0x20;
                         shot->hit_override_flags |= 8;
                     }

@@ -96,13 +96,13 @@ void BattleIceNeedleEffect::update()
     Battle387660Object4 query;
     s32 hit_kind;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleModelEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     float time = timer;
 
     switch (state)
@@ -138,7 +138,7 @@ void BattleIceNeedleEffect::update()
             query.unk08 = (s32)&hit_actor;
             query.unk0d = 0;
             query.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)&unk290, &query);
+            hit_kind = find_effect_hit((Battle3B5210Object*)&pool, &query);
         }
         else
         {
@@ -147,7 +147,7 @@ void BattleIceNeedleEffect::update()
 
         if (hit_kind == 0)
         {
-            if (unk338 == 0)
+            if (attacker == 0)
             {
                 func_115C20(183, D_3E89E0, 0x18A97, 0, 0, 0, 0);
             }
@@ -162,7 +162,7 @@ void BattleIceNeedleEffect::update()
                 func_115C20(185, D_3E89E0, 0x18A98, 0, 0, 0, 0);
             }
 
-            battle_apply_attack_hit((BattleActor*)unk338, hit_actor, &hit_position, attack_kind, attack_index, &next_position, 0x100, 0, 0);
+            battle_apply_attack_hit((BattleActor*)attacker, hit_actor, &hit_position, attack_kind, attack_index, &next_position, 0x100, 0, 0);
             next_position.y = 10000.0f;
             has_broken = 1;
             is_finished = 1;
@@ -173,7 +173,7 @@ void BattleIceNeedleEffect::update()
         }
         else if (!(time < unk2a0))
         {
-            if (unk298 == 0)
+            if (end_mode == 0)
             {
                 next_position.y = 10000.0f;
                 has_broken = 1;
@@ -211,7 +211,7 @@ void BattleIceNeedleEffect::update()
         }
 
         position = next_position;
-        Battle387660Object3* tail = (Battle387660Object3*)tail_line;
+        Battle387660Object3* tail = tail_line;
 
         if (tail != 0 && state == 0)
         {
@@ -250,12 +250,12 @@ s32 load_ice_needle(BattleIceNeedleEffect* self, void* model_data, s32 shape_dat
     if (!(distance < 0.0f))
     {
         self->unk2a0 = 0.028571429f * distance;
-        self->unk298 = 0;
+        self->end_mode = 0;
     }
     else
     {
         self->unk2a0 = 57.142857f;
-        self->unk298 = 1;
+        self->end_mode = 1;
     }
 
     return 1;

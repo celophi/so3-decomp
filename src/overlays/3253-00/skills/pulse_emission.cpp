@@ -106,8 +106,8 @@ void update_maria_pulse_emission(BattleMariaActor* self)
 
                 if (slot >= 0)
                 {
-                    particles->unk290 = 2;
-                    particles->unk294 = slot;
+                    particles->pool = 2;
+                    particles->slot = slot;
                     has_failed = 0;
                     self->ability_effect.pool = 2;
                     self->ability_effect.slot = slot;
@@ -222,7 +222,7 @@ void update_maria_pulse_emission(BattleMariaActor* self)
                 get_laser_aim(shot)->range = 1500.0f;
                 get_laser_aim(shot)->unk4 = 300.0f;
                 shot->has_fixed_start = 1;
-                set_hit_flash((Battle3B4160Object*)&shot->unk290, 20, 0);
+                set_hit_flash((Battle3B4160Object*)&shot->pool, 20, 0);
                 BattleRootParticle* particles = (BattleRootParticle*)self->ability_effect.object;
 
                 if (particles != 0)
@@ -275,8 +275,8 @@ void update_maria_pulse_emission(BattleMariaActor* self)
                     if (slot >= 0)
                     {
                         has_failed = 0;
-                        shot->unk290 = 2;
-                        shot->unk294 = slot;
+                        shot->pool = 2;
+                        shot->slot = slot;
                     }
                 }
 
@@ -300,10 +300,10 @@ void update_maria_pulse_emission(BattleMariaActor* self)
                 if (glow != 0)
                 {
                     glow->set_translation_vector((const LibVector4*)&position);
-                    *(float*)&glow->radius = 100.0f;
+                    glow->radius = 100.0f;
                     glow->center_color = 0x80A04000;
                     glow->edge_color = 0;
-                    glow->unk938 = 1;
+                    glow->blend_mode = 1;
                     bool is_added = 0;
 
                     if (glow->owner_slot08() != 0)
@@ -312,8 +312,8 @@ void update_maria_pulse_emission(BattleMariaActor* self)
 
                         if (slot >= 0)
                         {
-                            glow->unk290 = 2;
-                            glow->unk294 = slot;
+                            glow->pool = 2;
+                            glow->slot = slot;
                             is_added = 1;
                             shot->glow = glow;
                             shot->unk274 = get_faint_light_color((u8*)glow, 0x81);

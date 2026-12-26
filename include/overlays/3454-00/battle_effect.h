@@ -45,7 +45,7 @@ public:
     s32 unk2fc[3];
     float hit_timers[11];
     void* target;
-    void* unk338;
+    void* attacker;
     void* shape_node;
     BattleSequencer* sequencer;
     void* sounds;
@@ -59,9 +59,9 @@ public:
     float fade_timer;
     float timer;
     u8 state;
-    u8 unk36d;
+    u8 second_step;
     u8 unk36e;
-    u8 unk36f;
+    u8 third_step;
     s32 hit_emitter_index;
     float unk374;
 #ifdef SO3_BATTLE_3253
@@ -101,7 +101,19 @@ public:
     void* shape_lines;
     u8 unk3d5[0x8];
 #else
-    u8 unk3ad[0x33];
+    u8 unk3ad[0x3];
+    s32 unk3b0;
+    s8 unk3b4;
+    s8 unk3b5;
+    u8 unk3b6[0x2];
+    s32 unk3b8;
+    s32 unk3bc;
+    s32 unk3c0;
+    s32 unk3c4;
+    s32 unk3c8;
+    float unk3cc;
+    s8 unk3d0;
+    u8 unk3d1[0xF];
 #endif
 };
 
@@ -180,18 +192,28 @@ public:
     virtual void* create_object(u8 kind);
 };
 
+/** Who an added attack comes from, whom it hits, and how hard. */
+struct BattleAddedAttackSettings
+{
+    BattleActor* attacker;
+    BattleActor* target;
+    const FieldVec4A* position;
+    s32 hp_damage;
+    s32 mp_damage;
+};
+
 /** Battle object with vtable D_15EDC0 in main data. */
-class BattleClass15EDC0 : public BattleModelEffect
+class BattleAddedAttackShot : public BattleModelEffect
 {
 public:
-    BattleClass15EDC0()
+    BattleAddedAttackShot()
     {
 #ifndef SO3_BATTLE_3253
         unk23c = 0x22;
 #endif
     }
 
-    virtual ~BattleClass15EDC0()
+    virtual ~BattleAddedAttackShot()
     {
     }
 

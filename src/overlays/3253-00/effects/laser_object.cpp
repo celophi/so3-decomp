@@ -1,3 +1,8 @@
+
+struct Battle3A4FF0Bits;
+struct Battle3A4FF0Segment;
+struct Battle3A4FF0Trail;
+
 #include "overlays/3253-00/effects/laser_object.h"
 #include "overlays/3253-00/effects/pool_resize.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -222,10 +227,10 @@ public:
     s32 unk08;
     s32 unk0c;
     s32 unk10;
-    void* unk14;
+    Battle3A4FF0Trail* unk14;
     void* unk18;
-    void* unk1c;
-    void* unk20;
+    Battle3A4FF0Bits* unk1c;
+    Battle3A4FF0Segment* unk20;
     void* unk24;
 };
 
@@ -449,8 +454,8 @@ s32 create_laser_model(Battle3A44C0Object4* self, const Battle3A44C0Settings* se
     if (slot >= 0)
     {
         func_00466A40(model, grid);
-        model->unk290 = 3;
-        model->unk294 = slot;
+        model->pool = 3;
+        model->slot = slot;
         model->func_slot0C();
         self->unk00 = model;
     }
@@ -971,14 +976,14 @@ void BattleLaserGridRoot::func_slot0C()
     float alpha_speed = self->unk54;
     float alpha_acceleration = self->unk58;
     float turn_speed = self->unk70;
-    Battle3A4FF0Trail* trail = &((Battle3A4FF0Trail*)self->unk14)[i];
+    Battle3A4FF0Trail* trail = &(self->unk14)[i];
 
     for (; i < cell_count; i++, trail++)
     {
-        if (has_bit((Battle3A4FF0Bits*)self->unk1c, i))
+        if (has_bit(self->unk1c, i))
         {
             trail->unk38 = 1;
-            Battle3A4FF0Segment* points = &((Battle3A4FF0Segment*)self->unk20)[i * points_per_trail];
+            Battle3A4FF0Segment* points = &(self->unk20)[i * points_per_trail];
 
             if (!trail->unkb1)
             {
@@ -1347,7 +1352,7 @@ void emit_laser_trail(Battle3A5C30Object2* self, FieldVec4A* position, FieldVec4
                 random_direction.x = 1.0f - 2.0f * battle_random_fraction();
                 random_direction.y = 1.0f - 2.0f * battle_random_fraction();
                 random_direction.z = 1.0f - 2.0f * battle_random_fraction();
-                turn_direction_toward(&origin, &random_direction, (FieldVec4A*)&direction, self->unkb50 * battle_random_fraction(), 0);
+                turn_direction_toward(&origin, &random_direction, &direction, self->unkb50 * battle_random_fraction(), 0);
             }
 
             trail->unk70 = direction;

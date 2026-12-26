@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -325,15 +326,6 @@ void hit_actors_near_machine06_point(BattleMachine06Actor* self, const FieldVec4
     }
 }
 
-struct Battle330830Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-};
-
 class Battle330830Object
 {
 public:
@@ -481,8 +473,8 @@ public:
     u32 color;
     float unk968;
     s8 unk96c;
-    Battle330830Object2 unk970;
-    Battle330830Object2 unk9b0;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
 };
 
 /**
@@ -523,21 +515,13 @@ void* create_machine06_heat_ring(void* self, void* position, FieldVec4A* rotatio
         clear_vector((LibVector4*)&angles);
         angles.y = 1000.0f;
         angles.x = 1000.0f;
-        Battle330830Object2* ring_settings = &heat_ring2->unk970;
+        BattleWaveMotion* ring_settings = &heat_ring2->unk970;
         clear_vector((LibVector4*)&angles2);
         angles2.y = 500.0f;
         angles2.x = 500.0f;
-        ring_settings->unk00 = angles;
-        vu0_scale_xyz(&ring_settings->unk10, &angles2, 0.5f);
-        ring_settings->unk30 = -600.0f;
-        ring_settings->unk34 = -250.0f;
-        ring_settings->unk34 *= 0.5f;
-        Battle330830Object2* ring_settings2 = &heat_ring2->unk9b0;
-        ring_settings2->unk00 = angles;
-        vu0_scale_xyz(&ring_settings2->unk10, &angles2, 0.5f);
-        ring_settings2->unk30 = -600.0f;
-        ring_settings2->unk34 = -250.0f;
-        ring_settings2->unk34 *= 0.5f;
+        ring_settings->set(angles, angles2, -600.0f, -250.0f);
+        BattleWaveMotion* ring_settings2 = &heat_ring2->unk9b0;
+        ring_settings2->set(angles, angles2, -600.0f, -250.0f);
         bool has_loaded = 0;
 
         if (heat_ring2->func_slot108((s32)ring_settings2, (s32)ring_settings) != 0)
@@ -828,7 +812,7 @@ float func_004E8EE0(void* object0, const void* object1);
 /** @brief Drop the next bomb when its time comes and turn the two spinning parts. */
 void BattleMachine06Actor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8 && g_battle->status->phase == 4 && bomb_count != 0)
         {

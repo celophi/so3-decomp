@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_emitters.h"
 
+class LibTransform;
+
 class Battle3B6750Object3;
 class BattleBreathGrid;
 class BattleBreathObject;
@@ -44,7 +46,7 @@ public:
     virtual void stop();
 
     BattleSequencer* sequencer;
-    s32 node;
+    LibTransform* node;
     Battle3B6750Object3* light;
     u8 unk4c[0x11];
     s8 unk5d;

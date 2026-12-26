@@ -9,16 +9,13 @@ struct Battle27B1F0Object5;
 struct Battle27B490Object5;
 struct Battle27B490Object6;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle27B490Object9;
 struct Battle27B870Object10;
 struct Battle27B870Object5;
 struct Battle27B870Object6;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle27B870Object9;
 struct Battle27BD10Object3;
-class FieldVec4A;
 class FieldVec4A;
 struct Battle27BD10Object6;
 struct Battle27BF90Object6;
@@ -26,11 +23,8 @@ struct Battle27BF90Object7;
 struct Battle27BF90Object8;
 struct Battle27BF90Object9;
 class FieldVec4A;
-class FieldVec4A;
-class FieldVec4A;
 struct Battle27C2A0Object7;
-class Battle27C5C0Object;
-class Battle27C5C0Object2;
+class LibTransform;
 class BattleEnemyActor;
 class FieldVec4A;
 
@@ -126,6 +120,6 @@ void* create_unplaced_enemy_effect(void* enemy, s32 record);
  * @param direction Receives the direction.
  * @return Always 0.
  */
-s32 get_direction_between_nodes(void* self, Battle27C5C0Object* from, Battle27C5C0Object2* to, FieldVec4A* direction);
+s32 get_direction_between_nodes(void* self, LibTransform* from, LibTransform* to, FieldVec4A* direction);
 
 #endif

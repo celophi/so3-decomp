@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class Battle392CD0Object;
-struct Battle3923F0Object3;
-
+class BattleBloodScyllaEffect;
 /** Battle object with vtable D_166640 in main data. */
 class BattleBloodScyllaEffect : public BattleEffect
 {
@@ -43,6 +42,6 @@ public:
  * @brief Make the sparks that fly from the targets to a point 200 units above the effect.
  * @param self Effect to work on.
  */
-void create_blood_scylla_sparks(Battle3923F0Object3* self);
+void create_blood_scylla_sparks(BattleBloodScyllaEffect* self);
 
 #endif

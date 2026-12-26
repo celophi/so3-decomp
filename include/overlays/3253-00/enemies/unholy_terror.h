@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle335240Object2;
-struct Battle335A80Object5;
+class BattleUnholyTerrorActor;
 class BattleEffect;
 
 /** Battle object with vtable D_15FEA0 in main data. */
@@ -55,6 +55,6 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind);
  * @param self Enemy.
  * @param turns_around Zero to appear behind the target, nonzero to stay and turn around.
  */
-void teleport_unholy_terror(Battle335A80Object5* self, s32 turns_around);
+void teleport_unholy_terror(BattleUnholyTerrorActor* self, s32 turns_around);
 
 #endif

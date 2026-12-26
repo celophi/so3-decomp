@@ -841,57 +841,36 @@ public:
     virtual void func_slot0C();
 };
 
-/**
- * @brief Destroy an elastic line emitter and release its model and its grid.
- * @param self Emitter to destroy.
- * @param flags Positive to also free the memory.
- * @return The emitter.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003ABA30(Battle3ABA30Object3* self, s16 flags)
+/** @brief Destroy an elastic line emitter and release its model and its grid. */
+BattleElasticLineEmitter::~BattleElasticLineEmitter()
 {
-    if (self != 0)
+    Battle3ABA30Object3* self = (Battle3ABA30Object3*)this;
+    void* model = (void*)self->unk00;
+
+    if (model != 0)
     {
-        self->unk0c = (s32)D_16EF90;
-        void* model = (void*)self->unk00;
-
-        if (model != 0)
-        {
-            lib_image_model_release((LibImageModel*)model);
-            ((Battle3ABA30Object*)(self->unk00 + 0xAF0))->func_slot0C();
-        }
-
-        if (self->unk08 != 0)
-        {
-            LibListSentinel* grid = self->unk04;
-
-            delete grid;
-
-            self->unk04 = 0;
-        }
-        else
-        {
-            LibListSentinel* other_grid = self->unk04;
-
-            delete other_grid;
-
-            self->unk04 = 0;
-        }
-
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk0c = (s32)D_15EDA0;
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
+        lib_image_model_release((LibImageModel*)model);
+        ((Battle3ABA30Object*)(self->unk00 + 0xAF0))->func_slot0C();
     }
 
-    return self;
+    if (self->unk08 != 0)
+    {
+        LibListSentinel* grid = self->unk04;
+
+        delete grid;
+
+        self->unk04 = 0;
+    }
+    else
+    {
+        LibListSentinel* other_grid = self->unk04;
+
+        delete other_grid;
+
+        self->unk04 = 0;
+    }
+
+    FlushCache(0);
 }
 
 struct Battle3ABB20Object
@@ -1165,11 +1144,11 @@ void update_elastic_line_emission(LibImageModel* self)
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             emit_elastic_lines_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 

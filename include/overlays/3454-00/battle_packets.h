@@ -5,6 +5,7 @@
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/transitions.h"
 
+class BattleActor;
 struct Battle20EB20Object7;
 
 class LibImageCapture;
@@ -88,7 +89,7 @@ public:
     float opacity;
     u8 is_first_packet_ready;
     u8 is_second_packet_ready;
-    u8 unkbe;
+    u8 is_packet_ready;
     u8 fill_index;
     u8 packet_index;
     u8 unkc1[0xF];
@@ -176,7 +177,7 @@ public:
 
     u8 step;
     u8 texture_step;
-    s8 unke2;
+    s8 texture_retry_count;
     u8 pade3[0x5];
     void* texture_allocation;
     u8 padec[0x4];
@@ -197,10 +198,10 @@ public:
 };
 
 /** Packet object with vtable D_15BFF0 in main data. */
-class BattleClass15BFF0 : public BattleScreenCallbackPass
+class BattleVersusStart : public BattleScreenCallbackPass
 {
 public:
-    BattleClass15BFF0() : BattleScreenCallbackPass(1)
+    BattleVersusStart() : BattleScreenCallbackPass(1)
     {
         type_id = 0x4016;
         step = 0;
@@ -211,7 +212,7 @@ public:
         is_closing = 0;
     }
 
-    virtual ~BattleClass15BFF0();
+    virtual ~BattleVersusStart();
 
     virtual void update();
 
@@ -226,7 +227,7 @@ public:
     u8 sprite_tag[20];
     s32 offset_x;
     float offset_y;
-    s32 unk104;
+    float scale;
     u8 elapsed[0x4];
     u8 is_closing;
 };
@@ -255,25 +256,25 @@ public:
     float x;
     float y;
     float slide_x;
-    s8 unk114;
+    s8 has_ticked;
     u8 unk115[0xB];
 };
 
 /** Packet object with vtable D_15C230 in main data. */
-class BattleClass15C230 : public BattleScreenCallbackPass
+class BattleHitCounter : public BattleScreenCallbackPass
 {
 public:
     /** @brief Set up the packets and the values that the object draws. */
-    BattleClass15C230();
+    BattleHitCounter();
 
-    virtual ~BattleClass15C230();
+    virtual ~BattleHitCounter();
 
     virtual void update();
 
     /** @brief Draw in bucket 6. */
     virtual void set_default_draw_bucket();
 
-    s8 step;
+    u8 step;
     s8 unke1;
     s8 unke2;
     s8 unke3;
@@ -283,7 +284,7 @@ public:
     u8 padf0[0x4];
     float digit_scale;
     u8 padf8[0x4];
-    s32 time_left;
+    float time_left;
     u8 pad100[0x20];
     s32 hit_count;
     s32 previous_hit_count;
@@ -324,13 +325,13 @@ public:
 };
 
 /** Packet object with vtable D_15C5A0 in main data. */
-class BattleClass15C5A0 : public BattleScreenCallbackPass
+class BattleRadar : public BattleScreenCallbackPass
 {
 public:
     /** @brief Set up the packets and the values that the object draws. */
-    BattleClass15C5A0();
+    BattleRadar();
 
-    virtual ~BattleClass15C5A0();
+    virtual ~BattleRadar();
 
     virtual void update();
 
@@ -341,7 +342,7 @@ public:
     s32 start_time;
     s32 unke8;
     s32 unkec;
-    s32 glow_phase;
+    float glow_phase;
     float map_width;
     float map_height;
     float stage_width;
@@ -352,24 +353,24 @@ public:
     float unk110;
     float right_offset;
     float unk118;
-    s32 highlighted_actor;
+    BattleActor* highlighted_actor;
     s8 highlighted_sides;
     s8 is_closing;
     u8 pad122[0xE];
 };
 
 /** Packet object with vtable D_15C630 in main data. */
-class BattleClass15C630 : public BattleScreenCallbackPass
+class BattleDistancePanel : public BattleScreenCallbackPass
 {
 public:
     /** @brief Set up the packets and the values that the object draws. */
 #ifdef SO3_BATTLE_3253
-    BattleClass15C630();
+    BattleDistancePanel();
 #else
-    BattleClass15C630(s32 index);
+    BattleDistancePanel(s32 index);
 #endif
 
-    virtual ~BattleClass15C630();
+    virtual ~BattleDistancePanel();
 
     virtual void update();
 
@@ -393,7 +394,7 @@ public:
 #ifdef SO3_BATTLE_3253
     float slide_y;
 #else
-    s32 slide_y;
+    float slide_y;
 #endif
     float slide_speed;
     s32 unkf8;
@@ -577,23 +578,25 @@ public:
 };
 
 /** Packet object with vtable D_15C500 in main data. */
-class BattleClass15C500 : public BattleScreenDmaPass
+class BattleMemberPanels : public BattleScreenDmaPass
 {
 public:
     /** @brief Set up the packets and the values that the object draws. */
-    BattleClass15C500();
+    BattleMemberPanels();
 
-    virtual ~BattleClass15C500();
+    virtual ~BattleMemberPanels();
 
     virtual void update();
 
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+    u8 unkf0[0x14];
+    s8 is_closing;
 #ifdef SO3_BATTLE_3253
-    u8 members[0x170];
+    u8 unk105[0x15B];
 #else
-    u8 members[0x180];
+    u8 unk105[0x16B];
 #endif
 };
 
@@ -697,7 +700,7 @@ public:
 #endif
 };
 
-/** One entry of BattleClass15E690. */
+/** One entry of BattleWordPopups. */
 struct BattleWordPopup
 {
     BattleWordPopup()
@@ -708,12 +711,12 @@ struct BattleWordPopup
 };
 
 /** Packet object with vtable D_15E690 in main data. */
-class BattleClass15E690 : public BattleScreenCallbackPass
+class BattleWordPopups : public BattleScreenCallbackPass
 {
 public:
-    BattleClass15E690();
+    BattleWordPopups();
 
-    virtual ~BattleClass15E690();
+    virtual ~BattleWordPopups();
 
     virtual void update();
 
@@ -756,8 +759,10 @@ public:
     float left;
     float top;
     float slide_offset;
-    u8 pad11c[0x10];
-    s32 timer;
+    u8 pad11c[0x8];
+    float unk124;
+    u8 unk128[0x4];
+    float timer;
     s32 confirm_buttons;
     LibListObject* bonus_labels[4];
     LibListObject* prompt_label;
@@ -788,7 +793,7 @@ public:
     u8 unke2;
     u8 unke3;
     u8 unke4[0x2C];
-    s32 line_opacity;
+    float line_opacity;
     u8 unk114[0x4];
     u8 is_finished;
     u8 is_counted;
@@ -875,7 +880,7 @@ public:
     u8 gauge_step;
     u8 unke2;
     u8 unke3;
-    s32 unke4;
+    s32 owner;
     s32 target;
     u8 unkec[0x34];
     GsGifTag unk120;
@@ -960,9 +965,9 @@ public:
     u8 unk108[0x4];
     LibListObject* label;
     u8 unk110[0x8];
-    s32 text_width;
+    float text_width;
     s32 shown_time;
-    s32 slide_offset;
+    float slide_offset;
     u8 unk124[0x4];
     u8 closes_after_name;
     u8 is_finished;

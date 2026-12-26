@@ -18,7 +18,7 @@
 /** @brief Update the poison cloud: it can hit from tick 56 to 140, and is released after its last particle. */
 void BattleFugasumiEffect::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -44,7 +44,7 @@ void BattleFugasumiEffect::update()
         if ((s32)((BattleActor*)this->target)->owner != 0)
         {
             FieldVec4A center = position;
-            test_effect_hit((Battle3B5870Object*)&unk290, &center, 0xF, 4);
+            ((BattleEffectOwner*)(&pool))->test_effect_hit(&center, 0xF, 4);
         }
 
         if (!(time < 140.0f))
@@ -61,7 +61,7 @@ void BattleFugasumiEffect::update()
 
         break;
     case 3:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -89,26 +89,25 @@ struct Battle2CFC70Object
 
 /**
  * @brief Stop Fugasumi: release its sounds and end the cloud if it can still hit.
- * @param self Nel.
  */
-void stop_fugasumi(BattleNelActor* self)
+void BattleNelActor::stop_fugasumi()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2CFC70Object* effect = (Battle2CFC70Object*)self->ability_effect.object;
+        Battle2CFC70Object* effect = (Battle2CFC70Object*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded && effect->unk36c <= 1)
             {
@@ -117,12 +116,12 @@ void stop_fugasumi(BattleNelActor* self)
                 effect->unk36c = 3;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -233,7 +232,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x54];
-    Battle2CFD50Object4* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x180];
@@ -324,12 +323,6 @@ public:
     s8 unk458;
 };
 
-struct Battle2CFD50Object4
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-};
-
 /**
  * @brief Update Fugasumi: create the cloud at Nel's place and wait for the end of the motion.
  * @param self Nel.
@@ -343,9 +336,9 @@ void update_fugasumi_skill(Battle2CFD50Object3* self)
     switch (self->unk570)
     {
     case 0:
-        stop_nel_skill_effects((BattleNelActor*)self);
+        ((BattleNelActor*)self)->stop_nel_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         void* old_sequencer = (void*)self->unkbb8;
 
         if (old_sequencer != 0)
@@ -354,7 +347,7 @@ void update_fugasumi_skill(Battle2CFD50Object3* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5));
         Battle2CFD50Object* made = (Battle2CFD50Object*)new (0) BattleFugasumiEffect;
         Battle2CFD50Object* effect = made;
@@ -369,7 +362,7 @@ void update_fugasumi_skill(Battle2CFD50Object3* self)
             effect->unk35c = ability;
             effect->unk458 = 0;
             effect->unk60 = start_position = self->unk60;
-            effect->unk90 = start_rotation = self->unk58->unk30;
+            effect->unk90 = start_rotation = *(FieldVec4A*)&self->unk58->orientation;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, 3) - shape_source);
             bool has_failed = 1;

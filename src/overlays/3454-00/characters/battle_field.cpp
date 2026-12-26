@@ -93,12 +93,9 @@ struct Battle1F8D00Object2;
 struct Battle265100Object;
 struct Battle265100Object2;
 struct Battle265100Object3;
-class Battle2651E0Object2;
 struct Battle265590Object4;
 struct Battle265780Object10;
-struct Battle265780Object3;
 struct Battle265780Object7;
-struct Battle265780Object8;
 struct Battle2658E0Object2;
 struct Battle2658E0Object3;
 struct Battle265A50Object;
@@ -109,13 +106,8 @@ struct Battle265BD0Object8;
 class Battle265F20Object;
 class Battle265F20Object2;
 class Battle265F20Object3;
-struct Battle266080Object;
 class Battle270B40Object4;
-class Battle270B40Object6;
-struct Battle2B0140Object3;
 class Battle2B1410Object;
-struct Battle3B1BB0Object7;
-
 extern u8 D_15EED0[];
 extern u8 D_15EEE0[];
 extern u8 D_15EF90[];
@@ -177,7 +169,7 @@ void stop_stage_sounds(Battle265100Object3* self)
         if (sound->unk00[0] != -1)
         {
             resident_sound_iclear_target(g_sound, (LibTransform*)emitter);
-            resident_sound_stop(g_sound, sound->unk00[0], (s32) * (float*)&g_battle->status->end_fade_time + 10);
+            resident_sound_stop(g_sound, sound->unk00[0], (s32) * &g_battle->status->end_fade_time + 10);
         }
     }
 
@@ -194,7 +186,7 @@ struct Battle2651E0Object3
     FieldVec4A unk40;
     s32 unk50;
     u8 unk54[0x4];
-    Battle2651E0Object2* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[16];
     u8 unk70[32];
@@ -214,58 +206,6 @@ struct Battle2651E0Object3
     u8 unk1f1;
 };
 
-struct Battle2651E0Object
-{
-    u8 unk00[0x18];
-    BattleData_18* unk18;
-    u8 unk1c[0x38];
-    float unk54;
-
-    float get_unk54() const
-    {
-    return unk54;
-    }
-
-    u8 unk58[0x10];
-    BattleStatus* unk68;
-};
-
-class Battle2651E0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
-};
-
 void func_004DF6E0(void* object0, u32 value1, u32 value2, u32 value3, u32 value4);
 
 /**
@@ -283,7 +223,7 @@ void update_battle_field(Battle2651E0Object3* self)
 
         if (self->unk1f1 != 0)
         {
-            self->unk1e0 -= 0.015f * (float)((Battle2651E0Object*)g_battle)->unk54;
+            self->unk1e0 -= 0.015f * (float)((BattleState*)g_battle)->frame_step;
 
             if (self->unk1e0 < 0.5f)
             {
@@ -292,7 +232,7 @@ void update_battle_field(Battle2651E0Object3* self)
         }
         else
         {
-            self->unk1e0 += 0.015f * (float)((Battle2651E0Object*)g_battle)->unk54;
+            self->unk1e0 += 0.015f * (float)((BattleState*)g_battle)->frame_step;
 
             if (!(self->unk1e0 <= 1.0f))
             {
@@ -312,25 +252,25 @@ void update_battle_field(Battle2651E0Object3* self)
             u32 clear_color = self->unk1ac;
             s32 red = clear_color & 0xFF;
             float brightness = self->unk1e0;
-            func_004DF6E0(((Battle2651E0Object*)g_battle)->unk18->display, (u32)((float)(u32)red * brightness),
+            func_004DF6E0(((BattleState*)g_battle)->app->display, (u32)((float)(u32)red * brightness),
                           (u32)((float)(u32)((clear_color >> 8) & 0xFF) * brightness), (u32)((float)(u32)((clear_color >> 0x10) & 0xFF) * brightness),
                           (clear_color >> 0x18) & 0xFF);
         }
 
-        if (self->unk1b0 == 0 && ((Battle2651E0Object*)g_battle)->unk68->phase >= 8)
+        if (self->unk1b0 == 0 && ((BattleState*)g_battle)->status->phase >= 8)
         {
             stop_stage_sounds((Battle265100Object3*)self);
         }
 
         if (self->unk50 != 0)
         {
-            Battle2651E0Object2* root = self->unk58;
+            LibTransform* root = self->unk58;
 
             if (root != 0)
             {
-                root->func_slot34((s32)self->unk90);
-                self->unk58->func_slot44((s32)self->unk70);
-                self->unk58->func_slot20((s32)self->unk60);
+                root->set_orientation((const LibVector4*)((s32)self->unk90));
+                self->unk58->set_scale_vector((const LibVector4*)((s32)self->unk70));
+                self->unk58->set_translation_vector((const LibVector4*)((s32)self->unk60));
             }
         }
     }
@@ -341,24 +281,23 @@ void update_battle_field(Battle2651E0Object3* self)
  *
  * The field gets bright again once every request has been taken back.
  *
- * @param self Battle field.
  * @param is_dimmed Nonzero to darken it.
  */
-void set_field_dimmed(BattleStage* self, s8 is_dimmed)
+void BattleStage::set_field_dimmed(s8 is_dimmed)
 {
     if (!!is_dimmed)
     {
-        self->is_dimmed = is_dimmed;
-        self->dim_request_count++;
+        this->is_dimmed = is_dimmed;
+        dim_request_count++;
         return;
     }
 
-    self->dim_request_count--;
+    dim_request_count--;
 
-    if (self->dim_request_count <= 0)
+    if (dim_request_count <= 0)
     {
-        self->dim_request_count = 0;
-        self->is_dimmed = is_dimmed;
+        dim_request_count = 0;
+        this->is_dimmed = is_dimmed;
     }
 }
 
@@ -416,15 +355,14 @@ struct Battle265660Object3
 
 /**
  * @brief Read the height of the ground at a position.
- * @param self Stage.
  * @param position Position to test.
  * @param height Receives the height, or 0 without a height grid.
  * @return 1 if the position lies on the height grid, otherwise 0.
  */
-u8 battle_sample_ground_height(BattleStage* self, void* position, Battle265660Object3* height)
+u8 BattleStage::battle_sample_ground_height(void* position, Battle265660Object3* height)
 {
     height->unk00 = 0.0f;
-    LibHeightGridTransform* grid = self->height_grid;
+    LibHeightGridTransform* grid = height_grid;
 
     if (grid == 0)
     {
@@ -434,17 +372,6 @@ u8 battle_sample_ground_height(BattleStage* self, void* position, Battle265660Ob
     height->unk00 = lib_height_grid_sample(grid, (LibVector4*)position);
     return grid->out_of_range == 0;
 }
-
-struct Battle2656C0Object3
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0x160];
-    float unk1b4;
-    float unk1b8;
-    float unk1bc;
-    float unk1c0;
-};
 
 struct Battle2656C0Object4
 {
@@ -465,9 +392,8 @@ struct Battle2656C0Object2
 
 /**
  * @brief Take the limits of the stage from the two marker nodes of its model.
- * @param self Stage.
  */
-void read_stage_limits(Battle2656C0Object3* self)
+void BattleStage::read_stage_limits()
 {
     float min_x;
     float unset_min_x;
@@ -483,7 +409,7 @@ void read_stage_limits(Battle2656C0Object3* self)
     min_z = unset_min_z;
     max_x = unset_max_x;
     min_x = unset_min_x;
-    model = (void*)self->unk50;
+    model = (void*)(s32)this->model;
 
     for (i = 0; i < 2; i++)
     {
@@ -506,35 +432,21 @@ void read_stage_limits(Battle2656C0Object3* self)
         }
     }
 
-    self->unk1b4 = min_x;
-    self->unk1b8 = max_x;
-    self->unk1bc = min_z;
-    self->unk1c0 = max_z;
+    this->min_x = min_x;
+    this->max_x = max_x;
+    this->min_z = min_z;
+    this->max_z = max_z;
 }
 
 struct Battle265780Object5
 {
     u8 unk00[0x50];
-    Battle265780Object3* unk50;
+    BattleScene* unk50;
     u8 unk54[0x84];
     u8 unkd8[64];
     u8 unk118[140];
     s32 unk1a4;
     s32 unk1a8;
-};
-
-struct Battle265780Object3
-{
-    u8 unk00[0x18];
-    Battle265780Object7* unk18;
-    u8 unk1c[0x4];
-    Battle265780Object8* unk20;
-};
-
-struct Battle265780Object8
-{
-    u8 unk00[0x4];
-    s32 unk04;
 };
 
 struct Battle265780Object4
@@ -568,17 +480,17 @@ struct Battle265780Object6
 void collect_moving_stage_parts(Battle265780Object5* self)
 {
     Battle265780Object6 name;
-    Battle265780Object3* model = self->unk50;
+    BattleScene* model = self->unk50;
     s32* bend_part = (s32*)self->unkd8;
     s32* up_down_part = (s32*)self->unk118;
     s32 bend_count = 0;
     s32 up_down_count = 0;
-    s32 entry_count = model->unk20->unk04;
+    s32 entry_count = model->header->count;
 
     for (s32 i = 0; i < entry_count; i++)
     {
-        lib_copy_entry_name((LibEntryManager*)model, i, (char*)&name);
-        Battle265780Object4* entry = &model->unk18->unk00[i];
+        lib_copy_entry_name(model, i, (char*)&name);
+        Battle265780Object4* entry = &((Battle265780Object7*)model->entries)->unk00[i];
         s32 kind = entry->unk0c->unk0f;
 
         if (entry->unk00 == 0)
@@ -588,13 +500,13 @@ void collect_moving_stage_parts(Battle265780Object5* self)
                 if (func_004D8910(&name, D_3DFE90, 4) == 0)
                 {
                     bend_count++;
-                    *bend_part = model->unk18->unk00[i].unk08;
+                    *bend_part = ((Battle265780Object7*)model->entries)->unk00[i].unk08;
                     bend_part++;
                 }
                 else if (func_004D8910(&name, D_3DFE98, 4) == 0)
                 {
                     up_down_count++;
-                    *up_down_part = model->unk18->unk00[i].unk08;
+                    *up_down_part = ((Battle265780Object7*)model->entries)->unk00[i].unk08;
                     up_down_part++;
                 }
             }
@@ -952,7 +864,7 @@ struct Battle265BD0Object7
 
 void func_004DF6E0(void* object0, u32 value1, u32 value2, u32 value3, u32 value4);
 
-u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, LibLightList* object3, void* object4, Battle270B40Object6* object5, u8 value,
+u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
                        s32 value2, u8 value3);
 
 void* func_00100AC0(s32 value0, s32 value1);
@@ -979,7 +891,7 @@ void func_00265BD0(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     self->unk1ac = clear_color;
     load_model_data((Battle270F90Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 0), 1);
     create_battle_model((Battle270B40Object4*)self, (void*)display, (void*)update_list, (LibLightList*)lights, (void*)display_manager,
-                        (Battle270B40Object6*)renderer, 0, 0, 0);
+                        (LibRenderer*)renderer, 0, 0, 0);
     g_battle->app->unk100 = renderer->unk04;
     Battle265BD0Object2* pass = (Battle265BD0Object2*)func_00100AC0(0xB0, 0);
 
@@ -1059,52 +971,24 @@ void func_00265BD0(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     start_stage_sounds((Battle2658E0Object5*)self, (Battle2658E0Object*)(void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 4));
     self->unk190 = battle_get_indexed_entry((BattleIndexedData*)&entries, 3);
     collect_moving_stage_parts((Battle265780Object5*)self);
-    void* modifier = func_00100AC0(0x40, 0);
-
-    if (modifier != 0)
-    {
-        modifier = (void*)func_003B1BB0((Battle3B1BB0Object7*)modifier);
-    }
+    void* modifier = new (0) BattleFieldModifiers;
 
     self->unk178 = modifier;
     battle_add_effect_entry(g_battle->app->effects, self->unk178, 1, 2);
-    read_stage_limits((Battle2656C0Object3*)self);
+    ((BattleStage*)self)->read_stage_limits();
     self->unk1f4 = battle_get_indexed_entry((BattleIndexedData*)&entries, 5);
 }
-
-struct Battle265F20Object4
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0xA4];
-    void* unk17c;
-    Battle265F20Object* unk180;
-    Battle265F20Object2* unk184;
-    Battle265F20Object3* unk188;
-    void* unk18c;
-};
 
 struct Battle265F20ObjectBase
 {
     u8 unk00[0x210];
 };
 
+/** Motion of a stage, with its virtual table pointer at 0x210. */
 class Battle265F20Object : public Battle265F20ObjectBase
 {
 public:
-    virtual void func_slot08(s32 value0);
-};
-
-class Battle265F20Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
+    virtual ~Battle265F20Object();
 };
 
 struct Battle265F20Object3Base
@@ -1112,91 +996,37 @@ struct Battle265F20Object3Base
     u8 unk00[0xC];
 };
 
+/** Ground of a stage, with its virtual table pointer at 0x0C. */
 class Battle265F20Object3 : public Battle265F20Object3Base
 {
 public:
-    virtual void func_slot08(s32 value0);
+    virtual ~Battle265F20Object3();
 };
 
-/**
- * @brief Free the motion, the ground and the file of the stage, then destroy the object.
- * @param self Stage, or null.
- * @param should_free Positive to free the object as well.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_battle_field(Battle265F20Object4* self, s16 should_free)
+// TODO: only matches with this inline depth; I haven't worked out what the original did.
+#pragma push
+#pragma inline_depth(7)
+/** @brief Free the motion, the ground and the file of the stage, then destroy the object. */
+BattleStage::~BattleStage()
 {
-    if (self != 0)
+    operator delete(motion_set);
+    motion_set = 0;
+    delete (Battle265F20Object*)motion;
+    motion = 0;
+
+    if (unk184 != 0)
     {
-        self->unk00 = (s32)D_15EF90;
-        self->unkd0 = (s32)D_15EFB0;
-        self->unkd4 = (s32)D_15EFBC;
-        operator delete(self->unk17c);
-        self->unk17c = 0;
-        Battle265F20Object* body_part = self->unk180;
-
-        if (body_part != 0)
-        {
-            body_part->func_slot08(1);
-        }
-
-        self->unk180 = 0;
-        Battle265F20Object2* pass = self->unk184;
-
-        if (pass != 0)
-        {
-            pass->func_slot10();
-            self->unk184 = 0;
-        }
-
-        Battle265F20Object3* ground = self->unk188;
-
-        if (ground != 0)
-        {
-            ground->func_slot08(1);
-        }
-
-        self->unk188 = 0;
-        operator delete(self->unk18c);
-        self->unk18c = 0;
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15F5F0;
-            release_battle_model((BattleModelObject*)self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15EEF0;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE60;
-                    lib_object_detach_owner(self);
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE50;
-
-                        if (self != 0)
-                        {
-                            self->unk00 = (s32)D_15BE40;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (should_free > 0)
-        {
-            operator delete(self);
-        }
+        ((LibListObject*)unk184)->destroy();
+        unk184 = 0;
     }
 
-    return self;
+    delete (Battle265F20Object3*)ground;
+    ground = 0;
+    operator delete(file);
+    file = 0;
+    FlushCache(0);
 }
+#pragma pop
 
 struct Battle266080Object2Base
 {
@@ -1214,7 +1044,7 @@ struct Battle266080Object2Based4
     s32 unkd4;
     s32 unkd8[16];
     s32 unk118[25];
-    Battle266080Object* unk17c;
+    BattlePartSet* unk17c;
     s32 unk180;
     s32 unk184;
     s32 unk188;
@@ -1242,30 +1072,10 @@ struct Battle266080Object2 : public Battle266080Object2Base, public Battle266080
 {
 };
 
-struct Battle266080Object
+/** @brief Construct the battle field and make it the ground that everything stands on. */
+BattleStage::BattleStage()
 {
-    s32 unk00;
-    s32 unk04;
-    u8 unk08[0x1A];
-    s8 unk22;
-    s8 unk23;
-};
-
-/**
- * @brief Construct the battle field and make it the ground that everything stands on.
- * @param self Battle field to construct.
- * @return The battle field.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 construct_battle_height_grid(Battle266080Object2* self)
-{
-    construct_battle_model_object(self);
-    self->unkd0 = (s32)D_15EEE0;
-    self->unkd4 = (s32)D_15EED0;
-    self->unk00 = (s32)D_15EF90;
-    self->unkd0 = (s32)D_15EFB0;
-    self->unkd4 = (s32)D_15EFBC;
-
+    Battle266080Object2* self = (Battle266080Object2*)this;
     s32* bending_part = self->unkd8;
 
     for (s32 i = 0; i < 0x10; i++)
@@ -1280,15 +1090,15 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
         *up_down_part++ = 0;
     }
 
-    Battle266080Object* part_set;
+    BattlePartSet* part_set;
 
-    if ((part_set = (Battle266080Object*)operator new(0x24, 0)) != 0)
+    if ((part_set = (BattlePartSet*)operator new(0x24, 0)) != 0)
     {
-        part_set->unk22 = 1;
-        part_set->unk23 = 0;
-        part_set->unk00 = 0;
-        part_set->unk04 = 0;
-        release_motion_set((BattlePartSet*)part_set);
+        part_set->uses_scratchpad = 1;
+        part_set->index = 0;
+        part_set->parts[0] = 0;
+        part_set->parts[1] = 0;
+        release_motion_set(part_set);
     }
 
     self->unk17c = part_set;
@@ -1296,7 +1106,7 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
 
     if (body_part != 0)
     {
-        body_part = (void*)(s32)construct_motion((Battle2B0140Object3*)body_part);
+        body_part = (void*)(s32)construct_motion((BattleBodyPart*)body_part);
     }
 
     self->unk180 = (s32)body_part;
@@ -1326,5 +1136,4 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
     self->unk1d4 = 1.0f;
     self->unk1d8 = 1.0f;
     FlushCache(0);
-    return (s32)self;
 }

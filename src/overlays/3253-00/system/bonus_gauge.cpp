@@ -477,21 +477,6 @@ struct Battle20B6C0Object2
     float unk2564;
 };
 
-struct Battle20B6C0Object
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-    s32 unk20;
-    s8 unk24;
-    u8 unk25[0x3];
-};
-
 /**
  * @brief Start particles at the top of the bar, in free entries.
  * @param self Bonus gauge.
@@ -503,7 +488,7 @@ struct Battle20B6C0Object
 #pragma inline_depth(7)
 void start_gauge_particles(Battle20B6C0Object2* self, s32 count)
 {
-    Battle20B6C0Object* particle = (Battle20B6C0Object*)self->unke4;
+    BattleGaugeParticle* particle = (BattleGaugeParticle*)self->unke4;
     s32 started = 0;
     s32 index = 0;
 

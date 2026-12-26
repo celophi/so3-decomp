@@ -89,7 +89,7 @@ void wear_equipment(BattleActor* self, s32 accessories)
                 {
                     func_0042EFB0(D_1B6578, item_id);
                     set_equipment_item_id(equipment, first_slot + slot, 0);
-                    show_item_found((BattleMagicScript*)g_battle->app->item_effects, self);
+                    show_item_found(g_battle->app->item_effects, self);
                     add_word_popup((s32)g_battle->app->word_popups, self, 3);
                     broken = true;
                 }
@@ -159,7 +159,7 @@ bool try_break_factor_item(BattleActor* self, s32 factor, u8 always)
 
         if (item_id)
         {
-            ItemCreationAllocationRecord* item = item_record((ItemCreationAllocationRecord*)D_1B6578, item_id);
+            ItemCreationAllocationRecord* item = item_record(D_1B6578, item_id);
 
             if (item != 0)
             {
@@ -171,7 +171,7 @@ bool try_break_factor_item(BattleActor* self, s32 factor, u8 always)
                         {
                             func_0042EFB0(D_1B6578, item_id);
                             set_equipment_item_id(equipment, slot + 2, 0);
-                            show_item_found((BattleMagicScript*)g_battle->app->item_effects, self);
+                            show_item_found(g_battle->app->item_effects, self);
                             add_word_popup((s32)g_battle->app->word_popups, self, 3);
                             self->refresh_equipment();
                             return true;

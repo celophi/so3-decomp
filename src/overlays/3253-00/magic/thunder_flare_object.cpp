@@ -3,6 +3,7 @@
 #include "overlays/3253-00/magic/magic_common.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -31,11 +32,11 @@ void fade_out_thunder_flare(BattleThunderFlareEffect* self)
         if (state < 2)
         {
             self->state = 2;
-            self->unk36d = 1;
+            self->second_step = 1;
         }
         else if (state < 4)
         {
-            self->unk36d = 1;
+            self->second_step = 1;
         }
     }
 
@@ -56,8 +57,6 @@ class Battle37E5E0Object4;
 class Battle37E5E0Object5;
 class Battle37E5E0Object6;
 class Battle37E5E0Object8;
-struct Battle37E5E0Object9;
-class Battle37F930Object;
 class Battle37F930Object3;
 struct Battle39C3A0Object;
 struct Battle3AAC80Object2;
@@ -189,14 +188,6 @@ void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
     }
 }
 
-struct Battle37DEE0Object3
-{
-    FieldVec4A size;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
-};
-
 /**
  * @brief Set the first three components of a vector.
  * @param vector Vector to fill.
@@ -265,7 +256,7 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
 
             if (wave != 0)
             {
-                wave->unk938 = 1;
+                wave->blend_mode = 1;
 
                 if (is_last == 0)
                 {
@@ -279,18 +270,10 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
                 }
 
                 wave->set_translation_vector((LibVector4*)&position);
-                Battle37DEE0Object3* area = (Battle37DEE0Object3*)&wave->outer_velocity;
-                wave->outer_velocity = wave_size;
-                vu0_scale_xyz(area->unk10, &wave_growth, 0.5f);
-                area->unk30 = inner_edge;
-                area->unk34 = outer_edge;
-                area->unk34 *= 0.5f;
-                Battle37DEE0Object3* area2 = (Battle37DEE0Object3*)&wave->inner_velocity;
-                area2->size = wave_size;
-                vu0_scale_xyz(area2->unk10, &wave_growth, 0.5f);
-                area2->unk30 = inner_edge;
-                area2->unk34 = outer_edge;
-                area2->unk34 *= 0.5f;
+                BattleWaveMotion* area = &wave->outer;
+                area->set(wave_size, wave_growth, inner_edge, outer_edge);
+                BattleWaveMotion* area2 = &wave->inner;
+                area2->set(wave_size, wave_growth, inner_edge, outer_edge);
 
                 if (index > 0)
                 {
@@ -309,8 +292,8 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
                     if (slot >= 0)
                     {
                         was_added = 1;
-                        wave->unk290 = 2;
-                        wave->unk294 = slot;
+                        wave->pool = 2;
+                        wave->slot = slot;
                     }
                 }
 
@@ -801,6 +784,14 @@ public:
     virtual u8 func_slot18();
 };
 
+struct Battle37E5E0Object9
+{
+    u8 unk00[0x80];
+    float unk80;
+    float unk84;
+    float unk88;
+};
+
 class Battle37E5E0Object8
 {
 public:
@@ -1079,14 +1070,6 @@ struct Battle37E5E0Object13
     u8 unk0c[0x4];
 };
 
-struct Battle37E5E0Object9
-{
-    u8 unk00[0x80];
-    float unk80;
-    float unk84;
-    float unk88;
-};
-
 class Battle37E5E0Object11
 {
 public:
@@ -1200,8 +1183,8 @@ void BattleThunderFlareEffect::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)self);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    func_003AD2A0((BattleEffect*)self);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     float time = self->unk368;
 
     switch (self->unk36c)
@@ -1721,148 +1704,8 @@ struct Battle37F930Object5
     u8 unk354[0x3A];
     s8 unk39a;
     u8 unk39b[0xD1];
-    Battle37F930Object* unk470;
+    BattleDiscModel* unk470;
     Battle37F930Object3* unk474;
-};
-
-class Battle37F930Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x110];
-    s32 unk938;
-    u8 unk93c[0x14];
-    float unk950;
-    s32 unk954;
-    s32 unk958;
 };
 
 class Battle37F930Object3
@@ -1939,40 +1782,40 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
     self->unk70 = color;
     set_model_render_mode((BattleModelObject*)self, 2);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
-    Battle37F930Object* glow = (Battle37F930Object*)operator new(0x960, 135, D_3E82B0);
+    BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 135, D_3E82B0);
 
     if (glow != 0)
     {
-        glow = (Battle37F930Object*)func_003A5A30((Battle3AAC80Object2*)glow);
+        glow = (BattleDiscModel*)func_003A5A30((Battle3AAC80Object2*)glow);
     }
 
     if (glow != 0 && glow != 0)
     {
         position = self->unk60;
         position.y -= 300.0f;
-        glow->func_slot20(&position);
-        glow->unk950 = 430.0f;
-        glow->unk954 = 0xE6FF80;
-        glow->unk958 = 0;
-        glow->unk938 = 1;
+        glow->set_translation_vector((const LibVector4*)&position);
+        glow->radius = 430.0f;
+        glow->center_color = 0xE6FF80;
+        glow->edge_color = 0;
+        glow->blend_mode = 1;
         bool was_added = 0;
 
-        if (glow->func_slot108() != 0)
+        if (glow->owner_slot08() != 0)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), glow, 0, 2);
 
             if (slot >= 0)
             {
                 was_added = 1;
-                glow->unk820 = 2;
-                glow->unk824 = slot;
+                glow->pool = 2;
+                glow->slot = slot;
                 self->unk470 = glow;
             }
         }
 
         if (!was_added)
         {
-            glow->func_slot10();
+            glow->destroy();
             glow = 0;
             func_0013DAA0(0);
         }

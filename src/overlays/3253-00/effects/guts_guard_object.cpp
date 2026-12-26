@@ -10,13 +10,11 @@
 #include "overlays/3253-00/system/battle_setup.h"
 
 class Battle3A6600Object2;
-class Battle3A70E0Object3;
 struct Battle3A6600Object3;
 struct Battle3A70E0Object10;
 struct Battle3A70E0Object11;
 struct Battle3A70E0Object5;
 struct Battle3A70E0Object6;
-struct Battle3B5900Object2;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
@@ -550,7 +548,7 @@ struct Battle3A70E0Object9
     u8 unk0f;
     u8 unk10[0x48];
     Battle3A70E0Object11* unk58;
-    Battle3A70E0Object3* unk5c;
+    LibTransform* unk5c;
     u8 unk60[16];
     FieldVec4A unk70;
     u8 unk80[0x10];
@@ -581,42 +579,6 @@ struct Battle3A70E0Object11
     u8 unk00[0x94];
     s32 unk94;
     u8 unk98[0x8];
-};
-
-class Battle3A70E0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
 };
 
 struct Battle3A70E0Object4Bits59d
@@ -707,10 +669,10 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     lights->ambient.x = ambient_red;
     lights->ambient.y = ambient_green;
     lights->ambient.z = ambient_blue;
-    self->unk5c = (Battle3A70E0Object3*)func_004A0D10(self->unk540, D_3EA088);
-    self->unk5c->func_slot34((s32)self->unk90);
-    self->unk5c->func_slot44((s32)&self->unk70);
-    self->unk5c->func_slot20((s32)self->unk60);
+    self->unk5c = (LibTransform*)func_004A0D10(self->unk540, D_3EA088);
+    self->unk5c->set_orientation((const LibVector4*)((s32)self->unk90));
+    self->unk5c->set_scale_vector((const LibVector4*)((s32)&self->unk70));
+    self->unk5c->set_translation_vector((const LibVector4*)((s32)self->unk60));
 
     Battle3A70E0Object11* debug_object = (Battle3A70E0Object11*)func_00100E70(0xA0, 241, D_3EA030);
 
@@ -765,7 +727,7 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     }
 
     lib_scene_set_hidden((LibEntryManager*)self->unk540, true);
-    get_target_scale((Battle3B5900Object2*)self->unkd0, &target_scale, 1);
+    get_target_scale((BattleEffectOwner*)self->unkd0, &target_scale, 1);
     scale = self->unk70 = target_scale;
     self->unk5f4 = 133.0f * scale.x;
     self->unk0f |= 4;

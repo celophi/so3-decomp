@@ -16,6 +16,9 @@ public:
 
     virtual void update();
 
+    /** @brief Let one creature out of the gate in a random direction. The last ones have a small chance to be a rabbit, all others are hamsters. */
+    void release_gremlin();
+
     s32 file_index;
     Battle38C150Object9* living_count;
     u8 unk468[0x4];
@@ -23,11 +26,5 @@ public:
     float release_interval;
     u8 unk474[0xC];
 };
-
-/**
- * @brief Let one creature out of the gate in a random direction. The last ones have a small chance to be a rabbit, all others are hamsters.
- * @param self Gate to work on.
- */
-void release_gremlin(BattleGremlinLairGate* self);
 
 #endif

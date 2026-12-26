@@ -153,7 +153,6 @@ class BattleEnemyActor;
 class BattleFireCorpseActor;
 struct BattlePartSet;
 
-class Battle34C1A0Object4;
 struct Battle34C1A0Object6;
 struct Battle34C9E0Object2;
 
@@ -244,7 +243,7 @@ struct Battle34C1A0Object6
     u8 unk00[0x90];
     FieldVec4A unk90;
     u8 unka0[0x1C8];
-    Battle34C1A0Object4* unk268;
+    LibTransform* unk268;
     u8 unk26c[0x91C];
     s32 unkb88;
     u8 unkb8c[0x134];
@@ -276,65 +275,6 @@ public:
     virtual void func_slot28();
 
     virtual void func_slot2C();
-};
-
-class Battle34C1A0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual bool func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 struct Battle34C1A0Object5
@@ -374,16 +314,16 @@ void launch_fire_corpse_missile(Battle34C1A0Object6* self, s32 curve)
             missile->unkd8 = 1;
             missile->unkdc = 400.0f;
             missile->unk2a4 = 0x3D088889;
-            Battle34C1A0Object4* node = self->unk268;
+            LibTransform* node = self->unk268;
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            start.x = node->unk9c;
-            start.y = node->unkac;
-            start.z = node->unkbc;
+            start.x = node->transform.m[0][3];
+            start.y = node->transform.m[1][3];
+            start.z = node->transform.m[2][3];
             start.w = 1.0f;
             missile->unk60 = start;
             missile->unk90 = self->unk90;
@@ -585,11 +525,14 @@ struct Battle34C9E0Object3
     u8 unk00[0x50];
     u32 unk50;
     u8 unk54[0x4F0];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x9CE];
     s8 unkf13;
     u8 unkf14[0x2080];
@@ -628,7 +571,7 @@ void BattleFireCorpseActor::update()
     Battle34C9E0Object3* self = (Battle34C9E0Object3*)this;
     float dissolve_rate;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

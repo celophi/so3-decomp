@@ -8,7 +8,6 @@
 
 class BattleActor;
 
-struct Battle206230Object10;
 struct Battle206230Object4;
 struct Battle206CB0Object3;
 struct Battle206EE0Object7;
@@ -33,7 +32,7 @@ struct Battle206230Object11
     u8 unk110[0x4];
     float unk114;
     u8 unk118[0x4];
-    Battle206230Object10* unk11c;
+    BattleActor* unk11c;
     u8 unk120;
 };
 
@@ -45,22 +44,6 @@ struct Battle206230Object4
     s32 unk0c;
     u8 unk10[0x5];
     s8 unk15;
-};
-
-struct Battle206230Object6
-{
-    u8 unk00[0x78];
-    Battle206230Object10* unk78[11];
-};
-
-struct Battle206230Object10
-{
-    u8 unk00[0x60];
-    float unk60;
-    u8 unk64[0x4];
-    float unk68;
-    u8 unk6c[0x4F6];
-    u8 side;
 };
 
 /**
@@ -82,9 +65,9 @@ static inline void reset_buffer(Battle206230Object4* buffer)
  * @param first First entry.
  * @param second Second entry.
  */
-static inline void swap_entries(Battle206230Object10*& first, Battle206230Object10*& second)
+static inline void swap_entries(BattleActor*& first, BattleActor*& second)
 {
-    Battle206230Object10* entry = first;
+    BattleActor* entry = first;
     first = second;
     second = entry;
 }
@@ -154,19 +137,19 @@ void draw_radar(Battle206230Object11* self, s32 index)
     resident_packet_add_rectangle((ResidentPacket*)buffer, x - 1, y1, x2, y1 + 2, 0xFFF37F, (u32)(88.0f * self->unkb8) << 24 | 0xE0A04);
     resident_packet_add_rectangle((ResidentPacket*)buffer, x - 2, y - 1, x, y2, 0xFFF37F, (u32)(88.0f * self->unkb8) << 24 | 0xE0A04);
     resident_packet_add_rectangle((ResidentPacket*)buffer, x, y, x1, y1, 0xFFF37F, (u32)(64.0f * self->unkb8) << 24 | 0xC120A);
-    Battle206230Object10* focus;
+    BattleActor* focus;
     s32 selected = -1;
     s32 focused = -1;
     s32 count = 0;
-    Battle206230Object6* group = (Battle206230Object6*)g_battle->app->characters;
-    Battle206230Object10* entries[11];
+    BattleCharacterManager* group = g_battle->app->characters;
+    BattleActor* entries[11];
 
     for (s32 i = 0; i < 11; i++)
     {
-        Battle206230Object10* entry = group->unk78[i];
+        BattleActor* entry = (BattleActor*)group->actors[i];
 
         if (entry != 0 && !is_out_of_battle((const BattleObjectB84*)entry) &&
-            (entry->side == 0 || !battle_actor_is_down((BattleActor*)entry)))
+            (entry->is_enemy == 0 || !battle_actor_is_down((BattleActor*)entry)))
         {
             if (self->unk11c == entry)
             {
@@ -199,14 +182,14 @@ void draw_radar(Battle206230Object11* self, s32 index)
     {
         if (focused != -1)
         {
-            Battle206230Object10** slot = &entries[focused];
-            Battle206230Object10* entry = entries[0];
+            BattleActor** slot = &entries[focused];
+            BattleActor* entry = entries[0];
             entries[0] = *slot;
             *slot = entry;
         }
 
-        Battle206230Object10** slot = &entries[selected];
-        Battle206230Object10* entry = entries[0];
+        BattleActor** slot = &entries[selected];
+        BattleActor* entry = entries[0];
         entries[0] = *slot;
         *slot = entry;
     }
@@ -215,9 +198,9 @@ void draw_radar(Battle206230Object11* self, s32 index)
 
     for (s32 i = count - 1; i >= 0; i--)
     {
-        Battle206230Object10* entry = entries[i];
-        x = scale_x * (right - self->unkf4 - 3.0f - 6.0f + self->unkf4 * (entry->unk60 - self->unk104) / self->unkfc);
-        y = scale_y * (3.0f + (top - 1.5f) + self->unkf8 * (self->unk108 - entry->unk68) / self->unk100);
+        BattleActor* entry = entries[i];
+        x = scale_x * (right - self->unkf4 - 3.0f - 6.0f + self->unkf4 * (entry->position.x - self->unk104) / self->unkfc);
+        y = scale_y * (3.0f + (top - 1.5f) + self->unkf8 * (self->unk108 - entry->position.z) / self->unk100);
         width = 6.0f * scale_x;
         height = 3.0f * scale_y;
 
@@ -251,11 +234,11 @@ void draw_radar(Battle206230Object11* self, s32 index)
         {
             u8 sides = self->unk120;
 
-            if ((sides & 1) && entry->side == 0)
+            if ((sides & 1) && entry->is_enemy == 0)
             {
                 marked = true;
             }
-            else if ((sides & 2) && entry->side == 1)
+            else if ((sides & 2) && entry->is_enemy == 1)
             {
                 marked = true;
             }
@@ -271,7 +254,7 @@ void draw_radar(Battle206230Object11* self, s32 index)
 
         u32 color;
 
-        if (entry->side == 0)
+        if (entry->is_enemy == 0)
         {
             if (battle_actor_is_down((BattleActor*)entry))
             {
@@ -343,7 +326,7 @@ public:
 };
 
 /** @brief Fade the radar in, draw it, and fade it out and delete it when it is closed. */
-void BattleClass15C5A0::update()
+void BattleRadar::update()
 {
     Battle206CB0Object2* self = (Battle206CB0Object2*)this;
     float step = g_battle->frame_ticks;
@@ -439,9 +422,9 @@ struct Battle206EE0Object7
 };
 
 /** @brief Create the packets, and take the size of the map from the limits of the stage. */
-BattleClass15C5A0::BattleClass15C5A0() : BattleScreenCallbackPass(1)
+BattleRadar::BattleRadar() : BattleScreenCallbackPass(1)
 {
-    BattleClass15C5A0* self = this;
+    BattleRadar* self = this;
     type_id = 0x4002;
     self->step = 0;
     self->start_time = 0;
@@ -451,18 +434,18 @@ BattleClass15C5A0::BattleClass15C5A0() : BattleScreenCallbackPass(1)
     self->is_closing = 0;
     self->glow_phase = 0;
     BattleStage* stage = g_battle->app->stage_holder->stage;
-    self->stage_min_x = stage->unk1b4;
-    self->stage_max_z = stage->unk1c0;
+    self->stage_min_x = stage->min_x;
+    self->stage_max_z = stage->max_z;
     float stage_width;
     float stage_depth;
     float max_x;
     float min_x;
     float max_z;
     float min_z;
-    max_x = stage->unk1b8;
-    min_x = stage->unk1b4;
-    max_z = stage->unk1c0;
-    min_z = stage->unk1bc;
+    max_x = stage->max_x;
+    min_x = stage->min_x;
+    max_z = stage->max_z;
+    min_z = stage->min_z;
     stage_depth = max_z - min_z;
     self->unk118 = self->area_scale_y;
     stage_width = max_x - min_x;

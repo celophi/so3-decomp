@@ -20,27 +20,11 @@
 
 struct Battle264D50Object2;
 
-struct Battle354320Object
-{
-    u8 unk00[0x78];
-    BattleActor* unk78;
-};
-
 struct Battle354320Object6
 {
     u8 unk00[0xA];
     s16 unk0a;
     u8 unk0c[0x4];
-};
-
-struct Battle354320Object3
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 struct Battle354320Object5
@@ -60,22 +44,22 @@ struct Battle354320Object5
 s32 find_casting_character(BattleDemonImpActor* self, Battle354320Object5* position)
 {
     Battle354320Object6 magic_settings;
-    Battle354320Object* character_entry = (Battle354320Object*)self->owner;
+    BattleCharacterManager* character_entry = (BattleCharacterManager*)self->owner;
     s32 i = 0;
 
     do
     {
-        BattleActor* actor = character_entry->unk78;
+        BattleActor* actor = character_entry->actors[0];
 
         if (actor != 0 && actor->is_enemy != 1 && !battle_actor_is_down(actor) && actor->state == 0xB &&
             read_magic_settings((s32)g_battle->app->magic, actor->cast_ability, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
         {
             if (position != 0)
             {
-                Battle354320Object3* node = (Battle354320Object3*)actor->sound_emitter;
-                position->unk00 = node->unk9c;
-                position->unk04 = node->unkac;
-                position->unk08 = node->unkbc;
+                LibTransform* node = actor->sound_emitter;
+                position->unk00 = node->transform.m[0][3];
+                position->unk04 = node->transform.m[1][3];
+                position->unk08 = node->transform.m[2][3];
                 position->unk0c = 1.0f;
             }
 
@@ -83,17 +67,11 @@ s32 find_casting_character(BattleDemonImpActor* self, Battle354320Object5* posit
         }
 
         i++;
-        character_entry = (Battle354320Object*)((u8*)character_entry + 4);
+        character_entry = (BattleCharacterManager*)((u8*)character_entry + 4);
     } while (i < 0xB);
 
     return 0;
 }
-
-struct Battle354430Object
-{
-    u8 unk00[0x90];
-    float unk90[4][4];
-};
 
 float func_004E8EE0(void* object0, const void* object1);
 
@@ -103,9 +81,9 @@ float func_004E8EE0(void* object0, const void* object1);
  * @param axis Row from 0 to 2.
  * @return Four numbers of the row.
  */
-static inline const float* get_row(const Battle354430Object* bone, s32 axis)
+static inline const float* get_row(const LibTransform* bone, s32 axis)
 {
-    return bone->unk90[axis];
+    return bone->transform.m[axis];
 }
 
 /**
@@ -114,7 +92,7 @@ static inline const float* get_row(const Battle354430Object* bone, s32 axis)
  * @param axis Coordinate from 0 to 2.
  * @return Coordinate.
  */
-static inline float get_translation(const Battle354430Object* bone, s32 axis)
+static inline float get_translation(const LibTransform* bone, s32 axis)
 {
     return get_row(bone, axis)[3];
 }
@@ -133,7 +111,7 @@ void BattleDemonImpActor::update_skill_2()
         action_step++;
         return;
     case 1:
-        Battle354430Object* node = (Battle354430Object*)sound_emitter;
+        LibTransform* node = sound_emitter;
         float delta_x = unk2fb0 - get_translation(node, 0);
         float delta_z = unk2fb8 - get_translation(node, 2);
         func_004CDA40(&angles, &this->rotation);
@@ -161,16 +139,6 @@ void BattleDemonImpActor::update_skill_2()
     }
 }
 
-struct Battle354590Object2
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Run skill 1: take 50 fury from every character near the enemy, with a chance of 25 percent to stun each.
  */
@@ -179,7 +147,7 @@ void BattleDemonImpActor::update_skill_1()
     s32 i;
     BattleCharacterManager* characters;
     void* actor;
-    Battle354590Object2* node;
+    LibTransform* node;
     bool is_new;
     s32 j;
 
@@ -205,10 +173,10 @@ void BattleDemonImpActor::update_skill_1()
 
         break;
     case 2:
-        node = (Battle354590Object2*)sound_emitter;
-        center.x = node->unk9c;
-        center.y = node->unkac;
-        center.z = node->unkbc;
+        node = (LibTransform*)sound_emitter;
+        center.x = node->transform.m[0][3];
+        center.y = node->transform.m[1][3];
+        center.z = node->transform.m[2][3];
         center.w = 1.0f;
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 57.0f))
@@ -292,7 +260,7 @@ void BattleDemonImpActor::update()
 {
     s32 new_motion;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

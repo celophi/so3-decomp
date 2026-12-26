@@ -17,65 +17,6 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-class Battle328B00Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /** @brief Run skill 2: an attack that follows a node of the model. */
 void BattleGiantViperActor::update_skill_2()
 {
@@ -96,7 +37,7 @@ void BattleGiantViperActor::update_skill_2()
         {
             action_step++;
 
-            if ((Battle328B00Object3*)this->attack_node != 0)
+            if (this->attack_node != 0)
             {
                 attack.object = ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2820, 4, 0, (Battle27BF90Object8*)&rotation,
                                                                                   (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f));
@@ -107,7 +48,7 @@ void BattleGiantViperActor::update_skill_2()
     case 1:
         if (!(battle_get_part_frame(&part_set) < 35.0f))
         {
-            this->sound_handle = resident_sound_play_at(g_sound, 0x203, (LibTransform*)(Battle328B00Object3*)this->attack_node, 0, 0, 90, -0xBB8);
+            this->sound_handle = resident_sound_play_at(g_sound, 0x203, this->attack_node, 0, 0, 90, -0xBB8);
             action_step++;
         }
 
@@ -134,17 +75,17 @@ void BattleGiantViperActor::update_skill_2()
 
     if (is_other_object(attack.get(), 0) != 0)
     {
-        LibTransform* attack_node = (LibTransform*)this->attack_node;
+        LibTransform* attack_node = this->attack_node;
 
         if (!attack_node->matrix_ready)
         {
             attack_node->update_transform_matrix();
         }
 
-        Battle328B00Object3* attack_node2 = (Battle328B00Object3*)this->attack_node;
-        joint_position.x = attack_node2->unk9c;
-        joint_position.y = attack_node2->unkac;
-        joint_position.z = attack_node2->unkbc;
+        LibTransform* attack_node2 = this->attack_node;
+        joint_position.x = attack_node2->transform.m[0][3];
+        joint_position.y = attack_node2->transform.m[1][3];
+        joint_position.z = attack_node2->transform.m[2][3];
         joint_position.w = 1.0f;
         joint_position.y += 135.0f;
         (attack.object)->position = joint_position;
@@ -238,7 +179,7 @@ void BattleGiantViperActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        unk2fb0 = (s32)start_actor_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x1B));
+        sequencer = (s32)start_actor_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x1B));
         store_model_direction(this);
         action_step++;
         break;
@@ -260,8 +201,8 @@ void BattleGiantViperActor::update_special_attack_1()
     default:
         if (!!battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
             attack.object = 0;
         }
 
@@ -302,12 +243,12 @@ void BattleGiantViperActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 0xD)
     {
-        void* sequencer = (void*)unk2fb0;
+        void* sequencer = (void*)this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 0);
-            unk2fb0 = 0;
+            this->sequencer = 0;
         }
     }
 
@@ -346,7 +287,7 @@ void BattleGiantViperActor::on_model_created()
         break;
     }
 
-    attack_node = lib_find_named_entry((LibEntryManager*)model, (char*)D_3E1DC0);
+    attack_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E1DC0);
     breath_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3D60);
     find_model_joints((Battle2A1390Object4*)this);
 }

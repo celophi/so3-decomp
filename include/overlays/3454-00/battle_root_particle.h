@@ -41,13 +41,13 @@ public:
     {
         light_capacity = 40;
         unk270 = 1;
-        unk240 = (Battle39D660Object3*)operator new[](160, 0);
+        lights = (Battle39D660Object3*)operator new[](160, 0);
 
-        if (unk240 != 0)
+        if (lights != 0)
         {
             for (s32 i = 0; i < 40; i++)
             {
-                ((s32*)unk240)[i] = 0;
+                ((s32*)lights)[i] = 0;
             }
         }
     }
@@ -66,7 +66,7 @@ public:
 
     virtual void queue_particle_request();
 
-    Battle39D660Object3* unk240;
+    Battle39D660Object3* lights;
     u8 unk244[0xC];
     FieldVec4A light_color;
     s32 light_capacity;

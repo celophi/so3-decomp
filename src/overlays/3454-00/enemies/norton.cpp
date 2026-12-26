@@ -28,8 +28,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 
 class Battle3564A0Object4;
-struct Battle3564A0Object8;
-class Battle356760Object3;
 class Battle356A40Object4;
 struct Battle357040Action;
 struct Battle357270Object;
@@ -58,12 +56,6 @@ struct Battle3564A0Object7
 struct Battle3564A0Object
 {
     Battle3564A0Object7 unk00[1];
-};
-
-struct Battle3564A0Object8
-{
-    u8 unk00[0x208];
-    s32 unk208;
 };
 
 struct Battle3564A0Object3
@@ -154,10 +146,9 @@ struct Battle3564A0Object6
 
 /**
  * @brief Show the muzzle effect of the gun and tint it by the ammunition that is loaded.
- * @param self Enemy that acts.
  * @param duration Time it lasts. A negative number keeps it until it is released.
  */
-void create_norton_muzzle_effect(BattleNortonActor* self, float duration)
+void BattleNortonActor::create_norton_muzzle_effect(float duration)
 {
     FieldVec4A position;
     FieldVec4A angles;
@@ -166,12 +157,12 @@ void create_norton_muzzle_effect(BattleNortonActor* self, float duration)
     FieldVec4A blue_color;
     BattleEffect* effect;
 
-    if (!(is_other_object(self->muzzle_effect.get(), 0) != 0) && g_battle->status->phase <= 4)
+    if (!(is_other_object(muzzle_effect.get(), 0) != 0) && g_battle->status->phase <= 4)
     {
         clear_vector((LibVector4*)&position);
         clear_vector((LibVector4*)&angles);
 
-        if (self->weapon == 0)
+        if (weapon == 0)
         {
             angles.y = 1.5707964f;
         }
@@ -184,22 +175,22 @@ void create_norton_muzzle_effect(BattleNortonActor* self, float duration)
 
         if (duration < 0.0f)
         {
-            effect = (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DD900) + self->weapon * 0xC)),
-                                                              &position, (FieldVec4A*)&rotation, (s32)self->model,
-                                                              (Battle27BD10Object6*)&self->muzzle_effect.slot, duration);
-            self->muzzle_effect.object = effect;
+            effect = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DD900) + weapon * 0xC)),
+                                                              &position, (FieldVec4A*)&rotation, (s32)model,
+                                                              (Battle27BD10Object6*)&muzzle_effect.slot, duration);
+            muzzle_effect.object = effect;
         }
         else
         {
-            effect = (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DD900) + self->weapon * 0xC)),
-                                                              &position, (FieldVec4A*)&rotation, (s32)self->model, 0, duration);
+            effect = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DD900) + weapon * 0xC)),
+                                                              &position, (FieldVec4A*)&rotation, (s32)model, 0, duration);
         }
 
         if (effect != 0)
         {
-            ((Battle3564A0Object8*)effect->sound_emitter)->unk208 = (s32)self->control_joint3;
+            effect->sound_emitter->parent_transform = (LibTransform*)((s32)control_joint3);
 
-            if (self->ammunition != 0)
+            if (ammunition != 0)
             {
                 Battle3564A0Object3* renderable = (Battle3564A0Object3*)((LibScene*)effect->model)->func_00473040(0);
 
@@ -209,7 +200,7 @@ void create_norton_muzzle_effect(BattleNortonActor* self, float duration)
 
                     if (light != 0)
                     {
-                        if (self->ammunition == 1)
+                        if (ammunition == 1)
                         {
                             red_color.x = 1.0f;
                             red_color.y = 0.2f;
@@ -247,65 +238,6 @@ struct Battle356760Object2
 
 extern Battle356760Object2 D_3DD810[];
 
-class Battle356760Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle356760Object4
 {
     u8 unk00[0x290];
@@ -338,9 +270,8 @@ struct Battle356760Object5
 
 /**
  * @brief Shoot the shot of attack 6 from the muzzle. The weapon and the loaded ammunition choose it.
- * @param self Enemy that acts.
  */
-void shoot_norton_heavy_shot(BattleNortonActor* self)
+void BattleNortonActor::shoot_norton_heavy_shot()
 {
     FieldVec4A start;
     FieldVec4A rotation;
@@ -350,78 +281,78 @@ void shoot_norton_heavy_shot(BattleNortonActor* self)
 
     if (g_battle->status->phase <= 4)
     {
-        s32 weapon = self->weapon;
-        s32 shot_index = self->ammunition + weapon * 3;
+        s32 weapon = this->weapon;
+        s32 shot_index = ammunition + weapon * 3;
         Battle356760Object2* record = &D_3DD810[shot_index];
 
         if (record->unk04 >= 0)
         {
-            Battle356760Object3* node = (Battle356760Object3*)self->control_joint3;
+            LibTransform* node = control_joint3;
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
-            start.x = node->unk9c;
-            start.y = node->unkac;
-            start.z = node->unkbc;
+            start.x = node->transform.m[0][3];
+            start.y = node->transform.m[1][3];
+            start.z = node->transform.m[2][3];
             start.w = 1.0f;
-            rotation = self->rotation;
-            resident_sound_play_at(g_sound, self->weapon == 0 ? 0x1A9 : 0x1A8, (LibTransform*)node, 0, 0, 0x7F, 0);
+            rotation = this->rotation;
+            resident_sound_play_at(g_sound, this->weapon == 0 ? 0x1A9 : 0x1A8, node, 0, 0, 0x7F, 0);
             Battle356760Object4* flight =
-                (Battle356760Object4*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)record, D_3DD6B0[self->weapon],
+                (Battle356760Object4*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)record, D_3DD6B0[this->weapon],
                                                                  &start, &rotation, (const FieldVec4A*)D_3E1790, 0);
 
             if (flight != 0)
             {
                 flight->unk4e8 = 30.0f;
                 flight->unk4f9 = 1;
-                set_hit_flash((Battle3B4160Object*)flight->unk290, (D_3E17A0[shot_index] | 0x10) & 0xFF, 0);
+                ((BattleEffectOwner*)flight->unk290)->set_hit_flash((D_3E17A0[shot_index] | 0x10) & 0xFF, 0);
 
-                if (self->weapon == 0)
+                if (this->weapon == 0)
                 {
                     flight->unk4fb = 1;
                 }
 
-                create_norton_muzzle_effect(self, 0.1f);
+                create_norton_muzzle_effect(0.1f);
             }
         }
         else
         {
-            Battle356760Object3* node2 = (Battle356760Object3*)self->control_joint3;
+            LibTransform* node2 = control_joint3;
 
-            if (node2->unk61 == 0)
+            if (node2->matrix_ready == 0)
             {
-                node2->func_slot60();
+                node2->update_transform_matrix();
             }
 
-            start2.x = node2->unk9c;
-            start2.y = node2->unkac;
-            start2.z = node2->unkbc;
+            start2.x = node2->transform.m[0][3];
+            start2.y = node2->transform.m[1][3];
+            start2.z = node2->transform.m[2][3];
             start2.w = 1.0f;
-            rotation2 = self->rotation;
-            resident_sound_play_at(g_sound, self->weapon == 0 ? 0x1A9 : 0x1A8, (LibTransform*)node2, 0, 0, 0x7F, 0);
+            rotation2 = this->rotation;
+            resident_sound_play_at(g_sound, this->weapon == 0 ? 0x1A9 : 0x1A8, node2, 0, 0, 0x7F, 0);
             model_record.unk00 = record->unk00;
             model_record.unk04 = record->unk08;
             model_record.unk08 = record->unk0c;
             model_record.unk0c = record->unk10;
             Battle356760Object5* flight_model = (Battle356760Object5*)battle_enemy_create_flight_model(
-                (Battle27B870Object5*)self, (Battle27B870Object6*)&model_record, D_3DD6B0[self->weapon], (Battle27B870Object7*)&start2,
+                (Battle27B870Object5*)this, (Battle27B870Object6*)&model_record, D_3DD6B0[this->weapon], (Battle27B870Object7*)&start2,
                 (Battle27B870Object8*)&rotation2, (Battle27B870Object9*)D_3E1790, 0);
 
             if (flight_model != 0)
             {
                 flight_model->unk2a8 = 30.0f;
                 flight_model->unk2b9 = 1;
-                set_hit_flash((Battle3B4160Object*)flight_model->unkd0, (D_3E17A0[shot_index] | 0x10) & 0xFF, 0);
+                ((BattleEffectOwner*)flight_model->unkd0)->set_hit_flash((D_3E17A0[shot_index] | 0x10) & 0xFF, 0);
 
-                if (self->weapon == 0)
+                if (this->weapon == 0)
                 {
                     flight_model->unk2bb = 1;
                 }
 
-                create_norton_muzzle_effect(self, 0.1f);
+                create_norton_muzzle_effect(0.1f);
             }
         }
     }
@@ -692,7 +623,7 @@ void shoot_norton_bullet(Battle356A40Object3* self)
         {
             flight->unk2a8 = 20.0f;
             flight->unk2b9 = 1;
-            set_hit_flash((Battle3B4160Object*)flight->unkd0, ((Battle356A40Object6*)D_3E17A0)[shot_index].unk00, 0);
+            ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(((Battle356A40Object6*)D_3E17A0)[shot_index].unk00, 0);
 
             if (self->unk2fd0 == 0)
             {
@@ -713,7 +644,7 @@ void shoot_norton_bullet(Battle356A40Object3* self)
                 self->unk2fc8 = flight->unk288;
             }
 
-            create_norton_muzzle_effect((BattleNortonActor*)self, 0.1f);
+            ((BattleNortonActor*)self)->create_norton_muzzle_effect(0.1f);
         }
     }
 }
@@ -727,45 +658,44 @@ struct Battle356CB0Object4
 
 /**
  * @brief Run attack 6: turn to the target, then shoot one heavy shot.
- * @param self Enemy that acts.
  */
-void update_norton_heavy_attack(BattleNortonActor* self)
+void BattleNortonActor::update_norton_heavy_attack()
 {
     Battle356CB0Object4 direction;
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        BattleActionTiming* timing = &self->action_data[6]->timings[0];
+        BattleActionTiming* timing = &action_data[6]->timings[0];
 
-        if (!(battle_get_part_frame(&self->part_set) < (float)(u32)timing->start_frame - 12.0f))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 12.0f))
         {
-            get_direction_between_nodes(self, (Battle27C5C0Object*)self->control_joint3, (Battle27C5C0Object2*)self->target->body_joint,
+            get_direction_between_nodes(this, control_joint3, target->body_joint,
                                         (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to(self, &direction, 0.2f);
-            self->action_step++;
+            battle_actor_turn_to(&direction, 0.2f);
+            action_step++;
         }
 
         break;
     case 1:
-        BattleActionTiming* timing2 = &self->action_data[6]->timings[0];
+        BattleActionTiming* timing2 = &action_data[6]->timings[0];
 
-        if (!(battle_get_part_frame(&self->part_set) < (float)(u32)timing2->start_frame))
+        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
         {
-            shoot_norton_heavy_shot(self);
-            self->action_step++;
+            shoot_norton_heavy_shot();
+            action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    battle_enemy_update_action();
 }
 
 struct Battle356E20Object4
@@ -783,9 +713,8 @@ struct Battle356E20Object2
 
 /**
  * @brief Run attack 0 for most shooters: turn to the target and shoot once in each pass of the motion loop, up to two times.
- * @param self Enemy that acts.
  */
-void update_norton_burst_attack(BattleNortonActor* self)
+void BattleNortonActor::update_norton_burst_attack()
 {
     float marker;
     s32 end_marker;
@@ -793,73 +722,73 @@ void update_norton_burst_attack(BattleNortonActor* self)
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    s32 step = self->action_step;
-    BattleActionData* action_data = self->action_data[0];
+    s32 step = action_step;
+    BattleActionData* action_data = this->action_data[0];
 
     switch (step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)self->part_set.parts, &marker);
+        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
 
         if (!(marker < 1.0f))
         {
-            loop_motion_section(self, 2, 1, 1, 0);
-            self->action_step++;
+            loop_motion_section(2, 1, 1, 0);
+            action_step++;
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < (float)(u32)action_data->timings[0].start_frame - 12.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[0].start_frame - 12.0f))
         {
-            get_direction_between_nodes(self, (Battle27C5C0Object*)self->control_joint3, (Battle27C5C0Object2*)self->target->body_joint,
+            get_direction_between_nodes(this, control_joint3, target->body_joint,
                                         (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to(self, &direction, 0.2f);
-            self->action_step++;
+            battle_actor_turn_to(&direction, 0.2f);
+            action_step++;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < (float)(u32)action_data->timings[0].start_frame))
+        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[0].start_frame))
         {
-            shoot_norton_bullet((Battle356A40Object3*)self);
-            self->action_step++;
+            shoot_norton_bullet((Battle356A40Object3*)this);
+            action_step++;
         }
 
         break;
     default:
-        if (!battle_part_is_finished((BattlePartSet*)self->part_set.parts))
+        if (!battle_part_is_finished((BattlePartSet*)part_set.parts))
         {
-            if (get_motion_marker((BattlePartSet*)self->part_set.parts, (float*)&end_marker) && self->is_section_loop_done == 0)
+            if (get_motion_marker((BattlePartSet*)part_set.parts, (float*)&end_marker) && is_section_loop_done == 0)
             {
-                self->action_step--;
+                action_step--;
             }
         }
         else
         {
-            Battle356E20Object2* trail_effect = self->trail_effect;
+            Battle356E20Object2* trail_effect = this->trail_effect;
 
             if (trail_effect != 0)
             {
                 trail_effect->unk1dd = 1;
-                self->trail_effect = 0;
+                this->trail_effect = 0;
             }
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    battle_enemy_update_action();
 }
 
 struct Battle357040Object3
 {
     u8 unk00[0x1F0];
     u8 unk1f0[120];
-    Battle27C5C0Object* unk268;
+    LibTransform* unk268;
     u8 unk26c[0x304];
     u8 unk570;
     u8 unk571[0x617];
@@ -920,9 +849,9 @@ void update_norton_triple_attack(Battle357040Object3* self)
 
         if (!(frame < (float)(u32)timing->unk02 - 12.0f))
         {
-            get_direction_between_nodes(self, self->unk268, (Battle27C5C0Object2*)self->unkb88->body_joint, (FieldVec4A*)&direction);
+            get_direction_between_nodes(self, self->unk268, self->unkb88->body_joint, (FieldVec4A*)&direction);
             direction.unk04 = 0;
-            battle_actor_turn_to((BattleActor*)self, &direction, 0.2f);
+            ((BattleActor*)self)->battle_actor_turn_to(&direction, 0.2f);
 
             if (!(frame < (float)(u32)timing->unk02))
             {
@@ -946,7 +875,7 @@ void update_norton_triple_attack(Battle357040Object3* self)
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 /** @brief Run a normal attack. The character id and the action choose which one. */
@@ -963,13 +892,13 @@ void BattleNortonActor::update_attack()
             update_norton_triple_attack((Battle357040Object3*)this);
             break;
         default:
-            update_norton_burst_attack(this);
+            update_norton_burst_attack();
             break;
         }
     }
     else
     {
-        update_norton_heavy_attack(this);
+        update_norton_heavy_attack();
     }
 }
 
@@ -1084,7 +1013,7 @@ void load_norton_ammunition(Battle357270Object3* self, s32 kind)
         }
 
         self->unk2fb4 =
-            (Battle357270Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)effect_record, (FieldVec4A*)self->unk60, 0,
+            (Battle357270Object*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)effect_record, (FieldVec4A*)self->unk60, 0,
                                                            self->unk50, (Battle27BD10Object6*)&self->unk2fa8, 0.0f);
 
         if (self->unk2fd0 == 1)
@@ -1097,7 +1026,7 @@ void load_norton_ammunition(Battle357270Object3* self, s32 kind)
                 voice = 0x15C1;
             }
 
-            battle_enemy_play_voice((BattleEnemyActor*)self, voice);
+            ((BattleEnemyActor*)self)->battle_enemy_play_voice(voice);
         }
 
         self->unk570++;
@@ -1130,7 +1059,7 @@ void load_norton_ammunition(Battle357270Object3* self, s32 kind)
                     sound = 0x1E4;
                 }
 
-                allocate_sound_slots((Battle3B5AC0Object2*)effect->unk290, 1);
+                ((BattleEffectOwner*)effect->unk290)->allocate_sound_slots(1);
                 s32 sound_handle = resident_sound_play_at(g_sound, sound, self->unk2fb4->unk58, 0, 0, volume, 0);
                 Battle357270Object4* sounds = self->unk2fb4->unk344;
 
@@ -1164,7 +1093,7 @@ void load_norton_ammunition(Battle357270Object3* self, s32 kind)
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 struct Battle357630Object7
@@ -1266,7 +1195,7 @@ void func_00357630(Battle357630Object7* self)
     case 0:
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 90.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, 0.1f);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, 0.1f);
             self->unk570++;
         }
 
@@ -1306,8 +1235,8 @@ void func_00357630(Battle357630Object7* self)
             self->unk2fd4 = resident_sound_play_at(g_sound, 0x1AA, (LibTransform*)node, 0, 0, 0x68, 0);
             u32 roll = battle_random();
 
-            battle_enemy_play_voice((BattleEnemyActor*)self, ((roll & 0xFF) <= 0x7F ? 0x1598 : 0x1599));
-            create_norton_muzzle_effect((BattleNortonActor*)self, -1.0f);
+            ((BattleEnemyActor*)self)->battle_enemy_play_voice(((roll & 0xFF) <= 0x7F ? 0x1598 : 0x1599));
+            ((BattleNortonActor*)self)->create_norton_muzzle_effect(-1.0f);
 
             if (self->unkb84->character_id == 0x235)
             {
@@ -1386,7 +1315,7 @@ void func_00357630(Battle357630Object7* self)
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 /** @brief Run skill 2: load the second special ammunition. Only some shooters have it. */
@@ -1434,49 +1363,47 @@ struct Battle357B70Object
 
 /**
  * @brief Run the special attack of the shooters: make a close attack and play its sound when the hit window opens.
- * @param self Enemy that acts.
  */
-void update_norton_close_attack(BattleNortonActor* self)
+void BattleNortonActor::update_norton_close_attack()
 {
     if (g_battle->status->phase >= 5)
     {
-        self->attack.object = 0;
-        self->action_step = 100;
+        this->attack.object = 0;
+        action_step = 100;
     }
 
-    u8 step = self->action_step;
+    u8 step = action_step;
 
     switch (step)
     {
     case 0:
-        self->action_step = step + 1;
-        self->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(
-            self, (Battle27BF90Object6*)((void*)((s32)((Battle357B70Object*)D_3DD930) + self->weapon * 0x10)), 4, (Battle27BF90Object7*)&self->position,
-            (Battle27BF90Object8*)&self->rotation, (s32)self->model, (Battle27BF90Object9*)&self->attack.slot, 15.0f);
+        action_step = step + 1;
+        this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle357B70Object*)D_3DD930) + weapon * 0x10)), 4, (Battle27BF90Object7*)&position,
+            (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 15.0f);
         break;
     case 1:
-        BattleActionTiming* timing = &self->action_data[15]->timings[0];
-        float frame = battle_get_part_frame(&self->part_set);
+        BattleActionTiming* timing = &action_data[15]->timings[0];
+        float frame = battle_get_part_frame(&part_set);
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
         if (!(frame < start_time))
         {
-            BattleGeneralAttack* attack = self->attack.get();
+            BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
                 resident_sound_play_at(g_sound, 0x209, attack->sound_emitter, 0, 0, 0x7F, 0);
-                self->attack.object = 0;
+                this->attack.object = 0;
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    battle_enemy_update_action();
 }
 
 /** @brief Run the special attack. Only some shooters have it. */
@@ -1492,7 +1419,7 @@ void BattleNortonActor::update_special_attack_1()
     case 0x22D:
     case 0x22E:
     case 0x22F:
-        update_norton_close_attack(this);
+        update_norton_close_attack();
         break;
     }
 }
@@ -1619,7 +1546,7 @@ void BattleNortonActor::on_state_change(u8 new_state, u8 previous_state)
         this->trail_effect = 0;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /**

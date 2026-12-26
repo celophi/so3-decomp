@@ -168,9 +168,9 @@ void update_cliff_might_discharge(BattleCliffActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 2;
+                    effect->pool = 2;
                     has_failed = 0;
-                    effect->unk294 = slot;
+                    effect->slot = slot;
                     self->skill_effect.pool = 2;
                     self->skill_effect.slot = slot;
                     self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);

@@ -68,7 +68,7 @@ void update_raging_helmet_skill(BattleRogerActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* old_sequencer = self->sequencer;
 
         if (old_sequencer != 0)
@@ -108,12 +108,12 @@ void update_raging_helmet_skill(BattleRogerActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 ability = self->ability;
             attack->attack_kind = 2;
             attack->attack_index = ability;
-            attack->model->linked = (LibEntryManager*)self->model;
+            attack->model->linked = self->model;
             start_position = self->position;
             attack->position = start_position;
             start_rotation = self->rotation;
@@ -131,8 +131,8 @@ void update_raging_helmet_skill(BattleRogerActor* self)
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 4;
-                        attack->unk294 = slot;
+                        attack->pool = 4;
+                        attack->slot = slot;
                         attack->hit_interval = 10.0f;
                         has_failed = 0;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 120.0f, 180.0f);

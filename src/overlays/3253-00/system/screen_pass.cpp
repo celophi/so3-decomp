@@ -156,7 +156,7 @@ BattleScreenPass::BattleScreenPass()
     opacity = 0.0f;
     is_first_packet_ready = 0;
     is_second_packet_ready = 0;
-    unkbe = 0;
+    is_packet_ready = 0;
     fill_index = 0;
     packet_index = 0;
 }

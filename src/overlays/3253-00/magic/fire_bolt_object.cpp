@@ -29,7 +29,6 @@ void fade_out_fire_bolt(BattleFireBoltEffect* self)
 }
 
 class Battle38C870Object3;
-struct Battle38C870Object9;
 class BattleActor;
 
 class Battle38C870Object2;
@@ -68,8 +67,8 @@ struct Battle38C870Object10
     FieldVec4A unk220;
     Battle38C870Object2* unk230;
     Battle38C870Object3* unk234;
-    Battle38C870Object9* unk238;
-    BattleClass170350* unk23c;
+    BattleLightMapModel* unk238;
+    BattleBurstEffect* unk23c;
     s32 unk240;
     void* unk244;
 };
@@ -140,15 +139,6 @@ struct Battle38C870Object4
     s32 unk3ec;
 };
 
-struct Battle38C870Object9
-{
-    u8 unk0[0x820];
-    u8 unk820[308];
-    s32 unk954;
-    u8 unk958[0x24];
-    s32 unk97c;
-};
-
 /**
  * @brief Convert degrees to radians.
  * @param degrees Angle in degrees.
@@ -197,13 +187,13 @@ void BattleFireBoltEffect::update()
     FieldVec4A vector8;
     FieldVec4A vector9;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleModelEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     Battle38C870Object10* self = (Battle38C870Object10*)this;
 
     if (self->unk1ac <= 3)
@@ -374,7 +364,7 @@ void BattleFireBoltEffect::update()
             target9->unk3ec = 0;
         }
 
-        BattleClass170350* target14 = new (371, D_3E8D20) BattleClass170350;
+        BattleBurstEffect* target14 = new (371, D_3E8D20) BattleBurstEffect;
 
         if (target14 != 0)
         {
@@ -389,10 +379,10 @@ void BattleFireBoltEffect::update()
 
                 if (result3 >= 0)
                 {
-                    target14->unk290 = 2;
-                    target14->unk294 = result3;
+                    target14->pool = 2;
+                    target14->slot = result3;
                     set_burst_particle_sizes(target14, 4.0f, 2.0f);
-                    BattleClass15FA70* target11 = new (387, D_3E8D20) BattleClass15FA70;
+                    BattleParticleBurst* target11 = new (387, D_3E8D20) BattleParticleBurst;
 
                     if (target11 != 0)
                     {
@@ -403,7 +393,7 @@ void BattleFireBoltEffect::update()
                         target11->unk34 = 1;
                         target11->unk38 = 30.0f;
                         target11->unk3c = 25.0f;
-                        add_burst((BattleClass170350*)target14, (BattleClass15FA70*)target11);
+                        add_burst((BattleBurstEffect*)target14, (BattleParticleBurst*)target11);
                         state2 = 0;
                     }
                 }
@@ -417,7 +407,7 @@ void BattleFireBoltEffect::update()
             }
         }
 
-        self->unk23c = (BattleClass170350*)target14;
+        self->unk23c = (BattleBurstEffect*)target14;
 
         if (target14 == 0)
         {
@@ -444,11 +434,11 @@ void BattleFireBoltEffect::update()
                 break;
             }
 
-            Battle38C870Object9* target15 = self->unk238;
+            BattleLightMapModel* target15 = self->unk238;
 
             if (target15 != 0)
             {
-                target15->unk97c = 0x3F99999A;
+                target15->brightness_rate = 1.2f;
             }
         }
 
@@ -467,7 +457,7 @@ void BattleFireBoltEffect::update()
         vu0_load_vf1_advanced(&vector8, &self->unk60, 35.0f, D_1B66B4, 0.05f);
         vu0_store_grid_frame_vector(&vector9);
         self->unk60 = vector9;
-        BattleClass170350* target = self->unk23c;
+        BattleBurstEffect* target = self->unk23c;
 
         if (target != 0 && !(scale2 <= 30.0f))
         {
@@ -507,152 +497,11 @@ void BattleFireBoltEffect::update()
     self->unk1a8 = scale2;
 }
 
-class Battle38D1B0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x110];
-    s32 unk938;
-    u8 unk93c[0x14];
-    float unk950;
-    s32 unk954;
-    s32 unk958;
-    s32 unk95c;
-};
-
 struct Battle38D1B0Object4
 {
     u8 unk00[0x60];
     u8 unk60[0x1C0];
-    Battle38D1B0Object* unk230;
+    BattleDiscModel* unk230;
     Battle38D1B0Object2* unk234;
 };
 
@@ -728,39 +577,39 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
     FieldVec4A color;
     clear_vector((LibVector4*)&color);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
-    Battle38D1B0Object* glow = (Battle38D1B0Object*)operator new(0x960, 110, D_3E8D20);
+    BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 110, D_3E8D20);
 
     if (glow != 0)
     {
-        glow = (Battle38D1B0Object*)func_003A5A30((Battle3AAC80Object2*)glow);
+        glow = (BattleDiscModel*)func_003A5A30((Battle3AAC80Object2*)glow);
     }
 
     if (glow != 0)
     {
-        glow->func_slot20(self->unk60);
-        glow->unk950 = 140.0f;
-        glow->unk954 = 0x40A0;
-        glow->unk958 = 0;
-        glow->unk938 = 1;
-        glow->unk95c = 0xC;
+        glow->set_translation_vector((const LibVector4*)self->unk60);
+        glow->radius = 140.0f;
+        glow->center_color = 0x40A0;
+        glow->edge_color = 0;
+        glow->blend_mode = 1;
+        glow->segment_count = 0xC;
         bool was_added = false;
 
-        if (glow->func_slot108() != 0)
+        if (glow->owner_slot08() != 0)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, glow, 0, 2);
 
             if (slot >= 0)
             {
                 was_added = true;
-                glow->unk820 = 2;
-                glow->unk824 = slot;
+                glow->pool = 2;
+                glow->slot = slot;
                 self->unk230 = glow;
             }
         }
 
         if (!was_added)
         {
-            glow->func_slot10();
+            glow->destroy();
             glow = 0;
             FlushCache(0);
         }
@@ -886,12 +735,12 @@ BattleFireBoltEffect::~BattleFireBoltEffect()
         glow = 0;
     }
 
-    Battle38C870Object9* target2 = unk238;
+    BattleLightMapModel* target2 = unk238;
 
     if (target2 != 0)
     {
-        target2->unk954 = 0;
-        ((Battle38D570Object3*)(unk238)->unk820)->func_slot0C();
+        target2->light = 0;
+        ((Battle38D570Object3*)&(unk238)->pool)->func_slot0C();
         unk238 = 0;
     }
 

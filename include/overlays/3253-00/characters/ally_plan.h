@@ -4,17 +4,13 @@
 #include "types.h"
 
 class BattlePlayerActor;
+class BattleActor;
 class BattlePlayerActor;
-struct Battle281D40Object4;
-class BattleActor;
-class BattleActor;
-class Battle2822A0Object4;
 class Battle282A00Object8;
 class BattlePlayerActor;
 class Battle284220Actor;
 class BattleActor;
 class Battle285480Actor;
-class BattleActor;
 class BattleActor;
 class Battle287720Object11;
 struct Battle2884C0Actor;
@@ -40,7 +36,7 @@ BattlePlayerActor* find_ally_target(BattlePlayerActor* self, s32 keeps_target);
  * @param target Target actor, or null.
  * @return 0 if the distance is right, 1 if the fitting attack has a longer reach, 2 if it has a shorter one.
  */
-s32 compare_attack_range(Battle281D40Object4* self, BattleActor* target);
+s32 compare_attack_range(BattlePlayerActor* self, BattleActor* target);
 
 /**
  * @brief List the members of the own side, sorted by their relationship with a character.
@@ -56,7 +52,7 @@ s32 list_party_by_relationship(BattleActor* self, BattleActor** members);
  * @param target Opponent, or null.
  * @return 1 if one was planned.
  */
-s32 plan_attack_spell(Battle2822A0Object4* self, BattleActor* target);
+s32 plan_attack_spell(BattlePlayerActor* self, BattleActor* target);
 
 /**
  * @brief Plan a spell that strengthens the own side or weakens an opponent.

@@ -32,9 +32,9 @@ struct Battle326250Object5
 struct Battle326250Object
 {
     u8 unk00[0x18];
-    BattleData_18* unk18;
+    BattleApp* unk18;
 
-    BattleData_18* get_unk18() const
+    BattleApp* get_unk18() const
     {
         return unk18;
     }
@@ -310,65 +310,6 @@ void BattleWillOWispActor::update_skill_1()
     battle_enemy_update_action(this);
 }
 
-class Battle326A40Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle326A40Object7
 {
     float unk00;
@@ -408,16 +349,16 @@ void BattleWillOWispActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)target3->start_frame))
             {
-                Battle326A40Object2* body_joint = (Battle326A40Object2*)this->body_joint;
+                LibTransform* body_joint = (LibTransform*)this->body_joint;
 
-                if (body_joint->unk61 == 0)
+                if (body_joint->matrix_ready == 0)
                 {
-                    body_joint->func_slot60();
+                    body_joint->update_transform_matrix();
                 }
 
-                position.x = body_joint->unk9c;
-                position.y = body_joint->unkac;
-                float named40 = body_joint->unkbc;
+                position.x = body_joint->transform.m[0][3];
+                position.y = body_joint->transform.m[1][3];
+                float named40 = body_joint->transform.m[2][3];
                 clear_vector((LibVector4*)&position3);
                 position.z = named40;
                 position.w = 1.0f;
@@ -445,7 +386,7 @@ void BattleWillOWispActor::update_attack()
 
                 if (is_other_object(target2, 0) != 0)
                 {
-                    void* emitter_shape = (void*)get_effect_emitter((u8*)&target2->unk290, 0);
+                    void* emitter_shape = (void*)get_effect_emitter((u8*)&target2->pool, 0);
 
                     if (emitter_shape != 0)
                     {
@@ -537,7 +478,7 @@ void BattleWillOWispActor::update_attack()
  */
 void BattleWillOWispActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8)
         {
@@ -670,10 +611,6 @@ struct Battle327750Object3;
 struct Battle327750Object4;
 class Battle327750Object5;
 struct Battle327A20Object6;
-struct Battle327E30Object15;
-class Battle327E30Object4;
-class Battle328B00Object3;
-
 extern u8 D_15EB80[];
 extern u8 D_3E62F0[];
 extern u8 D_3E6300[];
@@ -700,7 +637,7 @@ void BattleWillOWispActor::update_appearance()
 
     if (is_equal((s32)body_effect.get(), 0))
     {
-        LibTransform* body_joint = (LibTransform*)this->body_joint;
+        LibTransform* body_joint = this->body_joint;
 
         if (!body_joint->matrix_ready)
         {
@@ -717,7 +654,7 @@ void BattleWillOWispActor::update_appearance()
         position2.unk04 = 1.0f;
         position2.unk08 = 1.0f;
         position2.unk0c = 0;
-        body_effect.object = (BattleModelEffect*)create_enemy_effect(this, 3, (FieldVec4A*)&position, (FieldVec4A*)&position3,
+        body_effect.object = (BattleModelEffect*)create_enemy_effect(this, 3, &position, &position3,
                                                                      (FieldVec4A*)&position2, 0, (Battle27C2A0Object7*)&body_effect.slot);
 
         BattleColorNodeEntry* entry = (BattleColorNodeEntry*)((LibScene*)body_effect.object->model)->func_00473040((char*)D_3E7458);

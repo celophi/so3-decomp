@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -344,7 +345,7 @@ void BattleGreaterDemonActor::update_skill_6()
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 80.0f))
         {
             this->effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4C80, (FieldVec4A*)&position, (FieldVec4A*)&rotation,
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4C80, &position, &rotation,
                                                          (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
             action_step++;
         }
@@ -362,7 +363,7 @@ void BattleGreaterDemonActor::update_skill_6()
             amplitude.unk08 = 0.0f;
             amplitude.unk04 = 20.0f;
             amplitude.unk0c = 1.0f;
-            start_battle_camera_shake_at(g_battle->app->camera, &amplitude, (Battle249560Object*)sound_emitter, 30.0f, 0.0f);
+            start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
             resident_sound_play_at(g_sound, 0x21D, sound_emitter, 0, 0, 0x7F, 0);
             resident_sound_play_at(g_sound, 0x1D2, sound_emitter, 0, 0, 0x7F, 0);
             impact_effect = new (651, D_3E7F90) BattleModelEffect;
@@ -386,8 +387,8 @@ void BattleGreaterDemonActor::update_skill_6()
                     {
                         BattleModelEffect* added_effect = impact_effect;
                         has_failed = 0;
-                        added_effect->unk290 = 2;
-                        added_effect->unk294 = slot;
+                        added_effect->pool = 2;
+                        added_effect->slot = slot;
                     }
                 }
 
@@ -681,30 +682,6 @@ struct Battle36A880Object4
     float unk0c;
 };
 
-struct Battle36A880Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle36A880Particles
-{
-    Battle36A880Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Run skill 3: stamp on the ground so that everyone near the demon staggers, with rings and a camera shake.
  */
@@ -724,42 +701,42 @@ void BattleGreaterDemonActor::update_skill_3()
         {
             FieldVec4A size;
             FieldVec4A end_size;
-            Battle36A880Particles particles;
+            BattleMultiWaveSettings particles;
             clear_vector((LibVector4*)&size);
             clear_vector((LibVector4*)&end_size);
             size.x = size.y = 500.0f;
             end_size.x = end_size.y = 1000.0f;
-            particles.layers[0].unk30 = -400.0f;
-            particles.layers[1].unk30 = -400.0f;
-            particles.layers[0].unk38 = 300.0f;
-            particles.layers[0].unk34 = -250.0f;
-            particles.layers[1].unk34 = -250.0f;
-            particles.layers[0].unk3c = 0;
-            particles.layers[1].unk38 = 0.0f;
-            particles.layers[1].unk3c = 0;
-            particles.layers[0].color = 0x80808080;
-            particles.layers[1].color = 0;
-            particles.layers[0].size = size;
-            particles.layers[0].end_size = end_size;
+            particles.rings[0].alpha_speed = -400.0f;
+            particles.rings[1].alpha_speed = -400.0f;
+            particles.rings[0].radius = 300.0f;
+            particles.rings[0].alpha_acceleration = -250.0f;
+            particles.rings[1].alpha_acceleration = -250.0f;
+            particles.rings[0].height = 0;
+            particles.rings[1].radius = 0.0f;
+            particles.rings[1].height = 0;
+            particles.rings[0].color = 0x80808080;
+            particles.rings[1].color = 0;
+            particles.rings[0].velocity = size;
+            particles.rings[0].acceleration = end_size;
             size.x = size.y = 500.0f;
             end_size.x = end_size.y = 1000.0f;
-            particles.layers[1].size = size;
-            particles.layers[1].end_size = end_size;
+            particles.rings[1].velocity = size;
+            particles.rings[1].acceleration = end_size;
             particles.position = position;
             particles.position.y = -15.0f;
-            particles.unkb0 = 0x24;
-            particles.unkb4 = -1;
-            particles.unkb8 = 0;
-            particles.unkbc = 0;
-            battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
-            push_actors_near_greater_demon(this, (FieldVec4A*)&position, 400.0f);
+            particles.segment_count = 0x24;
+            particles.texture_region = -1;
+            particles.end_mode = 0;
+            particles.end_limit = 0;
+            battle_create_multi_wave(&particles, 1, 0);
+            push_actors_near_greater_demon(this, &position, 400.0f);
             resident_sound_play_at(g_sound, 0x21D, sound_emitter, 0, 0, 0x7F, 0);
             Battle36A880Object4 amplitude;
             amplitude.unk00 = 10.0f;
             amplitude.unk04 = 10.0f;
             amplitude.unk08 = 0.0f;
             amplitude.unk0c = 1.0f;
-            start_battle_camera_shake_at(g_battle->app->camera, &amplitude, (Battle249560Object*)sound_emitter, 30.0f, 0.0f);
+            start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
             action_step++;
         }
 

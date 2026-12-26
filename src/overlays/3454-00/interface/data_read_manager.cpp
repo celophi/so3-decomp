@@ -10,7 +10,6 @@ struct Battle258A30Object5;
 struct Battle258B80Object4;
 struct Battle258DB0Object4;
 struct Battle258F80Object3;
-struct Battle259260Object2;
 struct Battle259260Object4;
 struct Battle2705C0Object6;
 
@@ -188,7 +187,7 @@ void BattleDataReadManager::update()
 
     if (self->unk644 == -1)
     {
-        choose_next_file_read((BattleDataReadManager*)self);
+        ((BattleDataReadManager*)self)->choose_next_file_read();
     }
 
     for (s32 i = 0; i < 0x38; i++)
@@ -439,13 +438,12 @@ struct Battle258730Object
 
 /**
  * @brief Choose the file to read next: lowest priority number first, then the oldest.
- * @param self File reader.
  */
-void choose_next_file_read(BattleDataReadManager* self)
+void BattleDataReadManager::choose_next_file_read()
 {
     for (s32 i = 0; i < 3; i++)
     {
-        Battle258730Object* request = (Battle258730Object*)self->requests;
+        Battle258730Object* request = (Battle258730Object*)requests;
         s32 index = 0;
         s32 best_index = -1;
         u32 lowest_serial = 0x7FFFFF6C;
@@ -472,12 +470,12 @@ void choose_next_file_read(BattleDataReadManager* self)
 
         if (best_index >= 0)
         {
-            self->current_request = best_index;
+            current_request = best_index;
             return;
         }
     }
 
-    self->current_request = -1;
+    current_request = -1;
 }
 
 struct Battle2587E0Object2
@@ -1058,8 +1056,6 @@ struct Battle258DB0Object4
     s32 unk854;
 };
 
-s32 memset_guess(void* value0, s32 value1, s32 value2);
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -1131,7 +1127,7 @@ void reset_file_reader(Battle258DB0Object* self)
         }
     }
 
-    memset_guess(self->unk18, 0, 0x620);
+    memset(self->unk18, 0, 0x620);
     self->unk644 = -1;
     self->unk63c = 0;
     self->unk64a = 0;
@@ -1288,12 +1284,6 @@ BattleDataReadManager::BattleDataReadManager(BattleDecompressor* decompressor)
     this->decompressor = decompressor;
 }
 
-struct Battle259260Object2
-{
-    u8 unk00[0x78];
-    Battle259260Object4* unk78[1];
-};
-
 struct Battle259260Object5
 {
     u8 unk00[0x20];
@@ -1323,17 +1313,23 @@ struct Battle259260Object4
     FieldVec4A unk20;
     u8 unk30[0x264];
     u8 unk294[686];
-    union
-    {
-    u8 unk542;
-    Battle259260Object4Bits542 unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x2];
-    union
-    {
-    u8 unk545;
-    Battle259260Object4Bits545 unk545_bits;
-    };
+    u8 skips_state_update : 1;
+    u8 has_vanished : 1;
+    u8 unk545_2 : 1;
+    u8 aligns_to_model : 1;
+    u8 is_landing : 1;
+    u8 fades_when_blocking_view : 1;
+    u8 snaps_to_standing : 1;
+    u8 was_restarted : 1;
 };
 
 struct Battle259260Object6
@@ -1353,7 +1349,7 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
  * @param battle Battle root.
  * @return Scene.
  */
-static inline BattleData_18* get_scene(const BattleState* battle)
+static inline BattleApp* get_scene(const BattleState* battle)
 {
     return battle->app;
 }
@@ -1368,12 +1364,12 @@ static inline float get_unk58(const BattleState* battle)
     return battle->frame_ticks;
 }
 
-static inline Battle259260Object2* get_t3(const BattleData_18* s)
+static inline BattleCharacterManager* get_t3(const BattleApp* s)
 {
-    return (Battle259260Object2*)s->characters;
+    return (BattleCharacterManager*)s->characters;
 }
 
-static inline BattleCamera* get_t(const BattleData_18* s)
+static inline BattleCamera* get_t(const BattleApp* s)
 {
     return s->camera;
 }
@@ -1395,7 +1391,7 @@ void FieldLinkFastForwardRequest::update()
         return;
     }
 
-    Battle259260Object2* characters = (Battle259260Object2*)battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)battle->app->characters;
     BattleCamera* camera = get_scene(battle)->camera;
 
     if (camera == 0 || characters == 0)
@@ -1405,14 +1401,14 @@ void FieldLinkFastForwardRequest::update()
 
     if (g_hidden_actor_count > 0)
     {
-        if (camera->occlusion_step == 0)
+        if (camera->filter_step == 0)
         {
-            camera->occlusion_step = 1;
+            camera->filter_step = 1;
         }
     }
-    else if (camera->occlusion_step == 2)
+    else if (camera->filter_step == 2)
     {
-        camera->occlusion_step = 3;
+        camera->filter_step = 3;
     }
 
     float radius = 78.0f * camera->distance_scale;
@@ -1435,9 +1431,9 @@ void FieldLinkFastForwardRequest::update()
 
     do
     {
-        Battle259260Object4* actor = characters->unk78[index];
+        Battle259260Object4* actor = (Battle259260Object4*)characters->actors[index];
 
-        if (actor != 0 && actor->unk0f == 0 && actor->unk542_bits.bit5 == 0 && actor->unk545_bits.bit5 != 0)
+        if (actor != 0 && actor->unk0f == 0 && actor->is_changing_equipment == 0 && actor->fades_when_blocking_view != 0)
         {
             if (func_0045D590(actor->unk294, self->unk20, &projection, transform_scale) != 0)
             {

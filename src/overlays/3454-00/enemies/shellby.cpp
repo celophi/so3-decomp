@@ -62,17 +62,12 @@ struct Obj27E060;
 
 extern u8 D_3E17D0[];
 
-struct Battle356000Object2 : public BattleEnemyActor
-{
-    BattleBreathObject* unk2f90;
-};
-
 struct Battle356000Object3
 {
     u8 unk00[0xB8];
     s32 unkb8;
     u8 unkbc[0x68];
-    Battle356000Object2* unk124;
+    BattleShellbyActor* unk124;
     s32 unk128;
     s32 unk12c;
     u8 unk130[0x3C];
@@ -89,16 +84,16 @@ void BattleShellbyActor::update_skill_1()
     s32 node;
     s32 marker;
     Battle356000Object3 settings;
-    Battle356000Object2* self = (Battle356000Object2*)this;
+    BattleShellbyActor* self = this;
 
     if (g_battle->status->phase >= 5)
     {
-        BattleBreathObject* target = self->unk2f90;
+        BattleBreathObject* target = (BattleBreathObject*)self->breath;
 
         if (target != 0)
         {
             target->stop();
-            self->unk2f90 = 0;
+            self->breath = 0;
         }
 
         set_motion_hold((BattlePartSet*)self->part_set.parts, 0);
@@ -124,11 +119,11 @@ void BattleShellbyActor::update_skill_1()
             settings.unk12c = 0x12;
             settings.unk128 = 1;
             settings.unk124 = self;
-            self->unk2f90 = battle_create_breath(self, &settings, node, 1, 1, 300.0f);
+            self->breath = (BattleBreathObject*)battle_create_breath(self, &settings, node, 1, 1, 300.0f);
 
-            if (self->unk2f90 != 0)
+            if ((BattleBreathObject*)self->breath != 0)
             {
-                start_breath_sequencer(self->unk2f90, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
+                start_breath_sequencer((BattleBreathObject*)self->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
             }
         }
 
@@ -143,12 +138,12 @@ void BattleShellbyActor::update_skill_1()
             {
                 if ((battle_random() & 0xFF) <= 0xBF)
                 {
-                    BattleBreathObject* breath = self->unk2f90;
+                    BattleBreathObject* breath = (BattleBreathObject*)self->breath;
 
                     if (breath != 0)
                     {
                         breath->stop();
-                        self->unk2f90 = 0;
+                        self->breath = 0;
                     }
 
                     set_motion_hold((BattlePartSet*)self->part_set.parts, 0);
@@ -199,28 +194,6 @@ void BattleShellbyActor::update_special_attack_1()
     battle_enemy_update_action(this);
 }
 
-class Battle356340Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-};
-
 /**
  * @brief Handle a state change: stop the breath and let the effect and the attack of the old action fade.
  * @param new_state State it enters.
@@ -230,11 +203,11 @@ void BattleShellbyActor::on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 0xC)
     {
-        Battle356340Object* breath = this->breath;
+        BattleBreathObject* breath = this->breath;
 
         if (breath != 0)
         {
-            breath->func_slot28();
+            breath->stop();
             this->breath = 0;
         }
 

@@ -24,12 +24,6 @@ extern u8 D_3E5470[];
 extern u8 D_3E54B0[];
 extern u8 D_3E7A98[];
 
-struct Battle350760Object4 : public BattleEnemyActor
-{
-    u8 unk2f90[0x4];
-    s32 unk2f94;
-};
-
 class Battle350760Object
 {
 public:
@@ -191,7 +185,7 @@ struct Battle350760Object5
  * @param angle Angle to turn by.
  * @param unused Unused.
  */
-void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused)
+void shoot_tarantula_thread(BattleTarantulaActor* self, float angle, s16 unused)
 {
     FieldVec4A start;
     FieldVec4A rotation;
@@ -226,12 +220,12 @@ void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused)
         func_004E9500(&rotation, &turn);
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle350760Object2* flight = (Battle350760Object2*)battle_enemy_create_flight_model((Battle27B870Object5*)self, (Battle27B870Object6*)D_3E54B0, 500.0f,
-                                                                                             (FieldVec4A*)&start, (FieldVec4A*)&rotation,
+                                                                                             &start, &rotation,
                                                                                              (Battle27B870Object9*)D_3E5460, 0);
 
         if (flight != 0)
         {
-            s32 variant = self->unk2f94;
+            s32 variant = self->variant;
             s32 color_offset = variant * 0xC;
             Battle350760Object3* tail_color = (Battle350760Object3*)((s32)D_3E5470 + color_offset);
             float red = tail_color->unk00;
@@ -319,7 +313,7 @@ void BattleTarantulaActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x17));
             }
 
             if (this->breath == 0)
@@ -374,7 +368,7 @@ void BattleTarantulaActor::update_skill_1()
 
             do
             {
-                shoot_tarantula_thread((Battle350760Object4*)this, angle, 0x12);
+                shoot_tarantula_thread((BattleTarantulaActor*)this, angle, 0x12);
                 i++;
                 angle += 0.3926991f;
             } while (i < 0x10);
@@ -409,7 +403,7 @@ void BattleTarantulaActor::update_special_attack_1()
 
             do
             {
-                shoot_tarantula_thread((Battle350760Object4*)this, angle, 0xF);
+                shoot_tarantula_thread((BattleTarantulaActor*)this, angle, 0xF);
                 i++;
                 angle += 0.19634955f;
             } while (i < 0x20);

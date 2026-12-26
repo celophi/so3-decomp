@@ -139,14 +139,4 @@ void remember_list_position(Battle224920Object6* self, s32 chosen, u32 first_row
  */
 void get_list_position(Battle2249E0Object4* self, Battle2249E0Object5* position);
 
-/**
- * @brief Create the six windows of the battle menu, place them one behind the other and queue them for display.
- * @param self Menu windows.
- * @param text_slot Resource slot of the battle texts.
- * @param base Depth of the first window.
- * @param clear Nonzero to forget the remembered cursor positions.
- * @return One on success, or zero when the memory for the positions or a window is missing.
- */
-s32 init_menu_windows(BattleMenuWindows* self, s32 text_slot, u32 base, s32 clear);
-
 #endif

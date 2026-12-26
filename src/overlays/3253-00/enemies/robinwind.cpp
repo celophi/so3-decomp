@@ -168,65 +168,6 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle323900Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle323900Object7
 {
     s32 unk00;
@@ -300,7 +241,7 @@ static inline void set_size(Battle323900Size* out, float x, float y, float z)
  */
 void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* files, float unused, float duration)
 {
-    Battle323900Object3* muzzle_node;
+    LibTransform* muzzle_node;
     void* effect_records;
     Battle323900Object* flight;
     FieldVec4A joint_position;
@@ -324,16 +265,16 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
         flight->unk2b5 = 1;
         flight->unk220 = D_3E67A0[0];
         set_hit_flash((Battle3B4160Object*)&flight->unkd0, 2, 0);
-        muzzle_node = (Battle323900Object3*)func_004A0B70(self->unk50, D_3E58B0);
+        muzzle_node = (LibTransform*)func_004A0B70(self->unk50, D_3E58B0);
 
-        if (muzzle_node->unk61 == 0)
+        if (muzzle_node->matrix_ready == 0)
         {
-            muzzle_node->func_slot60();
+            muzzle_node->update_transform_matrix();
         }
 
-        joint_position.x = muzzle_node->unk9c;
-        joint_position.y = muzzle_node->unkac;
-        joint_position.z = muzzle_node->unkbc;
+        joint_position.x = muzzle_node->transform.m[0][3];
+        joint_position.y = muzzle_node->transform.m[1][3];
+        joint_position.z = muzzle_node->transform.m[2][3];
         joint_position.w = 1.0f;
         flight->unk60 = joint_position;
         aim_position = self->unk2fc0;
@@ -368,7 +309,7 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
                 trail_settings.unk28 = 6;
                 trail_settings.unk2c = 1;
                 flight->func_slot70(&trail_settings);
-                resident_sound_play_at(g_sound, 0x16B, (LibTransform*)muzzle_node, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x16B, muzzle_node, 0, 0, 0x7F, 0);
                 has_failed = 0;
             }
         }
@@ -766,7 +707,7 @@ void BattleRobinwindActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update the enemy and stop the sound of skill 1 when its attack is gone. */
 void BattleRobinwindActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase < 9 && sound_handle >= 0)
         {

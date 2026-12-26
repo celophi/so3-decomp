@@ -1,6 +1,8 @@
 #include "overlays/3253-00/interface/battle_kernel.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_packets.h"
+#include "overlays/3454-00/battle_tutorial.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -16,6 +18,7 @@
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/interface/effect_manager.h"
+#include "overlays/3253-00/interface/field_forward_read.h"
 #include "overlays/3253-00/interface/screen_mask.h"
 #include "overlays/3253-00/system/battle_app.h"
 #include "overlays/3253-00/system/packet_helpers.h"
@@ -44,22 +47,18 @@ struct Battle21F460Object11;
 struct Battle21F460Object12;
 class Battle21FBA0Object5;
 struct Battle21FBA0Object6;
-struct Battle21FBA0Object7;
 class Battle21FBA0Object8;
 struct Battle242570Object5;
 struct Battle244290Object2;
-struct Battle2492C0Object6;
 struct Battle24FE90Object;
 struct Battle264E00Object;
-struct Battle273110Object4;
-struct Battle273110Object5;
 struct Battle273450Object;
 class Battle2A0720Object4;
 struct BattleObjectB84;
 
 void func_0024AD90(void* effects);
 
-void func_0036AEB0(BattleMagicScript* script);
+void func_0036AEB0(BattleItemEffectPlayer* player);
 
 extern u8 D_158980[];
 extern const char D_3E0B00[];
@@ -347,11 +346,11 @@ void handle_attack_buttons(BattleKernelFields* self, BattlePlayerActor* actor)
             held = 0.0f;
         }
 
-        BattleData_18_108* tutorial = g_battle->app->tutorial;
+        BattleTutorial* tutorial = g_battle->app->tutorial;
 
         if (tutorial != 0)
         {
-            u32 blocked = tutorial->unk18;
+            u32 blocked = tutorial->flags;
 
             if (blocked & 2)
             {
@@ -373,11 +372,11 @@ void handle_attack_buttons(BattleKernelFields* self, BattlePlayerActor* actor)
 
         if (flags)
         {
-            BattleData_18_108* prompt = g_battle->app->tutorial;
+            BattleTutorial* prompt = g_battle->app->tutorial;
 
-            if (prompt != 0 && prompt->unk16 == 9 && (flags & 3))
+            if (prompt != 0 && prompt->awaited_action == 9 && (flags & 3))
             {
-                prompt->unk16 = 0;
+                prompt->awaited_action = 0;
             }
 
             actor->selected_target = self->target;
@@ -577,9 +576,9 @@ void handle_movement_input(BattleKernelFields* self)
             BattleState* battle = g_battle;
             float strength = 0.0f;
             reset_direction(&direction);
-            BattleData_18_108* tutorial = battle->app->tutorial;
+            BattleTutorial* tutorial = battle->app->tutorial;
 
-            if (tutorial == 0 || !(tutorial->unk18 & 1))
+            if (tutorial == 0 || !(tutorial->flags & 1))
             {
                 s32 stick_x = self->left_x;
                 s32 stick_y = self->left_y;
@@ -659,26 +658,26 @@ void handle_movement_input(BattleKernelFields* self)
 
                 if (direction.x != 0.0f || direction.z != 0.0f)
                 {
-                    if (tutorial != 0 && tutorial->unk16 == 1)
+                    if (tutorial != 0 && tutorial->awaited_action == 1)
                     {
-                        tutorial->unk16 = 0;
+                        tutorial->awaited_action = 0;
                     }
 
                     note_player_input();
                 }
             }
 
-            s32 dodges_with_buttons = (u8)g_battle->settings->unk24_bits.bit5;
+            s32 dodges_with_buttons = (u8)g_battle->settings->unk25_bit1;
 
             if (state == 0 && ((dodges_with_buttons == 0 && (self->held_buttons & 0x100) && (self->pressed_buttons & 0xF0)) ||
                                (dodges_with_buttons != 0 && !uses_stick && self->has_moved)))
             {
-                if ((tutorial == 0 || !(tutorial->unk18 & 0x80)) &&
+                if ((tutorial == 0 || !(tutorial->flags & 0x80)) &&
                     try_dodge((BattleKernelFields*)self, (Battle21CF80Object2*)actor, (FieldVec4A*)&direction))
                 {
-                    if (tutorial != 0 && tutorial->unk16 == 2)
+                    if (tutorial != 0 && tutorial->awaited_action == 2)
                     {
-                        tutorial->unk16 = 0;
+                        tutorial->awaited_action = 0;
                     }
 
                     note_player_input();
@@ -823,8 +822,8 @@ s32 update_target_selection(BattleKernelFields* self)
         start_target_selection(self->selector, kind, sides, marked_sides, has_one_target, range);
         BattleTargetSelector* selector = self->selector;
         selector->is_active = 1;
-        ((BattleTargetSelector*)selector)->unkbe = 1;
-        set_camera_mode((Battle2492C0Object6*)self->camera, 2, 1);
+        selector->is_packet_ready = 1;
+        set_camera_mode((BattleCamera*)self->camera, 2, 1);
 
         if (self->selection_kind == 0)
         {
@@ -883,7 +882,7 @@ s32 update_target_selection(BattleKernelFields* self)
                 if (self->selection_kind == 2 && result == 1)
                 {
                     set_item_targets((BattlePlayerActor*)self->characters->actors[g_battle->status->controlled_member], open_selector->chosen_count,
-                                     (const s32*)&open_selector->chosen_targets);
+                                     &open_selector->chosen_targets);
                 }
                 else
                 {
@@ -916,7 +915,7 @@ void set_player_target(BattleKernelFields* self, BattleActor* new_target, s32 fo
         // TODO: My guess is that the test for null was in a helper taking a pointer to the target; the order of the loads only comes out right this way.
         if (*(const BattleActor**)&new_target == 0 || new_target->is_enemy == 0)
         {
-            find_nearest_actor(self->characters, (Battle273110Object4*)actor, (Battle273110Object5*)&new_target, 2);
+            find_nearest_actor(self->characters, (BattleActor*)actor, (BattleActor**)&new_target, 2);
         }
 
         if (new_target != 0 && (self->target == 0 || battle_actor_is_down(self->target) || new_target != self->target || forced != 0))
@@ -1008,9 +1007,9 @@ void handle_member_switch(BattleKernelFields* self)
         return;
     }
 
-    BattleData_18_108* tutorial = g_battle->app->tutorial;
+    BattleTutorial* tutorial = g_battle->app->tutorial;
 
-    if (tutorial != 0 && (tutorial->unk18 & 0x40))
+    if (tutorial != 0 && (tutorial->flags & 0x40))
     {
         return;
     }
@@ -1027,9 +1026,9 @@ void handle_member_switch(BattleKernelFields* self)
             next = self->characters->party_count - 1;
         }
 
-        if (tutorial != 0 && tutorial->unk16 == 3)
+        if (tutorial != 0 && tutorial->awaited_action == 3)
         {
-            tutorial->unk16 = 0;
+            tutorial->awaited_action = 0;
         }
     }
 
@@ -1042,9 +1041,9 @@ void handle_member_switch(BattleKernelFields* self)
             next = 0;
         }
 
-        if (tutorial != 0 && tutorial->unk16 == 3)
+        if (tutorial != 0 && tutorial->awaited_action == 3)
         {
-            tutorial->unk16 = 0;
+            tutorial->awaited_action = 0;
         }
     }
 
@@ -1070,7 +1069,7 @@ void handle_member_switch(BattleKernelFields* self)
 
         if (self->step != 1)
         {
-            set_camera_mode((Battle2492C0Object6*)self->camera, 0, 1);
+            set_camera_mode((BattleCamera*)self->camera, 0, 1);
             BattleKernelCamera* camera = self->camera;
             camera->unk194 = 1.0f;
             camera->unk198 = 0.0f;
@@ -1101,7 +1100,7 @@ void handle_member_switch(BattleKernelFields* self)
                 i++;
             }
 
-            set_camera_mode((Battle2492C0Object6*)self->camera, 7, 1);
+            set_camera_mode((BattleCamera*)self->camera, 7, 1);
             BattleKernelCamera* camera = self->camera;
             camera->unk194 = 1.0f;
             camera->unk198 = first;
@@ -1115,7 +1114,7 @@ void handle_member_switch(BattleKernelFields* self)
             if (old_state == 0 || old_state == 8 || old_state == 0x10 || old_state == 4)
             {
                 BattleActor* nearest;
-                find_nearest_actor(self->characters, (Battle273110Object4*)old_member, (Battle273110Object5*)&nearest, 2);
+                find_nearest_actor(self->characters, (BattleActor*)old_member, (BattleActor**)&nearest, 2);
                 old_member->target = nearest;
             }
         }
@@ -1144,21 +1143,6 @@ struct Battle21E2C0ObjectBitsf4
     u8 bit0 : 1;
     u8 bit1 : 1;
     u8 bit2 : 6;
-};
-
-struct Battle21E2C0Object
-{
-    u8 unk00[0x84];
-    float unkb0;
-    u8 unkb4[0x20];
-    s32 unkdc;
-    s32 unke0;
-    u8 unke4[0x10];
-    union
-    {
-        u8 unkf4;
-        Battle21E2C0ObjectBitsf4 unkf4_bits;
-    };
 };
 
 struct Battle21E2C0Object3
@@ -1201,7 +1185,7 @@ static inline Battle21E2C0Object3* find_record(Battle21E2C0Object3* records, s32
  * @param self Battle kernel.
  * @param item_number Number of the item, 1 to 3000.
  */
-void start_item_target_selection(Battle21E2C0Object* self, s16 item_number)
+void start_item_target_selection(BattleKernelFields* self, s16 item_number)
 {
     Battle21E2C0Object3* record = find_record((Battle21E2C0Object3*)D_1B6578, item_number);
     s32 selectable = 0;
@@ -1235,10 +1219,10 @@ void start_item_target_selection(Battle21E2C0Object* self, s16 item_number)
         selectable = 6;
     }
 
-    self->unkf4_bits.bit1 = 1;
-    self->unkdc = 2;
-    self->unke0 = selectable;
-    self->unkb0 = range;
+    self->is_selecting_item_target = 1;
+    self->selection_kind = 2;
+    self->selectable_targets = selectable;
+    self->target_range = range;
 }
 
 /**
@@ -1275,9 +1259,9 @@ u8 try_open_menu(BattleKernelFields* self)
         trophies->unk16 = 1;
     }
 
-    BattleData_18_108* tutorial = g_battle->get_unk18()->tutorial;
+    BattleTutorial* tutorial = g_battle->get_unk18()->tutorial;
 
-    if (tutorial != 0 && (tutorial->unk18 & 0x10))
+    if (tutorial != 0 && (tutorial->flags & 0x10))
     {
         return 0;
     }
@@ -1287,7 +1271,7 @@ u8 try_open_menu(BattleKernelFields* self)
     BattleStatus* current = g_battle->status;
     current->pause_flags |= 2;
     menu->step = 1;
-    set_camera_mode((Battle2492C0Object6*)self->camera, 7, 1);
+    set_camera_mode((BattleCamera*)self->camera, 7, 1);
     self->idle_time = 0;
     self->step = 1;
     ignore_held_attacks(self);
@@ -1370,7 +1354,7 @@ void update_battle_control(BattleKernelFields* self)
         {
             if (self->has_moved && state != 8 && state != 0x10)
             {
-                set_camera_mode((Battle2492C0Object6*)self->camera, 0, 1);
+                set_camera_mode((BattleCamera*)self->camera, 0, 1);
                 BattleKernelCamera* camera = self->camera;
                 camera->unk194 = 1.0f;
                 camera->unk198 = 0;
@@ -1384,9 +1368,9 @@ void update_battle_control(BattleKernelFields* self)
 
                 if (!(self->idle_time <= limit) && self->camera->mode_time_left <= 0.0f)
                 {
-                    if (g_battle->app->tutorial == 0 || g_battle->app->tutorial->unk1d == 0)
+                    if (g_battle->app->tutorial == 0 || g_battle->app->tutorial->keeps_target_camera == 0)
                     {
-                        set_camera_mode((Battle2492C0Object6*)self->camera, 1, 0);
+                        set_camera_mode((BattleCamera*)self->camera, 1, 0);
                         self->idle_time = 95.0f;
                     }
                 }
@@ -1394,14 +1378,14 @@ void update_battle_control(BattleKernelFields* self)
 
             if (state == 0 || state == 4)
             {
-                if (!(g_battle->settings->unk24_bits.bit2 & 0xFF) || self->target == 0 || battle_actor_is_down(self->target))
+                if (!(g_battle->settings->unk24_bit6 & 0xFF) || self->target == 0 || battle_actor_is_down(self->target))
                 {
                     set_player_target(self, 0, 0);
                 }
 
                 if ((member->state == 0 || member->state == 4) && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member) &&
                     !(member->disable_flags & 0x1F) && !(character_flags(member->record) & 0x36) &&
-                    (g_battle->app->tutorial == 0 || !(g_battle->app->tutorial->unk18 & 0x200)) && (g_battle->settings->unk24_bits.bit2 & 0xFF) &&
+                    (g_battle->app->tutorial == 0 || !(g_battle->app->tutorial->flags & 0x200)) && (g_battle->settings->unk24_bit6 & 0xFF) &&
                     (self->pressed_buttons & self->target_buttons))
                 {
                     battle_actor_set_state((Battle2A0720Object4*)self->characters->actors[g_battle->status->controlled_member], 0);
@@ -1423,7 +1407,7 @@ void update_battle_control(BattleKernelFields* self)
         {
             if (self->escape_view_step == 0)
             {
-                set_camera_mode((Battle2492C0Object6*)self->camera, 0xB, 1);
+                set_camera_mode((BattleCamera*)self->camera, 0xB, 1);
                 self->escape_view_time = 35.0f;
                 self->escape_view_actor = self->characters->actors[g_battle->status->controlled_member];
                 self->escape_view_step++;
@@ -1474,7 +1458,7 @@ void update_battle_control(BattleKernelFields* self)
                 if (result == 0)
                 {
                     self->is_item_target_chosen = 0;
-                    set_camera_mode((Battle2492C0Object6*)self->camera, 7, 1);
+                    set_camera_mode((BattleCamera*)self->camera, 7, 1);
                 }
                 else
                 {
@@ -1488,7 +1472,7 @@ void update_battle_control(BattleKernelFields* self)
 
         if (g_battle->app->menu->step == 0)
         {
-            set_camera_mode((Battle2492C0Object6*)self->camera, 0, 1);
+            set_camera_mode((BattleCamera*)self->camera, 0, 1);
             BattleKernelCamera* camera = self->camera;
             camera->unk194 = 1.0f;
             camera->unk198 = 0;
@@ -1507,16 +1491,16 @@ void update_battle_control(BattleKernelFields* self)
         if (result >= 0)
         {
             BattlePlayerActor* member;
-            BattleData_18_108* tutorial = g_battle->app->tutorial;
+            BattleTutorial* tutorial = g_battle->app->tutorial;
 
-            if (result == 0 || (tutorial != 0 && tutorial->unk16 == 5))
+            if (result == 0 || (tutorial != 0 && tutorial->awaited_action == 5))
             {
-                if (tutorial != 0 && tutorial->unk16 == 5)
+                if (tutorial != 0 && tutorial->awaited_action == 5)
                 {
-                    tutorial->unk16 = 0;
+                    tutorial->awaited_action = 0;
                 }
 
-                set_camera_mode((Battle2492C0Object6*)self->camera, 7, 1);
+                set_camera_mode((BattleCamera*)self->camera, 7, 1);
             }
             else if (result != 3)
             {
@@ -1524,16 +1508,16 @@ void update_battle_control(BattleKernelFields* self)
 
                 if (!func_00297650(member))
                 {
-                    set_camera_mode((Battle2492C0Object6*)self->camera, 3, 1);
+                    set_camera_mode((BattleCamera*)self->camera, 3, 1);
                     BattleKernelCamera* camera = self->camera;
                     camera->unk194 = 1.0f;
                     camera->unk198 = 110.0f;
                     camera->unk19c = 35.0f;
                 }
 
-                if (tutorial != 0 && tutorial->unk16 == 9)
+                if (tutorial != 0 && tutorial->awaited_action == 9)
                 {
-                    tutorial->unk16 = 0;
+                    tutorial->awaited_action = 0;
                 }
 
                 if (result == 1)
@@ -1563,9 +1547,9 @@ void update_battle_control(BattleKernelFields* self)
 
     if (status_of(g_battle)->unk07_bits.is_escaping == 0 && !self->is_strategy_page_open && (self->pressed_buttons & 0x200))
     {
-        BattleData_18_108* tutorial = g_battle->app->tutorial;
+        BattleTutorial* tutorial = g_battle->app->tutorial;
 
-        if (tutorial == 0 || !(tutorial->unk18 & 0x20))
+        if (tutorial == 0 || !(tutorial->flags & 0x20))
         {
             LibCharacterEquipment* equipment = (LibCharacterEquipment*)self->characters->actors[g_battle->status->controlled_member]->get_equipment();
             s32 strategy = equipment->battle_strategy;
@@ -1590,9 +1574,9 @@ void update_battle_control(BattleKernelFields* self)
             }
         }
 
-        if (tutorial != 0 && tutorial->unk16 == 4)
+        if (tutorial != 0 && tutorial->awaited_action == 4)
         {
-            tutorial->unk16 = 0;
+            tutorial->awaited_action = 0;
         }
 
         note_player_input();
@@ -1611,12 +1595,12 @@ struct Battle21F1B0Object
 struct Battle21F1B0Object12
 {
     u8 unk00[0x80];
-    BattleClass15C5A0* unk80;
+    BattleRadar* unk80;
     Battle21F1B0Object6* unk84;
     Battle21F1B0Object7* unk88;
     u8 unk8c[0x4];
     Battle21F1B0Object4* unk90;
-    BattleData_18_98* unk94;
+    BattleHitCounter* unk94;
     BattleCooldownIcons* unk98;
 };
 
@@ -1757,12 +1741,12 @@ void close_battle_interface(Battle21F1B0Object* self)
         }
     }
 
-    BattleData_18_98* hit_counter = ((Battle21F1B0Object12*)g_battle->app)->unk94;
+    BattleHitCounter* hit_counter = ((Battle21F1B0Object12*)g_battle->app)->unk94;
     hit_counter->is_closing = 1;
 
-    if (hit_counter->unke0 < 2)
+    if (hit_counter->step < 2)
     {
-        hit_counter->unke0 = 2;
+        hit_counter->step = 2;
     }
 
     ((Battle21F1B0Object12*)g_battle->app)->unk84->unk129 = 1;
@@ -1820,16 +1804,16 @@ struct Battle21F460Object9
 struct Battle21F460Object10
 {
     u8 unk00[0x8C];
-    BattleClass15C500* unk8c;
+    BattleMemberPanels* unk8c;
     void* unk90;
     void* unk94;
     u8 unk98[0x4];
     void* unk9c;
     void* unka0;
     u8 unka4[0x4];
-    BattleClass15E690* unka8;
+    BattleWordPopups* unka8;
     u8 unkac[0x64];
-    BattleData_18_118* unk110;
+    BattleActor* unk110;
     u8 unk114[0x4];
 };
 
@@ -1854,20 +1838,18 @@ struct Battle21F460Object11
 struct Battle21F460Object12
 {
     u8 unk00[0x78];
-    BattleData_18_118* unk78[1];
+    BattleActor* unk78[1];
 };
 
 s32 func_00100E70(u32 size, s32 line, const char* file);
 
-s32 memset_guess(void* value0, s32 value1, s32 value2);
-
 /** @brief Construct the popups with an empty list. */
-inline BattleClass15E690::BattleClass15E690()
+inline BattleWordPopups::BattleWordPopups()
 {
     type_id = 0x4011;
     create_screen_packets(this, 0xC0);
     opacity = 1.0f;
-    memset_guess(popups, 0, sizeof(popups));
+    memset(popups, 0, sizeof(popups));
     init_sprite_tag(&sprite_tag);
 }
 
@@ -1877,13 +1859,13 @@ inline BattleClass15E690::BattleClass15E690()
  * @param member Character to point at.
  * @param target Object the cursor follows.
  */
-static inline void point_at(BattleTargetCursor* cursor, BattleData_18_118* member, s32 target)
+static inline void point_at(BattleTargetCursor* cursor, BattleActor* member, s32 target)
 {
     if (member != 0 && target != 0)
     {
         cursor->cursor_step = 1;
         cursor->gauge_step = 1;
-        cursor->unke4 = (s32)member;
+        cursor->owner = (s32)member;
         cursor->target = target;
     }
 }
@@ -1899,7 +1881,7 @@ void create_battle_interface(void* kernel)
     self->unk50 = (BattleTargetCursor*)new (503, D_3E0AC8) BattleTargetCursor;
     self->unk54 = new (504, D_3E0AC8) BattleActorMarker;
     self->unk58 = new (505, D_3E0AC8) BattleDirectionArrows;
-    BattleClass15C500* member_panels = new (508, D_3E0AC8) BattleClass15C500;
+    BattleMemberPanels* member_panels = new (508, D_3E0AC8) BattleMemberPanels;
 
     ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk8c = member_panels;
     member_panels->object_kind |= 4;
@@ -1917,9 +1899,9 @@ void create_battle_interface(void* kernel)
         ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk90 = bonus_gauge;
     }
 
-    BattleClass15E690* word_popups = new (537, D_3E0AC8) BattleClass15E690;
+    BattleWordPopups* word_popups = new (537, D_3E0AC8) BattleWordPopups;
     ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unka8 = word_popups;
-    BattleClass15C230* hit_counter = new (541, D_3E0AC8) BattleClass15C230;
+    BattleHitCounter* hit_counter = new (541, D_3E0AC8) BattleHitCounter;
     ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk94 = hit_counter;
     ((LibUpdateList*)g_renderer)->append_node(damage_numbers, -1);
     ((LibUpdateList*)g_renderer)->append_node(self->unk54, -1);
@@ -1937,14 +1919,14 @@ void create_battle_interface(void* kernel)
 
     ((LibUpdateList*)g_renderer)->append_node(member_panels, -1);
 
-    BattleData_18_118* member = self->unk40->unk78[((Battle21F460Object11*)((BattleState*)g_battle)->status)->unk00];
-    find_nearest_actor((BattleCharacterManager*)self->unk40, (Battle273110Object4*)member, (Battle273110Object5*)&self->unk5c, (u8)2);
+    BattleActor* member = self->unk40->unk78[((Battle21F460Object11*)((BattleState*)g_battle)->status)->unk00];
+    find_nearest_actor((BattleCharacterManager*)self->unk40, (BattleActor*)member, (BattleActor**)&self->unk5c, (u8)2);
     point_at(self->unk50, member, self->unk5c);
     ((BattlePlayerActor*)member)->selected_target = (void*)self->unk5c;
 
     for (s32 i = 0; i < 11; i++)
     {
-        BattleData_18_118* other = self->unk40->unk78[i];
+        BattleActor* other = self->unk40->unk78[i];
 
         if (other != 0 && ((BattleActor*)other)->is_enemy != 1 && !battle_actor_is_down((BattleActor*)other))
         {
@@ -1983,18 +1965,6 @@ struct Battle21FBA0ObjectBits2c
 {
     u8 bit0 : 7;
     u8 bit7 : 1;
-};
-
-struct Battle21FBA0Object7
-{
-    u8 unk00[0x1];
-    s8 unk01;
-    u8 unk02[0x1];
-    u8 unk03;
-    u8 unk04[0x98];
-    float unka8;
-    u8 unkac[0x10];
-    s32 unkc0[1];
 };
 
 struct Battle21FBA0Object5Bits126
@@ -2095,9 +2065,9 @@ void update_battle_ending(void* kernel)
 
         if (self->unk48 != 0)
         {
-            if (((BattleState*)g_battle)->dying_boss_count <= 0)
+            if (g_battle->dying_boss_count <= 0)
             {
-                ((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unk01 = 6;
+                g_battle->status->phase = 6;
             }
 
             g_update_list->append_node((void*)self->unk48, -1);
@@ -2107,7 +2077,7 @@ void update_battle_ending(void* kernel)
 
         break;
     case 4:
-        if ((u8)((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unk01 >= 8)
+        if (g_battle->status->phase >= 8)
         {
             Battle21FBA0Object5* fade = reinterpret_cast<Battle21FBA0Object5*>(new (405, D_3E0AC8) BattleScreenFade(10));
 
@@ -2117,7 +2087,7 @@ void update_battle_ending(void* kernel)
                 fade_settings.unk04 = 0;
                 fade_settings.unk08 = 0x80000000;
                 fade_settings.unk10 = 0;
-                fade_settings.unk14 = ((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unka8;
+                fade_settings.unk14 = g_battle->status->end_fade_time;
                 fade_settings.unk18 = 0;
                 fade_settings.unk1c = 0;
                 fade_settings.unk20 = 0;
@@ -2147,7 +2117,7 @@ void update_battle_ending(void* kernel)
     case 5:
         Battle21FBA0Object6* camera = self->unk44;
         float display_scale = camera->unk50;
-        display_scale += 0.04f * static_cast<float>(((BattleState*)g_battle)->frame_ticks);
+        display_scale += 0.04f * static_cast<float>(g_battle->frame_ticks);
 
         if (!(display_scale <= 1.0f))
         {
@@ -2159,11 +2129,11 @@ void update_battle_ending(void* kernel)
         if (self->unk88->unk126_bits.bit2 != 0)
         {
             camera->unk50 = 1.0f;
-            ((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unk01 = 9;
-            Battle21FBA0Object7* status = (Battle21FBA0Object7*)((BattleState*)g_battle)->status;
-            status->unk03 |= 1;
-            func_004F4740(((BattleState*)g_battle)->app->display, 0, 0);
-            battle_remove_pool_effects((Battle244290Object2*)(((BattleState*)g_battle)->app->effects), 4);
+            g_battle->status->phase = 9;
+            BattleStatus* status = g_battle->status;
+            status->requested_pause_flags |= 1;
+            func_004F4740(g_battle->app->display, 0, 0);
+            battle_remove_pool_effects((Battle244290Object2*)(g_battle->app->effects), 4);
             Battle21FBA0Object5* finished_fade = self->unk88;
 
             if (finished_fade != 0)
@@ -2179,7 +2149,7 @@ void update_battle_ending(void* kernel)
 
         break;
     case 6:
-        if (are_magic_scripts_idle((Battle264E00Object*)((Battle21FBA0Object8*)((BattleState*)g_battle)->app->magic)) != 0)
+        if (are_magic_scripts_idle((Battle264E00Object*)((Battle21FBA0Object8*)g_battle->app->magic)) != 0)
         {
             self->unkc0++;
             return;
@@ -2193,7 +2163,7 @@ void update_battle_ending(void* kernel)
             {
                 for (s32 j = 0; j < 4; j++)
                 {
-                    void* enemy_file = (void*)((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unkc0[j];
+                    void* enemy_file = (void*)g_battle->status->enemy_file_allocations[j];
 
                     if (enemy_file != 0)
                     {
@@ -2201,7 +2171,7 @@ void update_battle_ending(void* kernel)
                     }
                 }
 
-                Battle21FBA0Object8* magic = (Battle21FBA0Object8*)((BattleState*)g_battle)->app->magic;
+                Battle21FBA0Object8* magic = (Battle21FBA0Object8*)g_battle->app->magic;
 
                 if (magic != 0)
                 {
@@ -2209,8 +2179,8 @@ void update_battle_ending(void* kernel)
                     magic->func_slot10();
                 }
 
-                func_0024AD90(((BattleState*)g_battle)->app->effects);
-                BattleEffectManager* effects = ((BattleState*)g_battle)->app->effects;
+                func_0024AD90(g_battle->app->effects);
+                BattleEffectManager* effects = g_battle->app->effects;
                 effects->is_accepting = 0;
                 battle_remove_all_effects(effects);
                 self->unkc0 = 0;
@@ -2241,7 +2211,7 @@ struct BattleAppBuffers
  * @param battle Battle.
  * @return Application.
  */
-static inline const BattleData_18* app_of(const BattleState* battle)
+static inline const BattleApp* app_of(const BattleState* battle)
 {
     return battle->app;
 }
@@ -2407,7 +2377,7 @@ void FieldGlowBurst::update()
 
         break;
     default:
-        if (app_of(g_battle)->field_file_reader->unke8 & 1)
+        if (app_of(g_battle)->field_file_reader->is_finished)
         {
             LibListObject* debug_scene = (LibListObject*)g_battle->app->debug_scene;
 
@@ -2497,15 +2467,15 @@ void* construct_battle_kernel(Battle220570Object* kernel)
     self->is_interface_closed = 0;
     self->uses_stick = 0;
     self->has_attacked = 0;
-    BattleData_4* settings = g_battle->settings;
-    self->attack_buttons[0] = settings->unk00;
-    self->attack_buttons[1] = settings->unk02;
-    self->menu_buttons = settings->unk04;
-    self->target_buttons = settings->unk06;
-    self->previous_member_buttons = settings->unk08;
-    self->next_member_buttons = settings->unk0a;
-    self->unkbc = settings->unk0c;
-    self->unkbe = settings->unk0e;
+    LibSystemSettings* settings = g_battle->settings;
+    self->attack_buttons[0] = settings->confirm_buttons;
+    self->attack_buttons[1] = settings->cancel_buttons;
+    self->menu_buttons = settings->alternate_buttons;
+    self->target_buttons = settings->extra_buttons;
+    self->previous_member_buttons = settings->unk08[0];
+    self->next_member_buttons = settings->unk08[1];
+    self->unkbc = settings->unk08[2];
+    self->unkbe = settings->unk08[3];
     self->escape_view_step = 0;
     self->gauge_value = func_00410A60(g_battle->bonus_values);
     self->shutdown_time = 0;

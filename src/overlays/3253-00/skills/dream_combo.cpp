@@ -73,7 +73,7 @@ void update_dream_combo_skill(BattlePeppitaActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
@@ -98,8 +98,8 @@ void update_dream_combo_skill(BattlePeppitaActor* self)
 
                     if (slot >= 0)
                     {
-                        effect->unk290 = 4;
-                        effect->unk294 = slot;
+                        effect->pool = 4;
+                        effect->slot = slot;
                         effect->hit_mode = 2;
                         self->ability_effect.pool = 4;
                         has_failed = 0;
@@ -237,7 +237,7 @@ void func_002C6FC0(BattlePeppitaActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 ability = self->ability;
             attack->attack_kind = 2;
@@ -262,9 +262,9 @@ void func_002C6FC0(BattlePeppitaActor* self)
                     if (slot >= 0)
                     {
                         attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(record, 3), battle_get_indexed_entry(record, 4));
-                        attack->unk290 = 2;
+                        attack->pool = 2;
                         has_failed = 0;
-                        attack->unk294 = slot;
+                        attack->slot = slot;
                         attack->hit_interval = 10.0f;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 46.0f, 105.0f);
                         s32 window = add_attack_window((Battle3C8390Object2*)attack, 8, 101.0f, 150.0f);

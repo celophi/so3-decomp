@@ -3,9 +3,6 @@
 
 #include "types.h"
 
-struct Battle280310Object4;
-struct Battle281180Object14;
-struct Battle2817A0Object2;
 class BattleActor;
 
 /**
@@ -24,18 +21,18 @@ void blend_tint(BattleActor* self);
  * @param duration Time the change takes.
  * TODO: My guess is that the three tints belong to these conditions, from the character flags that are tested.
  */
-void start_condition_tint(Battle280310Object4* self, u8 tint, float duration);
+void start_condition_tint(BattleActor* self, u8 tint, float duration);
 
 /**
  * @brief Copy the palettes of every texture of an actor's model, and make gray versions for tinting.
  * @param self Actor to set up.
  */
-void create_tint_palettes(Battle281180Object14* self);
+void create_tint_palettes(BattleActor* self);
 
 /**
  * @brief Free the palettes that were made for tinting.
  * @param self Actor that owns them.
  */
-void free_tint_palettes(Battle2817A0Object2* self);
+void free_tint_palettes(BattleActor* self);
 
 #endif

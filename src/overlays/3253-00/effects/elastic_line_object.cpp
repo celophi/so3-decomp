@@ -1202,11 +1202,11 @@ void update_elastic_line_emission(LibImageModel* self)
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             emit_elastic_lines_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 

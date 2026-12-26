@@ -35,6 +35,14 @@ public:
 
     virtual void on_hit_ground();
 
+    /**
+     * @brief Hit an actor with the cord and remember that it was caught.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param hit_actor Actor that was hit.
+     */
+    void hit_actor_with_beyond_lure(void* origin, void* point, void* hit_actor);
+
     Battle2BCB50Object* tip;
     BattleActor* hit_actor;
     u8 is_ending;
@@ -56,27 +64,5 @@ void reset_beyond_lure(Battle2BABD0Object7* self);
  * TODO: My guess is that the value lowered by 800 is the size used to test whether the shape is visible.
  */
 void stop_beyond_lure(Battle2BADB0Object7* self);
-
-/**
- * @brief Give up on the caught actor and start to pull the cord back.
- * @param self Peppita.
- */
-void retract_beyond_lure(BattlePeppitaActor* self);
-
-/**
- * @brief Check whether the caught actor is still at the end of the cord and can be hit.
- * @param self Peppita.
- * @return Nonzero if it is still caught.
- */
-s32 is_lure_target_caught(BattlePeppitaActor* self);
-
-/**
- * @brief Update the ability that throws a cord at the target.
- *
- * The cord stretches for 8 ticks. An actor it catches is either pulled to Peppita, or she pulls herself to it and hits it. Without a catch the cord comes back.
- *
- * @param self Peppita.
- */
-void update_beyond_lure_skill(BattlePeppitaActor* self);
 
 #endif

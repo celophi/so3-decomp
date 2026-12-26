@@ -124,33 +124,31 @@ s32 is_off_screen(BattleState* battle, const FieldVec4A* position)
     return 0;
 }
 
-s32 memset_guess(void* object0, s32 value1, s32 value2);
-
 /**
  * @brief Fill the shared battle state: controllers, the viewport of the display, and the system settings and party
  *        records of the resident data.
  * @param self Battle state.
  * @param app Battle application, which holds the controllers and the display.
  */
-void init_battle_data(BattleState* self, BattleData_18* app)
+void init_battle_data(BattleState* self, BattleApp* app)
 {
-    memset_guess(self, 0, 120);
+    memset(self, 0, 120);
     self->app = app;
     self->pads = (BattlePads*)app->pads;
-    BattleData_18_14* display = (BattleData_18_14*)self->app->display;
-    self->aspect_ratio = 1.3333334f * (1.0714285f * display->unk3c6e) / display->unk3c6c;
-    self->viewport_left = 0x800 - display->unk3c6c / 2;
-    self->viewport_top = 0x800 - display->unk3c6e / 2;
-    self->viewport_right = 0x800 + display->unk3c6c / 2;
-    self->viewport_bottom = 0x800 + display->unk3c6e / 2;
+    LibDisplay* display = (LibDisplay*)self->app->display;
+    self->aspect_ratio = 1.3333334f * (1.0714285f * display->display_area.height) / display->display_area.width;
+    self->viewport_left = 0x800 - display->display_area.width / 2;
+    self->viewport_top = 0x800 - display->display_area.height / 2;
+    self->viewport_right = 0x800 + display->display_area.width / 2;
+    self->viewport_bottom = 0x800 + display->display_area.height / 2;
     ((LibDisplay*)display)->get_area_scale((float*)&self->area_scale_x, (float*)&self->area_scale_y);
     self->viewport_width = self->viewport_right - self->viewport_left;
     self->viewport_height = self->viewport_bottom - self->viewport_top;
     s32 entries = (s32)resident_get_entry_table(resident_get_system());
-    self->settings = (BattleData_4*)(resident_find_entry((void*)entries, 1));
+    self->settings = (LibSystemSettings*)(resident_find_entry((void*)entries, 1));
     self->party_records = (void*)(resident_find_entry((void*)entries, 2));
     self->party_equipment = (void*)(resident_find_entry((void*)entries, 3));
-    self->bonus_values = (BattleData_10*)(resident_find_entry((void*)entries, 7));
+    self->bonus_values = (LibProtectedValues*)(resident_find_entry((void*)entries, 7));
     self->field_values = (Battle220790Object2*)(resident_find_entry((void*)entries, 4));
 }
 

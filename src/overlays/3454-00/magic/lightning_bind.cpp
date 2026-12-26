@@ -58,70 +58,10 @@ public:
     s8 unk70;
 };
 
-class Battle386850Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Shoot the lightning of Lightning Blast from the hand of the caster toward the first target.
- * @param self Spell script.
  */
-void create_lightning_blast(BattleMagicScript* self)
+void BattleMagicScript::create_lightning_blast()
 {
     FieldVec4A position;
     FieldVec4A goal;
@@ -154,21 +94,21 @@ void create_lightning_blast(BattleMagicScript* self)
 
     if (blast != 0)
     {
-        Battle386850Object2* hand = (Battle386850Object2*)self->caster->control_joint2;
+        LibTransform* hand = (LibTransform*)caster->control_joint2;
 
-        if (hand->unk61 == 0)
+        if (hand->matrix_ready == 0)
         {
-            hand->func_slot60();
+            hand->update_transform_matrix();
         }
 
-        position.x = hand->unk9c;
-        position.y = hand->unkac;
-        position.z = hand->unkbc;
+        position.x = hand->transform.m[0][3];
+        position.y = hand->transform.m[1][3];
+        position.z = hand->transform.m[2][3];
         position.w = 1.0f;
-        BattleActorBody* target_actor = (BattleActorBody*)self->targets[0];
+        BattleActorBody* target_actor = (BattleActorBody*)targets[0];
         goal = target_actor->position;
         goal.y -= 0.5f * target_actor->height;
-        func_004CCBE0(((u8*)&self->caster->rotation), &direction);
+        func_004CCBE0(((u8*)&caster->rotation), &direction);
         turn_direction_by_yaw_pitch(&position, &goal, (Battle3AE190Object*)&direction, 0.5235988f, 0.7853982f);
         direction.w = 0.0f;
         position.x += 20.0f * direction.x;
@@ -176,10 +116,10 @@ void create_lightning_blast(BattleMagicScript* self)
         blast->unk40 = direction;
         blast->unk30 = position;
         blast->unk54 = target_actor;
-        blast->unk50 = self->caster;
+        blast->unk50 = caster;
         blast->unk64 = 0;
         blast->unk68 = 4;
-        blast->unk58 = battle_get_indexed_entry(&self->data, (s32)0);
+        blast->unk58 = battle_get_indexed_entry(&data, (s32)0);
         bool has_failed = 1;
 
         if (blast->func_slot1C() != 0)
@@ -188,14 +128,14 @@ void create_lightning_blast(BattleMagicScript* self)
 
             if (slot >= 0)
             {
-                if (self->unkd6_bits.touches_ground != 0)
+                if (state.is_chained != 0)
                 {
-                    blast->unk6c = from_sixteenths(self->caster->get_chain_bonus());
+                    blast->unk6c = from_sixteenths(caster->get_chain_bonus());
                 }
 
-                self->effects[0].slot = slot;
+                effects[0].slot = slot;
                 has_failed = 0;
-                self->effects[0].pool = 2;
+                effects[0].pool = 2;
             }
         }
 
@@ -207,8 +147,8 @@ void create_lightning_blast(BattleMagicScript* self)
         }
     }
 
-    self->effects[0].effect = (BattleEffect*)blast;
-    self->sequencer = (BattleSequencer*)(int)battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, (s32)1));
+    effects[0].effect = (BattleEffect*)blast;
+    sequencer = (BattleSequencer*)(int)battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, (s32)1));
 }
 
 struct Battle386B50Object2
@@ -219,81 +159,80 @@ struct Battle386B50Object2
 
 /**
  * @brief Run the spell Lightning Blast. It ends when the lightning is over; the caster is free after 45 ticks.
- * @param self Spell script.
  */
-void update_lightning_blast_spell(BattleMagicScript* self)
+void BattleMagicScript::update_lightning_blast_spell()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            self->step = 1;
-            LibCharacterRecord* record = (LibCharacterRecord*)((s32)self->caster->record + 0);
+            step = 1;
+            LibCharacterRecord* record = (LibCharacterRecord*)((s32)caster->record + 0);
             s32 character_id = record->character_id;
 
-            if (self->unkd6_bits.has_experience_bonus == 0 || character_id != 2)
+            if (state.is_file_borrowed == 0 || character_id != 2)
             {
-                create_magic_start_rings(self, 0, 0.75f);
+                create_magic_start_rings(0, 0.75f);
             }
 
-            if (self->unkd6_bits.has_experience_bonus != 0)
+            if (state.is_file_borrowed != 0)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                state.is_caster_free = 1;
             }
 
-            create_lightning_blast(self);
+            create_lightning_blast();
             break;
         case 1:
-            if (self->sequencer != 0)
+            if (this->sequencer != 0)
             {
-                float sequence_time = self->second_timer + g_frame_ticks;
-                self->second_timer = sequence_time;
+                float sequence_time = second_timer + g_frame_ticks;
+                second_timer = sequence_time;
 
                 if (!(sequence_time < 35.0f))
                 {
-                    void* sequencer = self->sequencer;
+                    void* sequencer = this->sequencer;
 
                     if (sequencer != 0)
                     {
                         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 20);
-                        self->sequencer = 0;
+                        this->sequencer = 0;
                     }
                 }
             }
 
-            Battle386B50Object2* blast = (Battle386B50Object2*)self->effects[0].effect;
+            Battle386B50Object2* blast = (Battle386B50Object2*)effects[0].effect;
 
             if (blast != 0 && blast->unk70 != 0)
             {
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->effects[0].pool, self->effects[0].slot);
-                self->effects[0].effect = 0;
-                self->step = 2;
+                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, effects[0].pool, effects[0].slot);
+                effects[0].effect = 0;
+                step = 2;
             }
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer + g_frame_ticks;
-            self->timer = time;
+            float time = timer + g_frame_ticks;
+            timer = time;
 
             if (!(time < 45.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                state.is_caster_free = 1;
             }
         }
     }

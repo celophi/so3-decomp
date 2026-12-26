@@ -135,7 +135,7 @@ void update_pluto_horn_skill(BattleMariaActor* self)
                     laser->max_length = 800.0f;
                     laser->inverse_max_length = 1.0f / 800.0f;
                     get_laser_aim(laser)->unk4 = 400.0f;
-                    set_hit_flash((Battle3B4160Object*)&laser->unk290, 0x11, 0);
+                    set_hit_flash((Battle3B4160Object*)&laser->pool, 0x11, 0);
                     laser->step_count = 3;
                     get_laser_aim(laser)->range = 2000.0f;
                     float speed = 150.0f;
@@ -176,8 +176,8 @@ void update_pluto_horn_skill(BattleMariaActor* self)
                         if (slot >= 0)
                         {
                             has_failed = 0;
-                            laser->unk290 = 2;
-                            laser->unk294 = slot;
+                            laser->pool = 2;
+                            laser->slot = slot;
                         }
                     }
 

@@ -121,7 +121,6 @@ struct WordNonzeroOwnertext_003906F0;
 class Battle39C0E0Object2;
 struct Battle39C3A0Object;
 struct Battle39C420Object7;
-class Battle3BE670Object2;
 struct Battle3CD610Object2;
 struct Battle3CD610Object3;
 struct Battle3CF430Object3;
@@ -1368,11 +1367,11 @@ inline BattlePoolCell3D64E0::~BattlePoolCell3D64E0()
 {
     if (unkc8 >= 0)
     {
-        BattleData_18_c0* tail_lines = g_battle->app->tail_lines;
+        BattleTailLines* tail_lines = g_battle->app->tail_lines;
 
         if (tail_lines != 0)
         {
-            BattlePoolRecord39C2C0* line = (BattlePoolRecord39C2C0*)(((BattleData_18_c0_4*)*(s32*)&tail_lines->unk04)->unk14 + (unkc8 << 7));
+            BattlePoolRecord39C2C0* line = (BattlePoolRecord39C2C0*)(((BattleTailLineModelData*)*(s32*)&tail_lines->unk04)->unk14 + (unkc8 << 7));
             line->unk7c = 1;
             line->unk78 = 0;
         }
@@ -1892,7 +1891,7 @@ void emit_sparks(Battle39C420Object5* self)
 
             if (has_tail_line)
             {
-                BattleData_18_c0* tail_lines = g_battle->app->tail_lines;
+                BattleTailLines* tail_lines = g_battle->app->tail_lines;
 
                 if (tail_lines != 0)
                 {
@@ -1911,7 +1910,7 @@ void emit_sparks(Battle39C420Object5* self)
                         tail_line->unk2c = tail_line_settings->unk2c != 0;
                         tail_line->unk2d = tail_line_settings->unk2d != 0;
                         tail_line->unk2e = tail_line_settings->unk2e;
-                        tail_line_index = add_tail_line(tail_lines->unk00, (Battle3BE670Object2*)((s32)tail_line));
+                        tail_line_index = add_tail_line(tail_lines->unk00, (BattleCellTailSource*)((s32)tail_line));
                     }
                 }
             }
@@ -1944,11 +1943,11 @@ void update_spark_emission(LibImageModel* self)
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             emit_sparks_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 

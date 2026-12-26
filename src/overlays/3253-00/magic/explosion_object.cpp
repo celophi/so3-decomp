@@ -214,29 +214,6 @@ struct Battle38FB60Object15
     u8 unk4a6;
 };
 
-struct Battle38FB60Motion
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-};
-
-struct Battle38FB60Ring
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    u32 unk44;
-    u8 unk48[0x8];
-};
-
 struct Battle38FB60Object8Bits126
 {
     u8 bit0 : 2;
@@ -273,23 +250,6 @@ struct Battle38FB60Object16
 };
 
 /**
- * @brief Set how one edge of a wave grows and how its alpha changes.
- * @param motion Edge to set.
- * @param start Growth per second at the start.
- * @param force Change of the growth per second.
- * @param speed Change of the alpha per second at the start.
- * @param pull Change of the alpha speed per second.
- */
-static inline void set_speed_and_force(Battle38FB60Motion* motion, const FieldVec4A* start, const FieldVec4A* force, float speed, float pull)
-{
-    motion->unk00 = *start;
-    vu0_scale_xyz(&motion->unk10, force, 0.5f);
-    motion->unk30 = speed;
-    motion->unk34 = pull;
-    motion->unk34 *= 0.5f;
-}
-
-/**
  * @brief Fill a vector with one scale for all three axes.
  * @param out Vector to fill.
  * @param scale Scale.
@@ -315,7 +275,7 @@ static inline FieldVec4A* make_scale(FieldVec4A* out, float scale)
 static inline void add_flash(void* flashes, const FieldVec4A* place, float scale, float value, float value2)
 {
     FieldVec4A size;
-    start_battle_camera_shake((BattleCamera*)flashes, (FieldVec4A*)(make_scale(&size, scale)), (FieldVec4A*)((void*)place), value, value2);
+    start_battle_camera_shake((BattleCamera*)flashes, (make_scale(&size, scale)), (FieldVec4A*)((void*)place), value, value2);
 }
 
 /**
@@ -331,7 +291,7 @@ void BattleExplosionEffect::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)self);
+    func_003AD2A0((BattleEffect*)self);
     float time = self->unk368;
 
     switch (self->unk36c)
@@ -373,19 +333,19 @@ void BattleExplosionEffect::update()
                 place.y -= 100.0f;
                 ring->set_translation_vector((LibVector4*)&place);
                 set_ring_shape((Battle3AE210Object*)ring, 0x70FFFFFF, 0, 1200.0f, 700.0f, 0.0f);
-                ring->unk298 = 0;
-                ring->unk29c = 0;
+                ring->end_mode = 0;
+                ring->end_limit = 0;
                 FieldVec4A speed;
                 clear_vector((LibVector4*)&speed);
                 speed.x = speed.y = -2800.0f;
                 FieldVec4A force;
                 clear_vector((LibVector4*)&force);
                 force.x = force.y = -3200.0f;
-                Battle38FB60Motion* first = (Battle38FB60Motion*)&ring->outer_velocity;
-                set_speed_and_force(first, &speed, &force, -500.0f, -300.0f);
+                BattleWaveMotion* first = &ring->outer;
+                first->set(speed, force, -500.0f, -300.0f);
                 bool started;
-                Battle38FB60Motion* second = (Battle38FB60Motion*)&ring->inner_velocity;
-                set_speed_and_force(second, &speed, &force, 0.0f, 0.0f);
+                BattleWaveMotion* second = &ring->inner;
+                second->set(speed, force, 0.0f, 0.0f);
                 started = false;
 
                 if (ring->owner_slot08() != 0)
@@ -395,8 +355,8 @@ void BattleExplosionEffect::update()
                     if (slot >= 0)
                     {
                         started = true;
-                        ring->unk290 = 2;
-                        ring->unk294 = slot;
+                        ring->pool = 2;
+                        ring->slot = slot;
                     }
                 }
 
@@ -430,20 +390,20 @@ void BattleExplosionEffect::update()
                     place.y -= 100.0f;
                     ring->set_translation_vector((LibVector4*)&place);
                     set_ring_shape((Battle3AE210Object*)ring, 0x70FFFFFF, 0, 200.0f, 0.0f, 0.0f);
-                    ring->unk298 = 0;
-                    ring->unk29c = 0.0f;
+                    ring->end_mode = 0;
+                    ring->end_limit = 0.0f;
                     FieldVec4A speed;
                     FieldVec4A force;
                     clear_vector((LibVector4*)&force);
                     clear_vector((LibVector4*)&speed);
                     speed.x = speed.y = 5000.0f;
                     force.x = force.y = 8000.0f;
-                    Battle38FB60Motion* first = (Battle38FB60Motion*)&ring->outer_velocity;
-                    set_speed_and_force(first, &speed, &force, -335.0f, -235.0f);
+                    BattleWaveMotion* first = &ring->outer;
+                    first->set(speed, force, -335.0f, -235.0f);
                     FieldVec4A none;
                     clear_vector((LibVector4*)&none);
-                    Battle38FB60Motion* second = (Battle38FB60Motion*)&ring->inner_velocity;
-                    set_speed_and_force(second, &none, &none, 0.0f, 0.0f);
+                    BattleWaveMotion* second = &ring->inner;
+                    second->set(none, none, 0.0f, 0.0f);
 
                     bool started = false;
 
@@ -454,8 +414,8 @@ void BattleExplosionEffect::update()
                         if (slot >= 0)
                         {
                             started = true;
-                            ring->unk290 = 2;
-                            ring->unk294 = slot;
+                            ring->pool = 2;
+                            ring->slot = slot;
                         }
                     }
 
@@ -539,15 +499,15 @@ void BattleExplosionEffect::update()
                     grid->segment_count = 0x24;
                     bool started = false;
 
-                    if (allocate_waves((Battle3A16D0Object3*)grid, 4) != 0)
+                    if (allocate_waves((BattleMultiWaveModel*)grid, 4) != 0)
                     {
-                        grid->unk938 = 1;
+                        grid->blend_mode = 1;
                         set_shared_texture((BattleBufferedModel*)grid, 0x2C, 1);
                         FieldVec4A place = self->unk60;
                         place.y = -30.0f;
                         grid->set_translation_vector((LibVector4*)&place);
-                        grid->unk298 = 0;
-                        grid->unk29c = 0;
+                        grid->end_mode = 0;
+                        grid->end_limit = 0;
 
                         if (grid->owner_slot08() != 0)
                         {
@@ -556,8 +516,8 @@ void BattleExplosionEffect::update()
                             if (slot >= 0)
                             {
                                 started = true;
-                                grid->unk290 = 2;
-                                grid->unk294 = slot;
+                                grid->pool = 2;
+                                grid->slot = slot;
                             }
                         }
                     }
@@ -603,53 +563,53 @@ void BattleExplosionEffect::update()
 
                 if (grid != 0)
                 {
-                    s32 index = find_free_wave((Battle39FF00Object2*)grid);
+                    s32 index = find_free_wave((BattleMultiWaveModel*)grid);
 
                     if (index >= 0)
                     {
-                        (s32) reset_wave((Battle39FE30Object2*)grid, index);
-                        Battle38FB60Ring* inner = (Battle38FB60Ring*)(s32)reset_wave_ring((Battle39FE80Object2*)grid, index);
-                        Battle38FB60Ring* outer = inner;
+                        (s32) reset_wave((BattleMultiWaveModel*)grid, index);
+                        BattleWaveRing* inner = reset_wave_ring((BattleMultiWaveModel*)grid, index);
+                        BattleWaveRing* outer = inner;
                         outer++;
-                        inner->unk30 = -500.0f;
-                        inner->unk34 = -300.0f;
-                        inner->unk38 = 1300.0f;
-                        inner->unk44 = 0x60808080;
-                        outer->unk30 = -500.0f;
-                        outer->unk34 = -300.0f;
-                        outer->unk38 = 700.0f;
-                        outer->unk44 = 0x60808080;
+                        inner->alpha_speed = -500.0f;
+                        inner->alpha_acceleration = -300.0f;
+                        inner->radius = 1300.0f;
+                        inner->color = 0x60808080;
+                        outer->alpha_speed = -500.0f;
+                        outer->alpha_acceleration = -300.0f;
+                        outer->radius = 700.0f;
+                        outer->color = 0x60808080;
                         FieldVec4A speed;
                         FieldVec4A force;
                         clear_vector((LibVector4*)&speed);
                         clear_vector((LibVector4*)&force);
                         speed.x = speed.y = 3000.0f;
                         force.x = force.y = 5000.0f;
-                        inner->unk00 = speed;
-                        inner->unk10 = force;
-                        outer->unk00 = speed;
+                        inner->velocity = speed;
+                        inner->acceleration = force;
+                        outer->velocity = speed;
                         force.x = force.y = 2200.0f;
-                        outer->unk10 = force;
-                        start_wave((Battle39FF50Object3*)grid, index);
+                        outer->acceleration = force;
+                        start_wave((BattleMultiWaveModel*)grid, index);
                     }
 
-                    index = find_free_wave((Battle39FF00Object2*)grid);
+                    index = find_free_wave((BattleMultiWaveModel*)grid);
 
                     if (index >= 0)
                     {
-                        (s32) reset_wave((Battle39FE30Object2*)grid, index);
-                        Battle38FB60Ring* inner = (Battle38FB60Ring*)(s32)reset_wave_ring((Battle39FE80Object2*)grid, index);
-                        Battle38FB60Ring* outer = inner;
+                        (s32) reset_wave((BattleMultiWaveModel*)grid, index);
+                        BattleWaveRing* inner = reset_wave_ring((BattleMultiWaveModel*)grid, index);
+                        BattleWaveRing* outer = inner;
                         outer++;
-                        inner->unk30 = -500.0f;
-                        inner->unk34 = -300.0f;
-                        inner->unk38 = 1200.0f;
-                        inner->unk3c = 400.0f;
-                        inner->unk44 = 0x60808080;
-                        outer->unk30 = -500.0f;
-                        outer->unk34 = -300.0f;
-                        outer->unk38 = 900.0f;
-                        outer->unk3c = -200.0f;
+                        inner->alpha_speed = -500.0f;
+                        inner->alpha_acceleration = -300.0f;
+                        inner->radius = 1200.0f;
+                        inner->height = 400.0f;
+                        inner->color = 0x60808080;
+                        outer->alpha_speed = -500.0f;
+                        outer->alpha_acceleration = -300.0f;
+                        outer->radius = 900.0f;
+                        outer->height = -200.0f;
                         FieldVec4A speed;
                         FieldVec4A force;
                         clear_vector((LibVector4*)&speed);
@@ -657,13 +617,13 @@ void BattleExplosionEffect::update()
                         speed.x = speed.y = 3000.0f;
                         speed.z = -2000.0f;
                         force.x = force.y = 5000.0f;
-                        inner->unk00 = speed;
-                        inner->unk10 = force;
+                        inner->velocity = speed;
+                        inner->acceleration = force;
                         speed.z = 0.0f;
-                        outer->unk00 = speed;
+                        outer->velocity = speed;
                         force.x = force.y = 2200.0f;
-                        outer->unk10 = force;
-                        start_wave((Battle39FF50Object3*)grid, index);
+                        outer->acceleration = force;
+                        start_wave((BattleMultiWaveModel*)grid, index);
                     }
                 }
             }
@@ -691,7 +651,7 @@ void BattleExplosionEffect::update()
 
         break;
     case 7:
-        if (!has_live_particles((Battle3B5CC0Object7*)self->unk290))
+        if (!has_live_particles((BattleEffectOwner*)self->unk290))
         {
             self->unk39d = 1;
         }

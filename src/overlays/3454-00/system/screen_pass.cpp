@@ -76,9 +76,9 @@ struct Battle1FECC0Object3
 #pragma optimization_level 4
 #pragma opt_loop_invariants off
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-u8 create_screen_packets(BattleScreenCallbackPass* self, s32 size)
+u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
 {
-    Battle1FECC0Object2* slot = (Battle1FECC0Object2*)self->packets;
+    Battle1FECC0Object2* slot = (Battle1FECC0Object2*)packets;
     s32 index = 0;
 
     do
@@ -272,7 +272,7 @@ BattleScreenPass::BattleScreenPass()
     opacity = 0.0f;
     is_first_packet_ready = 0;
     is_second_packet_ready = 0;
-    unkbe = 0;
+    is_packet_ready = 0;
     fill_index = 0;
     packet_index = 0;
 }

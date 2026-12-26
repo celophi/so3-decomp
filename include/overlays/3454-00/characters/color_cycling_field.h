@@ -9,13 +9,42 @@
 struct Battle266080Object2;
 struct Battle2689C0Object2;
 
-/**
- * @brief Construct a stage whose color changes, with the colors that the battle setup enables.
- * @param self Stage to construct.
- * @return The stage.
- */
-s32 construct_color_cycling_field(Battle2689C0Object2* self);
+/** Plain stage used for stage number 0, with vtable D_15F180 in main data. */
+class BattlePlainStage : public BattleStage
+{
+public:
+    BattlePlainStage();
 
-void* func_00268B10(Battle266080Object2* self);
+    virtual ~BattlePlainStage();
+
+    /** Advance the stage; it has nothing of its own to do. */
+    virtual void update();
+
+    /** Unused here. */
+    virtual void on_model_created();
+
+
+};
+
+/** Stage whose color keeps changing, with vtable D_15F130 in main data. */
+class BattleColorCyclingStage : public BattleStage
+{
+public:
+    BattleColorCyclingStage();
+
+    virtual ~BattleColorCyclingStage();
+
+    /** Let the color of the stage move from one enabled color to the next, with a rest in between. */
+    virtual void update();
+
+    /** Unused here. */
+    virtual void on_model_created();
+
+    s32 unk200;
+    s32 unk204;
+    s32 unk208;
+    s32 unk20c[4];
+    float unk21c;
+};
 
 #endif

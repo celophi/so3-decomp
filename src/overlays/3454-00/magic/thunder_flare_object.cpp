@@ -1,5 +1,6 @@
 #include "overlays/3454-00/magic/thunder_flare_object.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -19,26 +20,25 @@
 
 /**
  * @brief Let the beam shrink away: a beam that still works skips to its end. Count the ticks since then.
- * @param self Effect to work on.
  */
-void fade_out_thunder_flare(BattleThunderFlareEffect* self)
+void BattleThunderFlareEffect::fade_out_thunder_flare()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        u8 state = self->state;
+        u8 state = this->state;
 
         if (state < 2)
         {
-            self->state = 2;
-            self->unk36d = 1;
+            this->state = 2;
+            second_step = 1;
         }
         else if (state < 4)
         {
-            self->unk36d = 1;
+            second_step = 1;
         }
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 class Battle37E5E0Object3;
@@ -52,10 +52,7 @@ class Battle37E5E0Object19;
 class Battle37E5E0Object2;
 class Battle37E5E0Object4;
 class Battle37E5E0Object5;
-class Battle37E5E0Object6;
 class Battle37E5E0Object8;
-struct Battle37E5E0Object9;
-class Battle37F930Object;
 class Battle37F930Object3;
 struct Battle39C3A0Object;
 struct Battle3AAC80Object2;
@@ -99,8 +96,6 @@ struct Battle37DC70Object6
 s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s8 value5, u8 value6, s8 value7, void* value8, void* value9,
                         s32 value10, u8 value11, u8 value12);
 
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Hit every living actor inside the ball of lightning whose hit timer is over.
  * @param self Effect to work on.
@@ -122,7 +117,7 @@ void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
         if (attacked_actor != 0)
         {
             s32 hit_count = find_attack_targets((Battle272A10Object*)attacked_actor, self->unk338, self->unk2d0, &hits, 4,
-                                                (battle_get_side(target_actor, self->unk338) & 0xFF) + 1 & 0xFF, 0, 0, 0, 0, 0, 1);
+                                                (target_actor->battle_get_side(self->unk338) & 0xFF) + 1 & 0xFF, 0, 0, 0, 0, 0, 1);
             center = self->unk60;
             size = self->unk70;
             center.y -= 300.0f * size.x;
@@ -140,8 +135,8 @@ void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
                 {
                     if (attacked_actor->unk78[actor_index] == (s32)actor)
                     {
-                        if (self->unk308[actor_index] <= 0.0f && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                            is_actor_invincible(actor) == 0)
+                        if (self->unk308[actor_index] <= 0.0f && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                            actor->is_actor_invincible() == 0)
                         {
                             can_hit = 1;
                             self->unk308[actor_index] = self->unk350;
@@ -162,7 +157,7 @@ void hit_actors_with_thunder_flare(Battle37DC70Object5* self, s32 power)
                     vu0_load_vf3(&direction);
                     vu0_store_moved_back_vf1_vf3(&hit_position);
                     hit_position.y += 0.0001f;
-                    battle_apply_attack_hit(self->unk338, actor, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * power), 0, 0);
+                    ((BattleActor*)self->unk338)->battle_apply_attack_hit(actor, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * power), 0, 0);
                 }
 
                 hit++;
@@ -320,23 +315,6 @@ public:
     FieldVec4A unk9b0;
 };
 
-struct Battle37DEE0Object3
-{
-    FieldVec4A size;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
-};
-
-static inline void set_area(Battle37DEE0Object3* area, const FieldVec4A& size, const FieldVec4A& offset, float start, float end)
-{
-    area->size = size;
-    vu0_scale_xyz(area->unk10, &offset, 0.5f);
-    area->unk30 = start;
-    area->unk34 = end;
-    area->unk34 *= 0.5f;
-}
-
 static inline void place(FieldVec4A* vector, float x, float y, float z)
 {
     vector->x = x;
@@ -346,10 +324,9 @@ static inline void place(FieldVec4A* vector, float x, float y, float z)
 
 /**
  * @brief Send out two crossing shock waves from the ball of lightning.
- * @param self Effect to work on.
  * @param is_last Zero for the waves while the ball works, nonzero for the last ones.
  */
-void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last)
+void BattleThunderFlareEffect::create_thunder_flare_shock_waves(u8 is_last)
 {
     float inner_edge;
     float outer_edge;
@@ -364,8 +341,8 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
 
     if (g_battle->status->phase <= 5)
     {
-        position = self->position;
-        size = self->model_scale;
+        position = this->position;
+        size = model_scale;
         clear_vector((LibVector4*)&wave_size);
         clear_vector((LibVector4*)&wave_growth);
         position.y -= 300.0f * size.x;
@@ -421,18 +398,10 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
                 }
 
                 wave->func_slot20(&position);
-                Battle37DEE0Object3* area = (Battle37DEE0Object3*)&wave->unk970;
-                wave->unk970 = wave_size;
-                vu0_scale_xyz(area->unk10, &wave_growth, 0.5f);
-                area->unk30 = inner_edge;
-                area->unk34 = outer_edge;
-                area->unk34 *= 0.5f;
-                Battle37DEE0Object3* area2 = (Battle37DEE0Object3*)&wave->unk9b0;
-                area2->size = wave_size;
-                vu0_scale_xyz(area2->unk10, &wave_growth, 0.5f);
-                area2->unk30 = inner_edge;
-                area2->unk34 = outer_edge;
-                area2->unk34 *= 0.5f;
+                BattleWaveMotion* area = (BattleWaveMotion*)&wave->unk970;
+                area->set(wave_size, wave_growth, inner_edge, outer_edge);
+                BattleWaveMotion* area2 = (BattleWaveMotion*)&wave->unk9b0;
+                area2->set(wave_size, wave_growth, inner_edge, outer_edge);
 
                 if (index > 0)
                 {
@@ -523,9 +492,8 @@ public:
 
 /**
  * @brief Make the particles that fly around the ball of lightning.
- * @param self Effect to work on.
  */
-void create_thunder_flare_sparks(BattleThunderFlareEffect* self)
+void BattleThunderFlareEffect::create_thunder_flare_sparks()
 {
     Battle37E2E0Parameters settings;
     Battle37E2E0Object* emitter = (Battle37E2E0Object*)operator new(0x10, 0);
@@ -538,7 +506,7 @@ void create_thunder_flare_sparks(BattleThunderFlareEffect* self)
     if (emitter != 0)
     {
         emitter->func_slot10(&settings);
-        settings.position = self->position;
+        settings.position = position;
         settings.position.y -= 300.0f;
         settings.unk88 = 1;
         settings.unk8c = 8.0f;
@@ -567,7 +535,7 @@ void create_thunder_flare_sparks(BattleThunderFlareEffect* self)
 
         if (emitter->func_slot0C(&settings) != 0)
         {
-            self->sparks = (Battle37FD20Object4*)emitter;
+            sparks = (Battle37FD20Object4*)emitter;
         }
         else
         {
@@ -580,7 +548,7 @@ void create_thunder_flare_sparks(BattleThunderFlareEffect* self)
         }
     }
 
-    self->restarts_sparks = 0;
+    restarts_sparks = 0;
 }
 
 struct Battle37E480Parameters
@@ -628,28 +596,22 @@ public:
 
 /**
  * @brief Make the lightning that strikes out of the ball.
- * @param self Effect to work on.
  * @param height Not used.
  */
-void create_thunder_flare_bolts(BattleThunderFlareEffect* self, float height)
+void BattleThunderFlareEffect::create_thunder_flare_bolts(float height)
 {
     Battle37E480Parameters settings;
-    Battle37E480Object* bolts = (Battle37E480Object*)operator new(0x10, 0);
+    BattleThunderEmitter* bolts = new (0) BattleThunderEmitter;
 
     if (bolts != 0)
     {
-        bolts = (Battle37E480Object*)(s32)func_00398230((FieldArgumentStore12*)bolts);
-    }
-
-    if (bolts != 0)
-    {
-        bolts->func_slot10(&settings);
-        settings.position = self->position;
+        bolts->set_default_settings(&settings);
+        settings.position = position;
         settings.position.y -= 300.0f;
         settings.unk58 = 1;
         settings.unk5c = 50.0f;
         settings.unk64 = 300.0f;
-        settings.unk50 = self->thunder_texture;
+        settings.unk50 = thunder_texture;
         settings.unk54 = 1;
         settings.unk68 = 300.0f;
         settings.unk6c = 2000.0f;
@@ -667,16 +629,13 @@ void create_thunder_flare_bolts(BattleThunderFlareEffect* self, float height)
         settings.unka4 = 6;
         settings.unka8 = 300;
 
-        if (bolts->func_slot0C(&settings) != 0)
+        if (bolts->create_model(&settings) != 0)
         {
-            self->bolts = (Battle37FD20Object3*)bolts;
+            this->bolts = (Battle37FD20Object3*)bolts;
             return;
         }
 
-        if (bolts != 0)
-        {
-            bolts->func_slot08(1);
-        }
+        delete bolts;
 
         FlushCache(0);
     }
@@ -706,7 +665,7 @@ struct Battle37E5E0Object12
     Battle37E5E0Object2* unk470;
     Battle37E5E0Object3* unk474;
     Battle37E5E0Object4* unk478;
-    Battle37E5E0Object6* unk47c;
+    BattleThunderEmitter* unk47c;
     Battle37E5E0Object5* unk480;
     s32 unk484;
     u8 unk488[0xC];
@@ -917,6 +876,14 @@ public:
     virtual u8 func_slot18();
 };
 
+struct Battle37E5E0Object9
+{
+    u8 unk00[0x80];
+    float unk80;
+    float unk84;
+    float unk88;
+};
+
 class Battle37E5E0Object8
 {
 public:
@@ -1048,23 +1015,6 @@ public:
     Battle37E5E0Object9* unka80;
     u8 unka84[0x114];
     s32 unkb98;
-};
-
-class Battle37E5E0Object6
-{
-public:
-    Battle37E5E0Object19* unk00;
-    u8 unk04[0x8];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C(void* value0);
-
-    virtual void func_slot10(void* value0);
-
-    virtual void func_slot14();
-
-    virtual u8 func_slot18();
 };
 
 class Battle37E5E0Object19
@@ -1203,14 +1153,6 @@ struct Battle37E5E0Object13
     u8 unk0c[0x4];
 };
 
-struct Battle37E5E0Object9
-{
-    u8 unk00[0x80];
-    float unk80;
-    float unk84;
-    float unk88;
-};
-
 class Battle37E5E0Object11
 {
 public:
@@ -1334,9 +1276,9 @@ void BattleThunderFlareEffect::update()
         if (!(scale < 1.0f))
         {
             self->unk36c = 1;
-            create_thunder_flare_bolts((BattleThunderFlareEffect*)self, ground < height ? height - ground : 0.0f);
+            ((BattleThunderFlareEffect*)self)->create_thunder_flare_bolts(ground < height ? height - ground : 0.0f);
             time = 45.0f;
-            create_thunder_flare_sparks((BattleThunderFlareEffect*)self);
+            ((BattleThunderFlareEffect*)self)->create_thunder_flare_sparks();
         }
 
         height = ee_min(height, ground);
@@ -1417,7 +1359,7 @@ void BattleThunderFlareEffect::update()
             {
                 if (self->unk36e == 0)
                 {
-                    if (self->unk47c == 0 || !(self->unk47c->func_slot18() & 0xFF))
+                    if (self->unk47c == 0 || !(self->unk47c->has_live_cells() & 0xFF))
                     {
                         FieldVec4A normal;
                         FieldVec4A large;
@@ -1443,10 +1385,10 @@ void BattleThunderFlareEffect::update()
 
                         if (self->unk47c != 0 && g_battle->status->phase <= 5)
                         {
-                            self->unk47c->unk00->func_slotFC();
+                            ((Battle37E5E0Object19*)self->unk47c->model)->func_slotFC();
                         }
 
-                        create_thunder_flare_shock_waves((BattleThunderFlareEffect*)self, 0);
+                        ((BattleThunderFlareEffect*)self)->create_thunder_flare_shock_waves(0);
                         self->unk495 = 1;
                         set_all(&burst, 1.2f);
                         self->unk70 = burst;
@@ -1587,10 +1529,7 @@ void BattleThunderFlareEffect::update()
 
             if (self->unk47c != 0)
             {
-                if (self->unk47c != 0)
-                {
-                    self->unk47c->func_slot08(1);
-                }
+                delete self->unk47c;
 
                 self->unk47c = 0;
             }
@@ -1637,7 +1576,7 @@ void BattleThunderFlareEffect::update()
                 {
                     if (self->unk36e == 0)
                     {
-                        create_thunder_flare_shock_waves((BattleThunderFlareEffect*)self, 1);
+                        ((BattleThunderFlareEffect*)self)->create_thunder_flare_shock_waves(1);
                         self->unk36e = 1;
                     }
                     else
@@ -1694,18 +1633,13 @@ void BattleThunderFlareEffect::update()
             if (self->unk47c == 0 && g_battle->status->phase <= 5)
             {
                 Battle37E5E0Parameters data;
-                Battle37E5E0Object6* made = (Battle37E5E0Object6*)func_00100AC0(0x10, 0);
+                BattleThunderEmitter* made = new (0) BattleThunderEmitter;
 
-                if (made != 0)
-                {
-                    made = (Battle37E5E0Object6*)(s32)func_00398230((FieldArgumentStore12*)made);
-                }
-
-                Battle37E5E0Object6* target = made;
+                BattleThunderEmitter* target = (BattleThunderEmitter*)made;
 
                 if (target != 0)
                 {
-                    target->func_slot10(&data);
+                    target->set_default_settings(&data);
                     data.position = self->unk60;
                     data.unk58 = 1;
                     data.unk5c = 30.0f;
@@ -1730,17 +1664,14 @@ void BattleThunderFlareEffect::update()
                     data.unka4 = 10;
                     data.unka8 = 300;
 
-                    if (target->func_slot0C(&data) != 0)
+                    if (target->create_model(&data) != 0)
                     {
                         self->unk47c = target;
-                        target->unk00->func_slotFC();
+                        ((Battle37E5E0Object19*)target->model)->func_slotFC();
                     }
                     else
                     {
-                        if (target != 0)
-                        {
-                            target->func_slot08(1);
-                        }
+                        delete target;
 
                         func_00121FE0(0);
                     }
@@ -1776,10 +1707,7 @@ void BattleThunderFlareEffect::update()
 
             self->unk478 = 0;
 
-            if (self->unk47c != 0)
-            {
-                self->unk47c->func_slot08(1);
-            }
+            delete self->unk47c;
 
             self->unk47c = 0;
 
@@ -1816,152 +1744,8 @@ struct Battle37F930Object5
     u8 unk354[0x46];
     s8 unk39a;
     u8 unk39b[0xD5];
-    Battle37F930Object* unk470;
+    BattleDiscModel* unk470;
     Battle37F930Object3* unk474;
-};
-
-class Battle37F930Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x110];
-    s32 unk938;
-    u8 unk93c[0x14];
-    float unk950;
-    s32 unk954;
-    s32 unk958;
 };
 
 class Battle37F930Object3
@@ -2013,8 +1797,6 @@ public:
     s32 unk298;
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Load the ball of lightning and make its glow and its light.
  * @param self Effect to work on.
@@ -2037,42 +1819,42 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     clear_vector((LibVector4*)&color);
     self->unk70 = color;
-    set_model_render_mode((BattleModelObject*)self, 2);
+    ((BattleModelObject*)self)->set_model_render_mode(2);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
-    Battle37F930Object* glow = (Battle37F930Object*)func_00100AC0(0x960, 0);
+    BattleDiscModel* glow = (BattleDiscModel*)func_00100AC0(0x960, 0);
 
     if (glow != 0)
     {
-        glow = (Battle37F930Object*)func_003AAC80((Battle3AAC80Object2*)glow);
+        glow = (BattleDiscModel*)func_003AAC80((Battle3AAC80Object2*)glow);
     }
 
     if (glow != 0 && glow != 0)
     {
         position = self->unk60;
         position.y -= 300.0f;
-        glow->func_slot20(&position);
-        glow->unk950 = 430.0f;
-        glow->unk954 = 0xE6FF80;
-        glow->unk958 = 0;
-        glow->unk938 = 1;
+        glow->set_translation_vector((const LibVector4*)&position);
+        glow->radius = 430.0f;
+        glow->center_color = 0xE6FF80;
+        glow->edge_color = 0;
+        glow->blend_mode = 1;
         was_added = 0;
 
-        if (glow->func_slot108() != 0)
+        if (glow->owner_slot08() != 0)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), glow, 0, 2);
 
             if (slot >= 0)
             {
                 was_added = 1;
-                glow->unk820 = 2;
-                glow->unk824 = slot;
+                glow->pool = 2;
+                glow->slot = slot;
                 self->unk470 = glow;
             }
         }
 
         if (!was_added)
         {
-            glow->func_slot10();
+            glow->destroy();
             func_00121FE0(0);
         }
     }

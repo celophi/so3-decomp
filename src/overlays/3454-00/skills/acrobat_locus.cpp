@@ -23,26 +23,25 @@ class Battle2DC080Object;
 
 /**
  * @brief Stop Acrobat Locus early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_acrobat_locus(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_acrobat_locus()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -50,12 +49,12 @@ void stop_cliff_acrobat_locus(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -276,7 +275,7 @@ void update_cliff_acrobat_locus(Battle2DC080Object3* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -287,7 +286,7 @@ void update_cliff_acrobat_locus(Battle2DC080Object3* self)
         }
 
         self->unkbb8 = (s32)battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)]), 5));
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)]), 5));
         Battle2DC080Object* new_effect = (Battle2DC080Object*)new (0) BattleAcrobatLocusEffect;
         Battle2DC080Object* effect = new_effect;
 
@@ -302,7 +301,7 @@ void update_cliff_acrobat_locus(Battle2DC080Object3* self)
             effect->unk399 = 7;
             effect->unk60 = position = self->unk60;
             effect->unk90 = rotation = self->unk90;
-            void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+            void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
             s32 shape_start = battle_get_indexed_entry((BattleIndexedData*)skill_data, 2);
             void* shape_or_effects = (void*)battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)skill_data, 3) - shape_start);
             bool has_failed = 1;

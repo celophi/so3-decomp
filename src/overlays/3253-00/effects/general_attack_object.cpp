@@ -73,13 +73,13 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
 
     if (window->override_flags & 0x20)
     {
-        owner->unk543_bits.overrides_silent_hit = 1;
-        owner->unk543_bits.silent_hit = 1;
+        owner->overrides_silent_hit = 1;
+        owner->silent_hit = 1;
     }
 
     if (window->override_flags & 1)
     {
-        owner->unk541_bits.touches_ground = 1;
+        owner->overrides_knockback = 1;
         float up = window->knockback_up;
         owner->knockback_forward = window->knockback_forward;
         owner->knockback_up = up;
@@ -87,26 +87,26 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
 
     if (window->override_flags & 2)
     {
-        owner->unk541_bits.ignores_gravity = 1;
+        owner->overrides_hit_sound = 1;
         owner->hit_sound = window->hit_sound;
     }
 
     if (window->override_flags & 4)
     {
-        owner->unk542_bits.ignores_invincibility = 1;
+        owner->overrides_knockback_power = 1;
         owner->knockback_power = (void*)window->knockback_power;
     }
 
     if (window->override_flags & 8)
     {
-        owner->unk542_bits.overrides_silent_hit = 1;
+        owner->overrides_knockback_resistance = 1;
         owner->knockback_resistance = (void*)window->knockback_resistance;
     }
 
     if (window->override_flags & 0x10)
     {
-        owner->unk542_bits.silent_hit = 1;
-        owner->unk5c8 = window->down_chance;
+        owner->overrides_down_chance = 1;
+        owner->down_chance = window->down_chance;
     }
 
     if (self->unk338 == 0)
@@ -126,12 +126,12 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
 
     battle_apply_attack_hit(owner, hit_actor, point, self->unk358, self->unk35c, origin, self->power, 0, 0);
     self->has_hit = 1;
-    owner->unk543_bits.overrides_silent_hit = 0;
-    owner->unk541_bits.touches_ground = 0;
-    owner->unk541_bits.ignores_gravity = 0;
-    owner->unk542_bits.ignores_invincibility = 0;
-    owner->unk542_bits.overrides_silent_hit = 0;
-    owner->unk542_bits.silent_hit = 0;
+    owner->overrides_silent_hit = 0;
+    owner->overrides_knockback = 0;
+    owner->overrides_hit_sound = 0;
+    owner->overrides_knockback_power = 0;
+    owner->overrides_knockback_resistance = 0;
+    owner->overrides_down_chance = 0;
 }
 
 /**
@@ -362,16 +362,6 @@ struct Battle3C83D0Object3
     s32 unk3ec;
 };
 
-class Battle3C83D0Object5
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /** @brief Test the hit windows against the frame of the animation, and end the attack with the animation. */
 void BattleGeneralAttack::update()
 {
@@ -453,13 +443,13 @@ void BattleGeneralAttack::update()
         has_ended = 1;
     }
 
-    if (has_ended && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+    if (has_ended && !has_live_particles((BattleEffectOwner*)self->unk290))
     {
         self->unk39d = 1;
 
         if (self->unk5f9 != 0)
         {
-            ((Battle3C83D0Object5*)self->unk290)->func_slot0C();
+            ((BattleModelSettings*)self->unk290)->release();
         }
     }
 }

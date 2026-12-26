@@ -74,12 +74,6 @@ void hit_actors_near_mechafly_point(BattleMechaflyActor* self, const FieldVec4A*
     }
 }
 
-struct Battle334790Object6
-{
-    u8 unk00[0x208];
-    s32 unk208;
-};
-
 /** @brief Run skill 1: explode and die. The party gets no reward. */
 void BattleMechaflyActor::update_skill_1()
 {
@@ -111,7 +105,7 @@ void BattleMechaflyActor::update_skill_1()
         if (is_other_object(attack.get(), 0) != 0)
         {
             sound_handle = resident_sound_play_at(g_sound, 0x192, sound_emitter, 0, 0, 0x7F, -0xBB8);
-            ((Battle334790Object6*)attack.object->sound_emitter)->unk208 = (s32)sound_emitter;
+            ((LibTransform*)attack.object->sound_emitter)->parent_transform = (LibTransform*)((s32)sound_emitter);
         }
 
         if (is_equal((s32)attack.get(), 0))

@@ -339,36 +339,6 @@ void shoot_chimera_fireball(void* actor, void* file_data, void* position_data, v
 }
 #pragma pop
 
-class Battle341F00Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /** @brief Run skill 6: land. */
 void BattleChimeraActor::update_skill_6()
 {
@@ -390,7 +360,7 @@ void BattleChimeraActor::update_skill_6()
         if (!(battle_get_part_frame(&part_set) < 6.0f))
         {
             action_step++;
-            vertical_speed = 0.1f * (((Battle341F00Object2*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0) - position.y - 50.0f);
+            vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y - 50.0f);
         }
 
         break;
@@ -404,12 +374,12 @@ void BattleChimeraActor::update_skill_6()
         velocity.y = vertical_speed;
         break;
     default:
-        velocity.y = ((Battle341F00Object2*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0) - position.y;
+        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y;
 
         if (battle_part_is_finished(&part_set))
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            start_landing(this);
+            start_landing();
             flight_switch_delay = 1200.0f;
         }
 
@@ -457,7 +427,7 @@ void BattleChimeraActor::update_skill_5()
         }
 
         battle_actor_set_state((Battle2A0720Object4*)this, 0);
-        start_flying(this);
+        start_flying();
         flight_switch_delay = 1200.0f;
         break;
     }
@@ -478,14 +448,14 @@ void BattleChimeraActor::update_skill_4()
 
         if (!(battle_get_part_frame(&part_set) < timing->start_frame - 2))
         {
-            unk541_bits.touches_ground = 1;
-            unk542_bits.ignores_invincibility = 1;
-            unk542_bits.silent_hit = 1;
-            unk542_bits.overrides_silent_hit = 1;
+            overrides_knockback = 1;
+            overrides_knockback_power = 1;
+            overrides_down_chance = 1;
+            overrides_knockback_resistance = 1;
             knockback_forward = 50.0f;
             knockback_up = 50.0f;
             knockback_power = (void*)0x20;
-            unk5c8 = 0xFF;
+            down_chance = 0xFF;
             knockback_resistance = 0;
             action_step++;
         }
@@ -493,7 +463,7 @@ void BattleChimeraActor::update_skill_4()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 struct Battle342340Object3
@@ -523,7 +493,7 @@ void BattleChimeraActor::update_skill_2()
             {
                 void* member = characters->actors[i];
 
-                if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && (&hit_counts)[i] != 0)
+                if (member != 0 && ((BattleActor*)member)->battle_get_side(0) == 0 && (&hit_counts)[i] != 0)
                 {
                     next_opponent = member;
                     break;
@@ -538,31 +508,30 @@ void BattleChimeraActor::update_skill_2()
                 BattlePartSet* current_part = (BattlePartSet*)part_set.parts;
                 current_part = (BattlePartSet*)((s32)current_part + part_set.index * 4);
                 ((Battle342340Object3*)*(s32*)((u8*)current_part))->unk203 = 0;
-                battle_actor_turn_to_actor(this, (BattleActor*)next_opponent, 0.06666667f);
+                battle_actor_turn_to_actor((BattleActor*)next_opponent, 0.06666667f);
             }
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
  * @brief Begin a skill if it fits: some need the chimera in the air, others on the ground.
- * @param self Enemy.
  * @param announces Nonzero to show the name of the skill.
  * @param unused Unused.
  */
-void begin_chimera_skill(BattleChimeraActor* self, s32 announces, s32 unused)
+void BattleChimeraActor::begin_chimera_skill(s32 announces, s32 unused)
 {
-    if (self->action == 0x12 == ((self->flight_height == 0.0f) & 0xFF))
+    if (action == 0x12 == ((flight_height == 0.0f) & 0xFF))
     {
-        battle_actor_set_state((Battle2A0720Object4*)self, 0);
+        battle_actor_set_state((Battle2A0720Object4*)this, 0);
         return;
     }
 
-    self->BattleEnemyActor::begin_skill(announces);
+    BattleEnemyActor::begin_skill(announces);
 }
 
 struct Battle342510Object6
@@ -684,7 +653,7 @@ void BattleChimeraActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02 - 10.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, 0.16666667f);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, 0.16666667f);
             self->unk570++;
         }
 
@@ -755,7 +724,7 @@ void BattleChimeraActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 struct Battle342890Object5
@@ -814,7 +783,7 @@ void BattleChimeraActor::update_special_attack_2()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x2B));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x2B));
                 }
             }
 
@@ -844,7 +813,7 @@ void BattleChimeraActor::update_special_attack_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run the long attack. */
@@ -861,7 +830,7 @@ void BattleChimeraActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1F30, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1F30, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -892,7 +861,7 @@ void BattleChimeraActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -932,10 +901,10 @@ void BattleChimeraActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 0xC)
     {
-        unk541_bits.touches_ground = 0;
-        unk542_bits.ignores_invincibility = 0;
-        unk542_bits.silent_hit = 0;
-        unk542_bits.overrides_silent_hit = 0;
+        overrides_knockback = 0;
+        overrides_knockback_power = 0;
+        overrides_down_chance = 0;
+        overrides_knockback_resistance = 0;
     }
 
     if (g_battle->status->phase == 4)
@@ -961,7 +930,7 @@ void BattleChimeraActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop
 
@@ -994,8 +963,6 @@ struct Battle342F80Object6
 s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s8 value5, u8 value6, s8 value7, void* value8, void* value9,
                         s32 value10, u8 value11, u8 value12);
 
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Hit opponents the body touches, and update the height and the wish to take off or land.
  *
@@ -1008,7 +975,7 @@ void BattleChimeraActor::update()
     Battle342F80Object5 hit_positions;
     Battle342F80Object6 hit_directions;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -1031,10 +998,10 @@ void BattleChimeraActor::update()
 
                         if (*(float*)((u8*)self2 + 0x2FAC) <= 0.0f)
                         {
-                            unk541_bits.ignores_gravity = 1;
+                            overrides_hit_sound = 1;
                             hit_sound = action_data[5]->hit_sound;
-                            battle_apply_attack_hit(this, hit_actor, &hit_positions.unk00[j], 1, 5, 0, 0x100, 0, 0);
-                            unk541_bits.ignores_gravity = 0;
+                            battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)&hit_positions.unk00[j], 1, 5, 0, 0x100, 0, 0);
+                            overrides_hit_sound = 0;
                             *(float*)((u8*)self2 + 0x2FAC) = (float)(s32)timing->hit_interval;
                         }
                     }
@@ -1049,7 +1016,7 @@ void BattleChimeraActor::update()
                         }
                     }
 
-                    if (wants_to_switch_flight != 0 && state == 0 && unk545_bits.slows_in_air == 0)
+                    if (wants_to_switch_flight != 0 && state == 0 && is_landing == 0)
                     {
                         wants_to_switch_flight = 0;
 

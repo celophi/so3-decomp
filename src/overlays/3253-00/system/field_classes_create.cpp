@@ -43,7 +43,7 @@ void create_stage_and_party(BattleSetup* self)
     s32 first_id;
     s32 controlled_member;
     bool has_controlled_id;
-    BattleData_4* settings;
+    LibSystemSettings* settings;
     void* field;
     s32 stage = g_battle->status->stage_id;
 
@@ -132,7 +132,7 @@ void create_stage_and_party(BattleSetup* self)
             {
                 if (func_004093B0((void*)actor->get_equipment(), actor->record->character_id, ability, 0, 0, 0, 0, 0) != 0)
                 {
-                    actor->unk540_bits.ignores_gravity = 1;
+                    actor->has_skills = 1;
                     break;
                 }
             }

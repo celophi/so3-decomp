@@ -49,21 +49,11 @@ void BattleShisentouEffect::on_model_created()
     hit_node = (Battle2B2050Object*)func_473390((u32)model, D_3E06E0);
 }
 
-class Battle2CCE40Object4
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /** @brief Update the shock wave: it can hit from tick 39 to 69, and is released after its last particle. */
 void BattleShisentouEffect::update()
 {
     FieldVec4A hit_position;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -101,7 +91,7 @@ void BattleShisentouEffect::update()
                         hit_position = position;
                     }
 
-                    test_effect_hit((Battle3B5870Object*)&unk290, &hit_position, 0xF, 4);
+                    test_effect_hit((BattleEffectOwner*)&pool, &hit_position, 0xF, 4);
                 }
 
                 time += D_1B6688;
@@ -109,10 +99,10 @@ void BattleShisentouEffect::update()
                 return;
             }
 
-            if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+            if (!has_live_particles((BattleEffectOwner*)&pool))
             {
                 is_finished = 1;
-                ((Battle2CCE40Object4*)&unk290)->func_slot0C();
+                ((BattleModelSettings*)&pool)->release();
             }
         }
     }
@@ -129,8 +119,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2CD130Object;
-struct Battle2CD130Object4;
-
 struct Battle2CD060Object
 {
     u8 unk00[0xEB];
@@ -286,7 +274,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x54];
-    Battle2CD130Object4* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x180];
@@ -413,12 +401,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle2CD130Object4
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-};
-
 /**
  * @brief Update Shisentou: create the shock wave at Nel's place and wait for the end of the motion.
  * @param self Nel.
@@ -455,7 +437,7 @@ void update_shisentou_skill(Battle2CD130Object3* self)
             effect->unk35c = ability;
             FieldVec4A start_position = self->unk60;
             effect->unk60 = start_position;
-            FieldVec4A start_rotation = self->unk58->unk30;
+            FieldVec4A start_rotation = *(FieldVec4A*)&self->unk58->orientation;
             effect->unk90 = start_rotation;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, 2);
             void* manager = (void*)battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, 3) - shape_source);

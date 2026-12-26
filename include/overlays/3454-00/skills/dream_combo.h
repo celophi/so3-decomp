@@ -15,10 +15,4 @@ class BattlePeppitaActor;
  */
 void update_dream_combo_skill(Battle2BE9F0Object4* self);
 
-/**
- * @brief Update the ability in which Peppita hits in two phases of one motion. The second phase throws the target far away.
- * @param self Peppita.
- */
-void func_002BEFF0(BattlePeppitaActor* self);
-
 #endif

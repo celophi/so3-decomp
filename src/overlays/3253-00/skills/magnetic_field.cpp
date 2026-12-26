@@ -39,7 +39,7 @@ void update_magnetic_field_skill(BattleMariaActor* self)
     {
         stop_maria_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->unkcc0 = 0;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat(&self->part_set, 0);
@@ -72,8 +72,8 @@ void update_magnetic_field_skill(BattleMariaActor* self)
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                     self->magnetic_field_effect.pool = 2;
                     self->magnetic_field_effect.slot = slot;
                     self->magnetic_field_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);

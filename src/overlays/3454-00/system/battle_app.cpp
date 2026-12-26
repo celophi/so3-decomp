@@ -11,6 +11,8 @@
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/system/inline_methods.h"
 #include "overlays/3454-00/system/system_init.h"
+#include "overlays/3454-00/battle_setup.h"
+#include "overlays/3454-00/battle_data.h"
 
 struct Battle1DDA10Object;
 struct Battle1DDB40Object11;
@@ -34,7 +36,6 @@ struct Battle1DDB40Object4;
 class Battle1DDB40Object6;
 class Battle1DDB40Object7;
 class Battle1DDB40Object8;
-struct Battle1DEA00Object14;
 class Battle1DEA00Object5;
 struct Battle1DF0A0Object;
 struct Battle1DF2F0Object;
@@ -42,9 +43,8 @@ struct Battle1DF340Object;
 struct Battle1DF530Object;
 struct Battle1DF580Object6;
 struct Battle1E0E20Object3;
-struct Battle24F580Object2;
 struct Battle251450Object3;
-struct Battle3779B0Object;
+struct BattleItemEffectPlayer;
 
 extern u8 D_15BC50[];
 extern s8 D_1B6518;
@@ -266,7 +266,6 @@ void set_pad_vibration_enabled(s32 pads, s32 port, s32 is_enabled)
 
 /**
  * @brief Fade one motor of a pad from one strength to another.
- * @param self Battle pads.
  * @param index Pad.
  * @param motor_index Motor.
  * @param start_level Strength at the start, limited to 0 to 255.
@@ -274,9 +273,9 @@ void set_pad_vibration_enabled(s32 pads, s32 port, s32 is_enabled)
  * @param duration Duration.
  * @return The pad's new vibration number.
  */
-u32 start_pad_motor_fade(BattlePads* self, s32 index, s32 motor_index, s32 start_level, s32 end_level, s32 duration)
+u32 BattlePads::start_pad_motor_fade(s32 index, s32 motor_index, s32 start_level, s32 end_level, s32 duration)
 {
-    BattlePad* pad = &self->pads[index];
+    BattlePad* pad = &pads[index];
     BattlePadMotor* motor = &pad->motors[motor_index];
 
     if (start_level > 0xFF)
@@ -635,7 +634,7 @@ struct Battle1DDB40Object3
     u8 unk00[0x8];
     Battle1DDB40Object32* unk08;
     Battle1DDB40Object33* unk0c;
-    BattleData_10* unk10;
+    LibProtectedValues* unk10;
     u8 unk14[0x18];
     union
     {
@@ -983,7 +982,7 @@ void end_battle(Battle1DDB40Object30* self)
 
     if (item_effects != 0)
     {
-        release_item_effect_data((Battle3779B0Object*)item_effects);
+        ((BattleItemEffectPlayer*)item_effects)->release_item_effect_data();
         func_00100B40(item_effects);
     }
 
@@ -999,8 +998,8 @@ void end_battle(Battle1DDB40Object30* self)
     if (((Battle1DDB40Object3*)g_battle)->unk2c_bits.bit2 != 0 || ((Battle1DDB40Object3*)g_battle)->unk2c_bits.bit7 != 0)
     {
         // TODO: the volatile read is only there to make the pointer load again; I haven't found the original reason.
-        BattleData_10* saved_values = (*(Battle1DDB40Object3* volatile*)&((Battle1DDB40Object3*)g_battle))->unk10;
-        memcpy((void*)(saved_values->unk00 + (saved_values->unk04 ^ 0x4E92)), self->unk10c, 0x18);
+        LibProtectedValues* saved_values = (*(Battle1DDB40Object3* volatile*)&((Battle1DDB40Object3*)g_battle))->unk10;
+        memcpy(saved_values->record(), self->unk10c, 0x18);
         func_00100B40(self->unk10c);
         self->unk10c = 0;
         func_003F4DE0((void*)(func_00101440(func_00101290(func_0010D8E0()), 6) + 4));
@@ -1650,7 +1649,7 @@ struct Battle1DEA00Object3
 struct Battle1DEA00Object4
 {
     u8 unk00[0x4];
-    Battle1DEA00Object14* unk04;
+    LibSystemSettings* unk04;
     u8 unk08[0x60];
     Battle1DEA00Object3* unk68;
 };
@@ -1691,16 +1690,6 @@ struct Battle1DEA00Object14Bits24
     u8 bit0 : 5;
     u8 bit5 : 1;
     u8 bit6 : 2;
-};
-
-struct Battle1DEA00Object14
-{
-    u8 unk00[0x24];
-    union
-    {
-    u8 unk24;
-    Battle1DEA00Object14Bits24 unk24_bits;
-    };
 };
 
 class Battle1DEA00Object8
@@ -1873,13 +1862,13 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     }
 
     func_00121FE0(0);
-    init_battle_data((BattleState*)((Battle1DEA00Object4*)g_battle), (BattleData_18*)self);
+    init_battle_data((BattleState*)((Battle1DEA00Object4*)g_battle), (BattleApp*)self);
     ((Battle1DEA00Object4*)g_battle)->unk68 = status;
     g_field_runtime->character_names = (FieldCharacterNames*)self->unkd4;
     g_field_runtime->rate = D_1B6688;
     g_update_list->append_node((void*)self->unkf8, -1);
 
-    if (((Battle1DEA00Object4*)g_battle)->unk04->unk24_bits.bit5 != 0)
+    if (((Battle1DEA00Object4*)g_battle)->unk04->vibration != 0)
     {
         set_pad_vibration_enabled(self->unkf8, 0, 1);
         set_pad_vibration_enabled(self->unkf8, 1, 1);
@@ -1908,16 +1897,11 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     ((LibRenderer*)g_renderer)->light_list = (LibLightList*)(*(Battle1DEA00Object10**)&D_1B6624);
     (*(Battle1DEA00Object10**)&D_1B6624)->unk360 = (*(Battle1DEA00Object8**)&D_1B6628);
     probe_block(0x6000);
-    BattleCamera* camera = (BattleCamera*)func_00100AC0(0x240, 0);
+    BattleCamera* camera = new (0) BattleCamera(self->unk14);
 
-    if (camera != 0)
-    {
-        camera = (BattleCamera*)(s32)construct_battle_camera((Battle24F580Object2*)camera, self->unk14);
-    }
-
-    self->unk78 = camera;
+    self->unk78 = (BattleCamera*)camera;
     BattleCamera* stored_camera = self->unk78;
-    stored_camera->unkf |= 4;
+    stored_camera->object_kind |= 4;
     g_update_list->append_node(self->unk78, -1);
     (*(Battle1DEA00Object8**)&D_1B6628)->func_slot24((s32)self->unk78->camera, -1);
     (*(Battle1DEA00Object8**)&D_1B6628)->unk90 = (s32)self->unk78->camera;
@@ -1926,12 +1910,7 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     self->unk1dc = self->unk1d8;
     func_0010DB10((s32)(*(Battle1DEA00Object**)&D_1B65F8), self->unk1d8);
     probe_block(0x6000);
-    void* system_setup = (void*)func_00100AC0(0x44, 0);
-
-    if (system_setup != 0)
-    {
-        system_setup = construct_system_setup((Battle1E0E20Object3*)system_setup, (s32)self);
-    }
+    void* system_setup = (void*)new (0) BattleSystemSetup((s32)self);
 
     func_00121FE0(0);
     g_update_list->append_node(system_setup, -1);

@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -183,9 +184,9 @@ public:
 struct Battle327750Object2
 {
     u8 unk00[0x18];
-    BattleData_18* unk18;
+    BattleApp* unk18;
 
-    BattleData_18* get_unk18() const
+    BattleApp* get_unk18() const
     {
         return unk18;
     }
@@ -595,7 +596,7 @@ struct Battle327E30Object8
     u8 unk00[0x5C];
     LibTransform* unk58;
     u8 unk60[556];
-    Battle327E30Object4* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x378];
     s32 unk600[2660];
     u8 unk2f98_old[0x8];
@@ -618,65 +619,6 @@ struct Battle327E30Object2
 };
 
 extern Battle327E30Object2 D_3E6310[];
-
-class Battle327E30Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 struct Battle327E30Object16
 {
@@ -702,42 +644,12 @@ struct Battle327E30Object6
 
 extern Battle327E30Object6 D_3E6360[];
 
-struct Battle327E30Object15
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 struct Battle327E30Object9
 {
     u8 unk00[0x10];
 };
 
 float func_004E8EE0(void* object0, const void* object1);
-
-struct Battle327E30Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle327E30Particles
-{
-    Battle327E30Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
 
 /**
  * @brief Send out a shock wave that hits for half a second.
@@ -769,16 +681,16 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
             self->unk2fa4->model_scale = FieldVec4A(0.5f, 0.5f, 0.5f, 0.0f);
         }
 
-        Battle327E30Object4* body_joint = self->unk28c;
+        LibTransform* body_joint = self->unk28c;
 
-        if (body_joint->unk61 == 0)
+        if (body_joint->matrix_ready == 0)
         {
-            body_joint->func_slot60();
+            body_joint->update_transform_matrix();
         }
 
-        joint_position.x = body_joint->unk9c;
-        joint_position.y = body_joint->unkac;
-        joint_position.z = body_joint->unkbc;
+        joint_position.x = body_joint->transform.m[0][3];
+        joint_position.y = body_joint->transform.m[1][3];
+        joint_position.z = body_joint->transform.m[2][3];
         joint_position.w = 1.0f;
 
         if (size_kind == 0)
@@ -808,50 +720,50 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
             flight->model_scale = flight_scale;
         }
 
-        Battle327E30Object4* body_joint2 = self->unk28c;
+        LibTransform* body_joint2 = self->unk28c;
 
         if (body_joint2 != 0)
         {
-            if (body_joint2->unk61 == 0)
+            if (body_joint2->matrix_ready == 0)
             {
-                body_joint2->func_slot60();
+                body_joint2->update_transform_matrix();
             }
 
             FieldVec4A size;
             FieldVec4A end_size;
             FieldVec4A center;
-            center.x = body_joint2->unk9c;
-            center.y = body_joint2->unkac;
-            center.z = body_joint2->unkbc;
+            center.x = body_joint2->transform.m[0][3];
+            center.y = body_joint2->transform.m[1][3];
+            center.z = body_joint2->transform.m[2][3];
             center.w = 1.0f;
-            Battle327E30Particles particles;
-            Battle327E30Layer* layers = particles.layers;
-            layers[0].unk30 = -200.0f;
-            layers[0].unk34 = -120.0f;
+            BattleMultiWaveSettings particles;
+            BattleWaveRing* layers = particles.rings;
+            layers[0].alpha_speed = -200.0f;
+            layers[0].alpha_acceleration = -120.0f;
             layers[0].color = 0x70FFFFFF;
             clear_vector((LibVector4*)&size);
             clear_vector((LibVector4*)&end_size);
-            layers[0].unk3c = 0;
+            layers[0].height = 0;
 
             if (size_kind == 0)
             {
-                layers[0].unk38 = 50.0f;
+                layers[0].radius = 50.0f;
                 size.x = size.y = 400.0f;
                 end_size.x = end_size.y = 1000.0f;
             }
             else
             {
-                layers[0].unk38 = 25.0f;
+                layers[0].radius = 25.0f;
                 size.x = size.y = 200.0f;
                 end_size.x = end_size.y = 500.0f;
             }
 
-            layers[0].size = size;
-            layers[0].end_size = end_size;
-            layers[1].unk30 = -200.0f;
-            layers[1].unk34 = -120.0f;
-            layers[1].unk38 = 0.0f;
-            layers[1].unk3c = 0;
+            layers[0].velocity = size;
+            layers[0].acceleration = end_size;
+            layers[1].alpha_speed = -200.0f;
+            layers[1].alpha_acceleration = -120.0f;
+            layers[1].radius = 0.0f;
+            layers[1].height = 0;
             layers[1].color = 0x10FFFFFF;
 
             if (size_kind == 0)
@@ -865,23 +777,23 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
                 end_size.x = end_size.y = 250.0f;
             }
 
-            layers[1].size = size;
-            layers[1].end_size = end_size;
+            layers[1].velocity = size;
+            layers[1].acceleration = end_size;
             particles.position = center;
             particles.position.y = -25.0f;
-            particles.unkb0 = 0x24;
-            particles.unkb4 = -1;
-            particles.unkb8 = 0;
-            particles.unkbc = 0;
-            (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 0, 0);
+            particles.segment_count = 0x24;
+            particles.texture_region = -1;
+            particles.end_mode = 0;
+            particles.end_limit = 0;
+            (s32) battle_create_multi_wave(&particles, 0, 0);
         }
 
         s32 i;
-        Battle327E30Object15* table = (Battle327E30Object15*)g_battle->app->characters;
+        BattleCharacterManager* table = (BattleCharacterManager*)g_battle->app->characters;
 
         for (i = 0; i < 0xB; i++)
         {
-            void* member = (void*)table->unk78[i];
+            void* member = (void*)(int)table->actors[i];
 
             if (member != 0 && ((BattleActor*)member)->is_enemy == 0)
             {
@@ -893,19 +805,6 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
         self->unk2f94 = 30.0f;
     }
 }
-
-struct Battle328270Object3
-{
-    u8 unk00[0x202];
-    s8 unk202;
-};
-
-struct Battle328270Slots
-{
-    Battle328270Object3* unk00[8];
-    u8 unk20[0x3];
-    u8 unk23;
-};
 
 struct Battle328270Entry
 {
@@ -952,8 +851,8 @@ void BattleShriekerActor::update_skill_2()
     case 0:
         if (variant >> 4 == 0)
         {
-            Battle328270Slots* slots = (Battle328270Slots*)part_set.parts;
-            slots->unk00[slots->unk23]->unk202 = 1;
+            BattlePartSet* slots = (BattlePartSet*)part_set.parts;
+            ((BattleBodyPart*)slots->parts[slots->index])->is_looping = 1;
         }
     case 6:
     case 4:
@@ -1165,7 +1064,7 @@ void BattleShriekerActor::update()
 {
     float hit_reach;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

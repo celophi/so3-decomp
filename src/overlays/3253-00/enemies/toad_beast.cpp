@@ -80,7 +80,7 @@ void BattleToadBeastActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x15));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x15));
             }
 
             if (this->breath == 0)

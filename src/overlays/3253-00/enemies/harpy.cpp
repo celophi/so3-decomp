@@ -126,15 +126,10 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle366230Object13;
 struct Battle366230Object14;
 struct Battle366230Object5;
 class Battle366230Object6;
-struct Battle366230Object9;
 struct Battle366720Object;
-struct Battle366720Object6;
-struct Battle366AA0Object6;
-struct Battle366E20Object4;
 class Battle3670C0Object3;
 
 extern LibTrackPool<LibPooledFloatCurveTrack>* g_float_curve_track_pool;
@@ -148,12 +143,6 @@ extern u8 D_3E7F40[];
  * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
 LibPooledFloatCurveTrack* float_curve_track_pool_allocate(LibTrackPool<LibPooledFloatCurveTrack>* pool);
-
-struct Battle366230Object13
-{
-    u8 unk00[0x208];
-    LibTransform* unk208;
-};
 
 struct Battle366230Object4
 {
@@ -275,12 +264,6 @@ struct Battle366230Object8
     Battle366230Object14* unk08;
 };
 
-struct Battle366230Object9
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 struct Battle366230Object14
 {
     u64 unk00[1];
@@ -330,7 +313,7 @@ void BattleHarpyActor::update_skill_4()
         if (is_other_object(effect, 0) != 0)
         {
             effect->waits_for_particles = 1;
-            ((Battle366230Object13*)particle_effect.object->sound_emitter)->unk208 = node;
+            ((LibTransform*)particle_effect.object->sound_emitter)->parent_transform = node;
             particle_emitter = (Battle366230Object4*)func_00473040(particle_effect.object->model, D_3E6A38);
         }
 
@@ -352,13 +335,13 @@ void BattleHarpyActor::update_skill_4()
                 if (particle_slots != 0)
                 {
                     s32 slot_count = particle_slots->unk00;
-                    Battle366230Object9* characters = (Battle366230Object9*)g_battle->app->characters;
+                    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
                     void* actor;
                     s32 i = 0;
 
                     while (i < 0xB)
                     {
-                        actor = (void*)characters->unk78[i];
+                        actor = (void*)(int)characters->actors[i];
 
                         if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0)
                         {
@@ -425,71 +408,12 @@ struct Battle366720Object
     u8 unk00[0x40];
     FieldVec4A unk40;
     u8 unk50[0xC];
-    Battle366720Object6* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x300];
     s32 unk360;
     u8 unk364[0x38];
     s8 unk3a9;
     u8 unk39d_old[0x13];
-};
-
-class Battle366720Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
-
-struct Battle366720Object6
-{
-    u8 unk00[0x208];
-    Battle366720Object3* unk208;
 };
 
 struct Battle366720Object5
@@ -541,11 +465,11 @@ void BattleHarpyActor::update_skill_3()
         if (!(marker < 1.0f))
         {
             action_step++;
-            Battle366720Object3* node = (Battle366720Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7F40);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7F40);
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
             this->effect.object = (BattleEffect*)((Battle366720Object*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4E50, 0, 0, 0,
@@ -555,7 +479,7 @@ void BattleHarpyActor::update_skill_3()
 
             if (is_other_object(new_effect, 0) != 0)
             {
-                new_effect->unk58->unk208 = node;
+                new_effect->unk58->parent_transform = node;
                 color = ((Battle366720Object*)this->effect.object)->unk40;
                 color.y = 0.5f;
                 color.z = 0.5f;
@@ -610,65 +534,6 @@ void BattleHarpyActor::update_skill_3()
     update_harpy_dive(this);
     battle_enemy_update_action(this);
 }
-
-class Battle366AA0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
-
-struct Battle366AA0Object6
-{
-    u8 unk00[0x208];
-    Battle366AA0Object2* unk208;
-};
 
 struct Battle366AA0Object5
 {
@@ -728,11 +593,11 @@ void BattleHarpyActor::update_skill_2()
         if (!(marker < 1.0f))
         {
             action_step++;
-            Battle366AA0Object2* node = (Battle366AA0Object2*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7F40);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7F40);
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
             effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4E50, 0, 0, 0, (Battle27BD10Object6*)&effect.slot, -1.0f);
@@ -741,7 +606,7 @@ void BattleHarpyActor::update_skill_2()
 
             if (is_other_object(new_effect, 0) != 0)
             {
-                ((Battle366AA0Object6*)new_effect->sound_emitter)->unk208 = node;
+                new_effect->sound_emitter->parent_transform = node;
                 color = effect.object->scale;
                 color.x = 0.5f;
                 color.y = 0.5f;
@@ -797,65 +662,6 @@ void BattleHarpyActor::update_skill_2()
     battle_enemy_update_action(this);
 }
 
-class Battle366E20Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
-
-struct Battle366E20Object4
-{
-    u8 unk00[0x208];
-    Battle366E20Object2* unk208;
-};
-
 /** @brief Run skill 1: dive at the target with an effect between two markers. */
 void BattleHarpyActor::update_skill_1()
 {
@@ -884,11 +690,11 @@ void BattleHarpyActor::update_skill_1()
         if (!(marker < 1.0f))
         {
             action_step++;
-            Battle366E20Object2* node = (Battle366E20Object2*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7F40);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7F40);
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
             this->effect.object =
@@ -898,7 +704,7 @@ void BattleHarpyActor::update_skill_1()
 
             if (is_other_object(new_effect, 0) != 0)
             {
-                ((Battle366E20Object4*)new_effect->sound_emitter)->unk208 = node;
+                ((LibTransform*)new_effect->sound_emitter)->parent_transform = node;
             }
 
             resident_sound_play_at(g_sound, 0x1D6, sound_emitter, 0, 0, 0x7F, 0);

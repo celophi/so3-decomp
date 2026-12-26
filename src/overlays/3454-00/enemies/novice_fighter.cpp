@@ -32,8 +32,8 @@ void BattleNoviceFighterActor::update_special_attack_1()
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;

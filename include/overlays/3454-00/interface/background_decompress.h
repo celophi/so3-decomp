@@ -2,10 +2,31 @@
 #define SO3_OVERLAYS_3454_00_INTERFACE_BACKGROUND_DECOMPRESS_H
 
 #include "types.h"
+#include "overlays/lib/clip_region.h"
 
 struct Battle257A30Object2;
 struct Battle257BE0Object3;
 struct Battle257D70Object2;
+
+/** Unpacks battle files in the background, with vtable D_15E9E0 in main data. */
+class BattleDecompressor : public LibListObject
+{
+public:
+    BattleDecompressor();
+
+    virtual ~BattleDecompressor();
+
+    /** Report the list kind of the background decompressor. */
+    virtual s32 get_default_list_kind();
+
+    /** Decode queued files in the time left of the current field. The time is extended when little has been done for ten frames. */
+    virtual void update();
+
+    u8 unk14[0x840];
+    s32 unk854;
+    s32 unk858;
+    s32 unk85c;
+};
 
 /**
  * @brief Choose the unfinished request to decode next: lowest priority number first, then the oldest.

@@ -15,6 +15,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -44,30 +45,6 @@ extern u8 D_3E5100[];
 
 float func_004E7600(void* object0, void* object1);
 
-struct Battle360570Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle360570Particles
-{
-    Battle360570Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Make two dark rings on the ground at a place.
  * @param unused Unused.
@@ -81,34 +58,34 @@ void create_blair_ripple(void* unused, FieldVec4A* position, float inner_height,
 {
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle360570Particles particles;
+    BattleMultiWaveSettings particles;
     clear_vector((LibVector4*)&size);
     clear_vector((LibVector4*)&end_size);
-    particles.layers[0].unk30 = inner_height;
-    particles.layers[0].unk34 = outer_height;
-    particles.layers[0].unk38 = 0.0f;
-    particles.layers[0].unk3c = 0;
-    particles.layers[0].color = 0x80404040;
+    particles.rings[0].alpha_speed = inner_height;
+    particles.rings[0].alpha_acceleration = outer_height;
+    particles.rings[0].radius = 0.0f;
+    particles.rings[0].height = 0;
+    particles.rings[0].color = 0x80404040;
     size.x = size.y = start_size;
     end_size.x = end_size.y = end_radius;
-    particles.layers[1].unk30 = inner_height;
-    particles.layers[1].unk34 = outer_height;
-    particles.layers[1].unk38 = 0.0f;
-    particles.layers[1].unk3c = 0;
-    particles.layers[1].color = 0;
-    particles.layers[0].size = size;
-    particles.layers[0].end_size = end_size;
+    particles.rings[1].alpha_speed = inner_height;
+    particles.rings[1].alpha_acceleration = outer_height;
+    particles.rings[1].radius = 0.0f;
+    particles.rings[1].height = 0;
+    particles.rings[1].color = 0;
+    particles.rings[0].velocity = size;
+    particles.rings[0].acceleration = end_size;
     size.x = size.y = start_size - 10.0f;
     end_size.x = end_size.y = end_radius;
-    particles.layers[1].size = size;
-    particles.layers[1].end_size = end_size;
+    particles.rings[1].velocity = size;
+    particles.rings[1].acceleration = end_size;
     particles.position = (*position);
     particles.position.y = -15.0f;
-    particles.unkb0 = 0x12;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+    particles.segment_count = 0x12;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    (s32) battle_create_multi_wave(&particles, 1, 0);
 }
 
 class Battle360650Object
@@ -659,7 +636,7 @@ void BattleBlairActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update Blair and make rings on the ground when a foot comes down while she walks. */
 void BattleBlairActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

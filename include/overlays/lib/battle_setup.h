@@ -6,7 +6,11 @@
 #include "main/packet.h"
 #include "overlays/lib/character.h"
 
+#ifdef SO3_BATTLE_3253
+#define LIB_PROTECTED_OFFSET_KEY 0x67E3
+#else
 #define LIB_PROTECTED_OFFSET_KEY 0x4E92
+#endif
 #define LIB_PROTECTED_WORD_KEY 0x72EF77
 #define LIB_PROTECTED_CHECK_KEY 0x6319F6
 #define LIB_PROTECTED_SMALL_KEY 0x1233E3

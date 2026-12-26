@@ -101,7 +101,6 @@ struct Battle1F8D00Object2;
 struct Battle265100Object;
 struct Battle265100Object2;
 struct Battle265100Object3;
-class Battle2651E0Object2;
 struct Battle265590Object4;
 struct Battle265780Object10;
 struct Battle265780Object7;
@@ -114,10 +113,8 @@ struct Battle265BD0Object8;
 class Battle265F20Object;
 class Battle265F20Object2;
 class Battle265F20Object3;
-struct Battle266080Object;
 class Battle270B40Object4;
 class Battle270B40Object6;
-struct Battle2B0140Object3;
 class Battle2B1410Object;
 struct Battle3B1BB0Object7;
 
@@ -182,7 +179,7 @@ void stop_stage_sounds(Battle265100Object3* self)
         if (sound->unk00[0] != -1)
         {
             resident_sound_iclear_target(g_sound, (LibTransform*)emitter);
-            resident_sound_stop(g_sound, sound->unk00[0], (s32) * (float*)&g_battle->status->end_fade_time + 10);
+            resident_sound_stop(g_sound, sound->unk00[0], (s32) * &g_battle->status->end_fade_time + 10);
         }
     }
 
@@ -199,7 +196,7 @@ struct Battle2651E0Object3
     FieldVec4A unk40;
     s32 unk50;
     u8 unk54[0x8];
-    Battle2651E0Object2* unk5c;
+    LibTransform* unk5c;
     u8 unk60[16];
     u8 unk70[32];
     u8 unk90[236];
@@ -217,58 +214,6 @@ struct Battle2651E0Object3
     u8 unk1d2[0x6];
     BattleShapeLines* unk1d8;
     LibPacketBuffer* unk1dc;
-};
-
-struct Battle2651E0Object
-{
-    u8 unk00[0x18];
-    BattleData_18* unk18;
-    u8 unk1c[0x38];
-    float unk54;
-
-    float get_unk54() const
-    {
-        return unk54;
-    }
-
-    u8 unk58[0x10];
-    BattleStatus* unk68;
-};
-
-class Battle2651E0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
 };
 
 void func_004F6F40(void* object0, u32 value1, u32 value2, u32 value3, u32 value4);
@@ -525,7 +470,7 @@ void update_battle_field(Battle2651E0Object3* self)
 {
     if (self->unk1d0 != 0)
     {
-        if (self->unk1d8 != 0 && ((Battle2651E0Object*)g_battle)->unk68->phase >= 8)
+        if (self->unk1d8 != 0 && ((BattleState*)g_battle)->status->phase >= 8)
         {
             if (self->unk1d8 != 0)
             {
@@ -539,7 +484,7 @@ void update_battle_field(Battle2651E0Object3* self)
         }
 
         advance_motion(self->unk17c, 0, 0, 1.0f);
-        float step = ((Battle2651E0Object*)g_battle)->unk54;
+        float step = ((BattleState*)g_battle)->frame_step;
 
         if (self->unk1d1 != 0)
         {
@@ -580,7 +525,7 @@ void update_battle_field(Battle2651E0Object3* self)
             {
                 battle_effect_body_set_color((Battle270810Object6*)self, &color);
                 u32 clear_color = self->unk1ac;
-                func_004F6F40(((Battle2651E0Object*)g_battle)->unk18->display, (u32)((float)(u32)(clear_color & 0xFF) * color.x),
+                func_004F6F40(((BattleState*)g_battle)->app->display, (u32)((float)(u32)(clear_color & 0xFF) * color.x),
                               (u32)((float)(u32)((clear_color >> 8) & 0xFF) * color.y), (u32)((float)(u32)((clear_color >> 0x10) & 0xFF) * color.z),
                               (clear_color >> 0x18) & 0xFF);
             }
@@ -624,7 +569,7 @@ void update_battle_field(Battle2651E0Object3* self)
             {
                 battle_effect_body_set_color((Battle270810Object6*)self, &color);
                 u32 clear_color = self->unk1ac;
-                func_004F6F40(((Battle2651E0Object*)g_battle)->unk18->display, (u32)((float)(u32)(clear_color & 0xFF) * color.x),
+                func_004F6F40(((BattleState*)g_battle)->app->display, (u32)((float)(u32)(clear_color & 0xFF) * color.x),
                               (u32)((float)(u32)((clear_color >> 8) & 0xFF) * color.y), (u32)((float)(u32)((clear_color >> 0x10) & 0xFF) * color.z),
                               (clear_color >> 0x18) & 0xFF);
             }
@@ -647,20 +592,20 @@ void update_battle_field(Battle2651E0Object3* self)
             draw_stage_areas(self);
         }
 
-        if (self->unk1b0 == 0 && ((Battle2651E0Object*)g_battle)->unk68->phase >= 8)
+        if (self->unk1b0 == 0 && ((BattleState*)g_battle)->status->phase >= 8)
         {
             stop_stage_sounds((Battle265100Object3*)self);
         }
 
         if (self->unk50 != 0)
         {
-            Battle2651E0Object2* root = self->unk5c;
+            LibTransform* root = self->unk5c;
 
             if (root != 0)
             {
-                root->func_slot34((s32)self->unk90);
-                self->unk5c->func_slot44((s32)self->unk70);
-                self->unk5c->func_slot20((s32)self->unk60);
+                root->set_orientation((const LibVector4*)((s32)self->unk90));
+                self->unk5c->set_scale_vector((const LibVector4*)((s32)self->unk70));
+                self->unk5c->set_translation_vector((const LibVector4*)((s32)self->unk60));
             }
         }
     }
@@ -831,10 +776,10 @@ void read_stage_limits(BattleStage* self)
         }
     }
 
-    self->unk1b4 = min_x;
-    self->unk1b8 = max_x;
-    self->unk1bc = min_z;
-    self->unk1c0 = max_z;
+    self->min_x = min_x;
+    self->max_x = max_x;
+    self->min_z = min_z;
+    self->max_z = max_z;
 }
 
 struct Battle265780Object5
@@ -888,7 +833,7 @@ void collect_moving_stage_parts(Battle265780Object5* self)
 
     for (s32 i = 0; i < entry_count; i++)
     {
-        lib_copy_entry_name((LibEntryManager*)model, i, (char*)&name);
+        lib_copy_entry_name(model, i, (char*)&name);
         Battle265780Object4* entry = &((Battle265780Object7*)model->entries)->unk00[i];
         s32 kind = entry->unk0c->unk0f;
 
@@ -1541,7 +1486,7 @@ struct Battle266080Object2Based4
     s32 unkd4;
     s32 unkd8[16];
     s32 unk118[25];
-    Battle266080Object* unk17c;
+    BattlePartSet* unk17c;
     s32 unk180;
     s32 unk184;
     s32 unk188;
@@ -1565,15 +1510,6 @@ struct Battle266080Object2Based4
 
 struct Battle266080Object2 : public Battle266080Object2Base, public Battle266080Object2Based0, public Battle266080Object2Based4
 {
-};
-
-struct Battle266080Object
-{
-    s32 unk00;
-    s32 unk04;
-    u8 unk08[0x1A];
-    s8 unk22;
-    s8 unk23;
 };
 
 /**
@@ -1605,15 +1541,15 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
         *up_down_part++ = 0;
     }
 
-    Battle266080Object* part_set;
+    BattlePartSet* part_set;
 
-    if ((part_set = (Battle266080Object*)operator new(0x24, 77, D_3E1448)) != 0)
+    if ((part_set = (BattlePartSet*)operator new(0x24, 77, D_3E1448)) != 0)
     {
-        part_set->unk22 = 1;
-        part_set->unk23 = 0;
-        part_set->unk00 = 0;
-        part_set->unk04 = 0;
-        release_motion_set((BattlePartSet*)part_set);
+        part_set->uses_scratchpad = 1;
+        part_set->index = 0;
+        part_set->parts[0] = 0;
+        part_set->parts[1] = 0;
+        release_motion_set(part_set);
     }
 
     self->unk17c = part_set;
@@ -1621,7 +1557,7 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
 
     if (body_part != 0)
     {
-        body_part = (void*)(s32)construct_motion((Battle2B0140Object3*)body_part);
+        body_part = (void*)(s32)construct_motion((BattleBodyPart*)body_part);
     }
 
     self->unk180 = (s32)body_part;

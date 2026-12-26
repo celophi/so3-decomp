@@ -163,7 +163,7 @@ void update_roger_long_heavy_attack(BattleRogerActor* self)
         target_position.y = 0.0f;
         position.y = 0.0f;
         func_004E7600(&self->rotation, &forward);
-        turn_direction_toward(&position, &target_position, (FieldVec4A*)&forward, 0.08726646f, 0);
+        turn_direction_toward(&position, &target_position, &forward, 0.08726646f, 0);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
         func_004E9850(&angles, &forward, 0.0f);
@@ -172,7 +172,7 @@ void update_roger_long_heavy_attack(BattleRogerActor* self)
         speed /= self->rush_timer;
         speed = ee_min(speed, 50.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
         float timer = self->rush_timer - g_frame_ticks;
         self->rush_timer = timer;
 
@@ -185,7 +185,7 @@ void update_roger_long_heavy_attack(BattleRogerActor* self)
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, &zero, 0, 1);
         self->action_step++;
         break;
     }
@@ -215,7 +215,7 @@ s32 update_roger_light_chain(BattleRogerActor* self)
                 effect->position = place;
                 effect->rotation = self->rotation;
                 effect->target = self;
-                effect->unk338 = self;
+                effect->attacker = self;
                 static_cast<BattleEffectOwner&>(*effect).link_owner();
                 bool has_failed = 1;
                 set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->app->characters->files[self->battle_slot]);
@@ -229,11 +229,11 @@ s32 update_roger_light_chain(BattleRogerActor* self)
                     {
                         effect->ends_itself = 1;
                         effect->waits_for_particles = 1;
-                        effect->unk298 = 3;
-                        effect->unk29c = 0;
-                        effect->unk290 = 2;
+                        effect->end_mode = 3;
+                        effect->end_limit = 0;
+                        effect->pool = 2;
                         has_failed = 0;
-                        effect->unk294 = slot;
+                        effect->slot = slot;
                         self->attack_effect.pool = 2;
                         self->attack_effect.slot = slot;
                         self->attack_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
@@ -488,7 +488,7 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
 /** @brief Update Roger, drop his mines and count down the abilities that go on without him. */
 void BattleRogerActor::update()
 {
-    if (flag546 != 0 && (this->BattlePlayerActor::update(), (g_battle->status->pause_flags & 0x13) == 0) && ability_active != 0)
+    if (is_ready != 0 && (this->BattlePlayerActor::update(), (g_battle->status->pause_flags & 0x13) == 0) && ability_active != 0)
     {
         switch (ability)
         {
@@ -502,7 +502,7 @@ void BattleRogerActor::update()
             if (!(timer < tri_funnel_duration))
             {
                 ability_active = 0;
-                unkcda = 0;
+                has_placed_object = 0;
                 return;
             }
 
@@ -514,7 +514,7 @@ void BattleRogerActor::update()
             if (!(timer2 < 435.0f))
             {
                 ability_active = 0;
-                unkcda = 0;
+                has_placed_object = 0;
             }
 
             break;

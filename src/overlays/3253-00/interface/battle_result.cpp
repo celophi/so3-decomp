@@ -1290,7 +1290,7 @@ void update_win_page(Battle22E040Object16* self)
         {
             if (self->unk24 > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (446, D_3E0D10) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (446, D_3E0D10) BattleResultBonus;
 
                 if (amount == 0)
                 {
@@ -1307,7 +1307,7 @@ void update_win_page(Battle22E040Object16* self)
 
             if (self->unk2c > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (456, D_3E0D10) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (456, D_3E0D10) BattleResultBonus;
 
                 if (amount == 0)
                 {
@@ -1324,7 +1324,7 @@ void update_win_page(Battle22E040Object16* self)
 
             if (self->unk34 != 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (466, D_3E0D10) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (466, D_3E0D10) BattleResultBonus;
 
                 if (amount == 0)
                 {

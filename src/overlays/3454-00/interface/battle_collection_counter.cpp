@@ -10,14 +10,10 @@ class BattleActor;
 
 struct Battle23C590Object3;
 struct Battle23C590Object4;
-struct Battle23CE70Object4;
-class Battle23CE70Object5;
 struct Battle23D9F0Object;
 struct Battle23DAE0Object;
 struct Battle23DAE0Object2;
 struct Battle23DAE0Object3;
-struct Battle2ABD90Object2;
-
 extern u8 D_15D788[];
 extern u8 D_15E430[];
 
@@ -184,12 +180,12 @@ void award_trophy_in_area(BattleTrophies* self, s32 trophy, s32 x, s32 y, s32 wi
         width = width * 3 / 4;
     }
 
-    const BattleData_18_14* screen = g_battle->app->display;
+    const LibDisplay* screen = g_battle->app->display;
     Battle23C1B0Rect rect;
-    rect.left = 0x800 - screen->unk3c6c / 2;
-    rect.top = 0x800 - screen->unk3c6e / 2;
-    rect.right = screen->unk3c6c / 2 + 0x800;
-    rect.bottom = screen->unk3c6e / 2 + 0x800;
+    rect.left = 0x800 - screen->display_area.width / 2;
+    rect.top = 0x800 - screen->display_area.height / 2;
+    rect.right = screen->display_area.width / 2 + 0x800;
+    rect.bottom = screen->display_area.height / 2 + 0x800;
     s32 max_width = rect.width();
     s32 max_height = rect.height();
 
@@ -336,8 +332,8 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
     case 1:
     {
         set_checked_count(record, record->unk3C, 0);
-        set_checked_count(record, record->unk38, 0);
-        s32 count = checked_count(record, record->unk34);
+        set_checked_count(record, record->encoded_surrounded_streak, 0);
+        s32 count = checked_count(record, record->encoded_rear_attack_streak);
         count++;
 
         if (count > 100000000)
@@ -345,7 +341,7 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
             count = 100000000;
         }
 
-        set_checked_count(record, record->unk34, count);
+        set_checked_count(record, record->encoded_rear_attack_streak, count);
 
         if (!is_message_done(self, 0) && count + 0x16D >= 370)
         {
@@ -358,8 +354,8 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
 
     case 2:
     {
-        set_checked_count(record, record->unk34, 0);
-        set_checked_count(record, record->unk38, 0);
+        set_checked_count(record, record->encoded_rear_attack_streak, 0);
+        set_checked_count(record, record->encoded_surrounded_streak, 0);
         s32 count = checked_count(record, record->unk3C);
         count++;
 
@@ -381,9 +377,9 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
 
     case 3:
     {
-        set_checked_count(record, record->unk34, 0);
+        set_checked_count(record, record->encoded_rear_attack_streak, 0);
         set_checked_count(record, record->unk3C, 0);
-        s32 count = checked_count(record, record->unk38);
+        s32 count = checked_count(record, record->encoded_surrounded_streak);
         count++;
 
         if (count > 100000000)
@@ -391,7 +387,7 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
             count = 100000000;
         }
 
-        set_checked_count(record, record->unk38, count);
+        set_checked_count(record, record->encoded_surrounded_streak, count);
 
         if (!is_message_done(self, 1) && count + 0x2CF >= 0x2D4)
         {
@@ -403,110 +399,12 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
     }
 
     default:
-        set_checked_count(record, record->unk34, 0);
+        set_checked_count(record, record->encoded_rear_attack_streak, 0);
         set_checked_count(record, record->unk3C, 0);
-        set_checked_count(record, record->unk38, 0);
+        set_checked_count(record, record->encoded_surrounded_streak, 0);
         break;
     }
 }
-
-struct Battle23CE70Object4
-{
-    u8 unk00[0x78];
-    Battle23CE70Object5* unk78[1];
-};
-
-class Battle23CE70Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual s32 func_slotAC();
-
-    u8 unk04[0x5C];
-    u8 unk60[2544];
-    FieldVec4A unka50;
-};
 
 u16 func_00457470(u16 value0, const void* object1, s32 value2);
 
@@ -634,7 +532,7 @@ void update_battle_trophies(BattleTrophies* self)
 
     if (g_battle->pads->pads[0].pressed & g_battle->pads->pads[0].button_mask)
     {
-        s32 count = checked_count(record, record->unk14);
+        s32 count = checked_count(record, record->encoded_button_presses);
         count++;
 
         if (count > BATTLE_COUNT_LIMIT)
@@ -642,7 +540,7 @@ void update_battle_trophies(BattleTrophies* self)
             count = BATTLE_COUNT_LIMIT;
         }
 
-        set_checked_count(record, record->unk14, count);
+        set_checked_count(record, record->encoded_button_presses, count);
         count += 0x319;
 
         if (!IS_TROPHY_DONE(self, 0x3C0C) && count >= 0x2A29)
@@ -661,7 +559,7 @@ void update_battle_trophies(BattleTrophies* self)
         }
     }
 
-    Battle23CE70Object4* actors = (Battle23CE70Object4*)g_battle->app->characters;
+    BattleCharacterManager* actors = (BattleCharacterManager*)g_battle->app->characters;
     s32 fighting = 0;
     self->frames_since_defeat++;
 
@@ -669,7 +567,7 @@ void update_battle_trophies(BattleTrophies* self)
     {
         for (s32 i = 0; i < 11; i++)
         {
-            Battle23CE70Object5* actor = actors->unk78[i];
+            BattleActor* actor = (BattleActor*)actors->actors[i];
 
             if (actor == 0 || battle_get_side((BattleActor*)actor, 0) != 0)
             {
@@ -682,7 +580,7 @@ void update_battle_trophies(BattleTrophies* self)
 
                 if (g_battle->status->pause_flags == 0)
                 {
-                    FieldVec4A step = actor->unka50;
+                    FieldVec4A step = actor->last_movement;
                     float length = vector_length(&step);
                     float walked = checked_float(record, ((float*)record->unk5C)[1]);
                     walked += length;
@@ -690,23 +588,23 @@ void update_battle_trophies(BattleTrophies* self)
 
                     if (!IS_TROPHY_DONE(self, 0x3D04) && !(walked < 4219500.0f))
                     {
-                        FieldVec4A* position = (FieldVec4A*)actor->unk60;
+                        FieldVec4A* position = (FieldVec4A*)&actor->position;
                         award_trophy_at(self, 0x3D04, position, 0xC0, 0xEA, 2);
                     }
                 }
 
                 for (s32 j = 0; j < 11; j++)
                 {
-                    Battle23CE70Object5* enemy = actors->unk78[j];
+                    BattleActor* enemy = (BattleActor*)actors->actors[j];
 
                     if (enemy != 0 && battle_get_side((BattleActor*)enemy, 0) == 1 && !battle_actor_is_down((BattleActor*)enemy) &&
-                        get_gap_between_actors((BattleActor*)actor, (Battle2ABD90Object2*)enemy) < 500.0f)
+                        get_gap_between_actors((BattleActor*)actor, (BattleActor*)enemy) < 500.0f)
                     {
                         self->has_come_close = 1;
                     }
                 }
             }
-            else if (actor->func_slotAC() != 0)
+            else if (actor->is_player_controlled() != 0)
             {
                 self->has_member_fallen = 1;
 

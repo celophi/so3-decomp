@@ -102,10 +102,10 @@ void hit_actor_with_burst_emission(BattleBurstEmissionEffect* self, FieldVec4A* 
     float radius = actor->radius;
     hit_position.x += x * radius;
     hit_position.z += z * radius;
-    check_attacker(self->unk338, 183, D_3E3910);
+    check_attacker(self->attacker, 183, D_3E3910);
     check_attack_number(self->attack_kind, 184, D_3E3910);
     check_attack_number(self->attack_index, 185, D_3E3910);
-    battle_apply_attack_hit(self->unk338, actor, &hit_position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    battle_apply_attack_hit(self->attacker, actor, &hit_position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
 
     if (self->hit_particles != 0)
     {
@@ -126,9 +126,9 @@ void hit_actor_with_burst_emission(BattleBurstEmissionEffect* self, FieldVec4A* 
                 if (slot >= 0)
                 {
                     ((Battle2D5310Object*)particles)->func_slot5C(&hit_position, 1);
-                    particles->unk290 = 0;
+                    particles->pool = 0;
                     has_failed = 0;
-                    particles->unk294 = slot;
+                    particles->slot = slot;
                 }
             }
 

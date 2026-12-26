@@ -14,100 +14,6 @@ struct BattleIndexedData;
 
 float func_004E7600(void* object0, void* object1);
 
-class Battle389930Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    BattleActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x28];
-    float unk394;
-    u8 unk398[0xBC];
-    s8 unk458;
-    u8 unk459[0x7];
-    s32 unk460;
-    s32 unk464;
-    u8 unk468[0x4];
-    s32 unk46c;
-    float unk470;
-};
-
-class Battle389930Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 /**
  * @brief Open the gate of Gremlin Lair in front of the caster. The level of the spell gives the number of creatures.
  * @param script Spell script.
@@ -118,18 +24,18 @@ void create_gremlin_lair_gate(void* script)
     FieldVec4A direction;
     s32 creature_count;
     BattleMagicScript* self = (BattleMagicScript*)script;
-    Battle389930Object* gate = (Battle389930Object*)new (109, D_3E8C00) BattleGremlinLairGate;
+    BattleGremlinLairGate* gate = new (109, D_3E8C00) BattleGremlinLairGate;
 
     if (gate != 0)
     {
         s32 target_actor = (s32)self->targets[0];
         BattleActor* caster = self->caster;
-        gate->unk334 = target_actor;
-        gate->unk338 = caster;
-        ((Battle389930Object3*)&gate->unk290)->func_slot2C();
-        gate->unk358 = 0;
-        gate->unk35c = 7;
-        gate->unk458 = 0;
+        gate->target = (void*)target_actor;
+        gate->attacker = caster;
+        ((BattleEffectOwner*)&gate->pool)->link_owner();
+        gate->attack_kind = 0;
+        gate->attack_index = 7;
+        gate->unk458[0] = 0;
         s32 level = self->caster->get_ability_mastery(7);
 
         if (level < 0)
@@ -158,19 +64,19 @@ void create_gremlin_lair_gate(void* script)
             break;
         }
 
-        gate->unk46c = creature_count;
-        gate->unk470 = 40.0f / creature_count;
+        gate->creature_count = creature_count;
+        gate->release_interval = 40.0f / creature_count;
         func_004E7600(((u8*)&caster->rotation), &direction);
         vu0_move_along_xyz_vf4(&position, ((u8*)&caster->position), &direction, 100.0f + caster->radius);
         void* file_index = ((u8*)&self->data);
         position.y -= 200.0f;
-        gate->unk60 = position;
-        gate->unk460 = (s32)file_index;
-        gate->unk464 = (s32)&self->step_count;
+        gate->position = position;
+        gate->file_index = (s32)file_index;
+        gate->living_count = (Battle38C150Object9*)((s32)&self->step_count);
         self->step_count++;
         u8 has_failed = 1;
 
-        if (gate->func_slot54(battle_get_indexed_entry((BattleIndexedData*)file_index, (s32)0),
+        if (gate->load((void*)(battle_get_indexed_entry((BattleIndexedData*)file_index, (s32)0)),
                               battle_get_indexed_entry((BattleIndexedData*)file_index, (s32)1), 0, 0) &
             0xFF)
         {
@@ -178,19 +84,19 @@ void create_gremlin_lair_gate(void* script)
 
             if (slot >= 0)
             {
-                if (self->unkd6_bits.touches_ground != 0)
+                if (self->state.is_chained != 0)
                 {
                 }
 
-                gate->unk290 = 2;
+                gate->pool = 2;
                 has_failed = 0;
-                gate->unk294 = slot;
+                gate->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            gate->func_slot10();
+            gate->destroy();
             gate = 0;
             func_0013DAA0(0);
         }
@@ -201,7 +107,7 @@ void create_gremlin_lair_gate(void* script)
         battle_show_debug_text(new (190, D_3E8C00) BattleDebugText, D_3E8C10);
     }
 
-    if (self->unkd6_bits.has_experience_bonus == 0)
+    if (self->state.is_file_borrowed == 0)
     {
         self->sequencer = (BattleSequencer*)(int)battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, (s32)0xC));
 
@@ -223,7 +129,7 @@ void update_gremlin_lair_spell(BattleMagicScript* self)
         switch (self->step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (self->state.is_file_borrowed == 0)
             {
                 create_magic_start_rings(self, 3.0f);
             }
@@ -232,11 +138,11 @@ void update_gremlin_lair_spell(BattleMagicScript* self)
             self->step = 2;
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0 && self->step_count == 0)
+            if (self->state.is_caster_free != 0 && self->step_count == 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
@@ -245,14 +151,14 @@ void update_gremlin_lair_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer;
             time += g_frame_ticks;
 
             if (!(time < 180.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             self->timer = time;

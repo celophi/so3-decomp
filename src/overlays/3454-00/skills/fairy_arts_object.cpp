@@ -18,8 +18,6 @@ struct BattlePartSet;
 
 struct Battle2BD0D0Object4;
 struct Battle39EEB0Object;
-struct Battle3B5870Object;
-
 extern u8 D_15FF60[];
 extern u8 D_15FF84[];
 extern float D_3E0544[];
@@ -29,11 +27,10 @@ extern u8 D_3E0820[];
 
 /**
  * @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed.
- * @param self Fairy effect.
  */
-void cancel_fairy_arts(BattleFairyArtsEffect* self)
+void BattleFairyArtsEffect::cancel_fairy_arts()
 {
-    self->cancel();
+    cancel();
 }
 
 // TODO: this one only matches with copy propagation off; I haven't worked out what the original did.
@@ -41,39 +38,38 @@ void cancel_fairy_arts(BattleFairyArtsEffect* self)
 #pragma opt_propagation off
 /**
  * @brief Hit an actor. The step of the attack decides how far the actor is thrown.
- * @param self Fairy effect.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_fairy_arts(BattleFairyArtsEffect* self, void* origin, void* point, void* hit_actor)
+void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point, void* hit_actor)
 {
-    BattleActor* owner = (BattleActor*)self->unk338;
-    owner->unk542_bits.overrides_silent_hit = 1;
+    BattleActor* owner = (BattleActor*)attacker;
+    owner->overrides_knockback_resistance = 1;
     owner->knockback_resistance = (void*)0x20;
-    s32 state = self->state;
+    s32 state = this->state;
 
     if (state == 0xB)
     {
-        owner->unk541_bits.touches_ground = 1;
-        owner->unk542_bits.silent_hit = 1;
+        owner->overrides_knockback = 1;
+        owner->overrides_down_chance = 1;
         owner->knockback_forward = 15.0f;
         owner->knockback_up = 25.0f;
-        owner->unk5c8 = 0xFF;
+        owner->down_chance = 0xFF;
     }
     else if (state == 3)
     {
-        owner->unk541_bits.touches_ground = 1;
-        owner->unk542_bits.silent_hit = 1;
+        owner->overrides_knockback = 1;
+        owner->overrides_down_chance = 1;
         *(s32*)&owner->knockback_forward = 0;
         owner->knockback_up = 45.0f;
-        owner->unk5c8 = 0xFF;
+        owner->down_chance = 0xFF;
     }
 
-    battle_apply_attack_hit(owner, hit_actor, point, self->attack_kind, self->attack_index, origin, (s32)(self->power_rate * self->power), 0, 0);
-    owner->unk541_bits.touches_ground = 0;
-    owner->unk542_bits.overrides_silent_hit = 0;
-    owner->unk542_bits.silent_hit = 0;
+    owner->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, attack_kind, attack_index, (const FieldVec4A*)origin, (s32)(power_rate * power), 0, 0);
+    owner->overrides_knockback = 0;
+    owner->overrides_knockback_resistance = 0;
+    owner->overrides_down_chance = 0;
 }
 #pragma pop
 
@@ -239,9 +235,8 @@ public:
 
 /**
  * @brief Create the effect on the ground below the fairy.
- * @param self Fairy effect.
  */
-void create_fairy_arts_ring(BattleFairyArtsEffect* self)
+void BattleFairyArtsEffect::create_fairy_arts_ring()
 {
     FieldVec4A position;
 
@@ -256,14 +251,14 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
 
         if (ring != 0)
         {
-            LibTransform* transform = (LibTransform*)self->fairy_node;
+            LibTransform* transform = (LibTransform*)this->fairy_node;
 
             if (!transform->matrix_ready)
             {
                 transform->update_transform_matrix();
             }
 
-            Battle2B2050Object* fairy_node = (Battle2B2050Object*)self->fairy_node;
+            Battle2B2050Object* fairy_node = (Battle2B2050Object*)this->fairy_node;
             position.x = fairy_node->unk9c;
             position.y = fairy_node->unkac;
             position.z = fairy_node->unkbc;
@@ -302,7 +297,7 @@ void create_fairy_arts_ring(BattleFairyArtsEffect* self)
             }
         }
 
-        self->ground_ring = (BattleEffect*)ring;
+        ground_ring = (BattleEffect*)ring;
     }
 }
 
@@ -327,16 +322,6 @@ struct Battle2BD0D0Object9
     Battle2B2050Object* unk468;
     Battle2B2050Object* unk46c;
     u8 unk470;
-};
-
-class Battle2BD0D0Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
 };
 
 struct Battle2BD0D0Object4
@@ -395,7 +380,7 @@ void BattleFairyArtsEffect::update()
     position.y = fairy_node2->unkac;
     position.z = fairy_node2->unkbc;
     position.w = 1.0f;
-    battle_sample_ground_height(battle->app->stage_holder->stage, &position, (Battle265660Object3*)&ground);
+    battle->app->stage_holder->stage->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
     position = self->unk60;
     position.y = ground;
     self->unk60 = position;
@@ -408,12 +393,12 @@ void BattleFairyArtsEffect::update()
     case 0:
         if (self->unk470 != 0)
         {
-            ((Battle2BD0D0Object3*)self->unk290)->func_slot0C();
+            ((BattleEffectOwner*)self->unk290)->release();
         }
         else if (!(time < 70.0f))
         {
             self->unk36c = 1;
-            create_fairy_arts_ring((BattleFairyArtsEffect*)self);
+            ((BattleFairyArtsEffect*)self)->create_fairy_arts_ring();
         }
 
         break;
@@ -443,7 +428,7 @@ void BattleFairyArtsEffect::update()
         break;
     case 3:
         hit_position = self->unk60;
-        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position, 0xF, 0x20);
+        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, 0xF, 0x20);
 
         if (!(time < 145.0f))
         {
@@ -509,7 +494,7 @@ void BattleFairyArtsEffect::update()
             hit_position2.y -= 120.0f;
         }
 
-        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position2, 0xF, 4);
+        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position2, 0xF, 4);
 
         if (!(time < 280.0f))
         {
@@ -545,7 +530,7 @@ void BattleFairyArtsEffect::update()
             hit_position3.y -= 50.0f;
         }
 
-        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position3, 0xF, 8);
+        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position3, 0xF, 8);
 
         if (!(time < 325.0f))
         {
@@ -564,7 +549,7 @@ void BattleFairyArtsEffect::update()
     case 0xB:
         hit_position4 = self->unk60;
         hit_position4.y -= 150.0f;
-        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position4, 0xF, 0x10);
+        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position4, 0xF, 0x10);
 
         if (!(time < 420.0f))
         {
@@ -576,7 +561,7 @@ void BattleFairyArtsEffect::update()
         if (!(time < 555.0f))
         {
             self->unk36c = 0xD;
-            create_fairy_arts_ring((BattleFairyArtsEffect*)self);
+            ((BattleFairyArtsEffect*)self)->create_fairy_arts_ring();
         }
 
         break;
@@ -629,7 +614,7 @@ void BattleFairyArtsEffect::update()
     case 0x10:
         if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
         {
-            ((Battle2BD0D0Object3*)self->unk290)->func_slot0C();
+            ((BattleEffectOwner*)self->unk290)->release();
         }
 
         break;
@@ -726,37 +711,36 @@ void* func_002BD950(Battle2BD950Object* self)
 
 /**
  * @brief Stop the ability and let the fairy leave at its next exit time.
- * @param self Peppita.
  */
-void stop_fairy_arts(BattlePeppitaActor* self)
+void BattlePeppitaActor::stop_fairy_arts()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    void* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleFairyArtsEffect* effect = (BattleFairyArtsEffect*)self->ability_effect.object;
+        BattleFairyArtsEffect* effect = (BattleFairyArtsEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded)
             {
                 effect->cancel();
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

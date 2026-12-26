@@ -7,7 +7,7 @@ struct Battle27AE10Object2;
 struct Battle2AEB40Object;
 struct Battle3977D0Object;
 struct Battle39AFD0Object;
-class Battle39B180Object2;
+class BattleBufferedModel;
 struct Battle39EEB0Object;
 struct Battle3A4380Object;
 struct Battle3AAC80Object2;
@@ -119,7 +119,7 @@ void* func_003977D0(Battle3977D0Object* self);
 
 void* func_0039AFD0(Battle39AFD0Object* self);
 
-void func_0039B180(Battle39B180Object2* self);
+void func_0039B180(BattleBufferedModel* self);
 
 void* func_0039EEB0(Battle39EEB0Object* self);
 

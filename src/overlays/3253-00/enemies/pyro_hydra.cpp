@@ -80,8 +80,6 @@ struct Obj27E060;
 struct Battle32A420Object5;
 struct Battle32A420Object6;
 class Battle32A960Object7;
-class Battle32B250Object;
-
 extern s32 D_3E6290[];
 extern u8 D_3E62A0[];
 extern u8 D_3E62B0[];
@@ -565,8 +563,8 @@ void BattlePyroHydraActor::update_skill_3()
                 angles.x *= -0.6981317f;
                 angles.x += 0.17453292f;
                 func_004E8EE0(&rotation, &angles);
-                shoot_pyro_hydra_fireball((Battle32A420Object5*)self, (Battle32A420Object6*)D_3E62B0, (FieldVec4A*)&position,
-                                          (FieldVec4A*)&rotation, 2000.0f);
+                shoot_pyro_hydra_fireball((Battle32A420Object5*)self, (Battle32A420Object6*)D_3E62B0, &position,
+                                          &rotation, 2000.0f);
             }
 
             break;
@@ -833,28 +831,6 @@ void BattlePyroHydraActor::update_skill_1()
     battle_enemy_update_action((BattleEnemyActor*)self);
 }
 
-class Battle32B250Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-};
-
 /**
  * @brief End the breaths of the skill.
  * @param new_state State that starts.
@@ -866,11 +842,11 @@ void BattlePyroHydraActor::on_state_change(u8 new_state, u8 previous_state)
     {
         for (s32 i = 0; i < 3; i++)
         {
-            Battle32B250Object* breath = (Battle32B250Object*)breaths[i];
+            BattlePyroHydraActor* breath = (BattlePyroHydraActor*)breaths[i];
 
             if (breath != 0)
             {
-                breath->func_slot28();
+                breath->start_next_state();
                 breaths[i] = 0;
             }
         }
@@ -882,7 +858,7 @@ void BattlePyroHydraActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update the enemy and keep the joints of the heads current while the time runs. */
 void BattlePyroHydraActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8 && 0.0f < head_update_time)
         {

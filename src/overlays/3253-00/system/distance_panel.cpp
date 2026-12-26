@@ -155,7 +155,7 @@ struct BattleDistanceCharacters
  * one of them is missing or down.
  * @param self Distance panel.
  */
-void update_distance_state(BattleClass15C630* self)
+void update_distance_state(BattleDistancePanel* self)
 {
     s32 member = g_battle->status->controlled_member;
     BattleDistanceCharacters* list = (BattleDistanceCharacters*)self->characters;
@@ -175,7 +175,7 @@ void update_distance_state(BattleClass15C630* self)
         return;
     }
 
-    if (!(get_gap_between_actors(actor, (BattleActor*)target) < 500.0f))
+    if (!(get_gap_between_actors(actor, target) < 500.0f))
     {
         self->distance_state = 1;
         return;
@@ -185,7 +185,7 @@ void update_distance_state(BattleClass15C630* self)
 }
 
 /** @brief Slide the distance panel in, update and draw it, and slide it out when it is closed. */
-void BattleClass15C630::update()
+void BattleDistancePanel::update()
 {
     s32 ticks = (u32)g_battle->frame_ticks & 0xFF;
 
@@ -258,7 +258,7 @@ void BattleClass15C630::update()
 
             break;
         default:
-            unkbe = 0;
+            is_packet_ready = 0;
             func_004D7EB0(this);
             destroy();
             return;
@@ -302,20 +302,20 @@ void BattleClass15C630::update()
     if (opacity > 0.0f)
     {
         draw_distance_panel((Battle207100Owner*)this);
-        unkbe = 1;
+        is_packet_ready = 1;
     }
     else
     {
-        unkbe = 0;
+        is_packet_ready = 0;
     }
 }
 
 /**
  * @brief Create the packets and place the panel outside of the screen.
  */
-BattleClass15C630::BattleClass15C630() : BattleScreenCallbackPass(1)
+BattleDistancePanel::BattleDistancePanel() : BattleScreenCallbackPass(1)
 {
-    BattleClass15C630* self = this;
+    BattleDistancePanel* self = this;
     type_id = 0x4008;
     self->step = 0;
     self->unke1 = 0;

@@ -21,7 +21,7 @@ extern u8 D_3E2C88[];
 /** @brief Keep the effect at its target and finish it at the frame 150. */
 void BattleTurrellMineSetup::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -48,7 +48,7 @@ void BattleTurrellMineSetup::update()
 void stop_turrell_mine(BattleRogerActor* self)
 {
     self->ability_active = 0;
-    self->unkcda = 0;
+    self->has_placed_object = 0;
     void* sequencer = self->sequencer;
 
     if (sequencer != 0)
@@ -87,7 +87,7 @@ void drop_turrell_mines(BattleRogerActor* self)
     if (g_battle->status->phase >= 6)
     {
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -114,7 +114,7 @@ void drop_turrell_mines(BattleRogerActor* self)
             if (mine != 0)
             {
                 mine->target = self->mine_target;
-                mine->unk338 = self;
+                mine->attacker = self;
                 static_cast<BattleEffectOwner&>(*mine).link_owner();
                 s32 ability = self->ability;
                 mine->attack_kind = 2;
@@ -138,8 +138,8 @@ void drop_turrell_mines(BattleRogerActor* self)
                     if (slot >= 0)
                     {
                         mine->ability_record = record;
-                        mine->unk290 = 2;
-                        mine->unk294 = slot;
+                        mine->pool = 2;
+                        mine->slot = slot;
                         has_failed = 0;
                         mine->hit_mode = 1;
                         self->mines[mine_index].pool = 2;
@@ -188,7 +188,7 @@ void drop_turrell_mines(BattleRogerActor* self)
         if (!(wait_timer < 180.0f))
         {
             self->ability_active = 0;
-            self->unkcda = 0;
+            self->has_placed_object = 0;
         }
 
         break;
@@ -207,7 +207,7 @@ void update_turrell_mine_skill(BattleRogerActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -224,7 +224,7 @@ void update_turrell_mine_skill(BattleRogerActor* self)
         end_tri_funnel(self);
         stop_roger_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
         void* last_sequencer = self->sequencer;
@@ -252,12 +252,12 @@ void update_turrell_mine_skill(BattleRogerActor* self)
         if (effect != 0)
         {
             effect->target = self;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
-            effect->model->linked = (LibEntryManager*)self->model;
+            effect->model->linked = self->model;
             effect->unk458[0] = 0;
             bool has_failed = 1;
             effect->ends_itself = 1;
@@ -270,11 +270,11 @@ void update_turrell_mine_skill(BattleRogerActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
-                    effect->unk298 = 3;
+                    effect->pool = 4;
+                    effect->slot = slot;
+                    effect->end_mode = 3;
                     has_failed = 0;
-                    effect->unk29c = 0;
+                    effect->end_limit = 0;
                     self->ability_effect.pool = 4;
                     self->ability_effect.slot = slot;
                     self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);

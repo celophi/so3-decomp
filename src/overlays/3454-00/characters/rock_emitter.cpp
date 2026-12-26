@@ -597,7 +597,7 @@ inline void unregister_ball(void* self)
 #pragma inline_depth(7)
 #pragma auto_inline on
 /** @brief Destroy the object. */
-BattleClass15F0C0::~BattleClass15F0C0()
+BattleContactEffect::~BattleContactEffect()
 {
 }
 #pragma pop
@@ -961,9 +961,9 @@ s32 func_00268640(void* self)
 }
 
 /** @brief Advance the effect unless the battle is paused or over. */
-void BattleClass15F0C0::update()
+void BattleContactEffect::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)

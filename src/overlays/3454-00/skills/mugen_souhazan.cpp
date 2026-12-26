@@ -298,7 +298,7 @@ void update_albel_mugen_souhazan(Battle2E78D0Object5* self)
             s32 last_window_index = last_window;
             attack->unk486[third_window].unk00 = 0;
             attack->unk486[last_window].unk00 = 0;
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, (s32)0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)attack, (s32)0x20);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (u32)0x16E);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (float)35.0f, (float)16.0f);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, last_window_index, (u32)0x16E);

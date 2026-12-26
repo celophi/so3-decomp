@@ -173,12 +173,12 @@ void award_trophy_in_area(BattleTrophies* self, s32 trophy, s32 x, s32 y, s32 wi
         width = width * 3 / 4;
     }
 
-    const BattleData_18_14* screen = g_battle->app->display;
+    const LibDisplay* screen = g_battle->app->display;
     Battle23C1B0Rect rect;
-    rect.left = 0x800 - screen->unk3c6c / 2;
-    rect.top = 0x800 - screen->unk3c6e / 2;
-    rect.right = screen->unk3c6c / 2 + 0x800;
-    rect.bottom = screen->unk3c6e / 2 + 0x800;
+    rect.left = 0x800 - screen->display_area.width / 2;
+    rect.top = 0x800 - screen->display_area.height / 2;
+    rect.right = screen->display_area.width / 2 + 0x800;
+    rect.bottom = screen->display_area.height / 2 + 0x800;
     s32 max_width = rect.width();
     s32 max_height = rect.height();
 
@@ -323,8 +323,8 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
     case 1:
     {
         set_checked_count(record, record->unk3C, 0);
-        set_checked_count(record, record->unk38, 0);
-        s32 count = checked_count(record, record->unk34);
+        set_checked_count(record, record->encoded_surrounded_streak, 0);
+        s32 count = checked_count(record, record->encoded_rear_attack_streak);
         count++;
 
         if (count > 100000000)
@@ -332,7 +332,7 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
             count = 100000000;
         }
 
-        set_checked_count(record, record->unk34, count);
+        set_checked_count(record, record->encoded_rear_attack_streak, count);
 
         if (!is_message_done(self, 3) && count + 0x16D >= 370)
         {
@@ -345,8 +345,8 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
 
     case 2:
     {
-        set_checked_count(record, record->unk34, 0);
-        set_checked_count(record, record->unk38, 0);
+        set_checked_count(record, record->encoded_rear_attack_streak, 0);
+        set_checked_count(record, record->encoded_surrounded_streak, 0);
         s32 count = checked_count(record, record->unk3C);
         count++;
 
@@ -368,9 +368,9 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
 
     case 3:
     {
-        set_checked_count(record, record->unk34, 0);
+        set_checked_count(record, record->encoded_rear_attack_streak, 0);
         set_checked_count(record, record->unk3C, 0);
-        s32 count = checked_count(record, record->unk38);
+        s32 count = checked_count(record, record->encoded_surrounded_streak);
         count++;
 
         if (count > 100000000)
@@ -378,7 +378,7 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
             count = 100000000;
         }
 
-        set_checked_count(record, record->unk38, count);
+        set_checked_count(record, record->encoded_surrounded_streak, count);
 
         if (!is_message_done(self, 4) && count + 0x2CF >= 0x2D4)
         {
@@ -390,9 +390,9 @@ void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float h
     }
 
     default:
-        set_checked_count(record, record->unk34, 0);
+        set_checked_count(record, record->encoded_rear_attack_streak, 0);
         set_checked_count(record, record->unk3C, 0);
-        set_checked_count(record, record->unk38, 0);
+        set_checked_count(record, record->encoded_surrounded_streak, 0);
         break;
     }
 }
@@ -463,7 +463,7 @@ void update_battle_trophies(BattleTrophies* self)
 
     if (pads->pads[0].pressed & pads->pads[0].button_mask)
     {
-        count = checked_count(record, record->unk14);
+        count = checked_count(record, record->encoded_button_presses);
         count++;
 
         if (count > BATTLE_COUNT_LIMIT)
@@ -471,7 +471,7 @@ void update_battle_trophies(BattleTrophies* self)
             count = BATTLE_COUNT_LIMIT;
         }
 
-        set_checked_count(record, record->unk14, count);
+        set_checked_count(record, record->encoded_button_presses, count);
 
         if (!IS_TROPHY_DONE(self, 0x3C08) && count + 0x319 >= 0x2A29)
         {

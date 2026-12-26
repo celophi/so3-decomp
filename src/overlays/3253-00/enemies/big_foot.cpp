@@ -45,7 +45,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
-struct Battle358E50Object3;
 struct Battle358E50Object5;
 struct Battle3C83D0Object6;
 
@@ -68,7 +67,7 @@ struct Battle358D20Object
 void BattleBigFootAttack::update()
 {
     FieldVec4A angles;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -190,7 +189,7 @@ struct Battle358E50Object5
     u8 unk562[0x61D];
     s32 unkb88;
     u8 unkb8c[0x6C];
-    Battle358E50Object3* unkbf8[50];
+    BattleActionData* unkbf8[50];
     u8 unkcc0_old[0x10];
     u8 unkcc0[0x4];
 };
@@ -232,21 +231,6 @@ struct Battle358E50Object6
 struct Battle358E50Object8
 {
     FieldVec4A unk00;
-};
-
-struct Battle358E50Object3
-{
-    u8 unk00[0x20];
-    u8 unk20[48];
-    u16 unk50;
-    u16 unk52;
-};
-
-struct Battle358E50Object4
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
 };
 
 struct Battle358E50Object9
@@ -345,11 +329,11 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
 
                 if (mask != 0)
                 {
-                    Battle358E50Object3* action_data = self->unkbf8[self->unk561];
-                    Battle358E50Object4* timing = (Battle358E50Object4*)action_data->unk20;
-                    attack->unk350 = (float)(s32)action_data->unk50;
-                    add_attack_window((Battle3C8390Object2*)attack, (u8)mask, (float)(u32)timing->unk02, (float)(u32)timing->unk04);
-                    set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, action_data->unk52);
+                    BattleActionData* action_data = self->unkbf8[self->unk561];
+                    BattleActionTiming* timing = action_data->timings;
+                    attack->unk350 = (float)(s32)action_data->hit_interval;
+                    add_attack_window((Battle3C8390Object2*)attack, (u8)mask, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
+                    set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, action_data->hit_sound);
                 }
             }
         }
@@ -619,7 +603,7 @@ void BattleBigFootActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x29));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x29));
             }
 
             if (this->breath == 0)
@@ -647,12 +631,6 @@ void BattleBigFootActor::update_skill_2()
 
     battle_enemy_update_action(this);
 }
-
-struct Battle359A20Object3
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-};
 
 void battle_set_part_frame(BattlePartSet* object, float value);
 
@@ -720,13 +698,13 @@ void BattleBigFootActor::update_skill_1()
                         sequencer->signal7 = 1;
                     }
 
-                    Battle359A20Object3* effect_part = (Battle359A20Object3*)&this->attack.object->unk290;
-                    void* sequencer2 = (void*)effect_part->unkb0;
+                    BattleEffectOwner* effect_part = (BattleEffectOwner*)&this->attack.object->pool;
+                    void* sequencer2 = (void*)(s32)effect_part->sequencer;
 
                     if (sequencer2 != 0)
                     {
                         schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 20);
-                        effect_part->unkb0 = 0;
+                        effect_part->sequencer = 0;
                     }
 
                     this->attack.object = 0;
@@ -758,8 +736,8 @@ void BattleBigFootActor::update_special_attack()
     switch (action_step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E51D0, (FieldVec4A*)&position,
-                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E51D0, &position,
+                                                                 &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:

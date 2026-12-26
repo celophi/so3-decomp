@@ -37,7 +37,7 @@ void stop_cliff_flash_chariot(BattleCliffActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -115,8 +115,8 @@ void update_cliff_flash_chariot(BattleCliffActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, (const char*)D_3E3600);

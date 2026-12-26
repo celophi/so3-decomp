@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2E49D0Object2;
+class BattleAlbelActor;
 class Battle2E4ED0Object;
 struct Battle2E5560Object;
 class BattleGeneralAttack;
@@ -36,7 +36,7 @@ public:
     s32 aura_wall_serial;
     u8 unk2f08[0x8];
     FieldVec4A dash_velocity;
-    FieldVec4A unk2f20;
+    FieldVec4A last_position;
     u8 has_hit_target;
     u8 unk2f31[0xF];
 };
@@ -59,7 +59,7 @@ u8 update_albel_zigzag_attack(BattleAlbelActor* self);
  * @param self Actor to work on.
  * @return Whether the attack was handled here.
  */
-u8 update_albel_sidestep_attack(Battle2E49D0Object2* self);
+u8 update_albel_sidestep_attack(BattleAlbelActor* self);
 
 /**
  * @brief Run Albel's attack that creates one effect and can go on with a second step.

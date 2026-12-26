@@ -75,13 +75,13 @@ void BattleEtherealBlastEffect::update()
 {
     FieldVec4A position;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    func_003AD2A0((BattleEffect*)this);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
 
     if (is_ending == 0)
     {
@@ -98,22 +98,22 @@ void BattleEtherealBlastEffect::update()
                     this->state = state + 1;
                 }
 
-                if (get_emitter_position((Battle3B5BE0Object3*)&unk290, &position, 1) == 0)
+                if (get_emitter_position((Battle3B5BE0Object3*)&pool, &position, 1) == 0)
                 {
                     position = ((BattleActor*)target)->position;
                     float height = ((BattleActor*)target)->height;
                     position.y -= 0.55f * height;
                 }
 
-                test_effect_hit((Battle3B5870Object*)&unk290, &position, 0xF, 4);
+                test_effect_hit((Battle3B5870Object*)&pool, &position, 0xF, 4);
             }
         }
-        else if (has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+        else if (has_live_particles((BattleEffectOwner*)&pool) == 0)
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
     }
-    else if (light != 0 && unk36d == 0)
+    else if (light != 0 && second_step == 0)
     {
         float brightness = light_brightness * (1.0f - 0.05f * timer);
         brightness = ee_max(brightness, 0.0f);
@@ -121,10 +121,10 @@ void BattleEtherealBlastEffect::update()
 
         if (brightness == 0.0f)
         {
-            unk36d++;
+            second_step++;
         }
     }
-    else if (has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+    else if (has_live_particles((BattleEffectOwner*)&pool) == 0)
     {
         static_cast<BattleEffectOwner&>(*this).release();
     }
@@ -453,7 +453,7 @@ void update_ethereal_blast_skill(BattleFaytActor* self)
         if (emitter != 0)
         {
             emitter->target = self->target;
-            emitter->unk338 = self;
+            emitter->attacker = self;
             static_cast<BattleEffectOwner&>(*emitter).link_owner();
             s32 ability = self->ability;
             emitter->attack_kind = 2;
@@ -471,11 +471,11 @@ void update_ethereal_blast_skill(BattleFaytActor* self)
                 {
                     emitter->ends_itself = 1;
                     emitter->waits_for_particles = 1;
-                    emitter->unk298 = 3;
-                    emitter->unk29c = 0;
-                    emitter->unk290 = 4;
+                    emitter->end_mode = 3;
+                    emitter->end_limit = 0;
+                    emitter->pool = 4;
                     has_failed = 0;
-                    emitter->unk294 = slot;
+                    emitter->slot = slot;
                 }
             }
 
@@ -497,7 +497,7 @@ void update_ethereal_blast_skill(BattleFaytActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 index = self->ability;
             effect->attack_kind = 2;
@@ -519,8 +519,8 @@ void update_ethereal_blast_skill(BattleFaytActor* self)
 
                     if (slot >= 0)
                     {
-                        effect->unk290 = 2;
-                        effect->unk294 = slot;
+                        effect->pool = 2;
+                        effect->slot = slot;
                         self->ability_effect.pool = 2;
                         has_failed = 0;
                         self->ability_effect.slot = slot;

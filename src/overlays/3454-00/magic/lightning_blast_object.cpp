@@ -6,6 +6,7 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/thunder_object.h"
+#include "overlays/3454-00/magic/lightning_bind.h"
 
 class BattleActor;
 class BattleGeneralAttack;
@@ -287,19 +288,6 @@ struct Battle386FF0Object4
     u8 unkac[0x4];
 };
 
-class Battle386FF0Object
-{
-public:
-    Battle386FF0Object3* unk00;
-    u8 unk04[0x8];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C(Battle386FF0Object4* params);
-
-    virtual void func_slot10(Battle386FF0Object4* params);
-};
-
 struct Battle386FF0Object2
 {
     u8 unk00[0x30];
@@ -307,7 +295,7 @@ struct Battle386FF0Object2
     FieldVec4A unk40;
     u8 unk50[0x8];
     s32 unk58;
-    Battle386FF0Object* unk5c;
+    BattleThunderEmitter* unk5c;
     u8 unk60[0x10];
     s8 unk70;
 };
@@ -319,17 +307,12 @@ struct Battle386FF0Object2
  */
 s32 start_lightning_blast(Battle386FF0Object2* self)
 {
-    Battle386FF0Object* thunder = (Battle386FF0Object*)operator new(0x10, 0);
-
-    if (thunder != 0)
-    {
-        thunder = (Battle386FF0Object*)(s32)func_00398230((FieldArgumentStore12*)thunder);
-    }
+    BattleThunderEmitter* thunder = new (0) BattleThunderEmitter;
 
     if (thunder != 0)
     {
         Battle386FF0Object4 settings;
-        thunder->func_slot10(&settings);
+        thunder->set_default_settings(&settings);
         settings.unk00 = self->unk30;
         settings.unk20 = self->unk40;
         settings.unk40 = 128.0f;
@@ -355,19 +338,16 @@ s32 start_lightning_blast(Battle386FF0Object2* self)
         settings.unka4 = 15;
         settings.unka8 = 75;
 
-        if (thunder->func_slot0C(&settings) != 0)
+        if (thunder->create_model(&settings) != 0)
         {
-            self->unk5c = thunder;
-            thunder->unk00->func_slotFC();
+            self->unk5c = (BattleThunderEmitter*)thunder;
+            ((Battle386FF0Object3*)thunder->model)->func_slotFC();
         }
         else
         {
             self->unk70 = 1;
 
-            if (thunder != 0)
-            {
-                thunder->func_slot08(1);
-            }
+            delete thunder;
 
             FlushCache(0);
         }
@@ -393,62 +373,7 @@ struct Battle3871B0Object2
     s32 unk00[1];
 };
 
-/**
- * @brief Destroy the lightning and stop its sounds.
- * @param self Lightning to destroy.
- * @param flags Above zero to free the memory too.
- * @return The lightning.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003871B0(Battle3871B0Object* self, s16 flags)
+/** @brief Destroy the lightning and stop its sounds. */
+BattleLightningBlast::~BattleLightningBlast()
 {
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_16C3B0;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 index = 0; index < self->unk20; index++)
-                {
-                    s32 sound = self->unk1c->unk00[index];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[index] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }

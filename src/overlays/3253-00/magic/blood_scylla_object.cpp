@@ -17,7 +17,6 @@ class BattleActor;
 struct BattlePartSet;
 struct FieldArgumentStore12;
 
-class Battle3925E0Object4;
 class Battle3925E0Object5;
 
 struct Battle3923F0Object5
@@ -76,27 +75,6 @@ struct Battle3923F0Object5
     u8 unk127[0x9];
 };
 
-class Battle3923F0Object
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C(Battle3923F0Object5* params);
-
-    virtual void func_slot10(Battle3923F0Object5* params);
-};
-
-struct Battle3923F0Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x3E0];
-    FieldVec4A unk460;
-    Battle3923F0Object* unk470;
-};
-
 /**
  * @brief Show the effect that gives the caster what was drained. It follows the caster and ends by itself.
  * @param self Effect to work on.
@@ -109,9 +87,9 @@ void create_blood_scylla_cure(BattleBloodScyllaEffect* self)
 
     if (effect != 0)
     {
-        BattleActorBody* caster = (BattleActorBody*)self->unk338;
+        BattleActorBody* caster = (BattleActorBody*)self->attacker;
         effect->target = caster;
-        effect->unk338 = caster;
+        effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         position = caster->position;
         effect->position = position;
@@ -130,11 +108,11 @@ void create_blood_scylla_cure(BattleBloodScyllaEffect* self)
 
             if (slot >= 0)
             {
-                effect->unk290 = 2;
-                effect->unk294 = slot;
-                effect->unk298 = 3;
+                effect->pool = 2;
+                effect->slot = slot;
+                effect->end_mode = 3;
                 has_failed = false;
-                effect->unk29c = 0;
+                effect->end_limit = 0;
             }
         }
 
@@ -156,22 +134,22 @@ void create_blood_scylla_cure(BattleBloodScyllaEffect* self)
  * @brief Make the sparks that fly from the targets to a point 200 units above the effect.
  * @param self Effect to work on.
  */
-void create_blood_scylla_sparks(Battle3923F0Object3* self)
+void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
 {
-    Battle3923F0Object* sparks = (Battle3923F0Object*)operator new(0x10, 305, D_3E91D0);
+    BattleSparkEmitter* sparks = (BattleSparkEmitter*)operator new(0x10, 305, D_3E91D0);
 
     if (sparks != 0)
     {
-        sparks = (Battle3923F0Object*)(s32)func_00395AE0((FieldArgumentStore12*)sparks);
+        sparks = (BattleSparkEmitter*)(s32)func_00395AE0((FieldArgumentStore12*)sparks);
     }
 
     if (sparks != 0)
     {
         Battle3923F0Object5 settings;
-        sparks->func_slot10(&settings);
-        settings.unk00 = self->unk60;
+        sparks->set_default_settings(&settings);
+        settings.unk00 = self->position;
         settings.unk00.y -= 200.0f;
-        self->unk460 = settings.unk00;
+        self->drain_position = settings.unk00;
         settings.unk14 = -0.5f;
         settings.unk88 = 0x40;
         settings.unk8c = 1.0f;
@@ -210,19 +188,16 @@ void create_blood_scylla_sparks(Battle3923F0Object3* self)
         settings.unk120 = 1;
         settings.unk126 = 1;
 
-        if (sparks->func_slot0C(&settings) == 0)
+        if (sparks->create_model(&settings) == 0)
         {
-            if (sparks != 0)
-            {
-                sparks->func_slot08(1);
-            }
+            delete sparks;
 
             sparks = 0;
             FlushCache(0);
         }
     }
 
-    self->unk470 = sparks;
+    self->sparks = (Battle392CD0Object*)sparks;
 
     if (sparks == 0)
     {
@@ -258,30 +233,13 @@ struct Battle3925E0Object7
     float unk394;
     u8 unk398[0xB8];
     u8 unk460[16];
-    Battle3925E0Object4* unk470;
+    BattleSparkEmitter* unk470;
     Battle3925E0Object9 unk474[8];
     s32 unk4b4;
     s32 unk4b8;
     s32 unk4bc;
     s32 unk4c0;
     s32 unk4c4;
-};
-
-class Battle3925E0Object4
-{
-public:
-    Battle3925E0Object5* unk00;
-    u8 unk04[0x8];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual s32 func_slot18();
 };
 
 class Battle3925E0Object5
@@ -462,7 +420,7 @@ void BattleBloodScyllaEffect::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)self);
+    func_003AD2A0((BattleEffect*)self);
 
     if (g_battle->status->phase >= 6 && self->unk36c != 3)
     {
@@ -482,7 +440,7 @@ void BattleBloodScyllaEffect::update()
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 145.0f))
         {
             self->unk36c = 1;
-            create_blood_scylla_sparks((Battle3923F0Object3*)self);
+            create_blood_scylla_sparks((BattleBloodScyllaEffect*)self);
         }
 
         break;
@@ -516,18 +474,18 @@ void BattleBloodScyllaEffect::update()
                         vu0_subtract_xyz(&spark_direction, &spark_direction, self->unk460);
                         clear_vector((LibVector4*)&spark_rotation);
                         spark_rotation.w = 1.0f;
-                        Battle3925E0Object4* sparks = self->unk470;
+                        BattleSparkEmitter* sparks = self->unk470;
 
                         if (sparks != 0)
                         {
-                            Battle3925E0Object5* spark_model = sparks->unk00;
+                            Battle3925E0Object5* spark_model = (Battle3925E0Object5*)sparks->model;
                             spark_model->unkb30 = spark_direction;
                             spark_model->unkb90 = 0;
                             spark_model->unkb80 = spark_rotation;
                             spark_model->unkbb0 = 0;
                             spark_model->unkbb4 = 0x989680;
                             spark_model->unkbb8 = 0x989680;
-                            sparks->unk00->func_slotFC((s32)spark_model);
+                            ((Battle3925E0Object5*)sparks->model)->func_slotFC((s32)spark_model);
                         }
 
                         hit_position = target->position;
@@ -572,17 +530,14 @@ void BattleBloodScyllaEffect::update()
 
         break;
     default:
-        Battle3925E0Object4* remaining_sparks = self->unk470;
+        BattleSparkEmitter* remaining_sparks = self->unk470;
         bool are_sparks_done = false;
 
         if (remaining_sparks != 0)
         {
-            if (remaining_sparks->func_slot18() == 0)
+            if (remaining_sparks->has_live_cells() == 0)
             {
-                if (self->unk470 != 0)
-                {
-                    self->unk470->func_slot08(1);
-                }
+                delete self->unk470;
 
                 self->unk470 = 0;
                 are_sparks_done = true;
@@ -625,7 +580,7 @@ static inline s32 list_victims(BattleBloodScyllaEffect* self, bool is_enemy)
 
     for (i = 0; i < 11; i++)
     {
-        BattleActor* actor = (BattleActor*)actors->actors[i];
+        BattleActor* actor = actors->actors[i];
 
         if (actor != 0 && is_enemy == actor->is_enemy)
         {
@@ -655,7 +610,7 @@ s32 load_blood_scylla(BattleBloodScyllaEffect* self, void* model_data, s32 anima
         return 0;
     }
 
-    self->victim_count = list_victims(self, ((BattleActor*)self->unk338)->is_enemy == 0);
+    self->victim_count = list_victims(self, ((BattleActor*)self->attacker)->is_enemy == 0);
     return 1;
 }
 

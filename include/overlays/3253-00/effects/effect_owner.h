@@ -7,7 +7,7 @@
 #include "overlays/3253-00/battle_debug.h"
 #include "overlays/3253-00/interface/effect_manager.h"
 
-struct Battle3B3DF0Object;
+class BattleEffectOwner;
 struct Battle3B4160Object;
 struct Battle3B4160Object2;
 struct Battle3B41F0Object2;
@@ -15,11 +15,8 @@ class Battle3B46E0Object;
 struct Battle3B4C50Object;
 struct Battle3B4CF0Object2;
 struct Battle3B5210Object;
-struct Battle3B5900Object2;
-struct Battle3B5A00Object;
-struct Battle3B5AC0Object2;
+class BattleEffectOwner;
 struct Battle3B5BE0Object3;
-struct Battle3B5CC0Object7;
 class BattleEffectOwner;
 struct Battle3B5F70Object;
 struct BattleModelSettingsData;
@@ -52,7 +49,7 @@ static inline void set_effect_sound(BattleEffectOwner& effect, s32 index, s32 so
     }
 }
 
-void show_hit_flash(Battle3B3DF0Object* self, const FieldVec4A* position);
+void show_hit_flash(BattleEffectOwner* self, const FieldVec4A* position);
 
 /**
  * @brief Choose the sparks that the effect shows on a hit.
@@ -132,14 +129,14 @@ void apply_effect_hits_on_scratchpad(void* self);
  * @param scale Receives the scale.
  * @param mode Zero to fit the larger of width and height, one to do the same with a smaller width, two to scale both on their own.
  */
-void get_target_scale(Battle3B5900Object2* self, FieldVec4A* scale, s32 mode);
+void get_target_scale(BattleEffectOwner* self, FieldVec4A* scale, s32 mode);
 
 /**
  * @brief Find a sound entry of the effect that is empty or has stopped.
  * @param self Effect to work on.
  * @return Index of the entry, or minus one if all are playing.
  */
-s32 find_free_sound_slot(Battle3B5A00Object* self);
+s32 find_free_sound_slot(BattleEffectOwner* self);
 
 /**
  * @brief Make room for the sounds of the effect.
@@ -147,7 +144,7 @@ s32 find_free_sound_slot(Battle3B5A00Object* self);
  * @param count Number of sounds that can play at once.
  * @return Whether the memory could be reserved.
  */
-s32 allocate_sound_slots(Battle3B5AC0Object2* self, s32 count);
+s32 allocate_sound_slots(BattleEffectOwner* self, s32 count);
 
 /**
  * @brief Get the position of one of the effect's emitters.
@@ -171,7 +168,7 @@ u32 get_effect_emitter(u8* owner, u8 index);
  * @param self Effect to work on.
  * @return One if a particle is alive, zero otherwise.
  */
-u8 has_live_particles(Battle3B5CC0Object7* self);
+u8 has_live_particles(BattleEffectOwner* self);
 
 /**
  * @brief Stop the effect's emitters. Particles that are alive stay.
@@ -226,13 +223,13 @@ void* func_003B0E50(Battle3B5F70Object* self, s16 flags);
  */
 static inline void release_effect(BattleModelSettingsData* self)
 {
-    if (self->unk2a5 == 0)
+    if (self->is_released == 0)
     {
-        s32 slot = self->unk294;
+        s32 slot = self->slot;
 
         if (slot >= 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk290, slot);
+            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->pool, slot);
         }
         else
         {
@@ -240,7 +237,7 @@ static inline void release_effect(BattleModelSettingsData* self)
             FlushCache(0);
         }
 
-        self->unk2a5 = 1;
+        self->is_released = 1;
     }
 }
 

@@ -86,7 +86,7 @@ static inline void start_dream_combo_step(BattleDreamComboEffect* effect, u8 ste
 {
     battle_set_part_frame(&effect->part_set, frame);
     effect->timer = frame;
-    effect->unk36d = step;
+    effect->second_step = step;
     effect->has_tested_hit = 0;
 }
 

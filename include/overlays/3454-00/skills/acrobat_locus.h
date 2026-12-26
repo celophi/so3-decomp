@@ -8,12 +8,6 @@
 class Battle2DC080Object3;
 class BattleCliffActor;
 
-/**
- * @brief Stop Acrobat Locus early and fade out its attack.
- * @param self Actor to work on.
- */
-void stop_cliff_acrobat_locus(BattleCliffActor* self);
-
 void update_cliff_acrobat_locus(Battle2DC080Object3* self);
 
 #endif

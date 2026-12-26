@@ -1,5 +1,6 @@
 #include "overlays/3454-00/enemies/machine06.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -31,11 +32,7 @@ struct Obj27E060;
 
 struct Battle330370Object5;
 struct Battle330370Object7;
-struct Battle330610Object2;
-struct Battle330610Object3;
 struct Battle330610Object6;
-struct Battle330E10Object3;
-struct Battle330E10Object8;
 class Battle331290Object6;
 
 extern float D_1B6178;
@@ -196,7 +193,7 @@ public:
  * TODO: My guess is that the dropped object is a bomb.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation,
+void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation,
                          FieldVec4A* direction, FieldVec4A* velocity)
 {
     Battle330370Object* bomb;
@@ -238,16 +235,16 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
         bomb->unk08 = 440;
         bomb->unk0c = 0x7F;
         bomb->unk10 = -0x3E8;
-        bomb->unk354 = (s32)self->target;
-        bomb->unk358 = self;
+        bomb->unk354 = (s32)target;
+        bomb->unk358 = this;
         ((Battle330370Object3*)&bomb->unk2b0)->func_slot2C();
-        action = self->action;
+        action = this->action;
         bomb->unk378 = 1;
         bomb->unk37c = action;
         bomb->unk515 = 1;
         bomb->unk3ba = 1;
         set_flight_homing((Battle3C9A30Object*)&bomb->unk480, 0, 0, 0.0f);
-        records = (void*)((s32)self + 0xCC0);
+        records = (void*)((s32)this + 0xCC0);
         bomb->unk80 = (*position);
         bomb->unkb0 = rotation->unk00;
         bomb->unk2d0 = (*direction);
@@ -296,29 +293,6 @@ struct Battle330610Object6
     u16 unk50;
 };
 
-struct Battle330610Object2
-{
-    u8 unk00[0x78];
-    Battle330610Object3* unk78[1];
-};
-
-struct Battle330610Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-
-    float get_unk698() const
-    {
-    return unk698;
-    }
-};
-
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Hit every opponent near a point.
  *
@@ -341,14 +315,14 @@ void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* cent
         hit_delay = 3.4028235e38f;
     }
 
-    Battle330610Object2* characters = (Battle330610Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
     s32 i = 0;
 
     while (i < 0xB)
     {
-        Battle330610Object3* member = characters->unk78[i];
+        BattleActor* member = (BattleActor*)characters->actors[i];
 
-        if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !battle_actor_is_down((BattleActor*)member) &&
+        if (member != 0 && member->battle_get_side(0) == 0 && !member->battle_actor_is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
             float hit_delay2 = self->unk2fa4[i];
@@ -357,16 +331,16 @@ void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* cent
             {
                 if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
-                    other_position = member->unk60;
-                    other_position.y -= 0.5f * member->get_unk698();
+                    other_position = member->position;
+                    other_position.y -= 0.5f * member->get_height();
                     direction = other_position;
                     direction.x = center_position.x - direction.x;
                     direction.y = center_position.y - direction.y;
                     direction.z = center_position.z - direction.z;
                     direction.w = center_position.w;
                     func_004CF5E0(&direction);
-                    vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->unk520);
-                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
+                    vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
+                    ((BattleActor*)self)->battle_apply_attack_hit(member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fa4[i] = hit_delay;
                 }
             }
@@ -379,15 +353,6 @@ void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* cent
         i++;
     }
 }
-
-struct Battle330830Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-};
 
 class Battle330830Object
 {
@@ -534,8 +499,8 @@ public:
     u8 unk93c[0x30];
     s8 unk96c;
     u8 unk96d[0x3];
-    Battle330830Object2 unk970;
-    Battle330830Object2 unk9b0;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
 };
 
 struct Battle330830Object5
@@ -575,21 +540,13 @@ void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5
         clear_vector((LibVector4*)&angles);
         angles.y = 1000.0f;
         angles.x = 1000.0f;
-        Battle330830Object2* ring_settings = &heat_ring2->unk970;
+        BattleWaveMotion* ring_settings = &heat_ring2->unk970;
         clear_vector((LibVector4*)&angles2);
         angles2.y = 500.0f;
         angles2.x = 500.0f;
-        ring_settings->unk00 = angles;
-        vu0_scale_xyz(&ring_settings->unk10, &angles2, 0.5f);
-        ring_settings->unk30 = -600.0f;
-        ring_settings->unk34 = -250.0f;
-        ring_settings->unk34 *= 0.5f;
-        Battle330830Object2* ring_settings2 = &heat_ring2->unk9b0;
-        ring_settings2->unk00 = angles;
-        vu0_scale_xyz(&ring_settings2->unk10, &angles2, 0.5f);
-        ring_settings2->unk30 = -600.0f;
-        ring_settings2->unk34 = -250.0f;
-        ring_settings2->unk34 *= 0.5f;
+        ring_settings->set(angles, angles2, -600.0f, -250.0f);
+        BattleWaveMotion* ring_settings2 = &heat_ring2->unk9b0;
+        ring_settings2->set(angles, angles2, -600.0f, -250.0f);
         bool has_loaded = 0;
 
         if (heat_ring2->func_slot108((s32)ring_settings2, (s32)ring_settings) != 0)
@@ -634,7 +591,7 @@ void BattleMachine06Actor::update_skill_2()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 6, 2, 2, 0);
+            loop_motion_section(6, 2, 2, 0);
             bomb_count = 10;
             bomb_delay = 0;
         }
@@ -655,7 +612,7 @@ void BattleMachine06Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run skill 1: move while dropping ten bombs. */
@@ -677,7 +634,7 @@ void BattleMachine06Actor::update_skill_1()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 6, 2, 2, 0);
+            loop_motion_section(6, 2, 2, 0);
             bomb_count = 10;
             bomb_delay = 0;
         }
@@ -698,7 +655,7 @@ void BattleMachine06Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run the special attack: drop three bombs. */
@@ -719,7 +676,7 @@ void BattleMachine06Actor::update_special_attack_1()
         if (!(marker < 2.0f))
         {
             action_step++;
-            loop_motion_section(this, 3, 2, 2, 0);
+            loop_motion_section(3, 2, 2, 0);
             bomb_count = 3;
             bomb_delay = 0;
         }
@@ -727,25 +684,8 @@ void BattleMachine06Actor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
-
-struct Battle330E10Object3
-{
-    u8 unk00[0x90];
-    u8 unk90[12];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle330E10Object8
-{
-    u8 unk00[0x208];
-    Battle330E10Object3* unk208;
-};
 
 struct Battle330E10Object6
 {
@@ -780,26 +720,26 @@ void BattleMachine06Actor::update_attack()
             }
 
             action_step++;
-            flame_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E25D0, 0, 0, (s32)model,
+            flame_effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E25D0, 0, 0, (s32)model,
                                                                            (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
 
             BattleEffect* effect = flame_effect.get();
 
             if (is_other_object(effect, 0) != 0)
             {
-                Battle330E10Object3* joint = (Battle330E10Object3*)control_joint3;
-                ((Battle330E10Object8*)effect->sound_emitter)->unk208 = joint;
-                this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, (LibTransform*)joint, 0, 0, 100, 0);
+                LibTransform* joint = control_joint3;
+                effect->sound_emitter->parent_transform = joint;
+                this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, joint, 0, 0, 100, 0);
             }
 
             memset(hit_delays, 0, 0x2C);
         case 1:
-            Battle330E10Object3* joint2 = (Battle330E10Object3*)control_joint3;
-            joint_position.x = joint2->unk9c;
-            joint_position.y = joint2->unkac;
-            joint_position.z = joint2->unkbc;
+            LibTransform* joint2 = control_joint3;
+            joint_position.x = joint2->transform.m[0][3];
+            joint_position.y = joint2->transform.m[1][3];
+            joint_position.z = joint2->transform.m[2][3];
             joint_position.w = 1.0f;
-            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)joint2->unk90);
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, &joint2->transform);
 
             if (this->action == 6)
             {
@@ -847,7 +787,7 @@ void BattleMachine06Actor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -878,7 +818,7 @@ void BattleMachine06Actor::on_state_change(u8 new_state, u8 previous_state)
     }
 
     bomb_count = 0;
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 struct Battle331290Object
@@ -887,11 +827,14 @@ struct Battle331290Object
     void* unk50;
     u8 unk54[0x3C];
     u8 unk90[1204];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x2A8B];
     s32 unk2fd0;
     float unk2fd4;
@@ -1018,7 +961,7 @@ void BattleMachine06Actor::update()
     Battle331290Object5 rotation;
     Battle331290Object* self2 = self;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -1054,7 +997,7 @@ void BattleMachine06Actor::update()
                     roll.x = 6.0f + battle_random_unit();
                     roll.y = 0.4f;
                     roll.z = 50.0f;
-                    drop_machine06_bomb((BattleMachine06Actor*)self2, (Battle330370Object5*)D_3E25E0, (FieldVec4A*)&joint_position,
+                    ((BattleMachine06Actor*)self2)->drop_machine06_bomb((Battle330370Object5*)D_3E25E0, (FieldVec4A*)&joint_position,
                                         (Battle330370Object7*)self2->unk90, (FieldVec4A*)&direction, (FieldVec4A*)&roll);
                     self2->unk2fd4 = 12.0f;
                     self2->unk2fd0--;

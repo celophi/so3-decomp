@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -23,7 +24,6 @@
 
 class LibTransform;
 struct Obj27E060;
-struct Battle364E70Object5;
 extern u8 D_3E4E80[];
 extern u8 D_3E4E90[];
 extern u8 D_3E4EA0[];
@@ -39,22 +39,6 @@ struct Battle364E70Object7
     BattleEffect* unk301c;
     u8 unk3020[0x10];
     float unk3030[11];
-};
-
-struct Battle364E70Object4
-{
-    u8 unk00[0x78];
-    Battle364E70Object5* unk78[1];
-};
-
-struct Battle364E70Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x21C];
-    LibTransform* unk28c;
-    u8 unk290[0x290];
-    float unk520;
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -89,13 +73,13 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
     center.z = node->transform.m[2][3];
     BattleState* battle = g_battle;
     center.w = 1.0f;
-    Battle364E70Object4* characters = (Battle364E70Object4*)battle->app->characters;
+    BattleCharacterManager* characters = battle->app->characters;
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        Battle364E70Object5* actor = characters->unk78[i];
+        BattleActor* actor = characters->actors[i];
 
-        if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0)
+        if (actor != 0 && actor->is_enemy == 0)
         {
             bool is_enabled = 1;
 
@@ -104,24 +88,24 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
                 break;
             }
 
-            if (is_enabled && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+            if (is_enabled && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
             {
-                contact = actor->unk60;
+                contact = actor->position;
                 subtract_xyz(&contact, &contact, &center);
 
                 float distance = vector_length(&contact);
-                distance -= radius + actor->unk520;
+                distance -= radius + actor->radius;
 
                 if (distance < 0.0f)
                 {
                     func_004EA000(&contact);
-                    float actor_radius = actor->unk520;
+                    float actor_radius = actor->radius;
                     contact.x *= actor_radius;
                     contact.y *= actor_radius;
                     contact.z *= actor_radius;
                     contact.w *= actor_radius;
                     unused_copy = contact;
-                    LibTransform* actor_node = actor->unk28c;
+                    LibTransform* actor_node = actor->body_joint;
 
                     if (!actor_node->matrix_ready)
                     {
@@ -248,30 +232,6 @@ void BattleProclaimerActor::update_skill_4()
     battle_enemy_update_action(this);
 }
 
-struct Battle3656B0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle3656B0Particles
-{
-    Battle3656B0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /** @brief Run skill 1: create a large effect that hits everyone near it and makes rings, every six ticks. */
 void BattleProclaimerActor::update_skill_1()
 {
@@ -352,37 +312,37 @@ void BattleProclaimerActor::update_skill_1()
                     FieldVec4A size;
                     FieldVec4A end_size;
                     FieldVec4A position;
-                    Battle3656B0Particles particles;
+                    BattleMultiWaveSettings particles;
                     position.x = node->transform.m[0][3];
                     position.y = node->transform.m[1][3];
                     position.z = node->transform.m[2][3];
                     position.w = 1.0f;
                     clear_vector((LibVector4*)&size);
                     clear_vector((LibVector4*)&end_size);
-                    particles.layers[0].unk30 = -250.0f;
-                    particles.layers[0].unk34 = -150.0f;
-                    particles.layers[0].unk38 = 50.0f;
-                    particles.layers[0].unk3c = 0;
-                    particles.layers[0].color = 0xC0FFFFFF;
+                    particles.rings[0].alpha_speed = -250.0f;
+                    particles.rings[0].alpha_acceleration = -150.0f;
+                    particles.rings[0].radius = 50.0f;
+                    particles.rings[0].height = 0;
+                    particles.rings[0].color = 0xC0FFFFFF;
                     size.x = size.y = 500.0f;
                     end_size.x = end_size.y = 2000.0f;
-                    particles.layers[1].unk30 = -250.0f;
-                    particles.layers[1].unk34 = -150.0f;
-                    particles.layers[1].unk38 = 0.0f;
-                    particles.layers[1].unk3c = 0;
-                    particles.layers[1].color = 0x10FFFFFF;
-                    particles.layers[0].size = size;
-                    particles.layers[0].end_size = end_size;
+                    particles.rings[1].alpha_speed = -250.0f;
+                    particles.rings[1].alpha_acceleration = -150.0f;
+                    particles.rings[1].radius = 0.0f;
+                    particles.rings[1].height = 0;
+                    particles.rings[1].color = 0x10FFFFFF;
+                    particles.rings[0].velocity = size;
+                    particles.rings[0].acceleration = end_size;
                     size.x = size.y = 500.0f;
                     end_size.x = end_size.y = 1000.0f;
-                    particles.layers[1].size = size;
-                    particles.layers[1].end_size = end_size;
+                    particles.rings[1].velocity = size;
+                    particles.rings[1].acceleration = end_size;
                     particles.position = position;
-                    particles.unkb0 = 0x24;
-                    particles.unkb4 = -1;
-                    particles.unkb8 = 0;
-                    particles.unkbc = 0;
-                    (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+                    particles.segment_count = 0x24;
+                    particles.texture_region = -1;
+                    particles.end_mode = 0;
+                    particles.end_limit = 0;
+                    (s32) battle_create_multi_wave(&particles, 1, 0);
                 }
 
                 hit_actors_near_proclaimer_effect((Battle364E70Object7*)this, 1, action, 400.0f);

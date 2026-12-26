@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -13,7 +14,6 @@
 #include "overlays/3253-00/interface/effect_manager.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
-class Battle2B8E30Object5;
 class BattleActor;
 
 struct BattlePartSet;
@@ -25,8 +25,6 @@ class Battle2B8E30Object6;
 struct Battle3977D0Object;
 struct Battle3AE210Object;
 struct Battle3B5210Object;
-struct Battle3B5AC0Object2;
-
 extern u8 D_15B380[];
 
 struct Battle2B8B90Object
@@ -257,7 +255,7 @@ struct Battle2B8E30Object7
     FieldVec4A unk470;
     Battle2B8E30Object12* unk480;
     Battle2B8E30Object6* unk484;
-    Battle2B8E30Object5* unk488;
+    LibLight* unk488;
     float unk48c;
     float unk490;
     float unk494;
@@ -315,35 +313,6 @@ class Battle2B8E30Object12
         virtual void func_slot58();
 
         virtual void func_slot5C(void* value0, s32 value1);
-};
-
-class Battle2B8E30Object5
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20(void* value0);
-
-        u8 unk04[0x228];
-        float unk22c;
-};
-
-struct Battle2B8E30Object3
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
 };
 
 struct Battle2B8E30Object8
@@ -424,7 +393,7 @@ void BattleFrozenDagger::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)self);
+    func_003AD2A0((BattleEffect*)self);
     update_effect_shape_lines((BattleEffectOwner*)&self->unk290);
     u8 state;
     bool blink = ((s32)self->unk368 & 1) != 0;
@@ -494,10 +463,10 @@ void BattleFrozenDagger::update()
     case 0:
         if (self->unk488 != 0)
         {
-            float level = self->unk488->unk22c;
+            float level = self->unk488->color.w;
             level += 0.026666667f * D_1B66B4;
             level = ee_min(level, 0.8f);
-            self->unk488->unk22c = level;
+            self->unk488->color.w = level;
         }
 
         if (self->unk49f == 0)
@@ -563,27 +532,19 @@ void BattleFrozenDagger::update()
                     vu0_end_move_against_xz(&place);
                     effect->set_translation_vector((LibVector4*)&place);
                     set_skill_ring_shape((RingShape*)effect, 0x80FF8060, 0x80FF8060, 40.0f, 10.0f, 0.0f);
-                    effect->unk298 = 0;
-                    *(float*)&effect->unk29c = 0.0f;
+                    effect->end_mode = 0;
+                    *(float*)&effect->end_limit = 0.0f;
                     FieldVec4A size;
                     FieldVec4A growth;
                     clear_vector((LibVector4*)&size);
                     clear_vector((LibVector4*)&growth);
                     size.x = size.y = 200.0f;
                     growth.x = growth.y = 50.0f;
-                    RingEdgeMotion* outer = (RingEdgeMotion*)&effect->outer_velocity;
-                    outer->velocity = size;
-                    vu0_scale_xyz(&outer->acceleration, &growth, 0.5f);
-                    outer->alpha_speed = -500.0f;
-                    outer->alpha_acceleration = -300.0f;
-                    outer->alpha_acceleration *= 0.5f;
+                    BattleWaveMotion* outer = &effect->outer;
+                    outer->set(size, growth, -500.0f, -300.0f);
                     bool registered;
-                    RingEdgeMotion* inner = (RingEdgeMotion*)&effect->inner_velocity;
-                    inner->velocity = size;
-                    vu0_scale_xyz(&inner->acceleration, &growth, 0.5f);
-                    inner->alpha_speed = -500.0f;
-                    inner->alpha_acceleration = -300.0f;
-                    inner->alpha_acceleration *= 0.5f;
+                    BattleWaveMotion* inner = &effect->inner;
+                    inner->set(size, growth, -500.0f, -300.0f);
                     registered = false;
 
                     if (effect->owner_slot08() != 0)
@@ -593,8 +554,8 @@ void BattleFrozenDagger::update()
                         if (index >= 0)
                         {
                             registered = true;
-                            effect->unk290 = 2;
-                            effect->unk294 = index;
+                            effect->pool = 2;
+                            effect->slot = index;
                         }
                     }
 
@@ -687,7 +648,7 @@ void BattleFrozenDagger::update()
         switch (find_effect_hit((Battle3B5210Object*)self->unk290, &test))
         {
         case 0:
-            check_attacker(unk338, 472, D_3E2590);
+            check_attacker(attacker, 472, D_3E2590);
             check_attack_number(attack_kind, 473, D_3E2590);
             check_attack_number(attack_index, 474, D_3E2590);
             g_battle->app->hit_marks->unk08 = 0;
@@ -714,7 +675,7 @@ void BattleFrozenDagger::update()
 
         if (self->unk488 != 0)
         {
-            self->unk488->func_slot20(&place);
+            self->unk488->set_translation_vector((const LibVector4*)&place);
         }
 
         if (blink && self->unk484 != 0)
@@ -753,18 +714,18 @@ s32 load_frozen_dagger(BattleFrozenDagger* self, void* model_data, s32 animation
     float sine = func_004E70B0(self->float_angle);
     position.y += 10.0f * sine;
     self->position = position;
-    allocate_sound_slots((Battle3B5AC0Object2*)&self->unk290, 1);
+    allocate_sound_slots((BattleEffectOwner*)&self->pool, 1);
     return 1;
 }
 
 /** @brief Destroy the dagger and its light. */
 BattleFrozenDagger::~BattleFrozenDagger()
 {
-    Battle2B8E30Object5* light = this->light;
+    LibLight* light = this->light;
 
     if (light != 0)
     {
-        light->func_slot10();
+        light->destroy();
         this->light = 0;
     }
 }

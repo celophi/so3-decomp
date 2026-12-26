@@ -4,12 +4,9 @@
 #include "types.h"
 
 class BattleActor;
-class BattleActor;
-class BattleActor;
 struct Battle29D5B0Object6;
 struct Battle29D5B0Object7;
 class BattleActor;
-class FieldVec4A;
 class FieldVec4A;
 class BattleActor;
 class FieldVec4A;

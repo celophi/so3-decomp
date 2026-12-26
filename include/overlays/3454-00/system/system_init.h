@@ -45,6 +45,4 @@ bool compact_loaded_files(Battle1E0050Object2* self);
  */
 void create_battle_managers(Battle1E0520Object16* self);
 
-void* construct_system_setup(Battle1E0E20Object3* self, s32 app);
-
 #endif

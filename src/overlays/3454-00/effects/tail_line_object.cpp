@@ -14,9 +14,6 @@ struct Battle3BDC80Object5;
 struct Battle3BDC80Object8;
 struct Battle3BDC80Object9;
 struct Battle3BDF80Object;
-class Battle3BE7E0Object2;
-struct Battle3BE7E0Object4;
-struct Battle3BE7E0Object5;
 struct Battle3D3C60Object2;
 
 extern u8 D_16CB60[];
@@ -460,14 +457,6 @@ BattleTailLineModel::~BattleTailLineModel()
 {
 }
 
-struct Battle3BD880Object3
-{
-    s32 unk00;
-    LibListSentinel* unk04;
-    u8 unk08[0x4];
-    s32 unk0c;
-};
-
 struct Battle3BD880ObjectBase
 {
     u8 unk00[0x18];
@@ -481,45 +470,24 @@ public:
     virtual void func_slot0C();
 };
 
-/**
- * @brief Release the model and the grid of a tail line object.
- * @param self Tail line object.
- * @param delete_flag Positive to free the memory too.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003BD880(Battle3BD880Object3* self, s16 delete_flag)
+/** @brief Release the model and the grid of a tail line object. */
+BattleTailLineEmitter::~BattleTailLineEmitter()
 {
-    if (self != 0)
+    BattleTailLineEmitter* self = (BattleTailLineEmitter*)this;
+    void* model = (void*)(s32)self->model;
+
+    if (model != 0)
     {
-        self->unk0c = (s32)D_16FB60;
-        void* model = (void*)self->unk00;
-
-        if (model != 0)
-        {
-            lib_image_model_release((LibImageModel*)model);
-            ((Battle3BD880Object*)(self->unk00 + 0xAF0))->func_slot0C();
-        }
-
-        LibListSentinel* grid = self->unk04;
-
-        delete grid;
-
-        self->unk04 = 0;
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk0c = (s32)D_15EDA0;
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
+        lib_image_model_release((LibImageModel*)model);
+        ((Battle3BD880Object*)((s32)self->model + 0xAF0))->func_slot0C();
     }
 
-    return self;
+    LibListSentinel* grid = (LibListSentinel*)self->grid;
+
+    delete grid;
+
+    self->grid = 0;
+    FlushCache(0);
 }
 
 struct Battle3BD940ObjectBase
@@ -1183,18 +1151,6 @@ BattlePoolCell3BE550::~BattlePoolCell3BE550()
     unk70 = 0;
 }
 
-class Battle3BE670Object2
-{
-public:
-    u8 unk00[0x28];
-    s32 unk28;
-    u8 unk2c[0x18];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C();
-};
-
 struct Battle3BE670Object
 {
     u8 unk00[0xA80];
@@ -1208,7 +1164,7 @@ struct Battle3BE670Cell
     s32 unk34;
     u8 unk38[0x28];
     LibVector4 unk60;
-    Battle3BE670Object2* unk70;
+    BattleCellTailSource* unk70;
     float unk74;
     u8 unk78[0x4];
     s8 unk7c;
@@ -1231,10 +1187,10 @@ static inline void reset_cell(Battle3BE670Cell* cell)
  * @param cell The cell.
  * @param source The source.
  */
-static inline void bind_cell(Battle3BE670Cell* cell, Battle3BE670Object2* source)
+static inline void bind_cell(Battle3BE670Cell* cell, BattleCellTailSource* source)
 {
     cell->unk70 = source;
-    cell->unk74 = 1.0f / source->unk28;
+    cell->unk74 = 1.0f / source->point_count;
 }
 
 /**
@@ -1243,14 +1199,14 @@ static inline void bind_cell(Battle3BE670Cell* cell, Battle3BE670Object2* source
  * @param line Line to add.
  * @return Index of the line.
  */
-s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line)
+s32 add_tail_line(Battle3BE670Object* pool, BattleCellTailSource* line)
 {
     Battle3BE670Cell* cell;
     s32 cell_flags;
     FieldVec4A position;
     cell = 0;
     cell_flags = 0;
-    position = *(FieldVec4A*)((u8*)line->func_slot0C());
+    position = *(FieldVec4A*)((u8*)line->get_position());
     s32 index = ((LibImageModel*)pool)->claim_cell((LibVector4*)&position, (LibCommonGridCell**)&cell, &cell_flags);
 
     if (cell != 0)
@@ -1261,10 +1217,7 @@ s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line)
     }
     else
     {
-        if (line != 0)
-        {
-            line->func_slot08(1);
-        }
+        delete line;
 
         FlushCache(0);
     }
@@ -1285,5 +1238,5 @@ void setup_tail_line_model(LibImageModel* self)
     self->blend_bucket = 1;
     self->bounds_padding = 50.0f;
     self
-        ->set_image((LibResourceChunkHeader*)((void*)*(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220), 0x25);
+        ->set_image((LibResourceChunkHeader*)((void*)*(s32*)&((BattleClutChangerModel*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220), 0x25);
 }

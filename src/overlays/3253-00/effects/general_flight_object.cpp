@@ -55,7 +55,7 @@ void count_flight_miss(BattleGeneralFlight* self)
 {
     if (self->counts_miss != 0)
     {
-        func_00234420(g_battle->status->trophies, (s32)self->unk338);
+        func_00234420(g_battle->status->trophies, (s32)self->attacker);
         self->counts_miss = 0;
     }
 }
@@ -427,7 +427,7 @@ void finish_flight(Battle3C8A10Object6* self)
         self->unk4ec = -1;
     }
 
-    if (self->unk4f5 != 0 && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+    if (self->unk4f5 != 0 && !has_live_particles((BattleEffectOwner*)self->unk290))
     {
         ((Battle3C8A10Object5*)self->unk290)->func_slot0C();
     }
@@ -869,7 +869,7 @@ void count_model_flight_miss(BattleGeneralFlightModel* self)
 {
     if (self->counts_miss != 0)
     {
-        func_00234420(g_battle->status->trophies, (s32)self->unk338);
+        func_00234420(g_battle->status->trophies, (s32)self->attacker);
         self->counts_miss = 0;
     }
 }
@@ -1190,7 +1190,7 @@ void finish_model_flight(Battle3C9360Object6* self)
         self->unk2ac = -1;
     }
 
-    if (self->unk2b5 != 0 && !has_live_particles((Battle3B5CC0Object7*)self->unkd0))
+    if (self->unk2b5 != 0 && !has_live_particles((BattleEffectOwner*)self->unkd0))
     {
         ((Battle3C9360Object5*)self->unkd0)->func_slot0C();
     }
@@ -1700,7 +1700,7 @@ void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, Fie
             break;
         case 2:
             homing_settings = self->unk50;
-            turn_direction_toward(position, goal, (FieldVec4A*)direction, homing_settings.x * D_1B66B4, 0);
+            turn_direction_toward(position, goal, direction, homing_settings.x * D_1B66B4, 0);
             homing_settings.x += homing_settings.y * D_1B66B4;
 
             if (!(homing_settings.y < 0.0f))
@@ -1724,7 +1724,7 @@ void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, Fie
             if (!(scatter_time < scatter_settings.z))
             {
                 scatter_settings.w = scatter_time - scatter_settings.z;
-                turn_direction_toward(position, goal, (FieldVec4A*)direction,
+                turn_direction_toward(position, goal, direction,
                                       scatter_settings.x + D_1B66B4 * ((scatter_settings.y - scatter_settings.x) * battle_random_fraction()), 1);
             }
 
@@ -1839,21 +1839,11 @@ struct Battle3C9E80Object6
     s32 unk3ec;
 };
 
-class Battle3C9E80Object7
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /** @brief Play the sound, hit everything around at frame 12 of the animation, and end with it. */
-void BattleClass1702F0::update()
+void BattleFlightExplosion::update()
 {
-    BattleClass1702F0* self = (BattleClass1702F0*)this;
-    u8 ignored_pauses = self->unk2a4;
+    BattleFlightExplosion* self = (BattleFlightExplosion*)this;
+    u8 ignored_pauses = self->effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, ignored_pauses) || status->phase >= 9)
@@ -1886,7 +1876,7 @@ void BattleClass1702F0::update()
             if (g_battle->status->phase <= 4)
             {
                 FieldVec4A hit_origin = self->position;
-                test_effect_hit((Battle3B5870Object*)&self->unk290, &hit_origin, 3, 4);
+                test_effect_hit((Battle3B5870Object*)&self->pool, &hit_origin, 3, 4);
             }
         }
 
@@ -1900,11 +1890,11 @@ void BattleClass1702F0::update()
 
         break;
     default:
-        if (!has_live_particles((Battle3B5CC0Object7*)&self->unk290))
+        if (!has_live_particles((BattleEffectOwner*)&self->pool))
         {
             if (!has_playing_sound((Battle3C9E80Object4*)self->sounds, self->sound_count))
             {
-                ((Battle3C9E80Object7*)&self->unk290)->func_slot0C();
+                ((BattleModelSettings*)&self->pool)->release();
             }
         }
 

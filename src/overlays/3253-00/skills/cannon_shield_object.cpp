@@ -130,7 +130,7 @@ BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self,
     if (missile != 0)
     {
         missile->target = self->target;
-        missile->unk338 = self->unk338;
+        missile->attacker = self->attacker;
         static_cast<BattleEffectOwner&>(*missile).link_owner();
         set_effect_origin(missile, self->attack_kind, self->attack_index);
         LibTransform* node = (LibTransform*)func_4A0B70((u32)self->model, (const char*)node_name);
@@ -204,8 +204,8 @@ BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self,
             {
                 missile->hit_mode = 1;
                 has_failed = 0;
-                missile->unk290 = 2;
-                missile->unk294 = slot;
+                missile->pool = 2;
+                missile->slot = slot;
                 BattleRootParticle* trail = self->trail_particles;
                 SkillFlight* flight = get_skill_flight(missile);
                 flight->trail = trail;
@@ -246,20 +246,20 @@ void BattleCannonShieldEffect::update()
     FieldVec4A explosion_position;
     FieldVec4A last_position;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     position = caster->position;
     rotation = caster->rotation;
 
     switch (state)
     {
     case 0:
-        s32 level = ((BattleRogerActor*)unk338)->get_ability_level(0x5D);
+        s32 level = ((BattleRogerActor*)attacker)->get_ability_level(0x5D);
 
         if (level < 0)
         {
@@ -289,14 +289,14 @@ void BattleCannonShieldEffect::update()
             break;
         }
 
-        unk36f = missile_level;
+        third_step = missile_level;
         state = 1;
         break;
     case 1:
         if (!(battle_get_part_frame(&part_set) < 71.0f))
         {
             state = 1;
-            BattleClass170350* bursts = new (160, D_3E2E40) BattleClass170350;
+            BattleBurstEffect* bursts = new (160, D_3E2E40) BattleBurstEffect;
 
             if (bursts != 0)
             {
@@ -311,8 +311,8 @@ void BattleCannonShieldEffect::update()
 
                     if (slot >= 0)
                     {
-                        bursts->unk290 = 2;
-                        bursts->unk294 = slot;
+                        bursts->pool = 2;
+                        bursts->slot = slot;
                         set_burst_particle_sizes(bursts, 3.0f, 1.7f);
                         has_failed = 0;
                     }
@@ -346,8 +346,8 @@ void BattleCannonShieldEffect::update()
                     if (trail_slot >= 0)
                     {
                         has_trail_failed = 0;
-                        trail->unk290 = 2;
-                        trail->unk294 = trail_slot;
+                        trail->pool = 2;
+                        trail->slot = trail_slot;
                     }
                 }
 
@@ -368,11 +368,11 @@ void BattleCannonShieldEffect::update()
 
             missiles[0] = create_cannon_missile(this, (void*)D_3E2B38, 0);
 
-            if (unk36f > 0)
+            if (third_step > 0)
             {
                 missiles[1] = create_cannon_missile(this, D_3E2EC0, 1);
 
-                if (unk36f >= 2)
+                if (third_step >= 2)
                 {
                     missiles[2] = create_cannon_missile(this, D_3E2EC8, 0);
                 }
@@ -387,11 +387,11 @@ void BattleCannonShieldEffect::update()
         {
             missiles[3] = create_cannon_missile(this, D_3E2EC0, 0);
 
-            if (unk36f > 0)
+            if (third_step > 0)
             {
                 missiles[4] = create_cannon_missile(this, D_3E2ED0, 1);
 
-                if (unk36f >= 2)
+                if (third_step >= 2)
                 {
                     missiles[5] = create_cannon_missile(this, D_3E2ED8, 0);
                 }
@@ -406,11 +406,11 @@ void BattleCannonShieldEffect::update()
         {
             missiles[6] = create_cannon_missile(this, D_3E2ED0, 0);
 
-            if (unk36f > 0)
+            if (third_step > 0)
             {
                 missiles[7] = create_cannon_missile(this, D_3E2EC8, 1);
 
-                if (unk36f >= 2)
+                if (third_step >= 2)
                 {
                     missiles[8] = create_cannon_missile(this, D_3E2EE0, 0);
                 }
@@ -427,16 +427,16 @@ void BattleCannonShieldEffect::update()
 
         break;
     default:
-        if (unk36d == 0 && battle_part_is_finished(&part_set))
+        if (second_step == 0 && battle_part_is_finished(&part_set))
         {
             LibTransform* shield_node = (LibTransform*)func_4A0B70((u32)model, (const char*)D_3E2EE8);
             shield_node->parent_transform = (LibTransform*)sound_emitter;
             advances_motion = 0;
-            stop_effect_emitters(&unk290);
-            unk36d = 1;
+            stop_effect_emitters(&pool);
+            second_step = 1;
         }
 
-        if (unk36d != 0 && unk36e != 0 && !has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (second_step != 0 && unk36e != 0 && !has_live_particles((BattleEffectOwner*)&pool))
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -465,7 +465,7 @@ void BattleCannonShieldEffect::update()
                     {
                         if (burst_effect != 0 && state <= 4)
                         {
-                            BattleClass15FA70* burst = new (294, D_3E2E40) BattleClass15FA70;
+                            BattleParticleBurst* burst = new (294, D_3E2E40) BattleParticleBurst;
 
                             if (burst != 0)
                             {
@@ -477,10 +477,10 @@ void BattleCannonShieldEffect::update()
                                 burst->unk34 = 1;
                                 burst->unk38 = 30.0f;
                                 burst->unk3c = 25.0f;
-                                add_burst((BattleClass170350*)burst_effect, (BattleClass15FA70*)burst);
+                                add_burst((BattleBurstEffect*)burst_effect, (BattleParticleBurst*)burst);
                             }
 
-                            s32 sound_slot = find_free_sound_slot((Battle3B5A00Object*)&unk290);
+                            s32 sound_slot = find_free_sound_slot((BattleEffectOwner*)&pool);
 
                             if (sound_slot >= 0)
                             {
@@ -498,7 +498,7 @@ void BattleCannonShieldEffect::update()
                         if (explosion != 0)
                         {
                             explosion->target = target;
-                            explosion->unk338 = unk338;
+                            explosion->attacker = attacker;
                             static_cast<BattleEffectOwner&>(*explosion).link_owner();
                             set_effect_origin(explosion, attack_kind, attack_index);
                             explosion_position = get_skill_flight(missile)->end_position;
@@ -513,14 +513,14 @@ void BattleCannonShieldEffect::update()
                                 if (explosion_slot >= 0)
                                 {
                                     explosion->hit_mode = 2;
-                                    explosion->unk290 = 2;
-                                    explosion->unk294 = explosion_slot;
+                                    explosion->pool = 2;
+                                    explosion->slot = explosion_slot;
                                     has_explosion_failed = 0;
                                     explosion->power = 0x40;
                                     explosion->hit_interval = 16.0f;
                                     add_attack_window((Battle3C8390Object2*)explosion, 4, 1.0f, 32.0f);
 
-                                    if (allocate_sound_slots((Battle3B5AC0Object2*)&explosion->unk290, 1) != 0)
+                                    if (allocate_sound_slots((BattleEffectOwner*)&explosion->pool, 1) != 0)
                                     {
                                         s32 sound = play_sound_at_emitter(explosion->sound_emitter, 382, 0x7F);
                                         set_effect_sound(*explosion, 0, sound);
@@ -570,7 +570,7 @@ void BattleCannonShieldEffect::update()
                 {
                     if (burst_effect != 0)
                     {
-                        BattleClass15FA70* last_burst = new (411, D_3E2E40) BattleClass15FA70;
+                        BattleParticleBurst* last_burst = new (411, D_3E2E40) BattleParticleBurst;
 
                         if (last_burst != 0)
                         {
@@ -582,7 +582,7 @@ void BattleCannonShieldEffect::update()
                             last_burst->unk34 = 1;
                             last_burst->unk38 = 30.0f;
                             last_burst->unk3c = 25.0f;
-                            add_burst((BattleClass170350*)burst_effect, (BattleClass15FA70*)last_burst);
+                            add_burst((BattleBurstEffect*)burst_effect, (BattleParticleBurst*)last_burst);
                         }
                     }
 
@@ -649,7 +649,7 @@ void stop_cannon_shield(BattleRogerActor* self)
                     effect->trail_particles = 0;
                 }
 
-                BattleClass170350* bursts = effect->burst_effect;
+                BattleBurstEffect* bursts = effect->burst_effect;
 
                 if (bursts != 0)
                 {

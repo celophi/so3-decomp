@@ -64,7 +64,7 @@ void hit_actor_with_doqun_blast(BattlePeppitaActor* self, BattleActor* target, F
     if (effect != 0)
     {
         effect->target = target;
-        effect->unk338 = self;
+        effect->attacker = self;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         s32 ability = self->ability;
         effect->attack_kind = 2;
@@ -80,16 +80,16 @@ void hit_actor_with_doqun_blast(BattlePeppitaActor* self, BattleActor* target, F
             if (slot >= 0)
             {
                 effect->ends_itself = 1;
-                effect->unk298 = 1;
-                *(float*)&effect->unk29c = 1.0f;
+                effect->end_mode = 1;
+                *&effect->end_limit = 1.0f;
                 effect->waits_for_particles = 1;
-                effect->unk290 = 2;
+                effect->pool = 2;
                 has_failed = 0;
-                effect->unk294 = slot;
+                effect->slot = slot;
 
                 if (is_main_target)
                 {
-                    if (allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, 2) != 0)
+                    if (allocate_sound_slots((BattleEffectOwner*)&effect->pool, 2) != 0)
                     {
                         s32 sound = play_sound_at_emitter(effect->sound_emitter, 0x17D, 100);
                         set_effect_sound(*effect, 0, sound);

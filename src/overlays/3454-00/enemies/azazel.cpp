@@ -46,7 +46,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
-class Battle33C010Object3;
 struct Battle33C7F0Object;
 struct Battle33C7F0Object2;
 struct Battle33CC30Object2;
@@ -66,65 +65,6 @@ struct Battle33C010Object6
     u8 unk00[0x4];
     s32 unk04;
     u8 unk08[0x8];
-};
-
-class Battle33C010Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 struct Battle33C010Object4
@@ -171,7 +111,7 @@ void BattleAzazelActor::update_skill_2()
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)this->target->sound_emitter, (FieldVec4A*)&direction);
+            get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(this, &direction, 0.016666668f * ((float)(u32)timing->start_frame - 3.0f - frame));
         }
@@ -192,16 +132,16 @@ void BattleAzazelActor::update_skill_2()
 
             if (g_battle->status->phase < 5)
             {
-                Battle33C010Object3* joint = (Battle33C010Object3*)control_joint3;
+                LibTransform* joint = control_joint3;
 
-                if (joint->unk61 == 0)
+                if (joint->matrix_ready == 0)
                 {
-                    joint->func_slot60();
+                    joint->update_transform_matrix();
                 }
 
-                joint_position.x = joint->unk9c;
-                joint_position.y = joint->unkac;
-                joint_position.z = joint->unkbc;
+                joint_position.x = joint->transform.m[0][3];
+                joint_position.y = joint->transform.m[1][3];
+                joint_position.z = joint->transform.m[2][3];
                 joint_position.w = 1.0f;
                 Battle33C010Object4* flight = (Battle33C010Object4*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E2264,
                                                                                                300.0f, &joint_position,
@@ -269,7 +209,7 @@ void BattleAzazelActor::update_skill_1()
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)this->target->sound_emitter, (FieldVec4A*)&direction);
+            get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(this, &direction, 0.016666668f * ((float)(u32)timing->start_frame - 3.0f - frame));
         }
@@ -290,7 +230,7 @@ void BattleAzazelActor::update_skill_1()
 
             if (g_battle->status->phase < 5)
             {
-                LibTransform* joint = (LibTransform*)control_joint3;
+                LibTransform* joint = control_joint3;
 
                 if (!joint->matrix_ready)
                 {
@@ -354,8 +294,8 @@ void BattleAzazelActor::update_special_attack_1()
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;
@@ -546,7 +486,7 @@ void BattleAzazelActor::update()
 {
     float marker;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         if (is_other_object((Battle33CC30Object2*)bind_effect.get(), 0) != 0 && !battle_actor_is_down((BattleActor*)bound_actor))
         {

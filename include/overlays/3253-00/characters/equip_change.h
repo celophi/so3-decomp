@@ -11,16 +11,16 @@ struct Battle264560Object;
 struct ResidentResourceHeader;
 
 /** Swaps an actor's weapon model once its resource is read, with vtable D_15A5C0 in main data. */
-class BattleClass15EF30 : public LibListObject
+class BattleWeaponChanger : public LibListObject
 {
 public:
-    BattleClass15EF30()
+    BattleWeaponChanger()
     {
         unk14 = 0;
         unk18 = 0;
     }
 
-    virtual ~BattleClass15EF30()
+    virtual ~BattleWeaponChanger()
     {
     }
 

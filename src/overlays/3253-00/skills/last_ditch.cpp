@@ -65,10 +65,10 @@ void BattleLastDitchEffect::update()
 {
     FieldVec4A position;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C38B0((Battle3C83D0Object6*)this);
-        LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)((BattleActor*)unk338)->head_joint);
+        LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)((BattleActor*)attacker)->head_joint);
 
         if (!head_joint->matrix_ready)
         {
@@ -108,7 +108,7 @@ struct ConstantByteSetterOwnertext_002BF510
  */
 s32 load_last_ditch(BattleLastDitchEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_general_attack((BattleGeneralAttack*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_general_attack(self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
@@ -218,7 +218,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -258,7 +258,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
@@ -282,8 +282,8 @@ void update_last_ditch_skill(BattleRogerActor* self)
                     if (slot >= 0)
                     {
                         has_failed = 0;
-                        effect->unk290 = 2;
-                        effect->unk294 = slot;
+                        effect->pool = 2;
+                        effect->slot = slot;
                         effect->hit_interval = 20.0f;
                         add_attack_window((Battle3C8390Object2*)effect, 4, 50.0f, 64.0f);
                         self->ability_effect.pool = 2;
@@ -302,7 +302,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
             }
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
+        self->ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -319,7 +319,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
             velocity.y = 0.0f;
             velocity.x *= 75.0f;
             velocity.z *= 75.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
             return;
         }
     default:
@@ -341,15 +341,15 @@ void update_last_ditch_skill(BattleRogerActor* self)
                     self->action_step = 3;
                     self->action_counter2 = 0;
                     clear_vector((LibVector4*)&zero);
-                    knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero, 0, 1);
+                    knock_back_actor((Battle2928D0Object2*)self, &zero, 0, 1);
                     battle_set_part_frame(&effect2->part_set, 65.0f);
-                    battle_actor_turn_to_actor(self, (BattleActor*)effect2->hit_actor, 0.0f);
+                    battle_actor_turn_to_actor(self, effect2->hit_actor, 0.0f);
                     BattleEffect* hit_effect = new (178, D_3E29C8) BattleEffect;
 
                     if (hit_effect != 0)
                     {
                         hit_effect->target = self;
-                        hit_effect->unk338 = self;
+                        hit_effect->attacker = self;
                         static_cast<BattleEffectOwner&>(*hit_effect).link_owner();
                         hit_effect->position = effect2->hit_position;
                         hit_effect->rotation = self->rotation;
@@ -364,11 +364,11 @@ void update_last_ditch_skill(BattleRogerActor* self)
                             {
                                 hit_effect->ends_itself = 1;
                                 hit_effect->waits_for_particles = 1;
-                                hit_effect->unk298 = 3;
-                                hit_effect->unk29c = 0.0f;
-                                hit_effect->unk290 = 2;
+                                hit_effect->end_mode = 3;
+                                hit_effect->end_limit = 0.0f;
+                                hit_effect->pool = 2;
                                 has_no_effect = 0;
-                                hit_effect->unk294 = slot;
+                                hit_effect->slot = slot;
                             }
                         }
 
@@ -412,7 +412,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
             self->action_step = 5;
             self->action_counter2 = 0;
             clear_vector((LibVector4*)&zero2);
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero2, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &zero2, 0, 1);
 
             if (effect2 != 0)
             {
@@ -499,7 +499,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
                     throw_velocity.y = -15.0f;
                     throw_velocity.z *= 18.0f;
                     battle_actor_set_state((Battle2A0720Object4*)hit_actor2, 6);
-                    knock_back_actor((Battle2928D0Object2*)hit_actor2, (FieldVec4A*)&throw_velocity, 1, 1);
+                    knock_back_actor((Battle2928D0Object2*)hit_actor2, &throw_velocity, 1, 1);
                 }
             }
             else
@@ -530,7 +530,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
 
             if (!(frame < 270.0f))
             {
-                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)((void*)&self->position), 2, self->radius);
+                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)((void*)&self->position), 2, self->radius);
 
                 if (!(frame < 295.0f))
                 {

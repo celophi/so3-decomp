@@ -93,8 +93,8 @@ void update_albel_mugen_souhazan(BattleAlbelActor* self)
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     attack->hit_interval = 12.0f;
                     has_failed = 0;
                     add_attack_window(attack, 4, 63.0f, 73.0f);

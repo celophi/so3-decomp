@@ -94,7 +94,7 @@ void create_press_effect(BattleMagicScript* self)
     if (effect != 0)
     {
         effect->target = self->targets[0];
-        effect->unk338 = self->caster;
+        effect->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 29;
@@ -144,7 +144,7 @@ void create_press_effect(BattleMagicScript* self)
 
     if (sequencer != 0 && effect != 0)
     {
-        sequencer->transform = (LibTransform*)effect->sound_emitter;
+        sequencer->transform = effect->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }
@@ -202,7 +202,7 @@ void update_press_spell(Battle3852B0Object6* self)
         case 1:
         {
             BattleMagicScriptEffect* slot = &self->unke0[0];
-            BattleEffect* first = (BattleEffect*)slot->effect;
+            BattleEffect* first = slot->effect;
 
             if (first != 0)
             {
@@ -292,7 +292,7 @@ void update_press_spell(Battle3852B0Object6* self)
 
                 if (self->unke0[index].effect != 0)
                 {
-                    if (((BattleEffect*)self->unke0[index].effect)->is_finished != 0)
+                    if (self->unke0[index].effect->is_finished != 0)
                     {
                         release_slot(slot);
                     }

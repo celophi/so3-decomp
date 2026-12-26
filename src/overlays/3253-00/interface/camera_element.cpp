@@ -3,14 +3,14 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "overlays/lib/blur.h"
+#include "overlays/lib/camera.h"
 
 
 class Battle244780Object;
 struct Battle244780Object2;
-struct Battle244780Object3;
 struct Battle244930Object;
 class Battle244930Object2;
-struct Battle244A00Object3;
 struct Battle244BB0Object2;
 struct Battle244BB0Object4;
 struct Battle2458F0Object2;
@@ -74,104 +74,51 @@ s32 func_004F28E0(void* object0, void* object1);
 
 float sinf_guess(float value0);
 
-struct Battle244780Object3
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-    u8 unk30[16];
-    Battle244780Object* unk40;
-    Battle244780Object2* unk44;
-    float unk48;
-    float unk4c;
-    float unk50;
-    float unk54;
-    s32 unk58;
-    u8 unk5c;
-};
-
-class Battle244780Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24(void* value0);
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual float func_slot30(void* value0);
-
-    u8 unk04[0x24C];
-    float unk250;
-};
-
-struct Battle244780Object2
-{
-    u8 unk00[0x96];
-    s8 unk96;
-    s8 unk97;
-    u8 unk98[0x1];
-    s8 unk99;
-};
-
 /**
  * @brief Pass the position, target, roll and scales of the battle camera on to the renderer's camera and the display.
  * Also steps the filter that is switched on while actors are hidden.
  * @param self Battle camera.
  */
-void apply_camera_state(Battle244780Object3* self)
+void apply_camera_state(BattleCamera* self)
 {
-    Battle244780Object* camera = self->unk40;
+    LibCamera* camera = self->camera;
 
     if (camera != 0)
     {
-        camera->unk250 = self->unk4c;
-        camera->func_slot24(&self->unk20);
-        FieldVec4A orientation = self->unk20;
-        func_004E9850(&orientation, self->unk30, self->unk48);
-        camera->func_slot30(&orientation);
+        camera->width_scale = self->distance_scale;
+        camera->copy_translation((const LibVector4*)&self->position);
+        FieldVec4A orientation = self->position;
+        func_004E9850(&orientation, &self->target, self->roll);
+        camera->convert_rotation((const LibVector4*)&orientation);
     }
 
-    float display_scale = self->unk50;
+    float display_scale = self->display_scale;
 
     if (!(display_scale < 1.0f))
     {
-        if (self->unk5c != 0)
+        if (self->is_display_scaled != 0)
         {
-            BattleData_18_14* display = g_battle->app->display;
-            display->unk3e6c = 0;
-            display->unk3e70 = 1.0f;
+            LibDisplay* display = g_battle->app->display;
+            display->blend_enabled = 0;
+            display->blend_alpha = 1.0f;
             ((LibDisplay*)g_battle->app->display)->refresh_scaled_packets();
-            self->unk5c = 0;
+            self->is_display_scaled = 0;
         }
     }
     else
     {
-        BattleData_18_14* scaled_display = g_battle->app->display;
-        scaled_display->unk3e6c = 1;
-        scaled_display->unk3e70 = display_scale;
+        LibDisplay* scaled_display = g_battle->app->display;
+        scaled_display->blend_enabled = 1;
+        scaled_display->blend_alpha = display_scale;
         ((LibDisplay*)g_battle->app->display)->refresh_scaled_packets();
-        self->unk5c = 1;
+        self->is_display_scaled = 1;
     }
 
-    Battle244780Object2* filter = self->unk44;
+    LibClass1727E0* filter = self->hidden_actor_filter;
 
     if (filter != 0)
     {
-        switch (self->unk58)
+        switch (self->filter_step)
         {
         case 0:
             break;
@@ -180,23 +127,23 @@ void apply_camera_state(Battle244780Object3* self)
             filter->unk99 = 1;
             filter->unk97 = 0;
             g_renderer_extra_enabled = 1;
-            self->unk54 = 100.0f;
-            self->unk58++;
+            self->filter_time_left = 100.0f;
+            self->filter_step++;
             break;
         case 2:
             break;
         case 3:
             float time_left = g_battle->frame_ticks;
-            time_left = self->unk54 - time_left;
-            self->unk54 = time_left;
+            time_left = self->filter_time_left - time_left;
+            self->filter_time_left = time_left;
 
             if (time_left <= 0.0f)
             {
-                Battle244780Object2* finished_filter = self->unk44;
+                LibClass1727E0* finished_filter = self->hidden_actor_filter;
                 finished_filter->unk96 = 0;
                 finished_filter->unk99 = 0;
                 g_renderer_extra_enabled = 0;
-                self->unk58 = 0;
+                self->filter_step = 0;
             }
 
             break;
@@ -204,113 +151,28 @@ void apply_camera_state(Battle244780Object3* self)
     }
 }
 
-struct Battle244930Object3
+// TODO: My guess is that this was written in the class; the battle camera's destructor contains a copy of it.
+#pragma push
+#pragma auto_inline on
+/** @brief Switch the filter off, release the renderer's camera and take the object off its list. */
+BattleCameraElement::~BattleCameraElement()
 {
-    s32 unk00;
-    u8 unk04[0x3C];
-    Battle244930Object2* unk40;
-    Battle244930Object* unk44;
-};
+    LibClass1727E0* filter = hidden_actor_filter;
 
-struct Battle244930Object
-{
-    u8 unk00[0x96];
-    s8 unk96;
-    u8 unk97[0x91];
-    s32 unk128;
-};
-
-class Battle244930Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
-
-/**
- * @brief Switch the filter off, release the renderer's camera and take the object off its list.
- * @param self Camera element.
- * @param delete_flag Above zero to free the memory too.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_camera_element(Battle244930Object3* self, s16 delete_flag)
-{
-    if (self != 0)
+    if (filter != 0)
     {
-        self->unk00 = (s32)D_159E50;
-        Battle244930Object* filter = self->unk44;
-
-        if (filter != 0)
-        {
-            filter->unk96 = 0;
-            filter->unk128 = 0;
-            g_renderer_extra_enabled = 0;
-        }
-
-        Battle244930Object2* camera = self->unk40;
-
-        if (camera != 0)
-        {
-            camera->func_slot10();
-            self->unk40 = 0;
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_157610;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_157600;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_1575F0;
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
+        filter->unk96 = 0;
+        filter->display = 0;
+        g_renderer_extra_enabled = 0;
     }
 
-    return self;
+    if (camera != 0)
+    {
+        camera->destroy();
+        camera = 0;
+    }
 }
-
-struct Battle244A00Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    u8 unk14[0xC];
-    FieldVec4A unk20;
-    FieldVec4A unk30;
-    LibCamera* unk40;
-
-    LibCamera* get_unk40() const
-    {
-        return unk40;
-    }
-
-    s32 unk44;
-    s32 unk48;
-    float unk4c;
-    float unk50;
-    u8 unk54[0x4];
-    s32 unk58;
-    s8 unk5c;
-};
+#pragma pop
 
 struct Battle244A00Object2
 {
@@ -360,56 +222,44 @@ static inline void set_viewport(LibCamera* target, float x, float y, float near_
 
 /**
  * @brief Create the renderer's camera for a display and give it the battle's viewport, clip planes and field of view.
- * @param self Camera element.
  * @param display Display the camera draws to.
- * @return The object.
  */
-s32 construct_camera_element(Battle244A00Object3* self, void* display)
+BattleCameraElement::BattleCameraElement(void* display)
 {
-    self->unk00 = (s32)D_1575F0;
-    self->unk00 = (s32)D_157600;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_157610;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_159E50;
-    LibCamera* camera = (LibCamera*)func_00100E70(0x880, 39, D_3E0F00);
+    LibCamera* new_camera = (LibCamera*)func_00100E70(0x880, 39, D_3E0F00);
 
-    if (camera != 0)
+    if (new_camera != 0)
     {
-        camera = (LibCamera*)func_004F28E0(camera, display);
+        new_camera = (LibCamera*)func_004F28E0(new_camera, display);
     }
 
-    clear_vector((LibVector4*)&self->unk20);
-    clear_vector((LibVector4*)&self->unk30);
-    self->unk48 = 0;
-    self->unk4c = 1.0f;
-    self->unk50 = 1.0f;
-    self->unk58 = 0;
-    self->unk44 = 0;
-    self->unk5c = 0;
-    set_viewport(camera, ((Battle244A00Object2*)g_battle)->unk1c, ((Battle244A00Object2*)g_battle)->unk20, 70.0f, 1.0f, ((Battle244A00Object2*)g_battle)->unk24,
+    clear_vector((LibVector4*)&position);
+    clear_vector((LibVector4*)&target);
+    roll = 0;
+    distance_scale = 1.0f;
+    display_scale = 1.0f;
+    filter_step = 0;
+    hidden_actor_filter = 0;
+    is_display_scaled = 0;
+    set_viewport(new_camera, ((Battle244A00Object2*)g_battle)->unk1c, ((Battle244A00Object2*)g_battle)->unk20, 70.0f, 1.0f, ((Battle244A00Object2*)g_battle)->unk24,
                  ((Battle244A00Object2*)g_battle)->unk28, 50000.0f, 1.0f);
-    camera->far_plane_z = 100;
-    camera->near_plane_z = 0xFFEE6B;
-    camera->near_from_projection = 1;
-    camera->centre_x = 2048.0f;
-    camera->centre_y = 2048.0f;
+    new_camera->far_plane_z = 100;
+    new_camera->near_plane_z = 0xFFEE6B;
+    new_camera->near_from_projection = 1;
+    new_camera->centre_x = 2048.0f;
+    new_camera->centre_y = 2048.0f;
 
     if (((Battle244A00Object2*)g_battle)->unk68->unk08 & 1)
     {
-        camera->pixel_aspect = 1.7777778f * ((Battle244A00Object2*)g_battle)->get_unk40() / 1.3333334f;
-        camera->horizontal_fov = 1.1124729f;
+        new_camera->pixel_aspect = 1.7777778f * ((Battle244A00Object2*)g_battle)->get_unk40() / 1.3333334f;
+        new_camera->horizontal_fov = 1.1124729f;
     }
     else
     {
-        camera->pixel_aspect = ((Battle244A00Object2*)g_battle)->unk40;
-        camera->horizontal_fov = 0.87266463f;
+        new_camera->pixel_aspect = ((Battle244A00Object2*)g_battle)->unk40;
+        new_camera->horizontal_fov = 0.87266463f;
     }
 
-    camera->centre_depth_scale = 0.4f;
-    self->unk40 = camera;
-    return (s32)self;
+    new_camera->centre_depth_scale = 0.4f;
+    camera = new_camera;
 }

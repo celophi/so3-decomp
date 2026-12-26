@@ -475,7 +475,7 @@ void BattleCampItemList::update_state()
     switch (self->unk1071)
     {
     case 1:
-        tooltip = (BattleFactorTooltip*)self->unk440->factor_tooltip;
+        tooltip = self->unk440->factor_tooltip;
         tooltip->position_z = 0.0f;
         tooltip->visible = 0;
         self->unk17c = 1;
@@ -494,7 +494,7 @@ void BattleCampItemList::update_state()
                 self->unk434 = offset_x;
                 offset_y = cursor_point.unk04 - origin->unk04;
                 self->unk438 = offset_y;
-                snap_list_cursor((Battle227340Object*)self->unk290, offset_x, offset_y);
+                snap_list_cursor((LibMovingWidget*)self->unk290, offset_x, offset_y);
                 set_frame(self, 0);
                 func_0022E000(self->unk290, 1);
             }
@@ -546,12 +546,12 @@ void BattleCampItemList::update_state()
             {
                 get_item_factor_texts((Battle2241D0Object4*)self->unk440, (Battle2241D0Object*)&factor_texts, self->unk414 - 1);
                 const Point226F00* point = (const Point226F00*)&self->unk40;
-                show_factor_tooltip((BattleFactorTooltip*)(BattleFactorTooltip*)self->unk440->factor_tooltip, &factor_texts, 28.0f + point->x,
+                show_factor_tooltip(self->unk440->factor_tooltip, &factor_texts, 28.0f + point->x,
                                     45.0f + (point->y + self->unk41e * 0x1B), 4.0f);
             }
             else
             {
-                hidden_tooltip = (BattleFactorTooltip*)self->unk440->factor_tooltip;
+                hidden_tooltip = self->unk440->factor_tooltip;
                 hidden_tooltip->position_z = 0.0f;
                 hidden_tooltip->visible = 0;
             }
@@ -567,7 +567,7 @@ void BattleCampItemList::update_state()
         self->unk3a9 = 0;
         self->unk275 = 0;
         self->unkfdd = 0;
-        closed_tooltip = (BattleFactorTooltip*)self->unk440->factor_tooltip;
+        closed_tooltip = self->unk440->factor_tooltip;
         closed_tooltip->position_z = 0.0f;
         closed_tooltip->visible = 0;
         self->unk17c = 5;
@@ -628,26 +628,17 @@ void func_0022E000(void* widget, u8 is_enabled)
     ((Battle22E000Object*)widget)->unk41 = is_enabled;
 }
 
-struct Battle227340Object
-{
-    u8 unk00[0x54];
-    float unk50;
-    float unk54;
-    u8 unk58[0x1D];
-    s8 unk75;
-};
-
 /**
  * @brief Put a cursor at a position at once, without letting it move there.
  * @param self Cursor of a list.
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-void snap_list_cursor(Battle227340Object* self, float x, float y)
+void snap_list_cursor(LibMovingWidget* self, float x, float y)
 {
-    self->unk50 = x;
-    self->unk54 = y;
-    self->unk75 = 1;
+    self->position.x = x;
+    self->position.y = y;
+    self->arrived = 1;
 }
 
 /**

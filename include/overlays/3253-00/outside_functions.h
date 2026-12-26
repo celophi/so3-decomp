@@ -13,7 +13,7 @@ struct Battle39EEB0Object;
 struct Battle3A4380Object;
 struct Battle3AAC80Object2;
 struct Battle3B1520Object;
-class Battle3B2750Object11;
+class BattleEffect;
 class Battle3B3710Object4;
 struct Battle3B60D0Object2;
 struct Battle3C83D0Object6;
@@ -134,7 +134,7 @@ void* func_003A5A30(Battle3AAC80Object2* self);
 
 void* func_003ABF00(Battle3B1520Object* self);
 
-void func_003AD2A0(Battle3B2750Object11* self);
+void func_003AD2A0(BattleEffect* self);
 
 void* func_003AE200(void* object);
 

@@ -99,14 +99,6 @@ public:
     virtual void func_slot10(Battle3B3DF0Params* params);
 };
 
-struct Battle3B3DF0Object
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    u8 unk40[0xCB];
-    u8 unk10b;
-};
-
 /**
  * @brief Create an empty task.
  * @return The task.
@@ -122,9 +114,9 @@ static inline Battle3B3DF0Task* create_task()
  * @param position Position of the hit.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void show_hit_flash(Battle3B3DF0Object* self, const FieldVec4A* position)
+void BattleEffectOwner::show_hit_flash(const FieldVec4A* position)
 {
-    if (self->unk10b == 0)
+    if (hit_flash_kind == 0)
     {
         return;
     }
@@ -135,8 +127,8 @@ void show_hit_flash(Battle3B3DF0Object* self, const FieldVec4A* position)
     {
         Battle3B3DF0Params params;
         ((Battle3B3DF0Emitter*)&task->unk30)->func_slot10(&params);
-        u8 size = self->unk10b & 0xF0;
-        u8 kind = self->unk10b & 0xF;
+        u8 size = hit_flash_kind & 0xF0;
+        u8 kind = hit_flash_kind & 0xF;
         s32 type;
 
         if (kind != 8)
@@ -146,7 +138,7 @@ void show_hit_flash(Battle3B3DF0Object* self, const FieldVec4A* position)
         else
         {
             type = 0x31;
-            params.unk20 = self->unk30;
+            params.unk20 = hit_flash_color;
         }
 
         switch (size)
@@ -234,14 +226,6 @@ void show_hit_flash(Battle3B3DF0Object* self, const FieldVec4A* position)
     }
 }
 
-struct Battle3B4160Object
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    u8 unk40[0xCB];
-    s8 unk10b;
-};
-
 struct Battle3B4160Object2
 {
     FieldVec4A unk00;
@@ -249,17 +233,16 @@ struct Battle3B4160Object2
 
 /**
  * @brief Choose the sparks that the effect shows on a hit.
- * @param self Effect to work on.
  * @param kind Color in the low digit and size in the high digit. Zero shows nothing.
  * @param color Color for the custom kind, or null to keep it.
  */
-void set_hit_flash(Battle3B4160Object* self, u8 kind, Battle3B4160Object2* color)
+void BattleEffectOwner::set_hit_flash(u8 kind, Battle3B4160Object2* color)
 {
-    self->unk10b = kind;
+    hit_flash_kind = kind;
 
     if (color != 0)
     {
-        self->unk30 = color->unk00;
+        hit_flash_color = color->unk00;
     }
 }
 
@@ -355,21 +338,30 @@ struct Battle3B41F0ObjectBits543
 struct Battle3B41F0Object
 {
     u8 unk00[0x541];
-    union
-    {
-    u8 unk541;
-    Battle3B41F0ObjectBits541 unk541_bits;
-    };
-    union
-    {
-    u8 unk542;
-    Battle3B41F0ObjectBits542 unk542_bits;
-    };
-    union
-    {
-    u8 unk543;
-    Battle3B41F0ObjectBits543 unk543_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
     u8 unk544[0x78];
     s32 unk5bc;
     s32 unk5c0;
@@ -389,20 +381,20 @@ struct Battle3B41F0Object
  */
 void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32 hit_actor)
 {
-    show_hit_flash((Battle3B3DF0Object*)(void*)((s32)self), (const FieldVec4A*)point);
+    ((BattleEffectOwner*)((void*)((s32)self)))->show_hit_flash((const FieldVec4A*)point);
     void* hit_origin = (void*)origin;
     s32 overrides = self->unk108;
     Battle3B41F0Object* attacker = self->unka8;
 
     if (overrides & 0x20)
     {
-        attacker->unk543_bits.bit1 = 1;
-        attacker->unk543_bits.bit2 = 1;
+        attacker->overrides_silent_hit = 1;
+        attacker->silent_hit = 1;
     }
 
     if (overrides & 1)
     {
-        attacker->unk541_bits.bit6 = 1;
+        attacker->overrides_knockback = 1;
         float up = self->unkec;
         attacker->unk734 = self->unke8;
         attacker->unk738 = up;
@@ -410,37 +402,37 @@ void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32
 
     if (overrides & 2)
     {
-        attacker->unk541_bits.bit7 = 1;
+        attacker->overrides_hit_sound = 1;
         attacker->unk5bc = self->unkf0;
     }
 
     if (overrides & 4)
     {
-        attacker->unk542_bits.bit0 = 1;
+        attacker->overrides_knockback_power = 1;
         attacker->unk5c0 = self->unkf4;
     }
 
     if (overrides & 8)
     {
-        attacker->unk542_bits.bit1 = 1;
+        attacker->overrides_knockback_resistance = 1;
         attacker->unk5c4 = self->unkf8;
     }
 
     if (overrides & 0x10)
     {
-        attacker->unk542_bits.bit2 = 1;
+        attacker->unk542_2 = 1;
         attacker->unk5c8 = self->unkfc;
     }
 
-    battle_apply_attack_hit(attacker, (void*)hit_actor, (void*)point, self->unkc8, self->unkcc, self->unk11c != 0 ? 0 : hit_origin,
+    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)(void*)hit_actor, (const FieldVec4A*)(void*)point, self->unkc8, self->unkcc, (const FieldVec4A*)self->unk11c != 0 ? 0 : hit_origin,
                             (s32)(self->unk104 * self->unk100), 0, 0);
     self->unk10d = 1;
-    attacker->unk543_bits.bit1 = 0;
-    attacker->unk541_bits.bit6 = 0;
-    attacker->unk541_bits.bit7 = 0;
-    attacker->unk542_bits.bit0 = 0;
-    attacker->unk542_bits.bit1 = 0;
-    attacker->unk542_bits.bit2 = 0;
+    attacker->overrides_silent_hit = 0;
+    attacker->overrides_knockback = 0;
+    attacker->overrides_hit_sound = 0;
+    attacker->overrides_knockback_power = 0;
+    attacker->overrides_knockback_resistance = 0;
+    attacker->unk542_2 = 0;
 }
 
 class Battle3B4460Object8
@@ -592,12 +584,6 @@ struct Battle3B4460Object5
     Battle3B4460Object11* unk08;
 };
 
-struct Battle3B4460Object6
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 struct Battle3B4460Object7
 {
     float unk00;
@@ -652,17 +638,17 @@ void test_particle_hits(Battle3B4460Object8* self)
                     if (live_cells != 0)
                     {
                         particle_count = live_cells->unk00;
-                        Battle3B4460Object6* actors = (Battle3B4460Object6*)g_battle->app->characters;
+                        BattleCharacterManager* actors = (BattleCharacterManager*)g_battle->app->characters;
                         Battle3B4460Object7* hit_timer = (Battle3B4460Object7*)self->unk78;
-                        s32 side = battle_get_side(self->unka4, self->unka8) & 0xFF;
+                        s32 side = self->unka4->battle_get_side(self->unka8) & 0xFF;
                         s32 actor_index = 0;
 
                         while (actor_index < 0xB)
                         {
-                            void* actor = (void*)actors->unk78[actor_index];
+                            void* actor = (void*)(int)actors->actors[actor_index];
 
-                            if (actor == 0 || (side & 0xFF) != (battle_get_side((BattleActor*)actor, self->unka8) & 0xFF) || !(hit_timer->unk00 <= 0.0f) ||
-                                battle_actor_is_down((BattleActor*)actor) || is_out_of_battle((const BattleObjectB84*)actor))
+                            if (actor == 0 || (side & 0xFF) != (((BattleActor*)actor)->battle_get_side(self->unka8) & 0xFF) || !(hit_timer->unk00 <= 0.0f) ||
+                                ((BattleActor*)actor)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)actor))
                             {
                                 hit_timer++;
                             }
@@ -823,11 +809,11 @@ void trace_effect_line(Battle3B46E0Object* self)
 
             if (target_flags & 1)
             {
-                side = battle_get_side(self->unka4, self->unka8);
+                side = self->unka4->battle_get_side(self->unka8);
             }
             else
             {
-                side = is_not(battle_get_side(self->unka4, self->unka8));
+                side = is_not(self->unka4->battle_get_side(self->unka8));
             }
 
             bool hits_near_only = self->unk10c != 0;
@@ -836,7 +822,7 @@ void trace_effect_line(Battle3B46E0Object* self)
             {
                 BattleActor* actor = actors->actors[i];
 
-                if (actor != 0 && side == battle_get_side(actor, self->unka8) && !battle_actor_is_down(actor) &&
+                if (actor != 0 && side == actor->battle_get_side(self->unka8) && !actor->battle_actor_is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     if (!hits_near_only || is_in_reach(self->unk130, self->unkc4, (Battle3B46E0Actor*)actor))
@@ -898,11 +884,11 @@ void trace_effect_line(Battle3B46E0Object* self)
 
         if (target_flags & 1)
         {
-            side = battle_get_side(self->unka4, self->unka8);
+            side = self->unka4->battle_get_side(self->unka8);
         }
         else
         {
-            side = is_not(battle_get_side(self->unka4, self->unka8));
+            side = is_not(self->unka4->battle_get_side(self->unka8));
         }
 
         float* timer = self->unk78;
@@ -912,7 +898,7 @@ void trace_effect_line(Battle3B46E0Object* self)
         {
             BattleActor* actor = actors->actors[i];
 
-            if (actor == 0 || side != battle_get_side(actor, self->unka8) || !(*timer <= 0.0f) || battle_actor_is_down(actor) ||
+            if (actor == 0 || side != actor->battle_get_side(self->unka8) || !(*timer <= 0.0f) || actor->battle_actor_is_down() ||
                 is_out_of_battle((const BattleObjectB84*)actor))
             {
                 timer++;
@@ -956,47 +942,34 @@ void trace_effect_line_on_scratchpad(void* self)
     ee_restore_stack(stack);
 }
 
-struct Battle3B4C50Object
-{
-    u8 unk00[0x11B];
-    u8 unk11b;
-    u8 unk11c[0x14];
-    s32 unk130;
-    s32 unk134;
-    s32 unk138;
-    float unk13c;
-    s8 unk140;
-};
-
 /**
  * @brief Test a line for hits and tell the effect what it touched.
- * @param self Effect to work on.
  * @param position Current position of the effect.
  * @param start Start of the line.
  * @param end End of the line.
  * @param target_flags What can be hit: actors, objects or the ground.
  * @param radius Radius around the line.
  */
-void test_effect_line_hit(Battle3B4C50Object* self, void* position, void* start, void* end, u8 target_flags, float radius)
+void BattleEffectOwner::test_effect_line_hit(void* position, void* start, void* end, u8 target_flags, float radius)
 {
-    self->unk130 = (s32)position;
-    self->unk134 = (s32)start;
-    self->unk138 = (s32)end;
-    self->unk13c = radius;
-    self->unk140 = target_flags;
+    unk3c0 = (s32)position;
+    unk3c4 = (s32)start;
+    unk3c8 = (s32)end;
+    unk3cc = radius;
+    unk3d0 = target_flags;
 
-    if (self->unk11b != 0)
+    if (unk3ab != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
-            trace_effect_line_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            trace_effect_line_on_scratchpad(this);
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
     }
 
-    trace_effect_line((Battle3B46E0Object*)self);
+    trace_effect_line((Battle3B46E0Object*)this);
 }
 
 struct Battle3B4CF0Object14
@@ -1058,7 +1031,7 @@ void search_effect_hit(Battle3B4CF0Object2* self)
 
     Battle3B4CF0Object3* request = self->unk128;
     FieldVec4A position = *request->unk00;
-    BattleData_18* managers = g_battle->app;
+    BattleApp* managers = g_battle->app;
     BattleStage* map = managers->stage_holder->stage;
     float field_left;
     float min_x;
@@ -1068,10 +1041,10 @@ void search_effect_hit(Battle3B4CF0Object2* self)
     float min_z;
     float field_front;
     float max_z;
-    field_left = map->unk1b4;
-    field_right = map->unk1b8;
-    field_back = map->unk1bc;
-    field_front = map->unk1c0;
+    field_left = map->min_x;
+    field_right = map->max_x;
+    field_back = map->min_z;
+    field_front = map->max_z;
     min_x = field_left - 1200.0f;
     max_x = 1200.0f + field_right;
     min_z = field_back - 1200.0f;
@@ -1089,11 +1062,11 @@ void search_effect_hit(Battle3B4CF0Object2* self)
 
                 if (request->unk0f != 0)
                 {
-                    side = battle_get_side(self->unka4, self->unka8) + 1;
+                    side = self->unka4->battle_get_side(self->unka8) + 1;
                 }
                 else
                 {
-                    side = battle_get_side(self->unka4, self->unka8) == 0 ? 2 : 1;
+                    side = self->unka4->battle_get_side(self->unka8) == 0 ? 2 : 1;
                 }
 
                 Battle3B4CF0Object14* touched_actors[12];
@@ -1232,38 +1205,28 @@ void search_effect_hit_on_scratchpad(s32 self)
     ee_restore_stack(stack);
 }
 
-struct Battle3B5210Object
-{
-    u8 unk00[0x11B];
-    u8 unk11b;
-    u8 unk11c[0xC];
-    s32 unk128;
-    s32 unk12c;
-};
-
 /**
  * @brief Find the first thing that the effect's shape touches.
- * @param self Effect to work on.
  * @param query Position, targets and shapes to test. It receives what was hit.
  * @return Zero for an actor, one for an object, two for the ground, three outside the field, or minus one for nothing.
  */
-s32 find_effect_hit(Battle3B5210Object* self, void* query)
+s32 BattleEffectOwner::find_effect_hit(void* query)
 {
     u8 flags;
-    self->unk128 = (s32)query;
+    unk3b8 = (s32)query;
 
-    if (self->unk11b != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (unk3ab != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
-        search_effect_hit_on_scratchpad((s32)self);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        search_effect_hit_on_scratchpad((s32)this);
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
-        search_effect_hit((Battle3B4CF0Object2*)self);
+        search_effect_hit((Battle3B4CF0Object2*)this);
     }
 
-    return self->unk12c;
+    return unk3bc;
 }
 
 class Battle3B52A0Object6
@@ -1376,7 +1339,7 @@ void apply_effect_hits(void* effect)
         request.unk11 = shape_mask;
         request.unk00 = origin;
 
-        switch (find_effect_hit((Battle3B5210Object*)self, &request))
+        switch (((BattleEffectOwner*)self)->find_effect_hit(&request))
         {
         case 0:
             self->func_slot18(origin, &point, found);
@@ -1407,11 +1370,11 @@ void apply_effect_hits(void* effect)
 
             if (target_flags & 1)
             {
-                side = battle_get_side(self->unka4, self->unka8);
+                side = self->unka4->battle_get_side(self->unka8);
             }
             else
             {
-                side = is_not(battle_get_side(self->unka4, self->unka8));
+                side = is_not(self->unka4->battle_get_side(self->unka8));
             }
 
             FieldVec4A center = origin->unk00;
@@ -1426,7 +1389,7 @@ void apply_effect_hits(void* effect)
             {
                 BattleActor* actor = actors->actors[i];
 
-                if (actor == 0 || side != battle_get_side(actor, self->unka8) || !(*timer <= 0.0f) || battle_actor_is_down(actor) ||
+                if (actor == 0 || side != actor->battle_get_side(self->unka8) || !(*timer <= 0.0f) || actor->battle_actor_is_down() ||
                     is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     timer++;
@@ -1521,110 +1484,66 @@ void apply_effect_hits_on_scratchpad(void* self)
     ee_restore_stack(stack);
 }
 
-struct Battle3B5870Object
-{
-    u8 unk00[0x11B];
-    u8 unk11b;
-    u8 unk11c[0x4];
-    s32 unk120;
-    s8 unk124;
-    s8 unk125;
-};
-
 /**
  * @brief Test the effect's shape for hits and tell the effect what it touched.
- * @param self Effect to work on.
  * @param position Current position of the effect.
  * @param target_flags What can be hit: actors, objects or the ground.
  * @param shape_mask Shapes to test, one bit each.
  */
-void test_effect_hit(Battle3B5870Object* self, void* position, u8 target_flags, u8 shape_mask)
+void BattleEffectOwner::test_effect_hit(void* position, u8 target_flags, u8 shape_mask)
 {
-    self->unk120 = (s32)position;
-    self->unk124 = target_flags;
-    self->unk125 = shape_mask;
+    unk3b0 = (s32)position;
+    unk3b4 = target_flags;
+    unk3b5 = shape_mask;
 
-    if (self->unk11b != 0)
+    if (unk3ab != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
-            apply_effect_hits_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            apply_effect_hits_on_scratchpad(this);
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
     }
 
-    apply_effect_hits(self);
+    apply_effect_hits(this);
 }
-
-struct Battle3B5900Object2
-{
-    u8 unk00[0xA4];
-    Battle3B5900Object* unka4;
-};
-
-struct Battle3B5900Object
-{
-    u8 unk00[0x520];
-    float unk520;
-
-    float get_unk520() const
-    {
-    return unk520;
-    }
-
-    u8 unk524[0x174];
-    float unk698;
-
-    float get_unk698() const
-    {
-    return unk698;
-    }
-};
 
 /**
  * @brief Get the scale that makes an effect fit its target.
- * @param self Effect to work on.
  * @param scale Receives the scale.
  * @param mode Zero to fit the larger of width and height, one to do the same with a smaller width, two to scale both on their own.
  */
-void get_target_scale(Battle3B5900Object2* self, FieldVec4A* scale, s32 mode)
+void BattleEffectOwner::get_target_scale(FieldVec4A* scale, s32 mode)
 {
     switch (mode)
     {
     case 0:
-        float height1 = 0.0055555557f * self->unka4->get_unk698();
-        float width1 = 0.028571429f * self->unka4->get_unk520();
+        float height1 = 0.0055555557f * ((BattleActor*)target)->get_height();
+        float width1 = 0.028571429f * ((BattleActor*)target)->get_radius();
         float size = ee_max(width1, height1);
         scale->x = size;
         scale->y = size;
         scale->z = size;
         break;
     case 1:
-        float height2 = 0.0055555557f * self->unka4->get_unk698();
-        float width2 = 0.01904762f * self->unka4->get_unk520();
+        float height2 = 0.0055555557f * ((BattleActor*)target)->get_height();
+        float width2 = 0.01904762f * ((BattleActor*)target)->get_radius();
         float size2 = ee_max(width2, height2);
         scale->x = size2;
         scale->y = size2;
         scale->z = size2;
         break;
     default:
-        float height = 0.0055555557f * self->unka4->get_unk698();
-        float width = 0.028571429f * self->unka4->get_unk520();
+        float height = 0.0055555557f * ((BattleActor*)target)->get_height();
+        float width = 0.028571429f * ((BattleActor*)target)->get_radius();
         scale->x = width;
         scale->y = height;
         scale->z = width;
         break;
     }
 }
-
-struct Battle3B5A00Object
-{
-    u8 unk00[0xB4];
-    Battle3B5A00Object2* unkb4;
-    s32 unkb8;
-};
 
 struct Battle3B5A00Object2
 {
@@ -1633,20 +1552,19 @@ struct Battle3B5A00Object2
 
 /**
  * @brief Find a sound entry of the effect that is empty or has stopped.
- * @param self Effect to work on.
  * @return Index of the entry, or minus one if all are playing.
  */
-s32 find_free_sound_slot(Battle3B5A00Object* self)
+s32 BattleEffectOwner::find_free_sound_slot()
 {
-    if (self->unkb4 != 0)
+    if ((Battle3B5A00Object2*)sounds != 0)
     {
-        if (0 < self->unkb8)
+        if (0 < sound_count)
         {
             s32 index = 0;
 
             do
             {
-                s32 sound = self->unkb4->unk00[index];
+                s32 sound = ((Battle3B5A00Object2*)sounds)->unk00[index];
 
                 if (sound < 0)
                 {
@@ -1655,24 +1573,17 @@ s32 find_free_sound_slot(Battle3B5A00Object* self)
 
                 if (resident_sound_is_active(g_sound, sound) == 0)
                 {
-                    self->unkb4->unk00[index] = -1;
+                    ((Battle3B5A00Object2*)sounds)->unk00[index] = -1;
                     return index;
                 }
 
                 index++;
-            } while (index < self->unkb8);
+            } while (index < sound_count);
         }
     }
 
     return -1;
 }
-
-struct Battle3B5AC0Object2
-{
-    u8 unk00[0xB4];
-    Battle3B5AC0Object* unkb4;
-    s32 unkb8;
-};
 
 struct Battle3B5AC0Object
 {
@@ -1681,36 +1592,29 @@ struct Battle3B5AC0Object
 
 /**
  * @brief Make room for the sounds of the effect.
- * @param self Effect to work on.
  * @param count Number of sounds that can play at once.
  * @return Whether the memory could be reserved.
  */
-s32 allocate_sound_slots(Battle3B5AC0Object2* self, s32 count)
+s32 BattleEffectOwner::allocate_sound_slots(s32 count)
 {
-    self->unkb4 = (Battle3B5AC0Object*)operator new[](count * 4, 0);
+    sounds = ((Battle3B5AC0Object*)operator new[](count * 4, 0));
 
-    if (self->unkb4 != 0)
+    if ((Battle3B5AC0Object*)sounds != 0)
     {
         s32 index = 0;
 
         while (index < count)
         {
-            self->unkb4->unk00[index] = -1;
+            ((Battle3B5AC0Object*)sounds)->unk00[index] = -1;
             index++;
         }
 
-        self->unkb8 = count;
+        sound_count = count;
         return 1;
     }
 
     return 0;
 }
-
-struct Battle3B5BE0Object3
-{
-    u8 unk00[0x54];
-    Battle3B5BE0Object* unk54;
-};
 
 struct Battle3B5BE0Object
 {
@@ -1778,14 +1682,13 @@ public:
 
 /**
  * @brief Get the position of one of the effect's emitters.
- * @param self Effect to work on.
  * @param position Receives the position.
  * @param index Emitter.
  * @return Whether the emitter exists.
  */
-u8 get_emitter_position(Battle3B5BE0Object3* self, FieldVec4A* position, u8 index)
+u8 BattleEffectOwner::get_emitter_position(FieldVec4A* position, u8 index)
 {
-    Battle3B5BE0Object* emitters = self->unk54;
+    Battle3B5BE0Object* emitters = (Battle3B5BE0Object*)this->emitters;
 
     if (emitters == 0)
     {
@@ -1828,14 +1731,6 @@ u32 get_effect_emitter(u8* owner, u8 index)
 
     return 0;
 }
-
-struct Battle3B5CC0Object7
-{
-    u8 unk00[0x54];
-    Battle3B5CC0Object* unk54;
-    u8 unk58[0xB1];
-    u8 unk109;
-};
 
 struct Battle3B5CC0Object
 {
@@ -1903,20 +1798,19 @@ struct Battle3B5CC0Object6
 
 /**
  * @brief Report whether any emitter of the effect still shows particles.
- * @param self Effect to work on.
  * @return One if a particle is alive, zero otherwise.
  */
-u8 has_live_particles(Battle3B5CC0Object7* self)
+u8 BattleEffectOwner::has_live_particles()
 {
     s32 emitter_count;
-    Battle3B5CC0Object* entry = self->unk54;
+    Battle3B5CC0Object* entry = (Battle3B5CC0Object*)emitters;
 
     if (entry == 0)
     {
         return 0;
     }
 
-    emitter_count = self->unk109;
+    emitter_count = this->emitter_count;
 
     for (s32 index = 0; index < emitter_count; index++)
     {
@@ -2020,19 +1914,12 @@ void stop_effect_emitters(void* owner)
     }
 }
 
-struct Battle3B5E50Object
-{
-    u8 unk00[0x78];
-    float unk78[1];
-};
-
 /**
  * @brief Set how long an effect cannot hit an actor again.
- * @param self Effect to change.
  * @param actor Actor to protect.
  * @param time Time in ticks.
  */
-void set_effect_hit_timer(Battle3B5E50Object* self, void* actor, float time)
+void BattleEffectOwner::set_effect_hit_timer(void* actor, float time)
 {
     s32 slot = 0;
     BattleCharacterManager* actor_slot = g_battle->app->characters;
@@ -2043,7 +1930,7 @@ void set_effect_hit_timer(Battle3B5E50Object* self, void* actor, float time)
         {
             if ((s32)actor == *(s32*)actor_slot->actors)
             {
-                self->unk78[slot] = time;
+                hit_timers[slot] = time;
                 return;
             }
 
@@ -2053,15 +1940,6 @@ void set_effect_hit_timer(Battle3B5E50Object* self, void* actor, float time)
     }
 }
 
-struct Battle3B5EA0Object
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-    Battle3B5EA0Object2* unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 struct Battle3B5EA0Object2
 {
     s32 unk00[1];
@@ -2069,33 +1947,32 @@ struct Battle3B5EA0Object2
 
 /**
  * @brief Stop the sequencer and all sounds of an effect.
- * @param self Effect to silence.
  */
-void stop_effect_sounds(Battle3B5EA0Object* self)
+void BattleEffectOwner::stop_effect_sounds()
 {
-    void* sequencer = (void*)self->unkb0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 0);
-        self->unkb0 = 0;
+        this->sequencer = 0;
     }
 
-    if (self->unkb4 != 0)
+    if ((Battle3B5EA0Object2*)sounds != 0)
     {
-        for (s32 i = 0; i < self->unkb8; i++)
+        for (s32 i = 0; i < sound_count; i++)
         {
-            s32 sound = self->unkb4->unk00[i];
+            s32 sound = ((Battle3B5EA0Object2*)sounds)->unk00[i];
 
             if (sound >= 0)
             {
-                resident_sound_stop(g_sound, sound, self->unkbc);
-                self->unkb4->unk00[i] = -1;
+                resident_sound_stop(g_sound, sound, sound_fade_time);
+                ((Battle3B5EA0Object2*)sounds)->unk00[i] = -1;
             }
         }
 
-        operator delete[](self->unkb4);
-        self->unkb4 = 0;
+        operator delete[]((Battle3B5EA0Object2*)sounds);
+        sounds = 0;
     }
 }
 
@@ -2263,14 +2140,14 @@ struct Battle3B60D0Object2
 /** @brief Set the defaults shared by all effects. */
 BattleEffectOwner::BattleEffectOwner()
 {
-    unk338 = 0;
+    attacker = 0;
     target = 0;
     emitters = 0;
     sequencer = 0;
     state = 0;
-    unk36d = 0;
+    second_step = 0;
     unk36e = 0;
-    unk36f = 0;
+    third_step = 0;
 
     for (s32 i = 0; i < 11; i++)
     {
@@ -2321,13 +2198,13 @@ BattleEffectOwner::BattleEffectOwner()
  */
 void release_effect(BattleModelSettingsData* self)
 {
-    if (self->unk2a5 == 0)
+    if (self->is_released == 0)
     {
-        s32 slot = self->unk294;
+        s32 slot = self->slot;
 
         if (slot >= 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk290, slot);
+            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->pool, slot);
         }
         else
         {
@@ -2335,6 +2212,6 @@ void release_effect(BattleModelSettingsData* self)
             FlushCache(0);
         }
 
-        self->unk2a5 = 1;
+        self->is_released = 1;
     }
 }

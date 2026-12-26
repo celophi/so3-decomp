@@ -237,7 +237,7 @@ void update_magic_script(Battle380530Object4* self)
 
                 if (script_file != 0)
                 {
-                    free_debug_block((s32)script_file, D_3E8410, 352);
+                    free_debug_block(script_file, D_3E8410, 352);
                     self->unk4c = 0;
                 }
             }

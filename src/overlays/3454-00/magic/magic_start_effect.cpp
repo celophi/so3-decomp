@@ -21,65 +21,6 @@ void* func_003976C0(Battle3976C0Object2* self, s16 value);
 
 float func_004CCBE0(void* object0, void* object1);
 
-class Battle386250Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 class Battle386250Object3
 {
 public:
@@ -306,15 +247,14 @@ struct Battle386250Object3LayoutMade : Battle386250Object3LayoutBase
 
 /**
  * @brief Show the spinning rings of a spell that starts. Their color depends on the side of the caster.
- * @param self Script of the spell.
  * @param direction Direction the rings face, or null for the direction of the caster.
  * @param delay Time before the rings appear.
  */
-void create_magic_start_rings(BattleMagicScript* self, FieldVec4A* direction, float delay)
+void BattleMagicScript::create_magic_start_rings(FieldVec4A* direction, float delay)
 {
     FieldVec4A facing;
     FieldVec4A position;
-    BattleActor* owner = self->caster;
+    BattleActor* owner = caster;
 
     if (direction == 0)
     {
@@ -325,21 +265,21 @@ void create_magic_start_rings(BattleMagicScript* self, FieldVec4A* direction, fl
         facing = (*direction);
     }
 
-    Battle386250Object2* bone = (Battle386250Object2*)owner->control_joint2;
+    LibTransform* bone = (LibTransform*)owner->control_joint2;
 
-    if (bone->unk61 == 0)
+    if (bone->matrix_ready == 0)
     {
-        bone->func_slot60();
+        bone->update_transform_matrix();
     }
 
-    position.x = bone->unk9c;
-    position.y = bone->unkac;
-    position.z = bone->unkbc;
+    position.x = bone->transform.m[0][3];
+    position.y = bone->transform.m[1][3];
+    position.z = bone->transform.m[2][3];
     position.w = 1.0f;
     u32 color = 0xB0808080;
     u8 kind;
 
-    if (battle_get_side(owner, owner) == 0)
+    if (owner->battle_get_side(owner) == 0)
     {
         kind = 3;
     }

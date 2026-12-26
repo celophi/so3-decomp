@@ -8,7 +8,7 @@ extern u8 D_3E6650[];
  * @param matrix Matrix supplied by the caller; a LibCamera.
  * @param context Opaque caller context.
  */
-void BattleClass15E490::build_packet(const void* matrix, void* context)
+void BattleSteppedModel::build_packet(const void* matrix, void* context)
 {
     if (D_1B6484 != g_battle->app->frame_count)
     {
@@ -32,7 +32,7 @@ struct Battle23E580Object2
  * @param address Address of the model's draw packet.
  * @return End of what was written.
  */
-s32 BattleClass15E490::build_after_packet(s32 block, s32 address)
+s32 BattleSteppedModel::build_after_packet(s32 block, s32 address)
 {
     Battle23E580Object2* tag = (Battle23E580Object2*)block;
 
@@ -68,7 +68,7 @@ struct Battle23E5D0Object2
  * @param address Address of the model's draw packet.
  * @return End of what was written.
  */
-s32 BattleClass15E490::build_before_packet(s32 block, s32 address)
+s32 BattleSteppedModel::build_before_packet(s32 block, s32 address)
 {
     Battle23E5D0Object2* packet = (Battle23E5D0Object2*)block;
 

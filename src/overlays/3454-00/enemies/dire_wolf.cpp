@@ -75,7 +75,7 @@ void BattleDireWolfActor::update_skill_2()
             direction.z = brightness;
             vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &direction, &direction);
             velocity = direction;
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, sound_emitter, target->sound_emitter, &direction);
             direction.y = 0.0f;
             battle_actor_turn_to(this, &direction, 0.3f);
         }
@@ -122,7 +122,6 @@ struct Obj27E060;
 struct Battle329610Object4;
 struct Battle329610Object7;
 struct Battle329BD0Object2;
-struct Battle329BD0Object7;
 struct Battle3C9480Object4;
 
 extern u8 D_3E27F0[];
@@ -393,17 +392,11 @@ struct Battle329BD0Object5
 struct Battle329BD0Object2
 {
     u8 unk00[0x58];
-    Battle329BD0Object7* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x304];
     s32 unk360;
     u8 unk364[0x45];
     s8 unk3a9;
-};
-
-struct Battle329BD0Object7
-{
-    u8 unk00[0x208];
-    s32 unk208;
 };
 
 struct Battle329BD0Object3
@@ -522,7 +515,7 @@ void BattleDireWolfActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
             {
-                get_direction_between_nodes(self, (Battle27C5C0Object*)self->unk58, (Battle27C5C0Object2*)self->unkb88->sound_emitter, (FieldVec4A*)&direction);
+                get_direction_between_nodes(self, (LibTransform*)self->unk58, self->unkb88->sound_emitter, (FieldVec4A*)&direction);
                 direction.unk04 = 0;
                 battle_actor_turn_to((BattleActor*)self, &direction, 0.5f);
                 clear_vector((LibVector4*)&position);
@@ -545,7 +538,7 @@ void BattleDireWolfActor::update_attack()
                 if (is_other_object(target2, 0) != 0)
                 {
                     s32 joint = self->unk268;
-                    target2->unk58->unk208 = joint;
+                    target2->unk58->parent_transform = (LibTransform*)joint;
                     resident_sound_play_at(g_sound, 0x210, (LibTransform*)joint, 0, 0, 0x7F, 0);
                 }
 

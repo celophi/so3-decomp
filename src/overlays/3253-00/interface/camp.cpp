@@ -18,7 +18,6 @@ class BattlePlayerActor;
 
 struct Battle1DF530Object;
 struct Battle220D50Object7;
-struct Battle2210E0Object3;
 struct Battle2212A0Object;
 struct Battle2217B0Object;
 struct Battle221920Object;
@@ -236,13 +235,6 @@ void start_escape(Battle2212A0Object* self)
     ((Battle220D50Object7*)g_battle->status)->unk07_bits.bit6 = 1;
 }
 
-struct Battle2210E0Object3
-{
-    u8 unk00[0x78];
-    BattlePlayerActor* unk78[47];
-    s32 unk134;
-};
-
 /**
  * @brief Return the record of a character.
  * @param target Character.
@@ -264,23 +256,23 @@ void update_blocked_commands(Battle2212A0Object* self)
     s32 i;
     u8 blocked;
     BattlePlayerActor* member;
-    Battle2210E0Object3* characters;
-    characters = (Battle2210E0Object3*)g_battle->app->characters;
-    party_count = characters->unk134;
+    BattleCharacterManager* characters;
+    characters = g_battle->app->characters;
+    party_count = characters->party_count;
 
     for (i = 0; i < party_count; i++)
     {
-        member = characters->unk78[i];
+        member = (BattlePlayerActor*)characters->actors[i];
         u8 current_state = member->state;
         blocked = 0;
 
-        if ((current_state != 0 && current_state != 4) || battle_actor_is_down((BattleActor*)member) || character_flags(record_of(member)) & 0x36 ||
+        if ((current_state != 0 && current_state != 4) || battle_actor_is_down(member) || character_flags(record_of(member)) & 0x36 ||
             member->disable_flags & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
         {
             blocked |= 0xF;
         }
 
-        if (can_enemy_cast((BattleEnemyActor*)(Battle290CB0Object*)member) == 0 || func_00297650((BattlePlayerActor*)member))
+        if (can_enemy_cast((BattleEnemyActor*)(Battle290CB0Object*)member) == 0 || func_00297650(member))
         {
             blocked |= 1;
         }

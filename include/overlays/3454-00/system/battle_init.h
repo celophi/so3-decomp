@@ -13,7 +13,7 @@ struct Battle1E1870Object9;
 struct Battle1E2240Object;
 struct Battle1E2240Object3;
 struct Battle1E2330Object4;
-struct BattleData_68_84;
+struct BattleDataFile;
 
 /**
  * @brief Upload the announcer's voice file once it has been read, and free its buffer when the upload is done.
@@ -63,7 +63,7 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy);
  * @param table Table of action records, or null.
  * @param actor Actor, or null.
  */
-void register_action_data(void* self, BattleData_68_84* table, Battle1E17F0Object3* actor);
+void register_action_data(void* self, BattleDataFile* table, Battle1E17F0Object3* actor);
 
 /**
  * @brief Create the enemies of the chosen formation, mark bosses and the enemy that the camera introduces, and

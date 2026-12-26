@@ -12,13 +12,9 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-class Battle3A6600Object2;
 struct Battle3A6600Object3;
 struct Battle3A70E0Object10;
-class Battle3A70E0Object3;
 struct Battle3A70E0Object5;
-struct Battle3B5900Object2;
-
 extern u8 D_3E4AB0[];
 extern s32 D_3E4B10[];
 extern s32 D_3E4B14[];
@@ -45,7 +41,7 @@ struct Battle3A6600Object4
 {
     Battle3A6600Object6 unk00[1];
     u8 unk100[0x4F0];
-    Battle3A6600Object2* unk5f0;
+    BattleRootParticle* unk5f0;
 };
 
 struct Battle3A6600Object
@@ -54,60 +50,6 @@ struct Battle3A6600Object
     u8 unk04;
     s8 unk05;
     s8 unk06;
-};
-
-class Battle3A6600Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s32 unke8;
-    u8 unkec[0x134];
-    s32 unk220;
-    Battle3A6600Object3* unk224;
-    s32 unk228;
-    s32 unk22c;
-    s32 unk230;
 };
 
 struct Battle3A6600Object3
@@ -199,23 +141,23 @@ void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_b
 
         if (!!is_breaking && self->unk5f0 == 0)
         {
-            Battle3A6600Object2* fragments = (Battle3A6600Object2*)new (0) Battle3A6600ObjectLayoutMade;
+            BattleRootParticle* fragments = (BattleRootParticle*)new (0) Battle3A6600ObjectLayoutMade;
 
             if (fragments != 0)
             {
                 set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
                 bool has_failed = 1;
 
-                if (fragments->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x34), 0, 0) & 0xFF)
+                if (fragments->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x34)), 0, 0) & 0xFF)
                 {
                     s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, fragments, 1, 2);
 
                     if (slot >= 0)
                     {
-                        fragments->unkd0 = 2;
-                        fragments->unkd4 = slot;
+                        fragments->pool = 2;
+                        fragments->slot = slot;
                         scale = *(FieldVec4A*)((u8*)self + 0x70);
-                        Battle3A6600Object3* emitter = fragments->unk224;
+                        Battle3A6600Object3* emitter = (Battle3A6600Object3*)fragments->emitter;
                         has_failed = 0;
 
                         if (emitter != 0)
@@ -232,7 +174,7 @@ void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_b
 
                 if (has_failed)
                 {
-                    fragments->func_slot10();
+                    fragments->destroy();
                     fragments = 0;
                     FlushCache(0);
                 }
@@ -550,7 +492,7 @@ struct Battle3A70E0Object9
     u8 unk00[0xF];
     u8 unk0f;
     u8 unk10[0x48];
-    Battle3A70E0Object3* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[16];
     FieldVec4A unk70;
@@ -576,42 +518,6 @@ struct Battle3A70E0Object9
     u8 unk240[0x300];
     u8 unk540[180];
     float unk5f4;
-};
-
-class Battle3A70E0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
 };
 
 struct Battle3A70E0Object4Bits59d
@@ -724,10 +630,10 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     lights->ambient.x = ambient_red;
     lights->ambient.y = ambient_green;
     lights->ambient.z = ambient_blue;
-    self->unk58 = (Battle3A70E0Object3*)func_00473530(self->unk540, D_3E4B88);
-    self->unk58->func_slot34((s32)self->unk90);
-    self->unk58->func_slot44((s32)&self->unk70);
-    self->unk58->func_slot20((s32)self->unk60);
+    self->unk58 = (LibTransform*)func_00473530(self->unk540, D_3E4B88);
+    self->unk58->set_orientation((const LibVector4*)((s32)self->unk90));
+    self->unk58->set_scale_vector((const LibVector4*)((s32)&self->unk70));
+    self->unk58->set_translation_vector((const LibVector4*)((s32)self->unk60));
 
     if (shape_data != 0)
     {
@@ -778,7 +684,7 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     }
 
     lib_scene_set_hidden((LibEntryManager*)self->unk540, true);
-    get_target_scale((Battle3B5900Object2*)self->unkd0, &target_scale, 1);
+    get_target_scale((BattleEffectOwner*)self->unkd0, &target_scale, 1);
     scale = self->unk70 = target_scale;
     self->unk5f4 = 133.0f * scale.x;
     self->unk0f |= 4;

@@ -28,7 +28,7 @@ public:
 
     BattleEffectHandle<BattleEffect> skill_effect;
     u8 unk2ecc[0x24];
-    FieldVec4A unk2ef0;
+    FieldVec4A last_position;
     float rush_turn_angle;
     float rush_time;
     u8 unk2f08[0x8];

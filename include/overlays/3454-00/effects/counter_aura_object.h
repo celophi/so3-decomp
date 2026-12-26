@@ -44,7 +44,7 @@ public:
 
     virtual void update();
 
-    virtual void func_slot1C();
+    virtual s32 create();
 
     u8 unk28[0x8];
     FieldVec4A position;
@@ -53,7 +53,7 @@ public:
     void* unk48;
     s32 unk4c;
     u8 unk50[0x8];
-    s32 wave_time;
+    float wave_time;
     s32 wave_count;
 };
 

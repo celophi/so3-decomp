@@ -1,6 +1,7 @@
 #include "overlays/3253-00/skills/gravity_bullet_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -25,7 +26,7 @@ void fade_out_gravity_bullet(BattleGravityBulletEffect* self)
     if (self->fade_timer == 0.0f)
     {
         battle_set_part_frame(&self->part_set, 168.0f);
-        self->unk36d = 2;
+        self->second_step = 2;
         BattleEffect* ground_effect = self->ground_effect;
 
         if (ground_effect != 0)
@@ -52,7 +53,7 @@ void create_gravity_bullet_rings(BattleEffect* bullet)
 
     if (rings != 0)
     {
-        set_shared_texture((BattleBufferedModel*)rings, 0x12, 4);
+        set_shared_texture(rings, 0x12, 4);
         FieldVec4A direction = bullet->direction;
         vu0_begin_move_along_xyz(&bullet->position, &direction, 60.0f);
         rings->facing = direction;
@@ -60,17 +61,17 @@ void create_gravity_bullet_rings(BattleEffect* bullet)
         vu0_end_move_against_xz(&ring_position);
         rings->set_translation_vector((const LibVector4*)&ring_position);
         set_skill_ring_shape(rings, 0x80808080, 0x80808080, 60.0f, -40.0f, 0.0f);
-        rings->unk298 = 0;
-        rings->unk29c = 0.0f;
+        rings->end_mode = 0;
+        rings->end_limit = 0.0f;
         FieldVec4A speed;
         clear_vector((LibVector4*)&speed);
         speed.x = speed.y = 100.0f;
         FieldVec4A acceleration;
         clear_vector((LibVector4*)&acceleration);
         acceleration.x = acceleration.y = 800.0f;
-        SkillRingGrowth* outer_growth = (SkillRingGrowth*)&rings->outer_velocity;
+        BattleWaveMotion* outer_growth = &rings->outer;
         outer_growth->set(speed, acceleration, -350.0f, -180.0f);
-        SkillRingGrowth* inner_growth = (SkillRingGrowth*)&rings->inner_velocity;
+        BattleWaveMotion* inner_growth = &rings->inner;
         inner_growth->set(speed, acceleration, -350.0f, -180.0f);
         bool is_added = 0;
 
@@ -81,8 +82,8 @@ void create_gravity_bullet_rings(BattleEffect* bullet)
             if (slot >= 0)
             {
                 is_added = 1;
-                rings->unk290 = 2;
-                rings->unk294 = slot;
+                rings->pool = 2;
+                rings->slot = slot;
             }
         }
 
@@ -106,19 +107,19 @@ void create_gravity_bullet_rings(BattleEffect* bullet)
  */
 void update_gravity_bullet(BattleGravityBulletEffect* self)
 {
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)self);
-    update_effect_shape_lines((BattleEffectOwner*)&self->unk290);
+    func_003AD2A0(self);
+    update_effect_shape_lines((BattleEffectOwner*)&self->pool);
 
     u8 is_finished = battle_part_is_finished(&self->part_set);
 
     if (!is_finished)
     {
-        if (self->unk36d > 0)
+        if (self->second_step > 0)
         {
             vu0_begin_move_along_xyz(&self->position, &self->direction, self->speed);
             self->speed *= 1.005f;
@@ -140,18 +141,18 @@ void update_gravity_bullet(BattleGravityBulletEffect* self)
                 else
                 {
                     ground_effect->advances_motion = 0;
-                    stop_effect_emitters(&ground_effect->unk290);
+                    stop_effect_emitters(&ground_effect->pool);
                     self->has_ground_effect = 0;
                 }
             }
 
-            if (self->unk36d == 1)
+            if (self->second_step == 1)
             {
-                test_effect_hit((Battle3B5870Object*)&self->unk290, &new_position, 0xF, 4);
+                test_effect_hit((Battle3B5870Object*)&self->pool, &new_position, 0xF, 4);
 
                 if (!(self->timer < 145.0f))
                 {
-                    self->unk36d++;
+                    self->second_step++;
                 }
             }
         }
@@ -168,9 +169,9 @@ void update_gravity_bullet(BattleGravityBulletEffect* self)
 
         if (ground_effect != 0)
         {
-            stop_effect_emitters(&ground_effect->unk290);
+            stop_effect_emitters(&ground_effect->pool);
 
-            if (!has_live_particles((Battle3B5CC0Object7*)&ground_effect->unk290))
+            if (!has_live_particles((BattleEffectOwner*)&ground_effect->pool))
             {
                 battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->ground_effect_pool, self->ground_effect_slot);
             }

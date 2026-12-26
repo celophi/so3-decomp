@@ -7,7 +7,7 @@ struct Battle21CBF0Object2;
 struct BattleKernelFields;
 class Battle21CF80Object2;
 class FieldVec4A;
-struct Battle21E2C0Object;
+struct BattleKernelFields;
 struct Battle21F1B0Object;
 struct Battle220570Object;
 class BattleActor;
@@ -83,7 +83,7 @@ void handle_member_switch(BattleKernelFields* self);
  * @param self Battle kernel.
  * @param item_number Number of the item, 1 to 3000.
  */
-void start_item_target_selection(Battle21E2C0Object* self, s16 item_number);
+void start_item_target_selection(BattleKernelFields* self, s16 item_number);
 
 /**
  * @brief Open the battle menu when its buttons are pressed and nothing forbids it.

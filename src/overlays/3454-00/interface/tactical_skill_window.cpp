@@ -4,17 +4,6 @@
 #include "overlays/3454-00/interface/battle_camp.h"
 #include "overlays/3454-00/interface/factor_tooltip.h"
 
-struct Battle22A030Row
-{
-    u8 unk00[0x3C];
-    s8 unk3c;
-    s8 unk3d;
-    u8 unk3e[0x56];
-    s32 unk94;
-    u8 unk98[0x7C];
-    float unk114;
-};
-
 /** @brief Cursor frame around a row. */
 struct Battle22A030Frame
 {
@@ -41,14 +30,14 @@ struct Battle22A030Object10
     s8 unkcb;
     u8 unkcc[0x24];
     Battle22A030Object2* unkf0;
-    Battle22A030Row unkf4[7];
+    BattleText178720Entry unkf4[7];
     u8 unk89c[0x88];
     u8 unk924;
     u8 unk925[0x2A7];
     s8 unkbcc;
     u8 unkbcd[0x3];
     Battle22A030Frame unkbd0;
-    Battle22A030Row unkc64[7];
+    BattleText178720Entry unkc64[7];
     u8 unk140c[0x88];
     u8 unk1494;
     u8 unk1495[0x44];
@@ -130,7 +119,7 @@ static inline void show_icon(Battle22A030Object* help, s32 icon, float x, float 
 
     icons.unk00 = icon;
     icons.unk02 = icons.unk04 = icons.unk06 = icons.unk08 = icons.unk0a = icons.unk0c = icons.unk0e = 0;
-    show_factor_tooltip((BattleFactorTooltip*)help, (Battle226F00Object8*)&icons, x, y, z);
+    ((BattleFactorTooltip*)help)->show_factor_tooltip((Battle226F00Object8*)&icons, x, y, z);
 }
 
 /**
@@ -164,7 +153,7 @@ static inline void place_arrow(Battle22A030Frame* frame, float x, float y)
 static inline void point_at_command(Battle22A030Object10* self)
 {
     place_arrow(&self->unkbd0, 40.0f, self->unk15d0 * 27 + 0x30);
-    self->unkbd0.unk5c = self->unkf4[self->unk15d0].unk114;
+    self->unkbd0.unk5c = self->unkf4[self->unk15d0].width;
     self->unkbd0.unk78 = 1;
 }
 
@@ -175,7 +164,7 @@ static inline void point_at_command(Battle22A030Object10* self)
 static inline void point_at_value(Battle22A030Object10* self)
 {
     place_arrow(&self->unk1530, 344.0f, 40.0f + (self->unk15c4 + self->unk15e0 * 27));
-    self->unk1530.unk5c = self->unkc64[self->unk15e0].unk114;
+    self->unk1530.unk5c = self->unkc64[self->unk15e0].width;
     self->unk1530.unk78 = 1;
 }
 
@@ -270,9 +259,9 @@ void BattleTacticalSkillWindow::update_state()
                 s8* setting = &self->unk15e8[choice];
                 s8 value = -*setting;
                 *setting = value;
-                Battle22A030Row* row = &self->unkf4[self->unk15d0];
-                row->unk94 = value > 0 ? 0x808080L : 0x505050L;
-                row->unk3c = 1;
+                BattleText178720Entry* row = &self->unkf4[self->unk15d0];
+                row->text.tint = value > 0 ? 0x808080L : 0x505050L;
+                row->text.needs_redraw = 1;
                 self->unkf0->unk1364 = 0;
                 return;
             }
@@ -355,11 +344,11 @@ void BattleTacticalSkillWindow::update_state()
     case 7:
         if (is_equal(self->unk1494, 0) && self->unk1530.unk35 != 0)
         {
-            Battle22A030Row* row = self->unkc64;
+            BattleText178720Entry* row = self->unkc64;
 
             for (s32 i = 0; i < self->unk15d8; i++, row++)
             {
-                row->unk3d = 1;
+                row->text.enabled = 1;
             }
 
             self->unk14d9 = 1;
@@ -430,11 +419,11 @@ void BattleTacticalSkillWindow::update_state()
     case 9:
     {
         hide_help(self->unkf0->unk134c);
-        Battle22A030Row* row = self->unkc64;
+        BattleText178720Entry* row = self->unkc64;
 
         for (s32 i = 0; i < self->unk15d8; i++, row++)
         {
-            row->unk3d = 0;
+            row->text.enabled = 0;
         }
 
         self->unk14d9 = 0;
@@ -483,32 +472,14 @@ struct Battle22A9D0Object5
     u8 unk15fd;
 };
 
-struct Battle22A9D0Object
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0xF4];
-    float unk114;
-};
-
 struct Battle22A9D0Object2
 {
     s8 unk00;
 };
 
-struct Battle22A9D0Object7
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0xF4];
-    float unk114;
-};
-
 struct Battle22A9D0Object3
 {
-    Battle22A9D0Object7 unk00[1];
+    BattleText178720Entry unk00[1];
 };
 
 /**
@@ -526,7 +497,7 @@ void fill_skill_options(Battle22A9D0Object5* self)
     s32 aura_count;
     s32 option_count;
     s32 text_slot;
-    Battle22A9D0Object* aura_row;
+    BattleText178720Entry* aura_row;
     Battle22A9D0Object2* aura_number;
     Battle22A9D0Object3* option_row;
     Battle22A9D0Object2* option_number;
@@ -549,7 +520,7 @@ void fill_skill_options(Battle22A9D0Object5* self)
         learned_auras = self->unk15fd;
         aura_count = 0;
         aura_width = 0.0f;
-        aura_row = (Battle22A9D0Object*)self->unkc64;
+        aura_row = (BattleText178720Entry*)self->unkc64;
         aura_number = (Battle22A9D0Object2*)self->unk15f6;
         aura = 0;
         aura_text_slot = self->unkf0->text_slot;
@@ -560,10 +531,10 @@ void fill_skill_options(Battle22A9D0Object5* self)
             if (learned_auras & 1)
             {
                 lib_text_set_resource((LibTextWidget*)aura_row, aura_text_slot, aura + 0x52F, 0);
-                aura_row->unk18 = 344.0f;
-                aura_row->unk1c = aura_y;
+                aura_row->text.rect.x = 344.0f;
+                aura_row->text.rect.y = aura_y;
                 float aura_text_width = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)aura_row) + 8);
-                aura_row->unk114 = aura_text_width;
+                aura_row->width = aura_text_width;
 
                 if (!(aura_text_width <= aura_width))
                 {
@@ -605,10 +576,10 @@ void fill_skill_options(Battle22A9D0Object5* self)
     for (i = 0; i < 2; i++)
     {
         lib_text_set_resource((LibTextWidget*)option_row->unk00, text_slot, i + 0x53D, 0);
-        option_row->unk00[0].unk18 = 344.0f;
-        option_row->unk00[0].unk1c = option_y;
+        option_row->unk00[0].text.rect.x = 344.0f;
+        option_row->unk00[0].text.rect.y = option_y;
         float option_text_width = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)option_row->unk00) + 8);
-        option_row->unk00[0].unk114 = option_text_width;
+        option_row->unk00[0].width = option_text_width;
 
         if (!(option_text_width <= option_width))
         {
@@ -635,33 +606,11 @@ void fill_skill_options(Battle22A9D0Object5* self)
     self->unk15dc = 0x53F;
 }
 
-struct Battle22AC90Object
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x74];
-    s32 unk94;
-    u8 unk98[0x7C];
-    float unk114;
-};
-
-struct Battle22AC90Object4
-{
-    u8 unk00[0x1c];
-    float unk1c;
-    u8 unk20[0x1C];
-    s8 unk3c;
-    u8 unk3d[0x2];
-    s8 unk3f;
-    u8 unk40[0x8C];
-};
-
 struct Battle22AC90Object5
 {
     u8 unk00[0xF0];
     BattleMenuWindows* unkf0;
-    Battle22AC90Object unkf4[7];
+    BattleText178720Entry unkf4[7];
     u8 unk89c[0x24];
     float unk8c0;
     u8 unk8c4[0x84];
@@ -669,7 +618,7 @@ struct Battle22AC90Object5
     u8 unk94c[0x1C];
     s8 unk968;
     u8 unk969[0x8F];
-    Battle22AC90Object4 unk9f8[2];
+    LibImageWidget unk9f8[2];
     u8 unkb90[0xA3C];
     s32 unk15cc;
     u8 unk15d0[0x18];
@@ -685,12 +634,12 @@ struct Battle22AC90Object5
 void fill_tactical_skills(Battle22AC90Object5* self)
 {
     s32 count = 0;
-    Battle22AC90Object* text = self->unkf4;
+    BattleText178720Entry* text = self->unkf4;
     s8* shown = self->unk15ef;
     s32 i;
     s32 y;
-    self->unk9f8[0].unk3f = 0;
-    self->unk9f8[1].unk3f = 0;
+    self->unk9f8[0].visible = 0;
+    self->unk9f8[1].visible = 0;
     s8* state = self->unk15e8;
     i = 0;
     y = 0x18;
@@ -703,17 +652,17 @@ void fill_tactical_skills(Battle22AC90Object5* self)
         if (setting != 0)
         {
             lib_text_set_resource((LibTextWidget*)text, resource, i + 0x521, 0);
-            text->unk18 = 40.0f;
-            text->unk1c = y;
-            text->unk94 = setting > 0 ? 0x808080L : 0x505050L;
-            text->unk114 = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)text) + 8);
+            text->text.rect.x = 40.0f;
+            text->text.rect.y = y;
+            text->text.tint = setting > 0 ? 0x808080L : 0x505050L;
+            text->width = *(float*)((u8*)lib_text_measure_bounds((LibTextWidget*)text) + 8);
 
             if (i == 4 || i == 5)
             {
-                Battle22AC90Object4* arrow = &self->unk9f8[i - 4];
-                arrow->unk1c = y;
-                arrow->unk3c = 1;
-                arrow->unk3f = 1;
+                LibImageWidget* arrow = &self->unk9f8[i - 4];
+                arrow->rect.y = y;
+                arrow->needs_redraw = 1;
+                arrow->visible = 1;
             }
 
             *shown = i;
@@ -784,25 +733,24 @@ void set_tactical_skills_shown(Battle22AE30Object2* self, s8 is_shown)
 
 /**
  * @brief Set the tactical skill window up with the skills on the left and the options on the right, all hidden.
- * @param self Tactical skill window.
  * @param windows Menu windows that own it.
  * @return One on success, else zero.
  */
-s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
+s32 BattleTacticalSkillWindow::init_tactical_window(void* windows)
 {
     bool is_skill_frame_ready;
     bool is_option_frame_ready;
-    self->windows = (BattleMenuWindows*)((s32)windows);
-    lib_container_init(self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
-    self->type_id = 0x7FF3;
+    this->windows = (BattleMenuWindows*)((s32)windows);
+    lib_container_init(this, 5, 0, 0, 0.0f, 0.0f, 0.0f);
+    type_id = 0x7FF3;
 
-    if (lib_panel_init_rectangle(&self->skill_frame, 0, 8.0f, 8.0f, 312.0f, 0.0f, 88.0f) == 0)
+    if (lib_panel_init_rectangle(&skill_frame, 0, 8.0f, 8.0f, 312.0f, 0.0f, 88.0f) == 0)
     {
         is_skill_frame_ready = 0;
     }
     else
     {
-        self->skill_frame.draws_itself = 0;
+        skill_frame.draws_itself = 0;
         is_skill_frame_ready = 1;
     }
 
@@ -811,16 +759,16 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget(self, &self->skill_frame);
+    lib_container_attach_widget(this, &skill_frame);
 
-    if (lib_image_widget_init(&self->hint_image, 9, 0, 0, 0, 0, 155.0f, 0.0f) == 0)
+    if (lib_image_widget_init(&hint_image, 9, 0, 0, 0, 0, 155.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->hint_image.enabled = 0;
-    lib_container_attach_widget(self, &self->hint_image);
-    BattleTextEntry* skill_row = self->skill_rows;
+    hint_image.enabled = 0;
+    lib_container_attach_widget(this, &hint_image);
+    BattleTextEntry* skill_row = skill_rows;
     s32 skill_index = 0;
 
     do
@@ -831,12 +779,12 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         }
 
         skill_row->text.enabled = 0;
-        lib_container_attach_widget(self, (LibWidget*)skill_row);
+        lib_container_attach_widget(this, (LibWidget*)skill_row);
         skill_index++;
         skill_row++;
     } while (skill_index < 7);
 
-    LibImageWidget* arrow = self->option_arrows;
+    LibImageWidget* arrow = option_arrows;
     s32 arrow_index = 0;
 
     do
@@ -847,34 +795,34 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         }
 
         arrow->enabled = 0;
-        lib_container_attach_widget(self, arrow);
+        lib_container_attach_widget(this, arrow);
         arrow_index++;
         arrow++;
     } while (arrow_index < 2);
 
-    if (lib_moving_widget_init_position(&self->skill_cursor, 0.0f, 0.0f) == 0)
+    if (lib_moving_widget_init_position(&skill_cursor, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->skill_cursor.enabled = 0;
-    lib_container_attach_widget(self, &self->skill_cursor);
+    skill_cursor.enabled = 0;
+    lib_container_attach_widget(this, &skill_cursor);
 
-    if (lib_marker_init_rectangle(&self->skill_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle(&skill_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    self->skill_underline.enabled = 0;
-    lib_container_attach_widget(self, &self->skill_underline);
+    skill_underline.enabled = 0;
+    lib_container_attach_widget(this, &skill_underline);
 
-    if (lib_panel_init_rectangle(&self->option_frame, 0, 312.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
+    if (lib_panel_init_rectangle(&option_frame, 0, 312.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
     {
         is_option_frame_ready = 0;
     }
     else
     {
-        self->option_frame.draws_itself = 0;
+        option_frame.draws_itself = 0;
         is_option_frame_ready = 1;
     }
 
@@ -883,16 +831,16 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget(self, &self->option_frame);
+    lib_container_attach_widget(this, &option_frame);
 
-    if (lib_selection_box_init(&self->option_box, 344.0f, 0.0f, 0.0f, 27.0f) == 0)
+    if (lib_selection_box_init(&option_box, 344.0f, 0.0f, 0.0f, 27.0f) == 0)
     {
         return 0;
     }
 
-    self->option_box.enabled = 0;
-    lib_container_attach_widget(self, &self->option_box);
-    BattleTextEntry* option_row = self->option_rows;
+    option_box.enabled = 0;
+    lib_container_attach_widget(this, &option_box);
+    BattleTextEntry* option_row = option_rows;
     s32 option_index = 0;
 
     do
@@ -903,26 +851,26 @@ s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
         }
 
         option_row->text.enabled = 0;
-        lib_container_attach_widget(self, (LibWidget*)option_row);
+        lib_container_attach_widget(this, (LibWidget*)option_row);
         option_index++;
         option_row++;
     } while (option_index < 7);
 
-    if (lib_moving_widget_init_position(&self->option_cursor, 0.0f, 0.0f) == 0)
+    if (lib_moving_widget_init_position(&option_cursor, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->option_cursor.enabled = 0;
-    lib_container_attach_widget(self, &self->option_cursor);
+    option_cursor.enabled = 0;
+    lib_container_attach_widget(this, &option_cursor);
 
-    if (lib_marker_init_rectangle(&self->option_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle(&option_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    self->option_underline.enabled = 0;
-    lib_container_attach_widget(self, &self->option_underline);
-    self->visible = 0;
+    option_underline.enabled = 0;
+    lib_container_attach_widget(this, &option_underline);
+    visible = 0;
     return 1;
 }

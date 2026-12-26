@@ -8,7 +8,7 @@ extern u8 D_3EC5C0[];
  * @param matrix Matrix supplied by the caller; a LibCamera.
  * @param context Opaque caller context.
  */
-void BattleClass15E490::build_packet(const void* matrix, void* context)
+void BattleSteppedModel::build_packet(const void* matrix, void* context)
 {
     if (D_1B646C != g_battle->app->frame_count)
     {
@@ -32,7 +32,7 @@ struct Battle23E580Object2
  * @param address Address of the model's draw packet.
  * @return End of what was written.
  */
-s32 BattleClass15E490::build_after_packet(s32 block, s32 address)
+s32 BattleSteppedModel::build_after_packet(s32 block, s32 address)
 {
     Battle23E580Object2* tag = (Battle23E580Object2*)block;
 
@@ -68,7 +68,7 @@ struct Battle23E5D0Object2
  * @param address Address of the model's draw packet.
  * @return End of what was written.
  */
-s32 BattleClass15E490::build_before_packet(s32 block, s32 address)
+s32 BattleSteppedModel::build_before_packet(s32 block, s32 address)
 {
     Battle23E5D0Object2* packet = (Battle23E5D0Object2*)block;
 
@@ -155,7 +155,7 @@ s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
             {
                 if (texture->image == image)
                 {
-                    found = (LibImageHeader*)texture->replacement;
+                    found = texture->replacement;
                     break;
                 }
             }
@@ -165,7 +165,7 @@ s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
     if (found != 0)
     {
         *palette = (void*)((s32)found + found->palette_offset | 0x20000000);
-        return g_texture_cache->acquire_clut((struct LibImageHeader*)found, index, 1);
+        return g_texture_cache->acquire_clut(found, index, 1);
     }
 
     return 0;

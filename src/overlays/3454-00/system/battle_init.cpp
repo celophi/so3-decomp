@@ -34,8 +34,6 @@ struct Battle1E5920Object8;
 struct Battle1E5920Object9;
 struct Battle242570Object5;
 struct Battle242A20Object;
-struct Battle2492C0Object6;
-struct Battle249620Object;
 struct Battle2584D0Object3;
 struct Battle258A30Object3;
 struct Battle258B00Object2;
@@ -270,20 +268,6 @@ void queue_announcer_voice(Battle1E1020Object3* self)
     }
 }
 
-struct Battle1E1180Object
-{
-    u8 unk00[0x58];
-    float unk58;
-
-    float get_unk58() const
-    {
-    return unk58;
-    }
-
-    u8 unk5c[0xC];
-    BattleStatus* unk68;
-};
-
 struct Battle1E1180Object4
 {
     u8 unk00[0x4C];
@@ -326,11 +310,14 @@ struct Battle1E1180Object3Bits540
 struct Battle1E1180Object3
 {
     u8 unk00[0x540];
-    union
-    {
-    u8 unk540;
-    Battle1E1180Object3Bits540 unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
 };
 
 /**
@@ -340,7 +327,7 @@ struct Battle1E1180Object3
  */
 void update_versus_camera(Battle1E1180Object4* self)
 {
-    if (!(((Battle1E1180Object*)g_battle)->unk68->pause_flags & 8))
+    if (!(((BattleState*)g_battle)->status->pause_flags & 8))
     {
         Battle1E1180Object2* camera = self->unkd0->unk78;
         s32 actor = self->unk274[self->unkc8];
@@ -349,8 +336,8 @@ void update_versus_camera(Battle1E1180Object4* self)
         {
         case 0:
             camera->unk50 = 0.018f;
-            set_camera_actor((Battle249620Object*)camera, actor);
-            set_camera_mode((Battle2492C0Object6*)camera, 8, 1);
+            set_camera_actor((BattleCamera*)camera, actor);
+            set_camera_mode((BattleCamera*)camera, 8, 1);
             camera->unk207 = 7;
             self->unk4c++;
             break;
@@ -369,7 +356,7 @@ void update_versus_camera(Battle1E1180Object4* self)
                 camera->unk50 = blend;
             }
 
-            float elapsed = self->unk90 + ((Battle1E1180Object*)g_battle)->get_unk58();
+            float elapsed = self->unk90 + ((BattleState*)g_battle)->get_frame_ticks();
             self->unk90 = elapsed;
 
             if (!(elapsed < self->unk94) && !(blend < 1.0f))
@@ -383,7 +370,7 @@ void update_versus_camera(Battle1E1180Object4* self)
                     return;
                 }
 
-                if (next_actor->unk540_bits.bit2 != 0)
+                if (next_actor->can_appear != 0)
                 {
                     self->unk90 = 0.0f;
                     self->unkc8++;
@@ -646,11 +633,14 @@ struct Battle1E1630Object3
 struct Battle1E1630Object4
 {
     u8 unk00[0x540];
-    union
-    {
-    u8 unk540;
-    Battle1E1630Object4Bits540 unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
     u8 unk541[0x7D7];
     Battle1E1630Object3 unkd18[1];
 };
@@ -705,7 +695,7 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy)
         data += 2;
     }
 
-    enemy->unk540_bits.bit7 = has_second_kind;
+    enemy->has_skills = has_second_kind;
 }
 
 struct Battle1E17F0Object
@@ -730,7 +720,7 @@ struct Battle1E17F0Object3
  * @param table Table of action records, or null.
  * @param actor Actor, or null.
  */
-void register_action_data(void* self, BattleData_68_84* table, Battle1E17F0Object3* actor)
+void register_action_data(void* self, BattleDataFile* table, Battle1E17F0Object3* actor)
 {
     if (table == 0 || actor == 0)
     {
@@ -1021,7 +1011,7 @@ void create_enemies(Battle1E1870Object9* self)
 
         if (is_boss)
         {
-            enemy->unk540_bits.touches_ground = 1;
+            enemy->resists_status_effects = 1;
         }
 
         if (is_introduced)
@@ -1047,7 +1037,7 @@ void create_enemies(Battle1E1870Object9* self)
                 enemy->invincibility_timer = 741237.1f;
             }
 
-            enemy->unk546_bits.ignores_invincibility = 1;
+            enemy->ignores_invincibility = 1;
         }
 
         register_battle_actor((Battle273350Object2*)characters, enemy, 1);

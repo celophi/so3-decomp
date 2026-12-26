@@ -44,8 +44,8 @@ void draw_encounter_banner(Battle242B00Window* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     func_001225D0(((void*)buffer), g_normal_blend_alpha[0]);
-    u16 page = ((BattleStatus*)g_battle->status)->image_address;
-    u16 block = ((BattleStatus*)g_battle->status)->palette_address;
+    u16 page = g_battle->status->image_address;
+    u16 block = g_battle->status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), block);
     func_001222F0(((void*)buffer), (s64)page | 0x626C20000LL | (s64)block << 37);
     BattleBonusSprite* packet = (BattleBonusSprite*)func_001231C0(((void*)buffer), (s32)12);
@@ -179,7 +179,7 @@ void BattleEncounterBanner::update()
     if (status->phase >= 9)
     {
         self->unk118 = 1;
-        goto block_49;
+        goto check_closing;
     }
 
     if (!(status->pause_flags & 9))
@@ -310,7 +310,7 @@ void BattleEncounterBanner::update()
             break;
         }
 
-    block_49:
+    check_closing:
 
         if (self->unk118 != 0)
         {
@@ -391,7 +391,7 @@ s32 init_encounter_banner(Battle2439A0Object2* self)
 
     self->unk100 = -500.0f;
     self->unk104 = 38.0f;
-    BattleData_68_8c* texture_set = g_battle->status->image_table;
+    BattleImageTable* texture_set = g_battle->status->image_table;
     Battle2439A0Object* images = (Battle2439A0Object*)texture_set->unk04;
     Battle2439A0Object* title_image = &images[self->unk11a];
     float title_width = (float)(u32)title_image->unk08;

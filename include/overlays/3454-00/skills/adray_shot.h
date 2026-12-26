@@ -50,7 +50,7 @@ public:
 
     union
     {
-        s32 spin_time;
+        float spin_time;
         u8 unk540;
         BattleFlagBits unk540_bits;
     };

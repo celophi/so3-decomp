@@ -55,7 +55,7 @@ void update_lightning_blast(BattleLightningBlast* self)
 
     if (self->thunder != 0)
     {
-        if (((Battle386D60Line*)self->thunder)->func_slot18() != 0)
+        if ((self->thunder)->func_slot18() != 0)
         {
             if (g_battle->status->phase < 6)
             {
@@ -66,7 +66,7 @@ void update_lightning_blast(BattleLightningBlast* self)
                     self->hit_timer = 0.0f;
                     FieldVec4A start = self->position;
                     FieldVec4A end;
-                    float length = ((Battle386D60Line*)self->thunder)->unk04->unk5c;
+                    float length = (self->thunder)->unk04->unk5c;
 
                     if (length <= 0.0f)
                     {
@@ -124,7 +124,7 @@ void update_lightning_blast(BattleLightningBlast* self)
         else
         {
             self->is_finished = 1;
-            delete (Battle386D60Line*)self->thunder;
+            delete self->thunder;
             self->thunder = 0;
             FlushCache(0);
         }
@@ -348,7 +348,7 @@ s32 start_lightning_blast(BattleLightningBlast* self)
 
         if (thunder->func_slot0C(&settings) != 0)
         {
-            self->thunder = thunder;
+            self->thunder = (Battle386D60Line*)thunder;
             thunder->unk00->func_slotFC();
         }
         else

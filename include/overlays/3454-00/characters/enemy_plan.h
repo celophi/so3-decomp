@@ -8,10 +8,10 @@ class BattleEnemyActor;
 struct Battle28AC40Object2;
 struct Battle28AE20Object2;
 struct Battle28B4F0Object3;
-struct Battle28BBD0Object2;
+class BattleActor;
 struct Battle28BEC0Object18;
 class BattleActor;
-class Battle28C440Object4;
+class BattleEnemyActor;
 class BattleActor;
 class Battle28C690Object10;
 class BattleActor;
@@ -52,15 +52,6 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self);
 s32 plan_enemy_healing_spell(Battle28B4F0Object3* self);
 
 /**
- * @brief Return whether a target stands behind an enemy and in the range of a special attack.
- * @param self Enemy.
- * @param target Target actor.
- * @return Whether it does.
- * TODO: My guess is that this is behind the enemy, because the target lies against its direction.
- */
-bool is_behind_in_reach(Battle28BBD0Object2* self, BattleActor* target);
-
-/**
  * @brief Remember what an attacker did to an enemy.
  *
  * The enemy learns how well guarding and dodging work against each attack of each opponent.
@@ -74,14 +65,6 @@ bool is_behind_in_reach(Battle28BBD0Object2* self, BattleActor* target);
  * @param unused3 Unused.
  */
 void record_enemy_damage(Battle28BEC0Object18* self, BattleActor* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3);
-
-/**
- * @brief Start a random special attack that reaches a target.
- * @param self Enemy.
- * @param target Opponent.
- * @return 1 if an attack started.
- */
-s32 start_planned_special_attack(Battle28C440Object4* self, BattleActor* target);
 
 /**
  * @brief Start an attack that connects before the target can act, or walk up to the target first.
@@ -126,17 +109,9 @@ s32 start_enemy_plan(Battle28D2C0Object10* self);
 void plan_enemy_action(Battle28DAA0Actor* self);
 
 /**
- * @brief Change the chances of an enemy for the chosen difficulty.
- * @param self Enemy.
- */
-void apply_enemy_difficulty(BattleEnemyActor* self);
-
-/**
  * @brief Clear everything an enemy has planned and learned.
  * @param self Enemy.
  */
 void reset_enemy_plan(Battle28F080Object2* self);
-
-void reset_enemy_plan_on_state_change(BattleEnemyActor * self, u8 first_code, u8 second_code);
 
 #endif

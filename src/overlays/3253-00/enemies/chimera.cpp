@@ -477,14 +477,14 @@ void BattleChimeraActor::update_skill_4()
 
         if (!(battle_get_part_frame(&part_set) < timing->start_frame - 2))
         {
-            unk541_bits.touches_ground = 1;
-            unk542_bits.ignores_invincibility = 1;
-            unk542_bits.silent_hit = 1;
-            unk542_bits.overrides_silent_hit = 1;
+            overrides_knockback = 1;
+            overrides_knockback_power = 1;
+            overrides_down_chance = 1;
+            overrides_knockback_resistance = 1;
             knockback_forward = 50.0f;
             knockback_up = 50.0f;
             knockback_power = (void*)0x20;
-            unk5c8 = 0xFF;
+            down_chance = 0xFF;
             knockback_resistance = 0;
             action_step++;
         }
@@ -595,65 +595,6 @@ struct Battle342510Object3
     u16 unk02;
 };
 
-class Battle342510Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle342510Object7
 {
     u8 unk00[0x10];
@@ -703,16 +644,16 @@ void BattleChimeraActor::update_skill_1()
 
         if (turn_time <= 0.0f)
         {
-            Battle342510Object4* head_node = (Battle342510Object4*)func_004A0B70(self->unk50, D_3E77C0);
+            LibTransform* head_node = (LibTransform*)func_004A0B70(self->unk50, D_3E77C0);
 
-            if (head_node->unk61 == 0)
+            if (head_node->matrix_ready == 0)
             {
-                head_node->func_slot60();
+                head_node->update_transform_matrix();
             }
 
-            joint_position.x = head_node->unk9c;
-            joint_position.y = head_node->unkac;
-            joint_position.z = head_node->unkbc;
+            joint_position.x = head_node->transform.m[0][3];
+            joint_position.y = head_node->transform.m[1][3];
+            joint_position.z = head_node->transform.m[2][3];
             joint_position.w = 1.0f;
             BattleActor* opponent = self->unkb88;
             const FieldVec4A* from = &joint_position;
@@ -813,7 +754,7 @@ void BattleChimeraActor::update_special_attack_2()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x2B));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x2B));
                 }
 
                 if (this->breath == 0)
@@ -928,10 +869,10 @@ void BattleChimeraActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 0xC)
     {
-        unk541_bits.touches_ground = 0;
-        unk542_bits.ignores_invincibility = 0;
-        unk542_bits.silent_hit = 0;
-        unk542_bits.overrides_silent_hit = 0;
+        overrides_knockback = 0;
+        overrides_knockback_power = 0;
+        overrides_down_chance = 0;
+        overrides_knockback_resistance = 0;
     }
 
     hp = character_hp(record);
@@ -1001,7 +942,7 @@ void BattleChimeraActor::update()
     Battle342F80Object5 hit_positions;
     Battle342F80Object6 hit_directions;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -1024,10 +965,10 @@ void BattleChimeraActor::update()
 
                         if (*(float*)((u8*)self2 + 0x2FBC) <= 0.0f)
                         {
-                            unk541_bits.ignores_gravity = 1;
+                            overrides_hit_sound = 1;
                             hit_sound = action_data[5]->hit_sound;
                             battle_apply_attack_hit(this, hit_actor, &hit_positions.unk00[j], 1, 5, 0, 0x100, 0, 0);
-                            unk541_bits.ignores_gravity = 0;
+                            overrides_hit_sound = 0;
                             *(float*)((u8*)self2 + 0x2FBC) = (float)(s32)timing->hit_interval;
                         }
                     }
@@ -1042,7 +983,7 @@ void BattleChimeraActor::update()
                         }
                     }
 
-                    if (wants_to_switch_flight != 0 && state == 0 && flag54d == 0)
+                    if (wants_to_switch_flight != 0 && state == 0 && is_landing == 0)
                     {
                         wants_to_switch_flight = 0;
 

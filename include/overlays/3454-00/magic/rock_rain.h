@@ -7,10 +7,4 @@
 
 class BattleMagicScript;
 
-/**
- * @brief Start the attack of Rock Rain on the ground below the first target.
- * @param self Spell script.
- */
-void create_rock_rain_attack(BattleMagicScript* self);
-
 #endif

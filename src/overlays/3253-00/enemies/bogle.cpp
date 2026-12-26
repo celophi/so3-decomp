@@ -248,7 +248,7 @@ void BattleBogleActor::update()
 {
     s32 message_id;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

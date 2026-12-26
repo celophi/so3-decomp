@@ -1,6 +1,7 @@
 #include "overlays/3253-00/effects/magic_charge_effect.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -19,13 +20,10 @@ class Battle3A1D70Object3;
 class Battle3A1D70Object4;
 class Battle3A1D70Object5;
 class Battle3A1D70Object6;
-class Battle3A1D70Object7;
 class Battle3A1D70Object8;
 class Battle3A1D70Object9;
 class Battle3A2630Object10;
 class Battle3A2630Object11;
-class Battle3A2630Object4;
-class Battle3A2630Object5;
 class Battle3A2630Object7;
 class Battle3A2630Object;
 class Battle3A3200Object6;
@@ -325,7 +323,7 @@ public:
     Battle3A1D70Object5* unk38;
     Battle3A1D70Object8* unk3c[2];
     Battle3A1D70Object3* unk44;
-    Battle3A1D70Object7* unk48;
+    LibLight* unk48;
     float step_time;
     float unk50;
     float unk54;
@@ -343,27 +341,6 @@ struct Battle3A1D70Object2
     u8 unk00[0x1F6];
     s8 unk1fa;
     s8 unk1fb;
-};
-
-class Battle3A1D70Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x228];
-    float unk22c;
 };
 
 class Battle3A1D70Object3
@@ -966,7 +943,7 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
                 float brightness = 0.083333336f * self->unk58;
                 brightness = ee_min(brightness, 1.0f);
                 self->unk58 += D_1B66B4;
-                self->unk48->unk22c = brightness;
+                self->unk48->color.w = brightness;
 
                 if (!(brightness < 1.0f))
                 {
@@ -1021,11 +998,11 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
                     orb->func_slot20(&position);
                 }
 
-                Battle3A1D70Object7* light = self->unk48;
+                LibLight* light = self->unk48;
 
                 if (light != 0)
                 {
-                    light->func_slot20(&position);
+                    light->set_translation_vector((const LibVector4*)&position);
                 }
 
                 s32 ring_index = 0;
@@ -1092,15 +1069,15 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
                 float brightness2 = 1.0f - 0.125f * self->unk58;
                 brightness2 = ee_max(brightness2, 0.0f);
                 self->unk58 += D_1B66B4;
-                self->unk48->unk22c = brightness2;
+                self->unk48->color.w = brightness2;
 
                 if (brightness2 <= 0.0f)
                 {
-                    Battle3A1D70Object7* old_light = self->unk48;
+                    LibLight* old_light = self->unk48;
 
                     if (old_light != 0)
                     {
-                        old_light->func_slot10();
+                        old_light->destroy();
                         self->unk48 = 0;
                     }
                 }
@@ -1252,8 +1229,8 @@ struct Battle3A2630Object12
     s32 unk28;
     Battle3A2630Object* unk2c;
     u8 unk30[0x4];
-    Battle3A2630Object4* unk34;
-    Battle3A2630Object5* unk38;
+    BattleSphereModel* unk34;
+    BattleDiscModel* unk38;
     Battle3A2630Object7* unk3c[2];
     BattleSparkEmitter* unk44;
     Battle3A2630Object10* unk48;
@@ -1331,169 +1308,6 @@ struct Battle3A2630Object4Bits59d
     u8 bit2 : 6;
 };
 
-class Battle3A2630Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* value0);
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x68];
-    s16 unk6c;
-    u8 unk6e[0x52F];
-    union
-    {
-        u8 unk59d;
-        Battle3A2630Object4Bits59d unk59d_bits;
-    };
-    u8 unk59e[0xA2];
-    s32 unk640;
-    u8 unk644[0x1DC];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x10];
-    s32 unk838;
-    u8 unk83c[0xE8];
-    s32 unk924;
-    u8 unk928[0x10];
-    s32 unk938;
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    s8 unk946;
-    u8 unk947[0x3];
-    s8 unk94a;
-    u8 unk94b[0xD];
-    float unk958;
-    s32 unk95c;
-    s8 unk960;
-    s8 unk961;
-    s8 unk962;
-    s8 unk963;
-};
-
 struct Battle3A2630Object14
 {
     u8 unk00[0x4];
@@ -1505,159 +1319,6 @@ struct Battle3A2630Object19
     u8 unk00[0x260];
     s32 unk260;
     s32 unk264;
-};
-
-class Battle3A2630Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* value0);
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x6A];
-    s16 unk6e;
-    u8 unk70[0x5D0];
-    s32 unk640;
-    u8 unk644[0x1DC];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x10];
-    s32 unk838;
-    u8 unk83c[0xE4];
-    Battle3A2630Object6* unk920;
-    u8 unk924[0x14];
-    s32 unk938;
-    u8 unk93c[0xB];
-    s8 unk947;
-    u8 unk948[0x2];
-    s8 unk94a;
-    u8 unk94b[0x5];
-    float unk950;
-    s32 unk954;
-    s32 unk958;
-    s32 unk95c;
 };
 
 struct Battle3A2630Object6
@@ -1828,22 +1489,6 @@ public:
     u8 unk9c0[0x30];
     FieldVec4A unk9f0;
     u8 unka00[1];
-};
-
-struct Battle3A2630Object8
-{
-    u8 unk00[0x10];
-    u8 unk10[32];
-    float unk30;
-    float unk34;
-};
-
-struct Battle3A2630Object9
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
 };
 
 class Battle3A2630Object10
@@ -2193,56 +1838,56 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
 
     FieldVec4A rotation;
     clear_vector((LibVector4*)&rotation);
-    Battle3A2630Object4* orb = (Battle3A2630Object4*)new (215, D_3E9EE0) Battle3A2630Object4LayoutMade;
+    BattleSphereModel* orb = (BattleSphereModel*)new (215, D_3E9EE0) Battle3A2630Object4LayoutMade;
 
     if (orb != 0)
     {
-        orb->func_slot44(&rotation);
-        orb->func_slot20(&position);
-        orb->unk938 = 2;
+        orb->set_scale_vector((const LibVector4*)&rotation);
+        orb->set_translation_vector((const LibVector4*)&position);
+        orb->blend_mode = 2;
 
         if (is_player != 0)
         {
-            orb->unk958 = 22.0f;
-            orb->unk95c = 0x40A0A0A0;
+            orb->radius = 22.0f;
+            orb->color = 0x40A0A0A0;
         }
         else
         {
-            orb->unk958 = 22.0f;
-            orb->unk95c = 0xA05018A0;
+            orb->radius = 22.0f;
+            orb->color = 0xA05018A0;
         }
 
-        orb->unk960 = 10;
+        orb->side_count = 10;
         orb->unk961 = 5;
-        orb->unk962 = 5;
-        orb->unk924 = (int)g_battle->app->clut_changer->unk00->unk220;
+        orb->ring_count = 5;
+        orb->texture = (void*)((int)g_battle->app->clut_changer->unk00->unk220);
         set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
         func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
         Battle3A2630Object19* layout_view = layout.unk04;
-        orb->unk93c = layout_view->unk260;
-        orb->unk940 = layout_view->unk264;
+        orb->uv_start = layout_view->unk260;
+        orb->uv_end = layout_view->unk264;
         orb->unk946 = 7;
-        orb->unk59d_bits.bit1 = 0;
-        orb->unk59d_bits.bit0 = 1;
+        orb->sets_alpha_bit = 0;
+        orb->header_dirty = 1;
         bool is_added = 0;
 
-        if (orb->func_slot108() != 0)
+        if (orb->owner_slot08() != 0)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, orb, 0, 2);
 
             if (slot >= 0)
             {
-                orb->unk94a = 0;
-                orb->unk820 = 2;
+                orb->fades_after_battle = 0;
+                orb->pool = 2;
                 is_added = 1;
-                orb->unk824 = slot;
+                orb->slot = slot;
                 self->unk34 = orb;
             }
         }
 
         if (!is_added)
         {
-            orb->func_slot10();
+            orb->destroy();
             orb = 0;
             func_0013DAA0(0);
         }
@@ -2253,47 +1898,47 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
         battle_show_debug_text(new (244, D_3E9EE0) BattleDebugText, D_3E9F20);
     }
 
-    Battle3A2630Object5* glow = (Battle3A2630Object5*)new (247, D_3E9EE0) Battle3A2630Object5LayoutMade2;
+    BattleDiscModel* glow = (BattleDiscModel*)new (247, D_3E9EE0) Battle3A2630Object5LayoutMade2;
 
     if (glow != 0)
     {
-        glow->func_slot44(&rotation);
-        glow->func_slot20(&position);
+        glow->set_scale_vector((const LibVector4*)&rotation);
+        glow->set_translation_vector((const LibVector4*)&position);
 
         if (is_player != 0)
         {
-            glow->unk950 = 80.0f;
-            glow->unk954 = 0x80FFB060;
-            glow->unk958 = 0;
+            glow->radius = 80.0f;
+            glow->center_color = 0x80FFB060;
+            glow->edge_color = 0;
         }
         else
         {
-            glow->unk950 = 80.0f;
-            glow->unk954 = 0x8060B0FF;
-            glow->unk958 = 0;
+            glow->radius = 80.0f;
+            glow->center_color = 0x8060B0FF;
+            glow->edge_color = 0;
         }
 
-        glow->unk938 = 1;
-        glow->unk95c = 0xC;
+        glow->blend_mode = 1;
+        glow->segment_count = 0xC;
         bool is_added = 0;
 
-        if (glow->func_slot108() != 0)
+        if (glow->owner_slot08() != 0)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, glow, 0, 2);
 
             if (slot >= 0)
             {
-                glow->unk94a = 0;
-                glow->unk820 = 2;
+                glow->fades_after_battle = 0;
+                glow->pool = 2;
                 is_added = 1;
-                glow->unk824 = slot;
+                glow->slot = slot;
                 self->unk38 = glow;
             }
         }
 
         if (!is_added)
         {
-            glow->func_slot10();
+            glow->destroy();
             glow = 0;
             func_0013DAA0(0);
         }
@@ -2321,23 +1966,19 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
             ring->unk958 = 0x5060FFB0;
             ring->unk954 = 80.0f;
             ring->unk95c = 33.0f;
-            Battle3A2630Object8* outer = (Battle3A2630Object8*)&ring->unk970;
+            BattleWaveMotion* outer = (BattleWaveMotion*)&ring->unk970;
             ring->unk964 = 0;
             ring->unk960 = 0;
             ring->unk968 = 0;
             ring->unk828 = 1;
             ring->unk82c = 1000.0f;
             ring->unk970 = scale;
-            vu0_scale_xyz(outer->unk10, &scale, 0.5f);
-            Battle3A2630Object9* inner = (Battle3A2630Object9*)&ring->unk9b0;
-            outer->unk30 = 0.0f;
-            outer->unk34 = 0.0f;
-            outer->unk34 *= 0.5f;
-            inner->unk00 = scale;
-            vu0_scale_xyz(inner->unk10, &scale, 0.5f);
-            inner->unk30 = 0.0f;
-            inner->unk34 = 0.0f;
-            inner->unk34 *= 0.5f;
+            vu0_scale_xyz(&outer->acceleration, &scale, 0.5f);
+            BattleWaveMotion* inner = (BattleWaveMotion*)&ring->unk9b0;
+            outer->alpha_speed = 0.0f;
+            outer->alpha_acceleration = 0.0f;
+            outer->alpha_acceleration *= 0.5f;
+            inner->set(scale, scale, 0.0f, 0.0f);
 
             if (i == 0)
             {

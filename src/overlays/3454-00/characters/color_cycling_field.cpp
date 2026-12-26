@@ -21,33 +21,32 @@ struct Battle2686C0Object3
 
 /**
  * @brief Create the model of the effect, register it and take its radius from its shape.
- * @param self Effect to set up.
  * @param model Model data.
  * @param motion Motion data.
  * @param shape Collision shape data.
  * @param extra Passed on to the effect base.
  * @return 1 on success, otherwise 0.
  */
-s32 func_002686C0(BattleClass15F0C0* self, void* model, s32 motion, s32 shape, s32 extra)
+s32 BattleContactEffect::func_002686C0(void* model, s32 motion, s32 shape, s32 extra)
 {
-    if (!load_effect((Battle3B31B0Object2*)self, model, motion, shape, extra))
+    if (!load_effect((Battle3B31B0Object2*)this, model, motion, shape, extra))
     {
         return 0;
     }
 
-    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, self, 1, 2);
+    s32 handle = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, this, 1, 2);
 
     if (handle < 0)
     {
         return 0;
     }
 
-    self->unk290 = 2;
-    self->unk294 = handle;
-    self->radius = 1.1f * ((Battle2686C0Object2*)self->shape.data)->unk30->unk1c;
-    self->hit_mode = 1;
-    self->hit_interval = 30.0f;
-    self->ends_itself = 0;
+    pool = 2;
+    slot = handle;
+    radius = 1.1f * ((Battle2686C0Object2*)this->shape.data)->unk30->unk1c;
+    hit_mode = 1;
+    hit_interval = 30.0f;
+    ends_itself = 0;
     return 1;
 }
 
@@ -155,29 +154,9 @@ struct Battle268940Object
     s32 unkd4;
 };
 
-/**
- * @brief Destroy the stage with changing colors.
- * @param self Stage, or null.
- * @param should_free Positive to free the object as well.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_color_cycling_field(Battle268940Object* self, s16 should_free)
+/** @brief Destroy the stage with changing colors. */
+BattleColorCyclingStage::~BattleColorCyclingStage()
 {
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_15F130;
-        self->unkd0 = (s32)D_15F150;
-        self->unkd4 = (s32)D_15F15C;
-        destroy_battle_field((Battle265F20Object4*)self, 0);
-
-        if (should_free > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
 struct Battle2689C0Object2
@@ -194,20 +173,12 @@ struct Battle2689C0Object2
     s32 unk21c;
 };
 
-/**
- * @brief Construct a stage whose color changes, with the colors that the battle setup enables.
- * @param self Stage to construct.
- * @return The stage.
- */
-s32 construct_color_cycling_field(Battle2689C0Object2* self)
+/** @brief Construct a stage whose color changes, with the colors that the battle setup enables. */
+BattleColorCyclingStage::BattleColorCyclingStage()
 {
-    construct_battle_height_grid((Battle266080Object2*)self);
-    self->unk00 = (s32)D_15F130;
-    self->unkd0 = (s32)D_15F150;
-    self->unkd4 = (s32)D_15F15C;
-    self->unk200 = 0;
-    self->unk204 = 0;
-    self->unk208 = 0;
+    unk200 = 0;
+    unk204 = 0;
+    unk208 = 0;
 
     BattleStatus* status = g_battle->status;
 
@@ -215,13 +186,12 @@ s32 construct_color_cycling_field(Battle2689C0Object2* self)
     {
         if (status->setup_flags & (0x100 << i))
         {
-            self->unk20c[self->unk208] = i;
-            self->unk208++;
+            unk20c[unk208] = i;
+            unk208++;
         }
     }
 
-    self->unk21c = 0;
-    return (s32)self;
+    unk21c = 0;
 }
 
 /**
@@ -241,42 +211,12 @@ struct Battle268A90Object
     s32 unkd4;
 };
 
-/**
- * @brief Destroy the plain stage used for stage number 0.
- * @param self Stage, or null.
- * @param should_free Positive to free the object as well.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00268A90(Battle268A90Object* self, s16 should_free)
+/** @brief Destroy the plain stage used for stage number 0. */
+BattlePlainStage::~BattlePlainStage()
 {
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_15F180;
-        self->unkd0 = (s32)D_15F1A0;
-        self->unkd4 = (s32)D_15F1AC;
-        destroy_battle_field((Battle265F20Object4*)self, 0);
-
-        if (should_free > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
-/**
- * @brief Construct the plain stage used for stage number 0.
- * @param self Stage to construct.
- * @return The stage.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00268B10(Battle266080Object2* self)
+/** @brief Construct the plain stage used for stage number 0. */
+BattlePlainStage::BattlePlainStage()
 {
-    construct_battle_height_grid(self);
-    self->unk00 = (s32)D_15F180;
-    self->unkd0 = (s32)D_15F1A0;
-    self->unkd4 = (s32)D_15F1AC;
-    return self;
 }

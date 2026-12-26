@@ -680,6 +680,6 @@ BattleDamageNumbers::BattleDamageNumbers()
 
     active_count = 0;
     init_sprite_tag(&sprite_tag);
-    unkbe = 1;
+    is_packet_ready = 1;
     type_id = 0x4006;
 }

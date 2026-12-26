@@ -751,37 +751,21 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
     return 0;
 }
 
-struct Battle242030Object
-{
-    u8 unk00[0xB8];
-    float unkb8;
-    u8 unkbc[0x24];
-    u8 unke0;
-    u8 unke1[0x33];
-    float unk114;
-    u8 unk118[0xC];
-    float unk124;
-    u8 unk128[0x4];
-    float unk12c;
-    u8 unk130[0x1C];
-    float unk14c;
-};
-
 /**
  * @brief Run the list of the active bonuses at the start of a battle: wait, fade in, stay for a while, fade out.
  * @param self Bonus announcement.
  * @return One when the list is over, else zero.
  */
-u8 update_active_bonuses(Battle242030Object* self)
+u8 update_active_bonuses(BattleBonusAnnouncement* self)
 {
-    s32 step = self->unke0;
+    s32 step = self->step;
     float ticks = g_battle->frame_ticks;
 
     switch (step)
     {
     case 0:
-        float wait_time = self->unk12c - ticks;
-        self->unk12c = wait_time;
+        float wait_time = self->timer - ticks;
+        self->timer = wait_time;
 
         if (wait_time <= 0.0f)
         {
@@ -790,52 +774,52 @@ u8 update_active_bonuses(Battle242030Object* self)
                 resident_sound_play(g_sound, 0x13, 0, 0, 0x7F, 0x40, 0);
             }
 
-            self->unke0++;
+            self->step++;
         }
 
         break;
     case 1:
-        float opacity = self->unkb8 + 0.065f * ticks;
-        self->unkb8 = opacity;
+        float opacity = self->opacity + 0.065f * ticks;
+        self->opacity = opacity;
 
         if (!(opacity < 1.0f))
         {
-            self->unkb8 = 1.0f;
-            self->unke0++;
+            self->opacity = 1.0f;
+            self->step++;
         }
 
         break;
     case 2:
-        self->unk12c += ticks;
+        self->timer += ticks;
         bool is_over = 0;
 
         if (g_battle->status->phase >= 4)
         {
-            if (!(self->unk12c < 100.0f))
+            if (!(self->timer < 100.0f))
             {
                 is_over = 1;
             }
         }
-        else if (!(self->unk12c < 130.0f))
+        else if (!(self->timer < 130.0f))
         {
             is_over = 1;
         }
 
         if (is_over)
         {
-            self->unk12c = 0.0f;
-            self->unke0++;
+            self->timer = 0.0f;
+            self->step++;
         }
 
         break;
     case 3:
-        float fading_opacity = self->unkb8 - 0.065f * ticks;
-        self->unkb8 = fading_opacity;
+        float fading_opacity = self->opacity - 0.065f * ticks;
+        self->opacity = fading_opacity;
 
         if (fading_opacity <= 0.0f)
         {
-            self->unkb8 = 0.0f;
-            self->unke0++;
+            self->opacity = 0.0f;
+            self->step++;
         }
 
         break;
@@ -844,18 +828,18 @@ u8 update_active_bonuses(Battle242030Object* self)
         return 1;
     }
 
-    float pulse = self->unk14c + 0.125f * ticks;
-    self->unk14c = pulse;
+    float pulse = self->pulse + 0.125f * ticks;
+    self->pulse = pulse;
 
     if (!(pulse <= 50000.0f))
     {
-        self->unk14c = 0.0f;
+        self->pulse = 0.0f;
     }
 
     if (g_battle->app->unk1e4_bits.has_advantage_banner != 0)
     {
-        float next_y = approach_over_time(self, 7.0f, self->unk114, -100.0f);
-        self->unk114 = next_y;
+        float next_y = approach_over_time(self, 7.0f, self->top, -100.0f);
+        self->top = next_y;
         self->unk124 = 32.0f + next_y;
     }
 
@@ -921,7 +905,7 @@ void BattleBonusAnnouncement::update()
     {
         if (self->unke4 == 0)
         {
-            is_over = update_active_bonuses((Battle242030Object*)self) & 0xFF;
+            is_over = update_active_bonuses((BattleBonusAnnouncement*)self) & 0xFF;
         }
         else
         {
@@ -1285,8 +1269,8 @@ BattleBonusAnnouncement::BattleBonusAnnouncement()
         }
     }
 
-    BattleData_4* settings = g_battle->settings;
-    confirm_buttons = settings->unk00 | settings->unk02;
+    LibSystemSettings* settings = g_battle->settings;
+    confirm_buttons = settings->confirm_buttons | settings->cancel_buttons;
     this->bonus_count = bonus_count;
     timer = 0;
     prompt_label = 0;

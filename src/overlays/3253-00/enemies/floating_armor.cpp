@@ -1,6 +1,7 @@
 #include "overlays/3253-00/enemies/floating_armor.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -72,30 +73,6 @@ struct Battle33CFB0Object3
     float unk0c;
 };
 
-struct Battle33CFB0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle33CFB0Particles
-{
-    Battle33CFB0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Raise dust and shake the camera where something hits the ground.
  * @param self Enemy.
@@ -108,40 +85,40 @@ void create_ground_slam(Battle33CFB0Object* self, Battle33CFB0Object2* position,
     FieldVec4A ground_position;
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle33CFB0Particles particles;
+    BattleMultiWaveSettings particles;
     Battle33CFB0Object3 shake_range;
     ground_position = position->unk00;
     ground_position.y = ((Battle33CFB0Object4*)g_battle->app->stage_holder->stage)->func_slot38((s32)&ground_position, 0);
-    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&ground_position, 0, dust_size);
+    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&ground_position, 0, dust_size);
 
     if (makes_waves != 0)
     {
         clear_vector((LibVector4*)&size);
         clear_vector((LibVector4*)&end_size);
-        particles.layers[0].color = 0xA0FFFFFF;
-        particles.layers[0].unk30 = -200.0f;
-        particles.layers[0].unk34 = -120.0f;
-        particles.layers[0].unk38 = 20.0f;
-        particles.layers[0].unk3c = 0;
+        particles.rings[0].color = 0xA0FFFFFF;
+        particles.rings[0].alpha_speed = -200.0f;
+        particles.rings[0].alpha_acceleration = -120.0f;
+        particles.rings[0].radius = 20.0f;
+        particles.rings[0].height = 0;
         size.x = size.y = 400.0f;
         end_size.x = end_size.y = 800.0f;
-        particles.layers[1].unk30 = -200.0f;
-        particles.layers[1].unk34 = -120.0f;
-        particles.layers[1].unk38 = 0.0f;
-        particles.layers[1].unk3c = 0;
-        particles.layers[1].color = 0x10FFFFFF;
-        particles.layers[0].size = size;
-        particles.layers[0].end_size = end_size;
+        particles.rings[1].alpha_speed = -200.0f;
+        particles.rings[1].alpha_acceleration = -120.0f;
+        particles.rings[1].radius = 0.0f;
+        particles.rings[1].height = 0;
+        particles.rings[1].color = 0x10FFFFFF;
+        particles.rings[0].velocity = size;
+        particles.rings[0].acceleration = end_size;
         size.x = size.y = 400.0f;
         end_size.x = end_size.y = 400.0f;
-        particles.layers[1].size = size;
-        particles.layers[1].end_size = end_size;
+        particles.rings[1].velocity = size;
+        particles.rings[1].acceleration = end_size;
         particles.position = ground_position;
-        particles.unkb0 = 0x24;
-        particles.unkb4 = -1;
-        particles.unkb8 = 0;
-        particles.unkbc = 0;
-        (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+        particles.segment_count = 0x24;
+        particles.texture_region = -1;
+        particles.end_mode = 0;
+        particles.end_limit = 0;
+        (s32) battle_create_multi_wave(&particles, 1, 0);
     }
     else
     {
@@ -351,8 +328,8 @@ void BattleFloatingArmorActor::on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 0xD)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     reset_enemy_plan_on_state_change(this, new_state, previous_state);

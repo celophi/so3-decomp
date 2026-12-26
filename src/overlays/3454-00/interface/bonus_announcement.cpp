@@ -137,15 +137,6 @@ void add_word_popup(s32 popups, BattleActor* actor, s32 kind, s16 number, s32 le
     }
 }
 
-struct Battle23FC00Image
-{
-    u32 unk00;
-    u32 unk04;
-    u16 unk08;
-    u16 unk0a;
-    u8 unk0c;
-};
-
 struct Battle23FC00Packet
 {
     s64 unk00;
@@ -197,35 +188,34 @@ static inline float slide_offset(float slide)
  * @param index Image index.
  * @return Image record.
  */
-static inline Battle23FC00Image* get_sheet_image(s32 index)
+static inline BattleImageRegion* get_sheet_image(s32 index)
 {
-    return &((Battle23FC00Image*)g_battle->status->image_table->unk04)[index];
+    return &((BattleImageRegion*)g_battle->status->image_table->unk04)[index];
 }
 
 /**
  * @brief Draw the two halves of the banner that slide together when a new bonus is won, with fading copies behind them.
- * @param self Bonus announcement.
  * @param buffer Packet buffer to write to.
  */
-void draw_bonus_banner(BattleBonusAnnouncement* self, s32 buffer)
+void BattleBonusAnnouncement::draw_bonus_banner(s32 buffer)
 {
     Battle23FC00Packet* packet;
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
     func_0011F020((void*)buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     func_0011F020((void*)buffer, (u64)page | 0x626C20000ULL | (u64)block << 37);
-    float alpha = self->opacity;
-    float scale_x = self->area_scale_x;
-    float scale_y = self->area_scale_y;
-    float origin_x = self->viewport_left;
-    float y = self->viewport_top + 0.5f * (224.0f + self->top) * scale_y;
+    float alpha = opacity;
+    float scale_x = area_scale_x;
+    float scale_y = area_scale_y;
+    float origin_x = viewport_left;
+    float y = viewport_top + 0.5f * (224.0f + top) * scale_y;
 
     if (!(g_battle->status->pause_flags & 9))
     {
         for (s32 i = 7; i > 0; i--)
         {
-            self->unk154[i] = self->unk154[i - 1];
-            self->unk174[i] = self->unk174[i - 1];
+            unk154[i] = unk154[i - 1];
+            unk174[i] = unk174[i - 1];
         }
     }
 
@@ -238,16 +228,16 @@ void draw_bonus_banner(BattleBonusAnnouncement* self, s32 buffer)
         {
             func_0011F140((void*)buffer, *(s64*)0x4ED328);
             packet = (Battle23FC00Packet*)func_0011F860((void*)buffer, 6);
-            x = self->unk154[i];
-            level = self->unk150 * (alpha * (0.125f * (float)(8 - i)));
+            x = unk154[i];
+            level = unk150 * (alpha * (0.125f * (float)(8 - i)));
         }
         else
         {
             func_0011F140((void*)buffer, *(s64*)0x4ED330);
             packet = (Battle23FC00Packet*)func_0011F860((void*)buffer, 6);
             level = alpha;
-            x = origin_x + scale_x * (320.0f + (self->left + slide_offset(self->slide_offset)));
-            self->unk154[i] = x;
+            x = origin_x + scale_x * (320.0f + (left + ::slide_offset(slide_offset)));
+            unk154[i] = x;
         }
 
         if (level <= 0.0f)
@@ -256,19 +246,19 @@ void draw_bonus_banner(BattleBonusAnnouncement* self, s32 buffer)
         }
 
         u32* rgba = (u32*)((s64*)packet + 3);
-        packet->unk00 = self->unkf0;
-        packet->unk08 = self->unkf8;
+        packet->unk00 = unkf0;
+        packet->unk08 = unkf8;
         packet->unk10 = 0x256;
         set_color(rgba, with_alpha_23FC00(0x648054, 128.0f, level));
-        Battle23FC00Image* image = get_sheet_image(67);
-        float width = (float)(u32)image->unk08 * scale_x;
-        float height = 0.5f * (float)(u32)image->unk0a * scale_y;
+        BattleImageRegion* image = get_sheet_image(67);
+        float width = (float)(u32)image->width * scale_x;
+        float height = 0.5f * (float)(u32)image->height * scale_y;
         x -= 0.5f * width;
         float* uv = (float*)((s64*)packet + 4);
-        set_uv(uv, image->unk00);
+        set_uv(uv, image->uv_start);
         packet->unk28 = pack_marker_position(x, y);
         float* uv2 = (float*)((s64*)packet + 6);
-        set_uv(uv2, image->unk04);
+        set_uv(uv2, image->uv_end);
         packet->unk38 = pack_marker_position(x + width, y + height);
 
         if (i >= 8)
@@ -290,16 +280,16 @@ void draw_bonus_banner(BattleBonusAnnouncement* self, s32 buffer)
         {
             func_0011F140((void*)buffer, *(s64*)0x4ED328);
             packet = (Battle23FC00Packet*)func_0011F860((void*)buffer, 6);
-            x = self->unk174[i];
-            level = self->unk150 * (alpha * (0.125f * (float)(8 - i)));
+            x = unk174[i];
+            level = unk150 * (alpha * (0.125f * (float)(8 - i)));
         }
         else
         {
             func_0011F140((void*)buffer, *(s64*)0x4ED330);
             packet = (Battle23FC00Packet*)func_0011F860((void*)buffer, 6);
             level = alpha;
-            x = origin_x + scale_x * (320.0f + (self->left - slide_offset(self->slide_offset)));
-            self->unk174[i] = x;
+            x = origin_x + scale_x * (320.0f + (left - ::slide_offset(slide_offset)));
+            unk174[i] = x;
         }
 
         if (level <= 0.0f)
@@ -308,20 +298,20 @@ void draw_bonus_banner(BattleBonusAnnouncement* self, s32 buffer)
         }
 
         u32* rgba = (u32*)((s64*)packet + 3);
-        packet->unk00 = self->unkf0;
-        packet->unk08 = self->unkf8;
+        packet->unk00 = unkf0;
+        packet->unk08 = unkf8;
         packet->unk10 = 0x256;
-        float shade = 0.8f + 0.24f * func_004CC690(self->pulse);
+        float shade = 0.8f + 0.24f * func_004CC690(pulse);
         set_color(rgba, scale_color_23E7B0(with_alpha_23FC00(0x206C80, 128.0f, level), shade));
-        Battle23FC00Image* image = get_sheet_image(68);
-        float width = 1.25f * ((float)(u32)image->unk08 * scale_x);
-        float height = 1.1f * (0.5f * (float)(u32)image->unk0a * scale_y);
+        BattleImageRegion* image = get_sheet_image(68);
+        float width = 1.25f * ((float)(u32)image->width * scale_x);
+        float height = 1.1f * (0.5f * (float)(u32)image->height * scale_y);
         x -= 0.5f * width;
         float* uv = (float*)((s64*)packet + 4);
-        set_uv(uv, image->unk00);
+        set_uv(uv, image->uv_start);
         packet->unk28 = pack_marker_position(x, y);
         float* uv2 = (float*)((s64*)packet + 6);
-        set_uv(uv2, image->unk04);
+        set_uv(uv2, image->uv_end);
         packet->unk38 = pack_marker_position(x + width, y + height);
 
         if (i >= 8)
@@ -348,26 +338,25 @@ struct Battle240760Packet
 
 /**
  * @brief Draw the title above the list of the active bonuses.
- * @param self Bonus announcement.
  * @param buffer Packet buffer to write to.
  */
-void draw_bonus_title(BattleBonusAnnouncement* self, s32 buffer)
+void BattleBonusAnnouncement::draw_bonus_title(s32 buffer)
 {
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
     func_0011F020((void*)buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     func_0011F020((void*)buffer, (u64)page | 0x626C20000ULL | (u64)block << 37);
     Battle240760Packet* packet = (Battle240760Packet*)func_0011F860((void*)buffer, 6);
-    float alpha = self->opacity;
-    float scale_x = self->area_scale_x;
-    float scale_y = self->area_scale_y;
-    float x = self->viewport_left + scale_x * (320.0f + (self->left + self->slide_offset));
-    float y = self->viewport_top + 0.5f * (224.0f + self->top) * scale_y;
-    packet->unk00 = self->unkf0;
-    packet->unk08 = self->unkf8;
+    float alpha = opacity;
+    float scale_x = area_scale_x;
+    float scale_y = area_scale_y;
+    float x = viewport_left + scale_x * (320.0f + (left + slide_offset));
+    float y = viewport_top + 0.5f * (224.0f + top) * scale_y;
+    packet->unk00 = unkf0;
+    packet->unk08 = unkf8;
     packet->unk10 = 0x256;
     u32* rgba = (u32*)((s64*)packet + 3);
-    float shade = 0.8f + 0.24f * func_004CC690(self->pulse);
+    float shade = 0.8f + 0.24f * func_004CC690(pulse);
     set_color(rgba, scale_rgb((u32)(128.0f * alpha) << 24 | 0x206C80, shade));
     BattleImageRegion* image = get_image(68);
     float width = 0.9f * ((float)(u32)image->width * scale_x);
@@ -384,15 +373,6 @@ void draw_bonus_title(BattleBonusAnnouncement* self, s32 buffer)
 }
 
 #define PACK_ROW_POSITION(x, y) ((s64)(s32)(16.0f * (x)) | (s64)(s32)(16.0f * (y)) << 16 | (s64)0xFFFC17 << 32)
-
-struct Battle240D80Image
-{
-    u32 unk00;
-    u32 unk04;
-    u16 unk08;
-    u16 unk0a;
-    u8 unk0c;
-};
 
 struct Battle240D80Vertex
 {
@@ -482,9 +462,9 @@ struct Battle240D80Size
  * @param index Image index.
  * @return Image record.
  */
-static inline Battle240D80Image* get_panel_image(s32 index)
+static inline BattleImageRegion* get_panel_image(s32 index)
 {
-    return &((Battle240D80Image*)g_battle->status->image_table->unk04)[index];
+    return &((BattleImageRegion*)g_battle->status->image_table->unk04)[index];
 }
 
 /**
@@ -647,14 +627,14 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
         packet->unkc0.unk10 = 0x256;
         packet->unkc0.unk18 = with_alpha_23FC00(0x808060, 128.0f, alpha);
         packet->unkc0.unk1c = 1.0f;
-        Battle240D80Image* image = get_panel_image(81);
-        float image_width = 1.05f * ((float)(u32)image->unk08 * scale_x);
-        float image_height = 1.05f * (0.5f * (float)(u32)image->unk0a * scale_y);
+        BattleImageRegion* image = get_panel_image(81);
+        float image_width = 1.05f * ((float)(u32)image->width * scale_x);
+        float image_height = 1.05f * (0.5f * (float)(u32)image->height * scale_y);
         float* uv = (float*)((s64*)packet + 28);
-        set_uv(uv, image->unk00);
+        set_uv(uv, image->uv_start);
         packet->unkc0.unk28 = pack_marker_position(x, y);
         float* uv2 = (float*)((s64*)packet + 30);
-        set_uv(uv2, image->unk04);
+        set_uv(uv2, image->uv_end);
         packet->unkc0.unk38 = pack_marker_position(x + image_width, y + image_height);
         packet++;
         set_position(label, left - 10.0f, 8.0f + top);
@@ -686,15 +666,15 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
             sprite->unk10 = 0x256;
             float shade = 0.95f + 0.12f * func_004CC690(self->unk148);
             set_color(rgba, scale_rgb(with_alpha_23FC00(0x347474, 128.0f, alpha), shade));
-            Battle240D80Image* image = get_panel_image(69);
-            float width = 1.1f * ((float)(u32)image->unk08 * scale_x);
-            float height = 1.1f * (0.5f * (float)(u32)image->unk0a * scale_y);
+            BattleImageRegion* image = get_panel_image(69);
+            float width = 1.1f * ((float)(u32)image->width * scale_x);
+            float height = 1.1f * (0.5f * (float)(u32)image->height * scale_y);
             x -= 0.5f * width;
             float* uv = (float*)((s64*)sprite + 4);
-            set_uv(uv, image->unk00);
+            set_uv(uv, image->uv_start);
             sprite->unk28 = pack_marker_position(x, y);
             float* uv2 = (float*)((s64*)sprite + 6);
-            set_uv(uv2, image->unk04);
+            set_uv(uv2, image->uv_end);
             sprite->unk38 = pack_marker_position(x + width, y + height);
             packet = (Battle240D80Row*)(sprite + 1);
         }
@@ -746,7 +726,7 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
             resident_sound_play(g_sound, 0x13, 0, 0, 0x7F, 0x40, 0);
         }
 
-        start_pad_motor_fade(g_battle->pads, 0, 0, 0xFF, 0, 0xE);
+        g_battle->pads->start_pad_motor_fade(0, 0, 0xFF, 0, 0xE);
         announcement->unke0++;
         break;
     case 1:
@@ -756,7 +736,7 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
         if (!(opacity < 1.0f))
         {
             announcement->unkb8 = 1.0f;
-            start_pad_motor_fade(g_battle->pads, 0, 1, 0xFF, 0, 0x19);
+            g_battle->pads->start_pad_motor_fade(0, 1, 0xFF, 0, 0x19);
             announcement->unke0++;
         }
 
@@ -787,8 +767,8 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
 
         if (!(closing_time < 6.0f))
         {
-            start_pad_motor_fade(g_battle->pads, 0, 0, 0, 0, 0);
-            start_pad_motor_fade(g_battle->pads, 0, 1, 0, 0, 0);
+            g_battle->pads->start_pad_motor_fade(0, 0, 0, 0, 0);
+            g_battle->pads->start_pad_motor_fade(0, 1, 0, 0, 0);
             LibListObject* fade = announcement->unk194;
 
             if (fade != 0 && fade != 0)
@@ -875,37 +855,20 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
     return 0;
 }
 
-struct Battle242030Object
-{
-    u8 unk00[0xB8];
-    float unkb8;
-    u8 unkbc[0x24];
-    u8 unke0;
-    u8 unke1[0x33];
-    float unk114;
-    u8 unk118[0xC];
-    float unk124;
-    u8 unk128[0x4];
-    float unk12c;
-    u8 unk130[0x1C];
-    float unk14c;
-};
-
 /**
  * @brief Run the list of the active bonuses at the start of a battle: wait, fade in, stay for a while, fade out.
- * @param self Bonus announcement.
  * @return One when the list is over, else zero.
  */
-u8 update_active_bonuses(Battle242030Object* self)
+u8 BattleBonusAnnouncement::update_active_bonuses()
 {
-    s32 step = self->unke0;
+    s32 step = this->step;
     float ticks = g_battle->frame_ticks;
 
     switch (step)
     {
     case 0:
-        float wait_time = self->unk12c - ticks;
-        self->unk12c = wait_time;
+        float wait_time = timer - ticks;
+        timer = wait_time;
 
         if (wait_time <= 0.0f)
         {
@@ -914,52 +877,52 @@ u8 update_active_bonuses(Battle242030Object* self)
                 resident_sound_play(g_sound, 0x13, 0, 0, 0x7F, 0x40, 0);
             }
 
-            self->unke0++;
+            this->step++;
         }
 
         break;
     case 1:
-        float opacity = self->unkb8 + 0.065f * ticks;
-        self->unkb8 = opacity;
+        float opacity = this->opacity + 0.065f * ticks;
+        this->opacity = opacity;
 
         if (!(opacity < 1.0f))
         {
-            self->unkb8 = 1.0f;
-            self->unke0++;
+            this->opacity = 1.0f;
+            this->step++;
         }
 
         break;
     case 2:
-        self->unk12c += ticks;
+        timer += ticks;
         bool is_over = 0;
 
         if (g_battle->status->phase >= 4)
         {
-            if (!(self->unk12c < 100.0f))
+            if (!(timer < 100.0f))
             {
                 is_over = 1;
             }
         }
-        else if (!(self->unk12c < 130.0f))
+        else if (!(timer < 130.0f))
         {
             is_over = 1;
         }
 
         if (is_over)
         {
-            self->unk12c = 0.0f;
-            self->unke0++;
+            timer = 0.0f;
+            this->step++;
         }
 
         break;
     case 3:
-        float fading_opacity = self->unkb8 - 0.065f * ticks;
-        self->unkb8 = fading_opacity;
+        float fading_opacity = this->opacity - 0.065f * ticks;
+        this->opacity = fading_opacity;
 
         if (fading_opacity <= 0.0f)
         {
-            self->unkb8 = 0.0f;
-            self->unke0++;
+            this->opacity = 0.0f;
+            this->step++;
         }
 
         break;
@@ -968,19 +931,19 @@ u8 update_active_bonuses(Battle242030Object* self)
         return 1;
     }
 
-    float pulse = self->unk14c + 0.125f * ticks;
-    self->unk14c = pulse;
+    float pulse = this->pulse + 0.125f * ticks;
+    this->pulse = pulse;
 
     if (!(pulse <= 50000.0f))
     {
-        self->unk14c = 0.0f;
+        this->pulse = 0.0f;
     }
 
     if (g_battle->app->unk1e4_bits.has_advantage_banner != 0)
     {
-        float next_y = approach_over_time(self, 7.0f, self->unk114, -100.0f);
-        self->unk114 = next_y;
-        self->unk124 = 32.0f + next_y;
+        float next_y = approach_over_time(this, 7.0f, top, -100.0f);
+        top = next_y;
+        unk124 = 32.0f + next_y;
     }
 
     return 0;
@@ -1045,7 +1008,7 @@ void BattleBonusAnnouncement::update()
     {
         if (self->unke4 == 0)
         {
-            is_over = update_active_bonuses((Battle242030Object*)self) & 0xFF;
+            is_over = ((BattleBonusAnnouncement*)self)->update_active_bonuses() & 0xFF;
         }
         else
         {
@@ -1072,12 +1035,12 @@ void BattleBonusAnnouncement::update()
 
         if (self->unke4 == 0)
         {
-            draw_bonus_title((BattleBonusAnnouncement*)self, (s32)buffer);
+            ((BattleBonusAnnouncement*)self)->draw_bonus_title((s32)buffer);
             draw_bonus_rows((Battle240D80Window*)self, (s32)buffer);
         }
         else
         {
-            draw_bonus_banner((BattleBonusAnnouncement*)self, (s32)buffer);
+            ((BattleBonusAnnouncement*)self)->draw_bonus_banner((s32)buffer);
             draw_bonus_rows((Battle240D80Window*)self, (s32)buffer);
         }
 
@@ -1288,7 +1251,7 @@ s32 init_bonus_announcement(Battle242570Object5* self, s32 is_new_bonus)
     Battle242570Object8 fade_settings;
     s32 layer;
 
-    if (!create_screen_packets((BattleScreenCallbackPass*)self, 0xF6))
+    if (!((BattleScreenCallbackPass*)self)->create_screen_packets(0xF6))
     {
         return 0;
     }
@@ -1473,8 +1436,8 @@ BattleBonusAnnouncement::BattleBonusAnnouncement()
         }
     }
 
-    BattleData_4* settings = g_battle->settings;
-    confirm_buttons = settings->unk00 | settings->unk02;
+    LibSystemSettings* settings = g_battle->settings;
+    confirm_buttons = settings->confirm_buttons | settings->cancel_buttons;
     this->bonus_count = bonus_count;
     timer = 0;
     prompt_label = 0;

@@ -29,20 +29,19 @@ struct Battle2D0B70Object
 
 /**
  * @brief Turn the attack like its owner and put it on the ground at one of the listed distances.
- * @param self Attack to place.
  * @param index Distance to use.
  */
-void place_uraouka_sakkou(BattleGeneralAttack* self, s32 index)
+void BattleGeneralAttack::place_uraouka_sakkou(s32 index)
 {
     FieldVec4A direction;
     FieldVec4A new_position;
-    Battle2D0B70Object* caster = (Battle2D0B70Object*)self->unk338;
-    self->rotation = caster->unk90;
-    func_004CCBE0(&self->rotation, &direction);
-    self->direction = direction;
+    Battle2D0B70Object* caster = (Battle2D0B70Object*)attacker;
+    rotation = caster->unk90;
+    func_004CCBE0(&rotation, &direction);
+    this->direction = direction;
     vu0_move_against_xyz(&new_position, caster->unk60, &direction, D_3E0460[index]);
     new_position.y = get_ground_height(&new_position);
-    self->position = new_position;
+    position = new_position;
 }
 
 struct Battle2D0C20Object
@@ -62,7 +61,7 @@ struct Battle2D0C20Object
  */
 void start_uraouka_sakkou_strikes(Battle2D0C20Object* self)
 {
-    start_effect_sequencer((BattleGeneralAttack*)self, self->unk604, 0);
+    ((BattleGeneralAttack*)self)->start_effect_sequencer(self->unk604, 0);
     set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
     battle_set_part_frame((BattlePartSet*)self->unk1f0, 61.0f);
     self->unk350 = 15.0f;
@@ -76,23 +75,23 @@ void BattleUraoukaSakkouEffect::update()
 {
     s32 marker;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C83D0((Battle3C83D0Object6*)this);
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (get_motion_marker(&part_set, (float*)&marker))
             {
                 set_motion_repeat(&part_set, 1);
-                unk36f = 1;
+                third_step = 1;
                 return;
             }
 
             break;
         case 1:
-            BattleActor* caster = (BattleActor*)unk338;
+            BattleActor* caster = (BattleActor*)attacker;
             FieldVec4A caster_position = caster->position;
             position = caster_position;
             FieldVec4A caster_rotation = caster->rotation;
@@ -102,7 +101,7 @@ void BattleUraoukaSakkouEffect::update()
             if (!(battle_get_part_frame(&part_set) <= unk4d0))
             {
                 hit_interval = 6.0f;
-                unk36f = 3;
+                third_step = 3;
                 return;
             }
 
@@ -111,7 +110,7 @@ void BattleUraoukaSakkouEffect::update()
             if (!(battle_get_part_frame(&part_set) <= unk4f8))
             {
                 hit_interval = 20.0f;
-                unk36f = 4;
+                third_step = 4;
                 return;
             }
 
@@ -120,7 +119,7 @@ void BattleUraoukaSakkouEffect::update()
             if (!(battle_get_part_frame(&part_set) <= unk570))
             {
                 hit_interval = 8.0f;
-                unk36f = 5;
+                third_step = 5;
             }
 
             break;
@@ -130,33 +129,32 @@ void BattleUraoukaSakkouEffect::update()
 
 /**
  * @brief Stop Uraouka Sakkou: end its sounds and fade the attack out.
- * @param self Nel.
  */
-void stop_uraouka_sakkou(BattleNelActor* self)
+void BattleNelActor::stop_uraouka_sakkou()
 {
-    self->ability_active = 0;
-    BattleSequencer* running_sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* running_sequencer = this->sequencer;
 
     if (running_sequencer != 0)
     {
         running_sequencer->signal6 = 1;
     }
 
-    BattleSequencer* sequencer = self->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -164,12 +162,12 @@ void stop_uraouka_sakkou(BattleNelActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -182,8 +180,6 @@ class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 class Battle2D0EB0Object2;
-struct Battle2D0EB0Object5;
-
 float func_004CCBE0(void* object0, void* object1);
 
 struct Battle2D0EB0Object11
@@ -403,12 +399,6 @@ public:
     void* unk604;
 };
 
-struct Battle2D0EB0Object5
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 struct Battle2D0EB0Object6
 {
     float unk00;
@@ -468,7 +458,7 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
 
                 if (is_waiting_effect_loaded)
                 {
-                    place_uraouka_sakkou((BattleGeneralAttack*)waiting_effect, (self->unk571 - 1));
+                    ((BattleGeneralAttack*)waiting_effect)->place_uraouka_sakkou((self->unk571 - 1));
                 }
                 else
                 {
@@ -485,9 +475,9 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
     switch (step)
     {
     case 0:
-        stop_nel_skill_effects((BattleNelActor*)self);
+        ((BattleNelActor*)self)->stop_nel_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         BattleSequencer* old_sequencer = self->unkbb8;
 
@@ -497,7 +487,7 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5));
         Battle2D0EB0Object2* made = (Battle2D0EB0Object2*)new (0) BattleUraoukaSakkouEffect;
         Battle2D0EB0Object2* effect = made;
@@ -546,7 +536,7 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
                         s32 sixth_window = add_attack_window((Battle3C8390Object2*)effect, 4, 215.0f, 226.0f);
                         s32 seventh_window = add_attack_window((Battle3C8390Object2*)effect, 4, 265.0f, 270.0f);
                         s32 last_window = add_attack_window((Battle3C8390Object2*)effect, 4, 300.0f, 350.0f);
-                        set_all_attack_windows_resistance((Battle3C8150Object2*)effect, 0x20);
+                        ((BattleGeneralAttack*)effect)->set_all_attack_windows_resistance(0x20);
                         set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, third_window, 40.0f, 0.0f);
                         set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, fourth_window, 17.0f, 15.0f);
                         set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, fourth_window, 0xFF);
@@ -609,7 +599,7 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
         func_004CE4C0(&self->unk90, &angles);
         vu0_scale_xyz(&run_movement, &direction, speed);
         knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&run_movement, 0, 1);
-        func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&self->unk60, 2, self->unk520);
+        func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->unk60, 2, self->unk520);
         Battle2D0EB0Object2* run_effect = self->unk2ec0;
         bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), (s32)self->unk2ec6, (s32)self->unk2ec4, self->unk2ec8);
 
@@ -626,21 +616,21 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
         front_position.z += 100.0f * direction.z;
         bool has_found_actor = 0;
 
-        if (battle_actor_is_down((BattleActor*)self->unkb88) || is_out_of_battle((const BattleObjectB84*)self->unkb88))
+        if (((BattleActor*)self->unkb88)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)self->unkb88))
         {
             has_run_ended = 1;
         }
         else
         {
-            Battle2D0EB0Object5* characters = (Battle2D0EB0Object5*)g_battle->app->characters;
-            s32 side = battle_get_side((BattleActor*)self->unkb88, self) & 0xFF;
+            BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
+            s32 side = ((BattleActor*)self->unkb88)->battle_get_side(self) & 0xFF;
             s32 index = 0;
 
             while (index < 0xB)
             {
-                void* actor = (void*)characters->unk78[index];
+                void* actor = (void*)(int)characters->actors[index];
 
-                if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, self) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && (side & 0xFF) == (((BattleActor*)actor)->battle_get_side(self) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&search_center, (BattleActor*)actor, 200.0f) != 0)
                 {
                     if (run_effect != 0)
@@ -650,7 +640,7 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
 
                     self->unk571 = 1;
                     self->unk2ecc = (BattleActor*)actor;
-                    battle_actor_turn_to_actor((BattleActor*)self, (BattleActor*)actor, (float)0.05f);
+                    ((BattleActor*)self)->battle_actor_turn_to_actor((BattleActor*)actor, (float)0.05f);
                     self->unk2f48 = 3.0f;
                     has_found_actor = has_run_ended = 1;
                     break;
@@ -684,7 +674,7 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
 
                 if (run_effect != 0)
                 {
-                    start_effect_sequencer((BattleGeneralAttack*)run_effect, run_effect->unk604, (s32)0);
+                    ((BattleGeneralAttack*)run_effect)->start_effect_sequencer(run_effect->unk604, (s32)0);
                     set_motion_repeat((BattlePartSet*)run_effect->unk1f0, (u8)0);
                     battle_set_part_frame((BattlePartSet*)run_effect->unk1f0, (float)61.0f);
                     run_effect->unk350 = 15.0f;
@@ -733,7 +723,7 @@ void update_uraouka_sakkou_skill(Battle2D0EB0Object7* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < limit))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unk2ecc, strike_entry->unk08);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unk2ecc, strike_entry->unk08);
             self->unk2f48 = strike_entry->unk04;
             self->unk570++;
             self->unk571 = strike + 1;

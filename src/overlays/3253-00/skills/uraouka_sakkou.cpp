@@ -30,7 +30,7 @@ void place_uraouka_sakkou(BattleGeneralAttack* self, s32 index)
 {
     FieldVec4A direction;
     FieldVec4A new_position;
-    BattleActor* caster = (BattleActor*)self->unk338;
+    BattleActor* caster = (BattleActor*)self->attacker;
     self->rotation = caster->rotation;
     func_004E7600(&self->rotation, &direction);
     self->direction = direction;
@@ -46,23 +46,23 @@ void BattleUraoukaSakkouEffect::update()
 {
     s32 marker;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleGeneralAttack::update();
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (get_motion_marker(&part_set, (float*)&marker))
             {
                 set_motion_repeat(&part_set, 1);
-                unk36f = 1;
+                third_step = 1;
                 return;
             }
 
             break;
         case 1:
-            BattleActor* caster = (BattleActor*)unk338;
+            BattleActor* caster = (BattleActor*)attacker;
             FieldVec4A caster_position = caster->position;
             position = caster_position;
             FieldVec4A caster_rotation = caster->rotation;
@@ -72,7 +72,7 @@ void BattleUraoukaSakkouEffect::update()
             if (!(battle_get_part_frame(&part_set) <= unk4d0))
             {
                 hit_interval = 6.0f;
-                unk36f = 3;
+                third_step = 3;
                 return;
             }
 
@@ -81,7 +81,7 @@ void BattleUraoukaSakkouEffect::update()
             if (!(battle_get_part_frame(&part_set) <= unk4f8))
             {
                 hit_interval = 20.0f;
-                unk36f = 4;
+                third_step = 4;
                 return;
             }
 
@@ -90,7 +90,7 @@ void BattleUraoukaSakkouEffect::update()
             if (!(battle_get_part_frame(&part_set) <= unk570))
             {
                 hit_interval = 8.0f;
-                unk36f = 5;
+                third_step = 5;
             }
 
             break;
@@ -239,7 +239,7 @@ void update_uraouka_sakkou_skill(BattleNelActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
@@ -263,9 +263,9 @@ void update_uraouka_sakkou_skill(BattleNelActor* self)
                     if (effect_slot >= 0)
                     {
                         effect->strike_sequence = (void*)battle_get_indexed_entry(ability_data, 6);
-                        effect->unk290 = 2;
+                        effect->pool = 2;
                         has_failed = 0;
-                        effect->unk294 = effect_slot;
+                        effect->slot = effect_slot;
                         effect->shape_follows_node = 1;
                         effect->shape_node = (void*)func_4A0B70((u32)effect->model, D_3E3600);
                         add_attack_window((Battle3C8390Object2*)effect, 4, 67.0f, 77.0f);
@@ -341,7 +341,7 @@ void update_uraouka_sakkou_skill(BattleNelActor* self)
         func_004E8EE0(&self->rotation, &angles);
         vu0_scale_xyz(&run_movement, &direction, speed);
         knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&run_movement, 0, 1);
-        func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&self->position, 2, self->radius);
+        func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->position, 2, self->radius);
         BattleUraoukaSakkouEffect* run_effect = (BattleUraoukaSakkouEffect*)self->ability_effect.object;
         bool is_loaded = self->ability_effect.is_registered();
 

@@ -340,7 +340,7 @@ void BattleChameleonActor::update()
     s32 next_action;
     float next_opacity;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

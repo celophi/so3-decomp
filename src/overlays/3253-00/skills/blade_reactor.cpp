@@ -29,7 +29,6 @@ class Battle2A0720Object4;
 struct Battle2B17D0Object2;
 struct Battle2B2C30Object;
 struct Battle3AC5F0Object5;
-class Battle3B2750Object11;
 class Battle3B31B0Object2;
 struct Battle3C8390Object2;
 struct IndexedRecordTableOwnertext_003C1A40;
@@ -223,29 +222,29 @@ class Battle2B17D0Object3
         u8 unk70[0x20];
         u8 unk90[352];
         u8 unk1f0[854];
-        u8 flag545;
+        u8 slows_in_air;
 
-        u8 flag546;
+        u8 is_ready;
 
-        u8 flag547;
+        u8 touches_ground;
 
-        u8 flag548;
+        u8 ignores_gravity;
 
-        u8 flag549;
+        u8 skips_state_update;
 
-        u8 flag54a;
+        u8 has_vanished;
 
-        u8 flag54b;
+        u8 unk545_2;
 
-        u8 flag54c;
+        u8 aligns_to_model;
 
-        u8 flag54d;
+        u8 is_landing;
 
-        u8 flag54e;
+        u8 fades_when_blocking_view;
 
-        u8 flag54f;
+        u8 snaps_to_standing;
 
-        u8 flag550;
+        u8 was_restarted;
         u8 unk547[0x28];
         u8 unk571;
         u8 unk572[0x125];
@@ -440,7 +439,7 @@ void update_sidestep_attack(BattleFaytActor* self)
             if (attack != 0)
             {
                 attack->target = self->target;
-                attack->unk338 = self;
+                attack->attacker = self;
                 static_cast<BattleEffectOwner&>(*attack).link_owner();
                 s32 ability = self->ability;
                 attack->attack_kind = 2;
@@ -462,8 +461,8 @@ void update_sidestep_attack(BattleFaytActor* self)
 
                         if (slot >= 0)
                         {
-                            attack->unk290 = 2;
-                            attack->unk294 = slot;
+                            attack->pool = 2;
+                            attack->slot = slot;
                             attack->hit_interval = 8.0f;
                             has_failed = 0;
                             add_attack_window((Battle3C8390Object2*)attack, 4, 26.0f, 45.0f);
@@ -590,7 +589,7 @@ void func_002B7280(BattleFaytActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 ability = self->ability;
             attack->attack_kind = 2;
@@ -612,8 +611,8 @@ void func_002B7280(BattleFaytActor* self)
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 2;
-                        attack->unk294 = slot;
+                        attack->pool = 2;
+                        attack->slot = slot;
                         attack->hit_interval = 8.0f;
                         has_failed = 0;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 21.0f, 41.0f);
@@ -798,14 +797,14 @@ void create_blade_reactor_attack(BattleFaytActor* self, s32 strike)
     if (attack != 0)
     {
         attack->target = self->target;
-        attack->unk338 = self;
+        attack->attacker = self;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         s32 ability = self->ability;
         attack->attack_kind = 2;
         attack->attack_index = ability;
         attack->position = position;
         attack->rotation = rotation = self->rotation;
-        attack->model->linked = (LibEntryManager*)self->model;
+        attack->model->linked = self->model;
         BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
         s32 shape_source = battle_get_indexed_entry(data, third);
         s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, third + 1) - shape_source);
@@ -820,8 +819,8 @@ void create_blade_reactor_attack(BattleFaytActor* self, s32 strike)
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    attack->unk290 = 4;
-                    attack->unk294 = slot;
+                    attack->pool = 4;
+                    attack->slot = slot;
 
                     if (strike != 0)
                     {

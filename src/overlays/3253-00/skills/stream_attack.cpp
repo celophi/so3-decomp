@@ -78,7 +78,7 @@ void update_stream_attack_skill(BattleRogerActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* old_sequencer = self->sequencer;
 
         if (old_sequencer != 0)
@@ -132,7 +132,7 @@ void update_stream_attack_skill(BattleRogerActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability_index = self->ability;
             effect->attack_kind = 2;
@@ -161,11 +161,11 @@ void update_stream_attack_skill(BattleRogerActor* self)
                     {
                         effect->ends_itself = 1;
                         effect->waits_for_particles = 1;
-                        effect->unk298 = 3;
-                        effect->unk29c = 0;
-                        effect->unk290 = 4;
+                        effect->end_mode = 3;
+                        effect->end_limit = 0;
+                        effect->pool = 4;
                         has_failed = 0;
-                        effect->unk294 = effect_slot;
+                        effect->slot = effect_slot;
                         self->ability_effect.pool = 4;
                         self->ability_effect.slot = effect_slot;
                         self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, effect_slot);
@@ -384,7 +384,7 @@ void update_stream_attack_skill(BattleRogerActor* self)
             if (dust != 0)
             {
                 dust->target = self;
-                dust->unk338 = self;
+                dust->attacker = self;
                 static_cast<BattleEffectOwner&>(*dust).link_owner();
                 dust->unk458[0] = 0;
                 dust_position = self->position;
@@ -402,10 +402,10 @@ void update_stream_attack_skill(BattleRogerActor* self)
                     {
                         dust->ends_itself = 1;
                         dust->waits_for_particles = 1;
-                        dust->unk298 = 3;
-                        dust->unk29c = 0;
-                        dust->unk290 = 2;
-                        dust->unk294 = dust_slot;
+                        dust->end_mode = 3;
+                        dust->end_limit = 0;
+                        dust->pool = 2;
+                        dust->slot = dust_slot;
                         has_dust_failed = 0;
                     }
                 }

@@ -179,23 +179,6 @@ void BattleFactorTooltip::update_state()
 }
 #pragma pop
 
-struct Battle229210Object
-{
-    u8 unk00[0x1C];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x60];
-    s32 unk80;
-    s32 unk84;
-    u8 unk88[0x4];
-    s32 unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-    u8 unk98[0x61];
-    s8 unkf9;
-    u8 unkfa[0x1A];
-};
-
 /**
  * @brief Set the tooltip up with its frame and eight empty texts.
  * @param self Tooltip.
@@ -225,7 +208,7 @@ s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows)
     }
 
     lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->frame);
-    Battle229210Object* text = (Battle229210Object*)self->factor_texts;
+    LibTextWidget* text = (LibTextWidget*)self->factor_texts;
     float y = 6.0f;
     s32 index = 0;
 
@@ -236,12 +219,12 @@ s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows)
             return 0;
         }
 
-        text->unk18 = 6.0f;
-        text->unk1c = y;
-        text->unk8c = 0x3FEAAAAB;
-        text->unk94 = 0;
-        text->unk84 = 0x3F6AAAAB;
-        text->unk80 = 0x3F6AAAAB;
+        text->rect.x = 6.0f;
+        text->rect.y = y;
+        text->unk8c = 1.8333334f;
+        text->tint = 0;
+        text->draw_scale_y = 0.9166667f;
+        text->draw_scale = 0.9166667f;
         text->unkf9 = 0;
         lib_container_attach_widget((LibContainer*)self, (LibWidget*)text);
         text++;

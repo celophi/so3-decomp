@@ -7,7 +7,6 @@
 
 struct Battle338E20Object6;
 class FieldVec4A;
-class FieldVec4A;
 /** Battle object with vtable D_160430 in main data. */
 class BattleCurrentFishActor : public BattleEnemyActor
 {

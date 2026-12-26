@@ -71,8 +71,8 @@ void update_albel_shockwave_swirl(BattleAlbelActor* self)
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     attack->hit_interval = 9.0f;
                     has_failed = 0;
                     add_attack_window(attack, 4, 61.0f, 97.0f);

@@ -6,9 +6,12 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
+class Battle2B2050Object;
+class LibTransform;
+
 struct Battle2D6F30Object5;
 class FieldVec4A;
-struct Battle2D7720Object3;
+class BattleMariaActor;
 struct Battle2D8380Object;
 class BattleEffect;
 
@@ -34,6 +37,73 @@ public:
 
     virtual void update_dodge();
 
+    /**
+     * @brief Point Maria's gun at the target. Without the flag for exact aim the direction gets a random error.
+     *
+     * With the lowest flag set the other hand is moved to the gun as well.
+     *
+     */
+    void aim_maria_gun();
+
+    /** @brief Stop Radiation Device if Maria is interrupted before the bits are out. */
+    void cancel_radiation_device();
+
+    /**
+     * @brief Stop the running ability when Maria is hurt, pushed or disabled or its button is used to cancel.
+     * @param state New state.
+     * @param previous_state State she leaves.
+     */
+    void change_maria_state(u8 state, s32 previous_state);
+
+    /** @brief Let Maria attack out of a dodge: remember the button and start the shot at frame 21, still sliding in the direction of the dodge. */
+    void check_maria_dodge_attack();
+
+    /**
+     * @brief Fire a laser from Maria's gun, with its sound.
+     * @param step_count Number of steps the laser moves in one update.
+     * @param attack_kind Kind of the attack.
+     * @param speed Speed of the laser.
+     * @param max_length Greatest length of the laser.
+     * @param aim_range Range in which the laser is aimed.
+     * @param attack_index Index of the attack.
+     * @param fixed_direction Direction of the shot, or null for the one Maria faces.
+     * @param power Power in sixteenths.
+     */
+    void create_laser_shot(s32 step_count, s32 attack_kind, float speed, float max_length, float aim_range, s32 attack_index, FieldVec4A* fixed_direction, u8 power);
+
+    /**
+     * @brief Show the flash of a shot at Maria's gun.
+     * @param color Color of its two emitters.
+     */
+    void create_muzzle_flash(Battle2D6F30Object5* color);
+
+    /** @brief Stop Burst Emission: end its sounds and tell the burst to end. */
+    void stop_burst_emission();
+
+    /** @brief Stop Crescent Locus: release its sounds and fade the hit effect out if it can still hit. */
+    void stop_crescent_locus();
+
+    /** @brief Stop Laser Emission: release its sounds and end the beam quickly if it has just started. */
+    void stop_laser_emission();
+
+    /** @brief Stop what is left of Maria's earlier skills: the sounds, the magnetic field, the gravity bullet and the four bits. */
+    void stop_maria_skill_effects();
+
+    /** @brief Stop Pulse Emission: release its sounds and end the effect. */
+    void stop_pulse_emission();
+
+    /** @brief Stop Trident Arts: release its sounds and fade the hit effect out. */
+    void stop_trident_arts();
+
+    /** @brief Update Crescent Locus: create an attack that can hit from frame 20 to 50 and wait for the end of the motion. */
+    void update_crescent_locus_skill();
+
+    /**
+     * @brief Update one shot: turn to the target, show the flash and fire the laser at the frame listed for the shot.
+     * @param shot Entry of the frame table. Entry 2 fires where the gun points without aiming, and can be canceled.
+     */
+    void update_maria_shot(s32 shot);
+
     BattleEffectHandle<BattleEffect> ability_effect;
     u8 unk2ecc[0x24];
     FieldVec4A unk2ef0;
@@ -47,8 +117,8 @@ public:
     BattleEffectHandle<BattleEffect> gravity_bullet_effect;
     BattleEffectHandle<BattleEffect> radiation_bits[4];
     FieldVec4A aim_direction;
-    void* gun_joint;
-    s32 support_joint;
+    Battle2B2050Object* gun_joint;
+    LibTransform* support_joint;
     u8 has_shot;
     u8 is_aiming;
     u8 aim_flags;
@@ -56,49 +126,6 @@ public:
     u8 unk2f8c[0x4];
 };
 
-/**
- * @brief Stop what is left of Maria's earlier skills: the sounds, the magnetic field, the gravity bullet and the four bits.
- * @param self Maria.
- */
-void stop_maria_skill_effects(BattleMariaActor* self);
-
-/**
- * @brief Point Maria's gun at the target. Without the flag for exact aim the direction gets a random error.
- *
- * With the lowest flag set the other hand is moved to the gun as well.
- *
- * @param self Maria.
- */
-void aim_maria_gun(Battle2D7720Object3* self);
-
-/**
- * @brief Update one shot: turn to the target, show the flash and fire the laser at the frame listed for the shot.
- * @param self Maria.
- * @param shot Entry of the frame table. Entry 2 fires where the gun points without aiming, and can be canceled.
- */
-void update_maria_shot(BattleMariaActor* self, s32 shot);
-
 void* func_002D8380(Battle2D8380Object* self);
-
-/**
- * @brief Show the flash of a shot at Maria's gun.
- * @param self Maria.
- * @param color Color of its two emitters.
- */
-void create_muzzle_flash(BattleMariaActor* self, Battle2D6F30Object5* color);
-
-/**
- * @brief Fire a laser from Maria's gun, with its sound.
- * @param self Maria.
- * @param step_count Number of steps the laser moves in one update.
- * @param attack_kind Kind of the attack.
- * @param speed Speed of the laser.
- * @param max_length Greatest length of the laser.
- * @param aim_range Range in which the laser is aimed.
- * @param attack_index Index of the attack.
- * @param fixed_direction Direction of the shot, or null for the one Maria faces.
- * @param power Power in sixteenths.
- */
-void create_laser_shot(BattleMariaActor* self, s32 step_count, s32 attack_kind, float speed, float max_length, float aim_range, s32 attack_index, FieldVec4A* fixed_direction, u8 power);
 
 #endif

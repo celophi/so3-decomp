@@ -1,4 +1,5 @@
 #include "overlays/3454-00/system/system_init.h"
+#include "overlays/3454-00/battle_script.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/characters/battle_field.h"
@@ -6,6 +7,11 @@
 #include "overlays/3454-00/system/battle_app.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/system/disc_error.h"
+#include "overlays/3454-00/characters/vibration_sound_sequencer.h"
+#include "overlays/3454-00/battle_data.h"
+#include "overlays/3454-00/interface/background_decompress.h"
+#include "overlays/3454-00/battle_setup.h"
+#include "overlays/3454-00/characters/actor_path.h"
 
 struct Battle1DF7C0Object;
 struct Battle1DF930Object;
@@ -15,9 +21,6 @@ struct Battle1DFDF0Object2;
 struct Battle1E0050Object3;
 struct Battle1E0050Object4;
 struct Battle1E0520Object;
-struct Battle1E0520Object10;
-struct Battle1E0520Object12;
-struct Battle1E0520Object13;
 struct Battle1E0520Object14;
 class Battle1E0520Object7;
 class Battle1E0520Object9;
@@ -25,8 +28,6 @@ struct Battle1E0CD0Object2;
 struct Battle1E0CD0Object3;
 struct Battle1E0E20Object2;
 struct Battle1EE070Object8;
-struct Battle1F3440Object;
-
 extern u8 D_174610[];
 extern u8 D_174684[];
 extern u8 D_1B6090[8];
@@ -97,12 +98,7 @@ void start_battle_setup(Battle1DF7C0Object5* self)
 
     BattleStatus* status = g_battle->status;
     status->system_messages = func_004654A0(g_field_runtime, D_3DC300);
-    void* disc_error = (void*)func_00100AC0(0x40, 0);
-
-    if (disc_error != 0)
-    {
-        disc_error = construct_disc_error((Battle1F3440Object*)disc_error);
-    }
+    BattleDiscError* disc_error = new (0) BattleDiscError;
 
     app->unkd8 = (s32)disc_error;
     g_update_list->append_node((void*)app->unkd8, -1);
@@ -365,33 +361,20 @@ struct Battle1DFDF0Object2
 };
 
 /**
- * @brief Copy the battle files that are already loaded into the packet heap, about one megabyte per call.
+ * @brief Run the current step of the copy.
  * @param self System setup.
- * @return Whether all files are copied or the heap has taken as much as it may.
+ * @param app Holds the size of the packet heap in use.
+ * @param battle_setup Loaded battle files.
+ * @param is_done Set when all files are copied or the heap has taken as much as it may.
  */
-u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
+static inline void copy_files_step(Battle1DFDF0Object* self, Battle1DFDF0Object2* app, void* battle_setup, bool& is_done)
 {
-    bool is_done;
-    Battle1DFDF0Object2* app;
-    void* battle_setup;
     u32 copied_bytes;
     bool is_first;
     s32 file_index;
     void* source;
     s32 file_size;
     s32 block;
-
-    if (self->unk38 == 0 || self->unk3c != 0)
-    {
-        self->unk18 = 0;
-        self->unk1c = 0;
-        return 1;
-    }
-
-    app = self->unk2c;
-    battle_setup = (void*)(func_00101440(func_00101290(func_0010D8E0()), 6) + 4);
-    is_done = 0;
-    probe_largest_free_block();
 
     switch (self->unk18)
     {
@@ -426,7 +409,7 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
                 if (app->unk0c + file_size > 0x6C0000)
                 {
                     is_done = 1;
-                    goto done;
+                    return;
                 }
 
                 copied_bytes += file_size;
@@ -460,8 +443,32 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
 
         break;
     }
+}
 
-done:
+/**
+ * @brief Copy the battle files that are already loaded into the packet heap, about one megabyte per call.
+ * @param self System setup.
+ * @return Whether all files are copied or the heap has taken as much as it may.
+ */
+u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
+{
+    bool is_done;
+    Battle1DFDF0Object2* app;
+    void* battle_setup;
+
+    if (self->unk38 == 0 || self->unk3c != 0)
+    {
+        self->unk18 = 0;
+        self->unk1c = 0;
+        return 1;
+    }
+
+    app = self->unk2c;
+    battle_setup = (void*)(func_00101440(func_00101290(func_0010D8E0()), 6) + 4);
+    is_done = 0;
+    probe_largest_free_block();
+
+    copy_files_step(self, app, battle_setup, is_done);
 
     if (is_done)
     {
@@ -721,12 +728,12 @@ struct Battle1E0520Object16
 struct Battle1E0520Object
 {
     u8 unk00[0x60];
-    Battle1E0520Object12* unk60;
+    BattleDecompressor* unk60;
     s32 unk64;
     s32 unk68;
     s32 unk6c;
     Battle1E0520Object9* unk70;
-    Battle1E0520Object10* unk74;
+    BattleActorLimits* unk74;
     u8 unk78[0x4];
     Battle1E0520Object14* unk7c;
     u8 unk80[0x34];
@@ -734,7 +741,7 @@ struct Battle1E0520Object
     s32 unkb8;
     u8 unkbc[0xC];
     LibContainer* unkc8[19];
-    Battle1E0520Object13* unk114;
+    BattleItemEffectPlayer* unk114;
 };
 
 struct Battle1E0520Object17
@@ -814,57 +821,19 @@ public:
     virtual void func_slot30(s32 value0);
 };
 
-struct Battle1E0520Object10
-{
-    u8 unk00[0x14];
-    Battle1E0520Object9* unk14;
-};
-
-struct Battle1E0520Object12
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-};
-
 struct Battle1E0520Object14
 {
     u8 unk00[0xF];
     u8 unk0f;
 };
 
-void set_up_camera_filter(void* object0, void* object1, void* value2);
-
-s32 construct_actor_limits(void* object0);
-
-s32 construct_decompressor(void* object0);
-
 s32 construct_effect_manager(void* object0);
-
-s32 construct_sequencer_manager(void* object0);
-
-s32 construct_magic_manager(void* object0, s32 value1);
 
 s32 construct_near_actor_fade(void* object0);
 
 // TODO: this one only matches with loop-invariant motion off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_loop_invariants off
-struct Battle1E0520Object13
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-
-    Battle1E0520Object13()
-    {
-    unk00 = 0;
-    unk08 = 0;
-    unk04 = 0;
-    }
-
-    ~Battle1E0520Object13();
-};
-
 /**
  * @brief Set an object's two bounding corners.
  * @param object Object.
@@ -911,7 +880,7 @@ void create_battle_managers(Battle1E0520Object16* self)
     BattleStatus* status = g_battle->status;
     probe_largest_free_block();
     probe_block(0x6000);
-    set_up_camera_filter(g_battle->app->camera, ((LibRenderer*)g_renderer), D_1B6650);
+    g_battle->app->camera->set_up_camera_filter((Battle2446A0Object3*)((LibRenderer*)g_renderer), D_1B6650);
     status->image_address = 0xC00;
     status->palette_address = 0x3FF0;
     status->banner_image_address = 0x1000;
@@ -955,14 +924,9 @@ void create_battle_managers(Battle1E0520Object16* self)
     }
 
     app->unk70 = characters;
-    Battle1E0520Object10* actor_limiter = (Battle1E0520Object10*)func_00100AC0(0x1C, 0);
+    BattleActorLimits* actor_limiter = new (0) BattleActorLimits;
 
-    if (actor_limiter != 0)
-    {
-        actor_limiter = (Battle1E0520Object10*)construct_actor_limits(actor_limiter);
-    }
-
-    app->unk74 = actor_limiter;
+    app->unk74 = (BattleActorLimits*)actor_limiter;
     void* stage_holder = (void*)func_00100AC0(0x7C, 0);
 
     if (stage_holder != 0)
@@ -974,19 +938,14 @@ void create_battle_managers(Battle1E0520Object16* self)
     func_00121FE0(0);
     ((LibRenderer*)g_renderer)->set_next_list(app->unk70);
     app->unk70->func_slot30(app->unk6c);
-    app->unk74->unk14 = app->unk70;
+    app->unk74->unk14 = (Battle272160Object*)app->unk70;
     g_update_list->append_node(app->unk74, -1);
-    Battle1E0520Object12* decompressor = (Battle1E0520Object12*)func_00100AC0(0x860, 0);
+    BattleDecompressor* decompressor = new (0) BattleDecompressor;
 
-    if (decompressor != 0)
-    {
-        decompressor = (Battle1E0520Object12*)construct_decompressor(decompressor);
-    }
-
-    app->unk60 = decompressor;
+    app->unk60 = (BattleDecompressor*)decompressor;
     g_update_list->append_node(app->unk60, -1);
-    Battle1E0520Object12* stored_decompressor = app->unk60;
-    stored_decompressor->unk0f |= 4;
+    BattleDecompressor* stored_decompressor = app->unk60;
+    stored_decompressor->object_kind |= 4;
     void* file_reader = (void*)func_00100AC0(0x64C, 0);
 
     if (file_reader != 0)
@@ -996,9 +955,9 @@ void create_battle_managers(Battle1E0520Object16* self)
 
     app->unk64 = (s32)file_reader;
     g_update_list->append_node((void*)app->unk64, -1);
-    status->image_table = (BattleData_68_8c*)func_00100AC0(8, 0);
-    status->face_image_table = (BattleData_68_90*)func_00100AC0(8, 0);
-    status->versus_image_table = (BattleData_68_8c*)func_00100AC0(8, 0);
+    status->image_table = (BattleImageTable*)func_00100AC0(8, 0);
+    status->face_image_table = (BattleImageTable*)func_00100AC0(8, 0);
+    status->versus_image_table = (BattleImageTable*)func_00100AC0(8, 0);
     void* effects = (void*)func_00100AC0(0x94, 0);
 
     if (effects != 0)
@@ -1007,25 +966,15 @@ void create_battle_managers(Battle1E0520Object16* self)
     }
 
     app->unkb4 = (s32)effects;
-    void* sequencers = (void*)func_00100AC0(0x134, 0);
-
-    if (sequencers != 0)
-    {
-        sequencers = (void*)construct_sequencer_manager(sequencers);
-    }
+    BattleSequencerManager* sequencers = new (0) BattleSequencerManager;
 
     app->unkb8 = (s32)sequencers;
     g_update_list->append_node((void*)app->unkb8, -1);
-    void* magic = (void*)func_00100AC0(0xF4, 0);
-
-    if (magic != 0)
-    {
-        magic = (void*)construct_magic_manager(magic, app->unk64);
-    }
+    BattleMagicManager* magic = new (0) BattleMagicManager(app->unk64);
 
     app->unk68 = (s32)magic;
     g_update_list->append_node((void*)app->unk68, -1);
-    Battle1E0520Object13* item_effects = new (0) Battle1E0520Object13;
+    BattleItemEffectPlayer* item_effects = new (0) BattleItemEffectPlayer;
 
     app->unk114 = item_effects;
     Battle1E0520Object14* occlusion_fader = (Battle1E0520Object14*)func_00100AC0(0x30, 0);
@@ -1297,33 +1246,21 @@ struct Battle1E0E20Object2
 
 /**
  * @brief Construct the object that sets the battle's systems up.
- * @param self Storage.
  * @param app Battle app, kept for the setup steps.
- * @return The object.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_system_setup(Battle1E0E20Object3* self, s32 app)
+BattleSystemSetup::BattleSystemSetup(s32 app)
 {
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15BE90;
-    self->unk14 = 0;
-    self->unk18 = 0;
-    self->unk1c = 0;
-    self->unk20 = 0;
-    self->unk3d = 0;
-    self->unk3e = 0;
-    self->unk3f = 0;
-    self->unk40 = 0;
-    self->unk2c = app;
-    self->unk38 = 0;
-    self->unk3c = 0;
+    unk14 = 0;
+    unk18 = 0;
+    unk1c = 0;
+    unk20 = 0;
+    unk3d = 0;
+    unk3e = 0;
+    unk3f = 0;
+    unk40 = 0;
+    unk2c = app;
+    unk38 = 0;
+    unk3c = 0;
     Battle1E0E20Object* screen_warp = (Battle1E0E20Object*)*(s32*)((u8*)resident_find_entry((resident_get_entry_table(resident_get_system())), 6) + 0x798);
     screen_warp->unke0 = 0x3E8;
     Battle1E0E20Object2* held_object = screen_warp->unka4;
@@ -1332,6 +1269,4 @@ void* construct_system_setup(Battle1E0E20Object3* self, s32 app)
     {
         held_object->unk2bc = 0x3E8;
     }
-
-    return self;
 }

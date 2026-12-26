@@ -406,7 +406,7 @@ s32 create_attack_from_settings(Battle3AC5F0Object5* self)
         func_003B3430(attack);
         *(s32*)attack = (s32)D_170160;
         attack->unk2a8 = (s32)D_170184;
-        set_attack_windows_enabled((BattleGeneralAttack*)attack, 0);
+        ((BattleGeneralAttack*)attack)->set_attack_windows_enabled(0);
         attack->unk5f0 = 0;
         attack->unk5f5 = 0;
         attack->unk5f6 = 0;
@@ -499,17 +499,16 @@ s32 create_attack_from_settings(Battle3AC5F0Object5* self)
 
 /**
  * @brief Report whether a player controls the actor.
- * @param self Actor to work on.
  * @return True for a player, false for the computer.
  * TODO: My guess is that the other control kind is the computer, because versus battles compare it with that one value only.
  */
-bool func_003AC860(BattleActor* self)
+bool BattleActor::func_003AC860()
 {
     bool controlled;
 
     if (g_battle->unk2c_bits.is_versus != 0)
     {
-        if (self->controller != 2)
+        if (controller != 2)
         {
             controlled = true;
         }
@@ -520,7 +519,7 @@ bool func_003AC860(BattleActor* self)
     }
     else
     {
-        controlled = self->is_player_controlled() != 0;
+        controlled = is_player_controlled() != 0;
     }
 
     return controlled;
@@ -840,11 +839,10 @@ public:
 
 /**
  * @brief Start a sequence at an actor.
- * @param self Actor to work on.
  * @param data Sequence data.
  * @return The sequencer, or null if it could not start.
  */
-void* start_actor_sequencer(BattleEnemyActor* self, void* data)
+void* BattleEnemyActor::start_actor_sequencer(void* data)
 {
     if (data == 0)
     {
@@ -862,9 +860,9 @@ void* start_actor_sequencer(BattleEnemyActor* self, void* data)
     {
         set_sequencer_data((Battle2631D0Object2*)sequencer, (Battle2631D0Object3*)data);
 
-        if (self != 0)
+        if (this != 0)
         {
-            sequencer->unk0c = (s32)self->sound_emitter;
+            sequencer->unk0c = (s32)sound_emitter;
             sequencer->unk1fc = 0;
         }
         else
@@ -1194,11 +1192,11 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
     query.unk0c = (s32)ignored_actor;
     query.unk1c = hits_actors != 0;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         trace_battle_ray_on_scratchpad(&query);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -1303,8 +1301,6 @@ struct Battle3AE2A0Object2;
 struct Battle3AE2A0Object3;
 struct Battle3AE2A0Object4;
 struct Battle3AE2A0Object5;
-class Battle3AF290Object4;
-class Battle3AF3F0Object;
 struct Battle3B3C00Object2;
 struct CachedDescriptorF2520;
 extern u8 D_16F230[];

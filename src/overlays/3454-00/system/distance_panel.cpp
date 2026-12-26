@@ -14,8 +14,6 @@ struct Battle2080C0Object5;
 struct Battle2080C0Object6;
 struct Battle208200Object5;
 class Battle208200Object6;
-struct Battle2ABD90Object2;
-
 extern u8 D_1B6030[4];
 extern u8 D_1B6034[4];
 extern u8 D_1B6038[8];
@@ -290,7 +288,7 @@ void update_distance_state(Battle2080C0Object3* self)
         return;
     }
 
-    if (!(get_gap_between_actors(actor, (Battle2ABD90Object2*)opponent) < 500.0f))
+    if (!(get_gap_between_actors(actor, (BattleActor*)opponent) < 500.0f))
     {
         self->unk129 = 1;
         return;
@@ -447,7 +445,7 @@ public:
 };
 
 /** @brief Slide the distance panel in, update and draw it, and slide it out when it is closed. */
-void BattleClass15C630::update()
+void BattleDistancePanel::update()
 {
     Battle208200Object3* self = (Battle208200Object3*)this;
     s32 step = (u32)g_battle->frame_ticks & 0xFF;
@@ -577,9 +575,9 @@ void BattleClass15C630::update()
  * @brief Create the packets and place the panel outside of the screen.
  * @param player Player of a versus battle, or a negative number for the controlled member.
  */
-BattleClass15C630::BattleClass15C630(s32 player) : BattleScreenCallbackPass(1)
+BattleDistancePanel::BattleDistancePanel(s32 player) : BattleScreenCallbackPass(1)
 {
-    BattleClass15C630* self = this;
+    BattleDistancePanel* self = this;
     type_id = 0x4008;
     self->step = 0;
     self->unke1 = 0;

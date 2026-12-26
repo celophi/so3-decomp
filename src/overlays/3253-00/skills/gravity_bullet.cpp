@@ -62,7 +62,7 @@ void update_gravity_bullet_skill(BattleMariaActor* self)
     {
         stop_maria_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->unkcc0 = 0;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat(&self->part_set, 0);
@@ -130,9 +130,9 @@ void update_gravity_bullet_skill(BattleMariaActor* self)
 
                     if (slot >= 0)
                     {
-                        effect->unk290 = 2;
+                        effect->pool = 2;
                         has_failed = 0;
-                        effect->unk294 = slot;
+                        effect->slot = slot;
                         start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry(data, 8), 0);
                         self->gravity_bullet_effect.pool = 2;
                         self->gravity_bullet_effect.slot = slot;
@@ -166,7 +166,7 @@ void update_gravity_bullet_skill(BattleMariaActor* self)
 
             if (effect != 0)
             {
-                effect->unk36d = 1;
+                effect->second_step = 1;
                 effect->timer = 0;
                 create_gravity_bullet_rings(effect);
             }

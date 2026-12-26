@@ -34,7 +34,6 @@ struct Obj27E060;
 struct Battle2510E0Object6;
 struct Battle27B1F0Object3;
 struct Battle27B1F0Object5;
-class Battle30BE20Object3;
 struct Battle30BE20Object7;
 struct Battle30C2E0Object;
 struct Battle30D720Object4;
@@ -155,7 +154,7 @@ struct Battle30BE20Object7
     u8 unk00[0x58];
     s32 unk58;
     u8 unk5c[0x230];
-    Battle30BE20Object3* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x2D1];
     u8 unk561;
     u8 unk562[0xE];
@@ -165,91 +164,6 @@ struct Battle30BE20Object7
     s32 unkb88;
     u8 unkb8c[0x134];
     u8 unkcc0[1];
-};
-
-class Battle30BE20Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
-class Battle30BE20Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 struct Battle30BE20Object9
@@ -293,7 +207,7 @@ s32 shoot_freya_shot(Battle30BE20Object7* self, Battle30BE20Object8* ref)
     {
         flight2->unk174 = self->unkb88;
         flight2->unk178 = self;
-        ((Battle30BE20Object2*)&flight2->unkd0)->func_slot2C();
+        ((BattleEffectOwner*)&flight2->unkd0)->link_owner();
         s32 action = self->unk561;
         flight2->unk198 = 1;
         flight2->unk19c = action;
@@ -301,18 +215,18 @@ s32 shoot_freya_shot(Battle30BE20Object7* self, Battle30BE20Object8* ref)
         flight2->unk2b5 = 1;
         flight2->unkd8 = 1;
         flight2->unkdc = 0x461C3C00;
-        set_hit_flash((Battle3B4160Object*)&flight2->unkd0, 0x27, 0);
-        Battle30BE20Object3* body_node = self->unk28c;
+        set_hit_flash((BattleEffectOwner*)&flight2->unkd0, 0x27, 0);
+        LibTransform* body_node = self->unk28c;
 
-        if (body_node->unk61 == 0)
+        if (body_node->matrix_ready == 0)
         {
-            body_node->func_slot60();
+            body_node->update_transform_matrix();
         }
 
-        node_position.x = body_node->unk9c;
-        float y = body_node->unkac;
+        node_position.x = body_node->transform.m[0][3];
+        float y = body_node->transform.m[1][3];
         node_position.y = y;
-        node_position.z = body_node->unkbc;
+        node_position.z = body_node->transform.m[2][3];
         node_position.w = 1.0f;
         set_vector((LibVector4*)&direction, D_3E3590[self->unk571].unk00, 0.0f, D_3E3590[self->unk571].unk04, 0.0f);
         vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), &direction, &direction);

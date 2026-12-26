@@ -37,6 +37,16 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Load the shot and find its animated node.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_lesser_demon_shot(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     s32 step;
     float color_time;
     void* animated_node;
@@ -85,6 +95,34 @@ public:
 
     virtual void start_special_in_reach();
 
+    /**
+     * @brief Begin a skill. In the air it is canceled.
+     * @param announces Nonzero to show the name of the skill.
+     * @param unused Unused.
+     */
+    void begin_lesser_demon_skill(s32 announces, s32 unused);
+
+    /**
+     * @brief Start a motion. Motion 10 has another version for the air.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend from the last motion.
+     * @param is_looping Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to keep the time of the last motion.
+     */
+    void set_lesser_demon_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time);
+
+    /**
+     * @brief Start the special attack when a character is in reach, but only on the ground.
+     * @return Whether it was started.
+     */
+    s32 start_lesser_demon_special_in_reach();
+
+    /**
+     * @brief Start a ring around the enemy.
+     * @param waves Holder of the rings.
+     */
+    void start_lesser_demon_wave(void* waves);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<Battle337800Object2> shot;
@@ -96,13 +134,6 @@ public:
     float vertical_speed;
     u8 unk2fd4[0xC];
 };
-
-/**
- * @brief Start a ring around the enemy.
- * @param self Enemy.
- * @param waves Holder of the rings.
- */
-void start_lesser_demon_wave(BattleLesserDemonActor* self, void* waves);
 
 /**
  * @brief Create the holder of the rings around the enemy.

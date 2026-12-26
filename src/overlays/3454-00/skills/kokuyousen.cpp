@@ -251,7 +251,6 @@ class BattlePlayerActor;
 class Battle2D2B30Object2;
 struct Battle2D30A0Object4;
 struct Battle2D3390Object2;
-struct Battle2D3390Object6;
 struct Battle3ADD30Object;
 
 float func_004CCBE0(void* object0, void* object1);

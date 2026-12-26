@@ -6,6 +6,8 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
+class LibTransform;
+
 struct Battle2D8380Object;
 class BattleEffect;
 
@@ -45,7 +47,7 @@ public:
     BattleEffectHandle<BattleEffect> radiation_bits[4];
     FieldVec4A aim_direction;
     void* gun_joint;
-    s32 support_joint;
+    LibTransform* support_joint;
     u8 has_shot;
     u8 is_aiming;
     u8 aim_flags;

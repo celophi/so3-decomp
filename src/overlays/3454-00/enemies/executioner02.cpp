@@ -25,7 +25,6 @@ struct BattlePartSet;
 struct Obj27E060;
 
 struct Battle344D10Object3;
-struct Battle344D10Object6;
 struct Battle345080Object7;
 
 extern u8 D_3E1E70[];
@@ -94,7 +93,7 @@ void BattleExecutioner02Actor::update_skill_2()
 
             if (ticks <= 0.0f)
             {
-                LibTransform* joint = (LibTransform*)control_joint3;
+                LibTransform* joint = control_joint3;
 
                 if (!joint->matrix_ready)
                 {
@@ -117,12 +116,6 @@ void BattleExecutioner02Actor::update_skill_2()
 
     battle_enemy_update_action(this);
 }
-
-struct Battle344D10Object6
-{
-    u8 unk00[0x208];
-    s32 unk208;
-};
 
 struct Battle344D10Object3
 {
@@ -159,8 +152,8 @@ void BattleExecutioner02Actor::update_skill_1()
 
             if (is_other_object(attack, 0) != 0)
             {
-                ((Battle344D10Object6*)attack->sound_emitter)->unk208 = (s32)sound_emitter;
-                allocate_sound_slots((Battle3B5AC0Object2*)&this->attack.object->unk290, 1);
+                attack->sound_emitter->parent_transform = (LibTransform*)((s32)sound_emitter);
+                allocate_sound_slots((BattleEffectOwner*)&this->attack.object->pool, 1);
                 s32 sound_handle = resident_sound_play_at(g_sound, 0x1FC, this->attack.object->sound_emitter, 0, 0, 0x7F, 0);
                 Battle344D10Object3* attack_sound = (Battle344D10Object3*)this->attack.object->sounds;
 
@@ -217,8 +210,8 @@ void BattleExecutioner02Actor::update_special_attack_1()
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;
@@ -331,7 +324,7 @@ void BattleExecutioner02Actor::update_attack()
 
                     if (i == 1)
                     {
-                        allocate_sound_slots((Battle3B5AC0Object2*)&attack->unk290, 1);
+                        allocate_sound_slots((BattleEffectOwner*)&attack->pool, 1);
                         s32 result = resident_sound_play_at(g_sound, 0x1FB, (LibTransform*)((u32)(s32)attack->sound_emitter), 0, 0, 0x7F, 0);
                         Battle345080Object7* attack_sound = (Battle345080Object7*)attack->sounds;
 
@@ -356,7 +349,7 @@ void BattleExecutioner02Actor::update_attack()
         switch (action_step)
         {
         case 0:
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)this->target->sound_emitter, (FieldVec4A*)&direction);
+            get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(this, &direction, 0.25f);
             aim_position = this->target->position;

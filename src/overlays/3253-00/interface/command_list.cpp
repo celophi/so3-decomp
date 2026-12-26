@@ -362,22 +362,9 @@ void update_command_slide_in(Battle227D40Object2* self)
     self->unk13c = 128.0f * (1.0f - ee_abs(x - goal_x) / 256.0f);
 }
 
-struct Battle227E70Part
-{
-    u8 unk00[0x2C];
-    float unk30;
-    u8 unk34[0x10];
-    float unk44;
-    float unk48;
-    float unk4c;
-    u8 unk50[0xE];
-    s8 unk5e;
-    u8 unk5f[0x5];
-};
-
 struct Battle227E70Number
 {
-    Battle227E70Part parts[3];
+    LibImageAnimation parts[3];
     float unk120;
     float unk124;
     u8 unk128[0x8];
@@ -449,7 +436,7 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
             bottom = (s32)(offset_y + (18.0f + y) * scale_y);
             left = (s32)(offset_x + (-24.0f + x) * scale_x);
             left2 = (s32)(offset_x + (-40.0f + x) * scale_x);
-            float width = (float)(u32)D_1B60A0[self->unk15c] * self->parts[1].unk30;
+            float width = (float)(u32)D_1B60A0[self->unk15c] * self->parts[1].scale_x;
             s32 right = (s32)(offset_x + scale_x * (84.0f + width + x));
             s32 right2 = (s32)(offset_x + scale_x * (68.0f + width + x));
             float opacity = (1.0f - distance) * alpha;
@@ -470,16 +457,16 @@ void draw_command_entry(Battle227E70Number* self, Battle227E70Packet* packet, Ba
         }
 
         float size = self->unk134 > 0.0f ? self->unk134 : distance < 1.0f ? 128.0f - 48.0f * distance : 80.0f;
-        self->parts[1].unk44 = size;
-        self->parts[1].unk48 = size;
-        self->parts[1].unk4c = size;
-        self->parts[0].unk44 = size;
-        self->parts[0].unk48 = size;
-        self->parts[0].unk4c = size;
-        self->parts[2].unk44 = size;
-        self->parts[2].unk48 = size;
-        self->parts[2].unk4c = size;
-        self->parts[0].unk5e = self->unk13c == 0 ? -1 : 9;
+        self->parts[1].red = size;
+        self->parts[1].green = size;
+        self->parts[1].blue = size;
+        self->parts[0].red = size;
+        self->parts[0].green = size;
+        self->parts[0].blue = size;
+        self->parts[2].red = size;
+        self->parts[2].green = size;
+        self->parts[2].blue = size;
+        self->parts[0].clut_offset = self->unk13c == 0 ? -1 : 9;
         float shade;
 
         if (self->unk140 < 0.0f)
@@ -519,24 +506,6 @@ struct Battle228320Object4
     u32 unk938;
 };
 
-struct Battle228320Object
-{
-    u8 unk00[0x134];
-    s32 unk134;
-    s32 unk138;
-    s32 unk13c;
-    u8 unk140[0x4];
-    s32 unk144;
-    s32 unk148;
-    s32 unk14c;
-    s32 unk150;
-    s32 unk154;
-    s32 unk158;
-    u8 unk15c;
-    u8 unk15d;
-    u8 unk15e;
-};
-
 /**
  * @brief Run the animation of the menu's command list, then that of its six commands.
  * @param self Command list.
@@ -555,7 +524,7 @@ void update_command_list(Battle228320Object4* self)
         turn_command_list((BattleCommandList*)self);
         break;
     case 4:
-        Battle228320Object* shown_entry = (Battle228320Object*)self->unkc0;
+        BattleCommandEntry* shown_entry = (BattleCommandEntry*)self->unkc0;
 
         if (self->unk90c == 0)
         {
@@ -563,15 +532,15 @@ void update_command_list(Battle228320Object4* self)
 
             do
             {
-                shown_entry->unk144 = 1;
-                shown_entry->unk148 = 0;
-                shown_index++;
-                shown_entry->unk134 = 0;
-                shown_entry->unk138 = 0;
-                shown_entry->unk14c = 0;
+                shown_entry->state = 1;
                 shown_entry->unk154 = 0;
-                shown_entry->unk150 = 0;
+                shown_index++;
+                shown_entry->unk140 = 0;
+                shown_entry->unk144 = 0;
                 shown_entry->unk158 = 0;
+                shown_entry->unk160 = 0;
+                shown_entry->unk15c = 0;
+                shown_entry->unk164 = 0;
                 shown_entry++;
             } while (shown_index < 6);
 
@@ -584,7 +553,7 @@ void update_command_list(Battle228320Object4* self)
 
         break;
     case 5:
-        Battle228320Object* hidden_entry = (Battle228320Object*)self->unkc0;
+        BattleCommandEntry* hidden_entry = (BattleCommandEntry*)self->unkc0;
 
         if (self->unk90c == 0)
         {
@@ -592,15 +561,15 @@ void update_command_list(Battle228320Object4* self)
 
             do
             {
-                hidden_entry->unk144 = 2;
-                hidden_entry->unk148 = 0;
-                hidden_index++;
-                hidden_entry->unk134 = 0;
-                hidden_entry->unk138 = 0;
-                hidden_entry->unk14c = 0;
+                hidden_entry->state = 2;
                 hidden_entry->unk154 = 0;
-                hidden_entry->unk150 = 0;
+                hidden_index++;
+                hidden_entry->unk140 = 0;
+                hidden_entry->unk144 = 0;
                 hidden_entry->unk158 = 0;
+                hidden_entry->unk160 = 0;
+                hidden_entry->unk15c = 0;
+                hidden_entry->unk164 = 0;
                 hidden_entry++;
             } while (hidden_index < 6);
 
@@ -616,23 +585,23 @@ void update_command_list(Battle228320Object4* self)
         if (self->unk90c == 0)
         {
             u32 blocked = self->unk938;
-            Battle228320Object* changed_entry = (Battle228320Object*)self->unkc0;
+            BattleCommandEntry* changed_entry = (BattleCommandEntry*)self->unkc0;
             s32 changed_index = 0;
 
             do
             {
-                changed_entry->unk144 = 6;
-                changed_entry->unk148 = 0;
-                s32 is_blocked = blocked & 1;
-                changed_entry->unk134 = 0;
-                changed_index++;
-                changed_entry->unk138 = 0;
-                changed_entry->unk14c = 0;
-                blocked >>= 1;
+                changed_entry->state = 6;
                 changed_entry->unk154 = 0;
-                changed_entry->unk150 = 0;
+                s32 is_blocked = blocked & 1;
+                changed_entry->unk140 = 0;
+                changed_index++;
+                changed_entry->unk144 = 0;
                 changed_entry->unk158 = 0;
-                changed_entry->unk154 = is_blocked;
+                blocked >>= 1;
+                changed_entry->unk160 = 0;
+                changed_entry->unk15c = 0;
+                changed_entry->unk164 = 0;
+                changed_entry->unk160 = is_blocked;
                 changed_entry++;
             } while (changed_index < 6);
 
@@ -723,7 +692,7 @@ void turn_command_list(BattleCommandList* list)
 struct Battle228640Object3
 {
     u8 unk00[0xC0];
-    Battle228320Object unkc0[6];
+    BattleCommandEntry unkc0[6];
     float unk900;
     u8 unk904[0x4];
     s32 unk908;
@@ -766,15 +735,15 @@ void close_command_list(Battle228640Object3* list)
                 index = 5;
             }
 
-            Battle228320Object* entry = &list->unkc0[index];
-            entry->unk144 = 4;
-            entry->unk148 = 0;
-            entry->unk134 = 0;
-            entry->unk138 = 0;
-            entry->unk14c = 0;
+            BattleCommandEntry* entry = &list->unkc0[index];
+            entry->state = 4;
             entry->unk154 = 0;
-            entry->unk150 = 0;
+            entry->unk140 = 0;
+            entry->unk144 = 0;
             entry->unk158 = 0;
+            entry->unk160 = 0;
+            entry->unk15c = 0;
+            entry->unk164 = 0;
 
             if (list->unk93c >= 0)
             {
@@ -801,7 +770,7 @@ void close_command_list(Battle228640Object3* list)
 struct Battle228780Object3
 {
     u8 unk00[0xC0];
-    Battle228320Object unkc0[6];
+    BattleCommandEntry unkc0[6];
     float unk900;
     u8 unk904[0x4];
     s32 unk908;
@@ -824,12 +793,12 @@ void open_command_list(Battle228780Object3* self)
     switch (self->unk90c)
     {
     case 0:
-        self->unkc0[0].unk15d = 0;
-        self->unkc0[1].unk15d = 0;
-        self->unkc0[2].unk15d = 0;
-        self->unkc0[3].unk15d = 0;
-        self->unkc0[4].unk15d = 0;
-        self->unkc0[5].unk15d = 0;
+        self->unkc0[0].is_visible = 0;
+        self->unkc0[1].is_visible = 0;
+        self->unkc0[2].is_visible = 0;
+        self->unkc0[3].is_visible = 0;
+        self->unkc0[4].is_visible = 0;
+        self->unkc0[5].is_visible = 0;
         self->unk938 = self->unk910 + 5;
         self->unk93c = 5;
         self->unk90c++;
@@ -853,17 +822,17 @@ void open_command_list(Battle228780Object3* self)
             }
 
             s32 row;
-            Battle228320Object* entry = &self->unkc0[index];
+            BattleCommandEntry* entry = &self->unkc0[index];
             row = self->unk93c;
-            entry->unk144 = 3;
-            entry->unk148 = 0;
-            entry->unk134 = 0;
-            entry->unk138 = 0;
-            entry->unk14c = 0;
+            entry->state = 3;
             entry->unk154 = 0;
-            entry->unk150 = 0;
+            entry->unk140 = 0;
+            entry->unk144 = 0;
             entry->unk158 = 0;
-            entry->unk13c = row;
+            entry->unk160 = 0;
+            entry->unk15c = 0;
+            entry->unk164 = 0;
+            entry->unk148 = row;
 
             if (self->unk93c >= 0)
             {
@@ -1041,30 +1010,6 @@ struct Battle228B60Object2
     u8 unk95c[0x4];
 };
 
-struct Battle228B60Object
-{
-    u8 unk00[0x1C];
-    float unk1c;
-    float unk20;
-    u8 unk24[0x3C];
-    u8 unk60[0x18];
-    u8 unk78[0x4];
-    float unk7c;
-    float unk80;
-    u8 unk84[0x3C];
-    u8 unkc0[0x1C];
-    float unkdc;
-    float unke0;
-    u8 unke4[0x44];
-    s32 unk128;
-    u8 unk12c[0x18];
-    s32 unk144;
-    u8 unk148[0x14];
-    s8 unk15c;
-    s8 unk15d;
-    s8 unk15e;
-};
-
 // TODO: this one only matches with loop-invariant motion off; I haven't worked out what the original did.
 #pragma push
 #pragma opt_loop_invariants off
@@ -1086,32 +1031,32 @@ s32 init_command_list(Battle228B60Object2* self)
         return 0;
     }
 
-    Battle228B60Object* entry = (Battle228B60Object*)self->unkc0;
+    BattleCommandEntry* entry = (BattleCommandEntry*)self->unkc0;
     s32 index = 0;
 
     do
     {
-        entry->unk128 = (s32)self->unk95c;
+        entry->finished_count = (s32)self->unk95c;
         ((LibImageAnimation*)entry)->lib_draw_state_init();
         ((LibImageAnimation*)entry)->set_display_chunk(index + 0x24);
         ((LibImageAnimation*)entry)->start(0);
-        entry->unk1c = 20.0f;
-        entry->unk20 = 16.0f;
-        ((LibImageAnimation*)entry->unk60)->lib_draw_state_init();
-        ((LibImageAnimation*)entry->unk60)->set_display_chunk(index + 0x2A);
-        ((LibImageAnimation*)entry->unk60)->start(0);
-        entry->unk7c = -20.0f;
-        entry->unk80 = 4.0f;
-        ((LibImageAnimation*)entry->unkc0)->lib_draw_state_init();
-        ((LibImageAnimation*)entry->unkc0)->set_display_chunk(0x21);
-        ((LibImageAnimation*)entry->unkc0)->start(0);
-        entry->unkdc = 20.0f;
-        entry->unke0 = 20.0f;
-        entry->unk144 = 0;
-        entry->unk15c = index;
-        entry->unk15e = 0;
+        entry->image.pivot_x = 20.0f;
+        entry->image.pivot_y = 16.0f;
+        (&entry->label)->lib_draw_state_init();
+        (&entry->label)->set_display_chunk(index + 0x2A);
+        (&entry->label)->start(0);
+        entry->label.pivot_x = -20.0f;
+        entry->label.pivot_y = 4.0f;
+        (&entry->blocked_mark)->lib_draw_state_init();
+        (&entry->blocked_mark)->set_display_chunk(0x21);
+        (&entry->blocked_mark)->start(0);
+        entry->blocked_mark.pivot_x = 20.0f;
+        entry->blocked_mark.pivot_y = 20.0f;
+        entry->state = 0;
+        entry->command = index;
+        entry->is_blocked = 0;
         index++;
-        entry->unk15d = 0;
+        entry->is_visible = 0;
         entry++;
     } while (index < 6);
 

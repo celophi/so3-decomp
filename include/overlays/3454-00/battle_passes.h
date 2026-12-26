@@ -45,7 +45,7 @@ public:
     u8 unkc4[0x4];
     u64 texture_register;
     u64 clamp_register;
-    s32 opacity;
+    float opacity;
     float center_x;
     float center_y;
     u8 unke4[0xC];

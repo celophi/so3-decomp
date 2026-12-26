@@ -1,6 +1,7 @@
 #include "overlays/3454-00/skills/gravity_bullet_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -22,24 +23,23 @@ struct Battle2D8E10Object
 
 /**
  * @brief Go to the end of the bullet's motion and stop the effect on the ground.
- * @param self Bullet.
  */
-void fade_out_gravity_bullet(BattleGravityBulletEffect* self)
+void BattleGravityBulletEffect::fade_out_gravity_bullet()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        battle_set_part_frame(&self->part_set, 168.0f);
-        self->unk36d = 2;
-        Battle2D8E10Object* ground_effect = self->ground_effect.object;
+        battle_set_part_frame(&part_set, 168.0f);
+        second_step = 2;
+        Battle2D8E10Object* ground_effect = this->ground_effect.object;
 
         if (ground_effect != 0)
         {
             ground_effect->unkeb = 0;
-            self->has_ground_effect = 0;
+            has_ground_effect = 0;
         }
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 class BattleEffect;
@@ -47,8 +47,6 @@ class BattleEffect;
 struct BattlePartSet;
 
 struct Battle2D90D0Object2;
-struct Battle3B5870Object;
-
 class Battle2D8E80Object
 {
 public:
@@ -240,19 +238,11 @@ void create_gravity_bullet_rings(Battle2D8E80Object4* bullet)
         clear_vector((LibVector4*)&ring_values2);
         ring_values.x = ring_values.y = 100.0f;
         ring_values2.x = ring_values2.y = 800.0f;
-        Battle2B8E30Object3* first_ring = (Battle2B8E30Object3*)&rings->unk970;
+        BattleWaveMotion* first_ring = (BattleWaveMotion*)&rings->unk970;
 
-        first_ring->unk00 = ring_values;
-        vu0_scale_xyz(first_ring->unk10, &ring_values2, 0.5f);
-        first_ring->unk30 = -350.0f;
-        first_ring->unk34 = -180.0f;
-        first_ring->unk34 *= 0.5f;
-        Battle2B8E30Object3* second_ring = (Battle2B8E30Object3*)&rings->unk9b0;
-        second_ring->unk00 = ring_values;
-        vu0_scale_xyz(second_ring->unk10, &ring_values2, 0.5f);
-        second_ring->unk30 = -350.0f;
-        second_ring->unk34 = -180.0f;
-        second_ring->unk34 *= 0.5f;
+        first_ring->set(ring_values, ring_values2, -350.0f, -180.0f);
+        BattleWaveMotion* second_ring = (BattleWaveMotion*)&rings->unk9b0;
+        second_ring->set(ring_values, ring_values2, -350.0f, -180.0f);
 
         bool is_added = 0;
 
@@ -311,16 +301,6 @@ struct Battle2D90D0Object2
     u8 unk290[1];
 };
 
-class Battle2D90D0Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /**
  * @brief Update the bullet: it gets faster on its way and can hit until tick 145. An effect follows it on the ground while it is less than 250 units above it.
  * @param effect Bullet.
@@ -368,7 +348,7 @@ void update_gravity_bullet(s32 effect)
 
             if (self->unk36d == 1)
             {
-                test_effect_hit((Battle3B5870Object*)self->unk290, &new_position, 0xF, 4);
+                ((BattleEffectOwner*)self->unk290)->test_effect_hit(&new_position, 0xF, 4);
 
                 if (!(self->unk368 < 145.0f))
                 {
@@ -397,7 +377,7 @@ void update_gravity_bullet(s32 effect)
             {
                 stop_effect_emitters(ending_ground_effect->unk290);
 
-                if (!has_live_particles((Battle3B5CC0Object7*)ending_ground_effect->unk290))
+                if (!((BattleEffectOwner*)ending_ground_effect->unk290)->has_live_particles())
                 {
                     battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->unk46a, self->unk468);
                     self->unk464 = 0;
@@ -415,7 +395,7 @@ void update_gravity_bullet(s32 effect)
 
         if (is_done)
         {
-            ((Battle2D90D0Object3*)self->unk290)->func_slot0C();
+            ((BattleEffectOwner*)self->unk290)->release();
         }
     }
 }
@@ -509,8 +489,8 @@ s32 load_gravity_bullet(Battle2D9350Object2* self, void* model_data, s32 animati
 
     if (ground_effect != 0)
     {
-        ground_effect->unk298 = 0;
-        ground_effect->unk29c = 0;
+        ground_effect->end_mode = 0;
+        ground_effect->end_limit = 0;
         self->unk468 = settings.unk28;
         self->unk46a = settings.unk2a;
         self->unk46c = settings.unk2c;

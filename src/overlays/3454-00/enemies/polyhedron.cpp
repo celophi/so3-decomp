@@ -129,7 +129,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
             void* record = (void*)~0xF;
             record = (void*)(self->unk2f90 & (s32)record);
             record = (void*)((s32)D_3E1CE0 + (s32)record);
-            self->unk2fa0 = battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
+            self->unk2fa0 = ((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)self->unk60,
                                                        (Battle27BF90Object8*)self->unk90, self->unk50, (Battle27BF90Object9*)&self->unk2f94, 15.0f);
 
             if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) & 0xFF))
@@ -155,7 +155,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
             resident_sound_play_at(g_sound, 0x1B7, self->unk58, 0, 0, 0x7F, 0);
             self->unk2fa0 = 0;
             self->unkf16 = 1;
-            try_instant_defeat((BattleActor*)self, 1, 0.0f);
+            ((BattleActor*)self)->try_instant_defeat(1, 0.0f);
             self->unk570++;
         }
 
@@ -172,55 +172,53 @@ struct Battle34BCD0Object2
 
 /**
  * @brief Turn the polyhedron to its target between two moments of the motion, then finish the skill like a normal action.
- * @param self Enemy that acts.
  * TODO: My guess is that this is a charge at the target.
  */
-void func_0034BCD0(BattlePolyhedronActor* self)
+void BattlePolyhedronActor::func_0034BCD0()
 {
     Battle34BCD0Object2 direction;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&self->part_set) < 48.0f))
+        if (!(battle_get_part_frame(&part_set) < 48.0f))
         {
-            resident_sound_play_at(g_sound, 0x210, self->sound_emitter, 0, 0, 0x7F, 0);
-            self->action_step++;
+            resident_sound_play_at(g_sound, 0x210, sound_emitter, 0, 0, 0x7F, 0);
+            action_step++;
         }
 
         break;
     case 1:
-        func_004CCBE0(&self->rotation, &direction);
-        turn_direction_by_yaw_pitch(&self->position, (void*)((s32)self->target + 0x60), (Battle3AE190Object*)&direction, 0.12217305f, 0.0f);
+        func_004CCBE0(&rotation, &direction);
+        turn_direction_by_yaw_pitch(&position, (void*)((s32)target + 0x60), (Battle3AE190Object*)&direction, 0.12217305f, 0.0f);
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
         func_004CEE30(&angles, &direction, 0.0f);
-        lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
 
-        if (!(battle_get_part_frame(&self->part_set) < 82.0f))
+        if (!(battle_get_part_frame(&part_set) < 82.0f))
         {
-            self->action_step++;
+            action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    battle_enemy_update_action();
 }
 
 /**
  * @brief Play a motion. The second kind of polyhedron replaces most motions by the standing one.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  * @param blend_frames Frames to blend from the old motion.
  */
-void set_polyhedron_motion(BattlePolyhedronActor* self, s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
+void BattlePolyhedronActor::set_polyhedron_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
 {
     s32 new_motion = motion;
 
-    if (self->variant >> 4 != 0)
+    if (variant >> 4 != 0)
     {
         switch (new_motion)
         {
@@ -239,7 +237,7 @@ void set_polyhedron_motion(BattlePolyhedronActor* self, s32 motion, bool is_loop
         }
     }
 
-    set_actor_motion(self, new_motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(new_motion, blend_frames, is_looping, keeps_time);
 }
 
 /**
@@ -258,7 +256,7 @@ void BattlePolyhedronActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant and the kind from the character id, then look up the joints. */

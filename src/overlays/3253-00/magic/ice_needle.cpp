@@ -118,65 +118,6 @@ public:
     virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
 };
 
-class Battle387B00Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle387B00Object10
 {
     u8 unk00[0x8];
@@ -305,25 +246,25 @@ void create_ice_needle(BattleMagicScript* self)
         {
             BattleActorBody* target_actor = (BattleActorBody*)self->targets[0];
             needle->target = target_actor;
-            needle->unk338 = self->caster;
+            needle->attacker = self->caster;
             static_cast<BattleEffectOwner&>(*needle).link_owner();
             needle->attack_kind = 0;
             needle->attack_index = 5;
-            Battle387B00Object7* hand = (Battle387B00Object7*)self->caster->control_joint2;
+            LibTransform* hand = (LibTransform*)self->caster->control_joint2;
 
             if (hand == 0)
             {
                 func_115C20(286, D_3E89F8, 0x18A88, 0, 0, 0, 0);
             }
 
-            if (hand->unk61 == 0)
+            if (hand->matrix_ready == 0)
             {
-                hand->func_slot60();
+                hand->update_transform_matrix();
             }
 
-            position.x = hand->unk9c;
-            position.y = hand->unkac;
-            position.z = hand->unkbc;
+            position.x = hand->transform.m[0][3];
+            position.y = hand->transform.m[1][3];
+            position.z = hand->transform.m[2][3];
             position.w = 1.0f;
             clear_vector((LibVector4*)&angles);
 
@@ -369,7 +310,7 @@ void create_ice_needle(BattleMagicScript* self)
 
                 if (slot >= 0)
                 {
-                    needle->tail_line = self->effects[11].effect;
+                    needle->tail_line = (Battle387660Object3*)self->effects[11].effect;
                     set_slot(&self->effects[needle_index & 0xFF], slot, 2);
                     has_failed = false;
                     start_model_effect_sequencer((BattleFireBoltEffect*)needle,
@@ -443,24 +384,6 @@ public:
     virtual void func_slot58();
 
     virtual void func_slot5C(void* value0, s32 value1);
-};
-
-class Battle388210Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
 };
 
 /**
@@ -542,18 +465,18 @@ void update_ice_needle_spell(BattleMagicScript* self)
                                 hit_particles->func_slot5C(&needle->hit_position, 4);
                             }
 
-                            Battle388210Object3* hit_place = (Battle388210Object3*)operator new(0x210, 140, D_3E89F8);
+                            LibTransform* hit_place = (LibTransform*)operator new(0x210, 140, D_3E89F8);
 
                             if (hit_place != 0)
                             {
-                                hit_place = (Battle388210Object3*)func_004DD1F0(hit_place);
+                                hit_place = (LibTransform*)func_004DD1F0(hit_place);
                             }
 
                             if (hit_place != 0)
                             {
                                 FieldVec4A position = needle->position;
-                                hit_place->func_slot20(&position);
-                                void* sequencer = start_transform_sequencer((LibTransform*)hit_place,
+                                hit_place->set_translation_vector((const LibVector4*)&position);
+                                void* sequencer = start_transform_sequencer(hit_place,
                                                                             (void*)battle_get_indexed_entry(&self->data, 5), 1);
 
                                 if (sequencer == 0)
@@ -602,11 +525,11 @@ void update_ice_needle_spell(BattleMagicScript* self)
             self->step_delay += g_frame_ticks;
             break;
         case 3:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
@@ -615,14 +538,14 @@ void update_ice_needle_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer;
             time += g_frame_ticks;
 
             if (!(time < 60.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             self->timer = time;

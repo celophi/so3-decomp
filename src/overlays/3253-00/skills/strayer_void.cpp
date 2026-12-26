@@ -59,7 +59,7 @@ void BattleStrayerVoidEffect::update()
     FieldVec4A hit_point;
     FieldVec4A offset;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C38B0((Battle3C83D0Object6*)this);
         s32 i = 0;
@@ -111,13 +111,13 @@ void BattleStrayerVoidEffect::update()
             func_004E8EE0(spin_rotation, &angles);
         }
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (get_motion_marker(&part_set, (float*)&marker))
             {
                 set_motion_repeat(&part_set, 1);
-                unk36f++;
+                third_step++;
                 return;
             }
 
@@ -154,10 +154,10 @@ void BattleStrayerVoidEffect::update()
                             distance *= reach;
                             hit_point.x += offset.x * distance;
                             hit_point.z += offset.z * distance;
-                            ((BattleActor*)unk338)->unk543_bits.overrides_silent_hit = 1;
-                            ((BattleActor*)unk338)->unk543_bits.silent_hit = 1;
-                            battle_apply_attack_hit((BattleActor*)unk338, target, &hit_point, attack_kind, attack_index, &hit_origin, 0x1A, 0, 0);
-                            ((BattleActor*)unk338)->unk543_bits.overrides_silent_hit = 0;
+                            ((BattleActor*)attacker)->overrides_silent_hit = 1;
+                            ((BattleActor*)attacker)->silent_hit = 1;
+                            battle_apply_attack_hit((BattleActor*)attacker, target, &hit_point, attack_kind, attack_index, &hit_origin, 0x1A, 0, 0);
+                            ((BattleActor*)attacker)->overrides_silent_hit = 0;
                         }
 
                         if (!get_actor_disable_flags(target))
@@ -173,7 +173,7 @@ void BattleStrayerVoidEffect::update()
 
             if (is_ending)
             {
-                unk36f++;
+                third_step++;
             }
 
             break;
@@ -580,7 +580,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
@@ -606,8 +606,8 @@ void update_strayer_void_skill(BattleFaytActor* self)
                     {
                         effect->hit_mode = 2;
                         effect->hit_interval = 20.0f;
-                        effect->unk290 = 2;
-                        effect->unk294 = slot;
+                        effect->pool = 2;
+                        effect->slot = slot;
                         has_failed = 0;
                         self->unk2ee8 = 1;
                         self->ability_effect.pool = 2;
@@ -625,7 +625,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
             }
         }
 
-        self->ability_effect.object = (BattleGeneralAttack*)effect;
+        self->ability_effect.object = effect;
 
         if (effect == 0)
         {
@@ -777,7 +777,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
                     effect3->rotation = new_rotation;
                 }
 
-                LibTransform* transform = (LibTransform*)self->sound_emitter;
+                LibTransform* transform = self->sound_emitter;
                 transform->set_translation_vector((LibVector4*)&place);
                 transform->update_transform_matrix();
                 mark_transpose_current(transform);
@@ -790,7 +790,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
                     effect_position.y -= 150.0f;
                     warp->position = effect_position;
                     warp->target = self;
-                    warp->unk338 = self;
+                    warp->attacker = self;
                     static_cast<BattleEffectOwner&>(*warp).link_owner();
                     warp->has_filters = 1;
                     bool has_failed = 1;
@@ -803,11 +803,11 @@ void update_strayer_void_skill(BattleFaytActor* self)
                         {
                             warp->ends_itself = 1;
                             warp->waits_for_particles = 1;
-                            warp->unk298 = 3;
-                            warp->unk29c = 0;
-                            warp->unk290 = 2;
+                            warp->end_mode = 3;
+                            warp->end_limit = 0;
+                            warp->pool = 2;
                             has_failed = 0;
-                            warp->unk294 = slot;
+                            warp->slot = slot;
                         }
                     }
 

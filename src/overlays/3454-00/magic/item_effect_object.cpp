@@ -1,6 +1,7 @@
 #include "overlays/3454-00/magic/item_effect_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
@@ -20,7 +21,7 @@ struct Battle3AE210Object;
 class Battle3B2750Object11;
 
 extern FieldVec4A D_3DDD30[];
-extern u8 D_3DDD60[];
+extern FieldVec4A D_3DDD60[];
 extern float D_3DDD90[];
 extern float D_3DDDA0[];
 extern float D_3DDDB0[];
@@ -244,14 +245,6 @@ public:
     float unk9e4;
 };
 
-struct Battle376050Object5
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
-};
-
 struct Battle376050Object9
 {
     u8 unk00[0x10];
@@ -373,20 +366,12 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
         ring_position = actor->unk60;
         ring_position.y -= 75.0f;
         ring->func_slot20(&ring_position);
-        Battle376050Object5* end_shape = (Battle376050Object5*)&ring->unk970;
-        ring->unk970 = D_3DDD30[size];
-        vu0_scale_xyz(end_shape->unk10, (void*)((s32)((Battle376050Object6*)D_3DDD60) + size * 0x10), 0.5f);
-        end_shape->unk30 = -400.0f;
-        end_shape->unk34 = 0.0f;
-        end_shape->unk34 *= 0.5f;
+        BattleWaveMotion* end_shape = (BattleWaveMotion*)&ring->unk970;
+        end_shape->set(D_3DDD30[size], D_3DDD60[size], -400.0f, 0.0f);
         clear_vector((LibVector4*)&start_size);
         clear_vector((LibVector4*)&start_speed);
-        Battle376050Object5* start_shape = (Battle376050Object5*)&ring->unk9b0;
-        start_shape->unk00 = start_size;
-        vu0_scale_xyz(start_shape->unk10, &start_speed, 0.5f);
-        start_shape->unk30 = -400.0f;
-        start_shape->unk34 = 0.0f;
-        start_shape->unk34 *= 0.5f;
+        BattleWaveMotion* start_shape = (BattleWaveMotion*)&ring->unk9b0;
+        start_shape->set(start_size, start_speed, -400.0f, 0.0f);
         bool was_added = 0;
 
         if (ring->func_slot108(start_shape, end_shape) != 0)
@@ -429,14 +414,6 @@ struct Battle376410Object5
 {
     u8 unk00[0x60];
     FieldVec4A unk60;
-};
-
-struct Battle376410Object2
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
 };
 
 /**
@@ -496,20 +473,12 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
         ring_position = actor->unk60;
         ring_position.y -= 75.0f;
         ring->func_slot20(&ring_position);
-        Battle376410Object2* end_shape = (Battle376410Object2*)&ring->unk970;
-        ring->unk970 = D_3DDD30[size];
-        vu0_scale_xyz(end_shape->unk10, (void*)((s32)((Battle376050Object6*)D_3DDD60) + size * 0x10), 0.5f);
-        end_shape->unk30 = -400.0f;
-        end_shape->unk34 = 0.0f;
-        end_shape->unk34 *= 0.5f;
+        BattleWaveMotion* end_shape = (BattleWaveMotion*)&ring->unk970;
+        end_shape->set(D_3DDD30[size], D_3DDD60[size], -400.0f, 0.0f);
         clear_vector((LibVector4*)&start_size);
         clear_vector((LibVector4*)&start_speed);
-        Battle376410Object2* start_shape = (Battle376410Object2*)&ring->unk9b0;
-        start_shape->unk00 = start_size;
-        vu0_scale_xyz(start_shape->unk10, &start_speed, 0.5f);
-        start_shape->unk30 = -400.0f;
-        start_shape->unk34 = 0.0f;
-        start_shape->unk34 *= 0.5f;
+        BattleWaveMotion* start_shape = (BattleWaveMotion*)&ring->unk9b0;
+        start_shape->set(start_size, start_speed, -400.0f, 0.0f);
         bool was_added = 0;
 
         if (ring->func_slot108(start_shape, end_shape) != 0)
@@ -654,14 +623,6 @@ struct Battle376990Object6
     FieldVec4A unk60;
 };
 
-struct Battle376990Object2
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
-};
-
 /**
  * @brief Start the damaging blast that also hits friends, and spread a ring of light over the ground. Bigger blasts push harder.
  * @param blast Blast to work on.
@@ -679,7 +640,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
     s32 slot;
     Battle376050Object4* ring;
     FieldVec4A center;
-    Battle376990Object2* end_shape;
+    BattleWaveMotion* end_shape;
     FieldVec4A ring_direction;
     FieldVec4A ring_position;
     FieldVec4A start_size;
@@ -726,20 +687,12 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
         ring_position = actor->unk60;
         ring_position.y -= 75.0f;
         ring->func_slot20(&ring_position);
-        end_shape = (Battle376990Object2*)&ring->unk970;
-        ring->unk970 = D_3DDD30[size];
-        vu0_scale_xyz(end_shape->unk10, (void*)((s32)((Battle376050Object6*)D_3DDD60) + size * 0x10), 0.5f);
-        end_shape->unk30 = -400.0f;
-        end_shape->unk34 = 0.0f;
-        end_shape->unk34 *= 0.5f;
+        end_shape = (BattleWaveMotion*)&ring->unk970;
+        end_shape->set(D_3DDD30[size], D_3DDD60[size], -400.0f, 0.0f);
         clear_vector((LibVector4*)&start_size);
         clear_vector((LibVector4*)&start_speed);
-        Battle376990Object2* start_shape = (Battle376990Object2*)&ring->unk9b0;
-        start_shape->unk00 = start_size;
-        vu0_scale_xyz(start_shape->unk10, &start_speed, 0.5f);
-        start_shape->unk30 = -400.0f;
-        start_shape->unk34 = 0.0f;
-        start_shape->unk34 *= 0.5f;
+        BattleWaveMotion* start_shape = (BattleWaveMotion*)&ring->unk9b0;
+        start_shape->set(start_size, start_speed, -400.0f, 0.0f);
         was_added = 0;
 
         if (ring->func_slot108(start_shape, end_shape) != 0)

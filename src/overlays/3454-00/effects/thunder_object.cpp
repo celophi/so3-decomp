@@ -417,7 +417,7 @@ public:
 
     float unk54;
     float unk58;
-    s32 unk5c;
+    float unk5c;
 };
 
 struct Battle397910Object4
@@ -716,14 +716,6 @@ void* func_003980B0(Battle3980B0Object* self)
     return self;
 }
 
-struct Battle398170Object3
-{
-    s32 unk00;
-    LibListSentinel* unk04;
-    u8 unk08[0x4];
-    s32 unk0c;
-};
-
 struct Battle398170ObjectBase
 {
     u8 unk00[0x18];
@@ -737,59 +729,29 @@ public:
     virtual void func_slot0C();
 };
 
-/**
- * @brief Destroy a thunder emitter and release its model and its grid.
- * @param self Emitter to destroy.
- * @param flags Positive to also free the memory.
- * @return The emitter.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00398170(Battle398170Object3* self, s16 flags)
+/** @brief Destroy a thunder emitter and release its model and its grid. */
+BattleThunderEmitter::~BattleThunderEmitter()
 {
-    if (self != 0)
+    BattleThunderEmitter* self = (BattleThunderEmitter*)this;
+    void* model = (void*)(s32)self->model;
+
+    if (model != 0)
     {
-        self->unk0c = (s32)D_16E140;
-        void* model = (void*)self->unk00;
-
-        if (model != 0)
-        {
-            lib_image_model_release((LibImageModel*)model);
-            ((Battle398170Object*)(self->unk00 + 0xAF0))->func_slot0C();
-        }
-
-        LibListSentinel* grid = self->unk04;
-
-        delete grid;
-
-        self->unk04 = 0;
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk0c = (s32)D_15EDA0;
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
+        lib_image_model_release((LibImageModel*)model);
+        ((Battle398170Object*)((s32)self->model + 0xAF0))->func_slot0C();
     }
 
-    return self;
+    LibListSentinel* grid = (LibListSentinel*)self->grid;
+
+    delete grid;
+
+    self->grid = 0;
+    FlushCache(0);
 }
 
-/**
- * @brief Create the thunder part of an effect without a model.
- * @param self Effect to work on.
- */
-void* func_00398230(FieldArgumentStore12* self)
+/** @brief Create the thunder part of an effect without a model. */
+BattleThunderEmitter::BattleThunderEmitter()
 {
-    self->unk0c = D_15EDA0;
-    self->unk00 = 0;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk0c = D_16E140;
-    return self;
 }
 
 struct Battle398260Object2
@@ -1831,11 +1793,11 @@ void update_thunder_emission(LibImageModel* self)
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             emit_thunder_strands_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 

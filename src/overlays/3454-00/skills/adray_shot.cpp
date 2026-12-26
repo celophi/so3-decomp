@@ -80,8 +80,8 @@ struct Battle2F1420Object2
     u8 unk4f5[0x3];
     s8 unk4f8;
     u8 unk4f9[0x17];
-    Battle2F1420Object3* unk510;
-    Battle2F1420Object3* unk514;
+    LibBlendTarget* unk510;
+    LibBlendTarget* unk514;
     float unk518;
     u8 unk51c[0x14];
     float unk530;
@@ -98,14 +98,6 @@ struct Battle2F1420Object2
 struct Battle2F1420Object
 {
     float unk00;
-};
-
-struct Battle2F1420Object3
-{
-    u8 unk00[0x30];
-    u8 unk30[1956];
-    float unk7d4;
-    float unk7d8;
 };
 
 struct Battle2F1420Object4
@@ -129,7 +121,7 @@ void BattleAdrayShot::update()
     FieldVec4A target_position;
     FieldVec4A direction;
     FieldVec4A zero_velocity;
-    Battle2F1420Object3* cylinder;
+    LibBlendTarget* cylinder;
     Battle2F1420Object4* rotation_or_charge;
     u8 pause_mask = self->unk2a4;
     BattleStatus* status = g_battle->status;
@@ -168,11 +160,11 @@ void BattleAdrayShot::update()
 
             if (index == 1)
             {
-                cylinder->unk7d8 = phase;
+                cylinder->unk7d0.z = phase;
             }
             else
             {
-                cylinder->unk7d4 = phase;
+                cylinder->unk7d0.y = phase;
             }
         }
 
@@ -208,8 +200,8 @@ void BattleAdrayShot::update()
 
     do
     {
-        Battle2F1420Object3* spun_cylinder = node_view->unk510;
-        rotation_or_charge = (Battle2F1420Object4*)spun_cylinder->unk30;
+        LibBlendTarget* spun_cylinder = node_view->unk510;
+        rotation_or_charge = (Battle2F1420Object4*)&spun_cylinder->orientation;
 
         if (spun_cylinder != 0)
         {

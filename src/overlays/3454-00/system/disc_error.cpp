@@ -408,117 +408,48 @@ public:
     virtual void func_slot10();
 };
 
-/**
- * @brief Remove the panels, the texts and the screen fade, then destroy the disc error object.
- * @param self Disc error object, or null.
- * @param should_free Free the storage when positive.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_disc_error(Battle1F3320Object2* self, s16 should_free)
+/** @brief Remove the panels, the texts and the screen fade, then destroy the disc error object. */
+BattleDiscError::~BattleDiscError()
 {
-    if (self != 0)
+    for (s32 slot = 0; slot < 2; slot++)
     {
-        self->unk00 = (s32)D_15BEE0;
+        void* panel = (void*)unk24[slot];
 
-        for (s32 slot = 0; slot < 2; slot++)
+        if (panel != 0)
         {
-            void* panel = (void*)self->unk24[slot];
-
-            if (panel != 0)
-            {
-                resident_enqueue_object(g_resident_release_queues, panel);
-            }
-
-            void* text = (void*)self->unk2c[slot];
-
-            if (text != 0)
-            {
-                resident_enqueue_object(g_resident_release_queues, text);
-            }
+            resident_enqueue_object(g_resident_release_queues, panel);
         }
 
-        Battle1F3320Object* fade = self->unk34;
+        void* text = (void*)unk2c[slot];
 
-        if (fade != 0)
+        if (text != 0)
         {
-            lib_object_detach_owner(fade);
-            self->unk34->func_slot10();
-            self->unk34 = 0;
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
-        }
-
-        if (should_free > 0)
-        {
-            operator delete(self);
+            resident_enqueue_object(g_resident_release_queues, text);
         }
     }
 
-    return self;
+    Battle1F3320Object* fade = unk34;
+
+    if (fade != 0)
+    {
+        lib_object_detach_owner(fade);
+        unk34->func_slot10();
+        unk34 = 0;
+    }
 }
 
-struct Battle1F3440Object
+/** @brief Construct the disc error object with no message shown. */
+BattleDiscError::BattleDiscError()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2c;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-};
-
-/**
- * @brief Construct the disc error object with no message shown.
- * @param self Storage.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_disc_error(Battle1F3440Object* self)
-{
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15BEE0;
+    BattleDiscError* self = (BattleDiscError*)this;
     self->unk14 = 0;
     self->unk18 = 0;
     self->unk1c = 0;
     self->unk20 = 0;
-    self->unk24 = 0;
-    self->unk2c = 0;
-    self->unk28 = 0;
-    self->unk30 = 0;
+    self->unk24[0] = 0;
+    self->unk2c[0] = 0;
+    self->unk24[1] = 0;
+    self->unk2c[1] = 0;
     self->unk34 = 0;
     self->unk38 = 0;
-    return self;
 }

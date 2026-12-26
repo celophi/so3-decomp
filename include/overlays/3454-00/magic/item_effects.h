@@ -3,13 +3,6 @@
 
 #include "types.h"
 
-struct Battle3779E0Object;
-
-/**
- * @brief Make the index of the file with the item effects.
- * @param self Item effect player.
- * @param file File to index.
- */
-void set_item_effect_data(Battle3779E0Object* self, void* file);
+class BattleItemEffectPlayer;
 
 #endif

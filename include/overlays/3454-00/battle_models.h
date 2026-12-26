@@ -3,11 +3,15 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_model_settings.h"
+#include "overlays/3454-00/battle_vu0.h"
 #include "overlays/lib/emission.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/render_buffer.h"
 #include "sdk/main/libkernl_00121940.h"
+
+class BattleActor;
+struct Battle3A3620Object;
 
 /** Image model whose update can be suspended, with vtable D_15D3E0 in main data. */
 class BattleMaskedImageModel : public LibImageModel
@@ -74,10 +78,10 @@ public:
 };
 
 /** Model with vtable D_15E490 in main data. */
-class BattleClass15E490 : public LibModel
+class BattleSteppedModel : public LibModel
 {
 public:
-    virtual ~BattleClass15E490();
+    virtual ~BattleSteppedModel();
 
     /**
      * @brief Build the camera's stepped matrices once per frame, then build the model's packet.
@@ -301,9 +305,9 @@ public:
     void* texture;
     float fade_time;
     float bounds_radius;
-    s32 elapsed_time;
+    float elapsed_time;
     s32 time_offset;
-    s32 unk938;
+    s32 blend_mode;
     s32 uv_start;
     s32 uv_end;
     s8 unk944;
@@ -329,7 +333,7 @@ public:
     virtual s32 owner_slot08();
 
     u8 unk950[0x8];
-    s32 radius;
+    float radius;
     s32 color;
     s8 side_count;
     s8 unk961;
@@ -354,7 +358,7 @@ public:
     void* sines;
     void* cosines;
     float height;
-    s32 radius;
+    float radius;
     float pulse_speed;
     s32 color;
     float pulse_position;
@@ -364,6 +368,91 @@ public:
     u8 has_pulse_ended;
     s8 is_pulsing;
     u8 unk975[0xB];
+};
+
+/** How one circle of a shock wave grows and fades. The size and the alpha are added to the ones the circle starts with. */
+struct BattleWaveMotion
+{
+    FieldVec4A velocity;
+    FieldVec4A acceleration;
+    FieldVec4A size;
+    float alpha_speed;
+    float alpha_acceleration;
+    float alpha;
+    u8 unk3c[0x4];
+
+    /**
+     * @brief Set how the circle grows and fades.
+     * @param new_velocity Speed to grow with.
+     * @param change Change of the speed per second.
+     * @param new_alpha_speed Speed to fade with.
+     * @param alpha_change Change of the fade speed per second.
+     */
+    void set(const FieldVec4A& new_velocity, const FieldVec4A& change, float new_alpha_speed, float alpha_change)
+    {
+        velocity = new_velocity;
+        vu0_scale_xyz(&acceleration, &change, 0.5f);
+        alpha_speed = new_alpha_speed;
+        alpha_acceleration = alpha_change;
+        alpha_acceleration *= 0.5f;
+    }
+};
+
+/** One circle of a wave: how it starts, grows and fades. A wave is the band between two of them. */
+struct BattleWaveRing
+{
+    BattleWaveRing()
+    {
+    }
+
+    FieldVec4A velocity;
+    FieldVec4A acceleration;
+    FieldVec4A growth;
+    float alpha_speed;
+    float alpha_acceleration;
+    float radius;
+    float height;
+    float alpha;
+    u32 color;
+    u8 unk48[0x8];
+};
+
+/** One wave of a BattleMultiWaveModel. */
+struct BattleWave
+{
+    BattleWave()
+    {
+    }
+
+    FieldVec4A center;
+    float age;
+    u8 is_running;
+    u8 is_local;
+    u8 unk16[0xA];
+};
+
+/** Attack that a wave carries. */
+struct BattleWaveHitSettings
+{
+    BattleActor* attacker;
+    s32 attack_kind;
+    s32 attack_index;
+    float interval;
+#ifndef SO3_BATTLE_3253
+    float power;
+#endif
+};
+
+/** What battle_create_multi_wave needs to know about a wave. */
+struct BattleMultiWaveSettings
+{
+    BattleWaveRing rings[2];
+    FieldVec4A position;
+    s32 segment_count;
+    s16 texture_region;
+    s16 texture_setting;
+    s32 end_mode;
+    float end_limit;
 };
 
 /** BattleBufferedModel with vtable D_16E8C0 in main data. */
@@ -387,12 +476,12 @@ public:
 #endif
     s32 unka08;
     u8 unka0c[0x30];
-    FieldVec4A* rings;
-    FieldVec4A* waves;
-    void* sines;
-    void* cosines;
+    BattleWaveRing* rings;
+    BattleWave* waves;
+    float* sines;
+    float* cosines;
     FieldVec4A* ground_points;
-    u8 wave_count[0x4];
+    s32 wave_count;
     s8 segment_count;
     s8 is_spinning;
     s8 ends_when_idle;
@@ -419,9 +508,9 @@ public:
     virtual s32 owner_slot08();
 
     FieldVec4A* points;
-    s32 light;
+    Battle3A3620Object* light;
     float brightness;
-    s32 half_size;
+    float half_size;
     s32 color;
     s32 segment_count;
     u8 unk968[0x8];
@@ -451,7 +540,7 @@ public:
 
     virtual void build_disc();
 
-    s32 radius;
+    float radius;
     s32 center_color;
     s32 edge_color;
     s32 segment_count;
@@ -488,7 +577,7 @@ public:
 
     virtual s32 get_corner_uv();
 
-    s32 outer_radius;
+    float outer_radius;
     s32 outer_alpha;
     s32 outer_color;
     s32 inner_radius;
@@ -519,18 +608,8 @@ public:
 
     virtual float calculate_end();
 
-    FieldVec4A outer_velocity;
-    FieldVec4A outer_acceleration;
-    FieldVec4A outer_size;
-    float outer_alpha_speed;
-    float outer_alpha_acceleration;
-    u8 unk9a8[0x8];
-    FieldVec4A inner_velocity;
-    FieldVec4A inner_acceleration;
-    FieldVec4A inner_size;
-    float inner_alpha_speed;
-    float inner_alpha_acceleration;
-    u8 unk9e8[0x8];
+    BattleWaveMotion outer;
+    BattleWaveMotion inner;
     FieldVec4A spin_velocity;
     FieldVec4A spin_acceleration;
     u8 unka10[0x98];
@@ -571,7 +650,7 @@ public:
         fade_in_rate = 0.0f;
         unkac4 = 0.0f;
         segment_count = 20;
-        unk938 = 2;
+        blend_mode = 2;
         FieldVec4A zero;
         clear_vector((LibVector4*)&zero);
         *(FieldVec4A*)&base_color_factor = zero;
@@ -609,7 +688,7 @@ public:
         emission_rate = 1.0f;
         emission_count = 0;
         primitive = 0;
-        unkb28 = 2;
+        blend_mode = 2;
         start_radius = 0;
         image_file = 0;
         image_index = 0;
@@ -632,7 +711,7 @@ public:
     float emission_rate;
     float emission_count;
     s32 primitive;
-    s32 unkb28;
+    s32 blend_mode;
     float start_radius;
 };
 

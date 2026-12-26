@@ -72,10 +72,10 @@ void cure_poison(BattleActor* self, s32 quiet)
 
         remove_character_flags(target2, 8);
 
-        if (self->unk544_bits.silent_hit != 0)
+        if (self->has_poison_tint != 0)
         {
-            start_condition_tint((Battle280310Object4*)self, 5, scale);
-            self->unk544_bits.silent_hit = 0;
+            start_condition_tint((BattleActor*)self, 5, scale);
+            self->has_poison_tint = 0;
         }
     }
 
@@ -98,7 +98,7 @@ void poison_actor(BattleActor* self, s32 force)
 {
     float scale;
 
-    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0) && force == 0)
+    if ((g_battle->app->is_invincible != 0 || self->unkc98 != 0) && force == 0)
     {
         return;
     }
@@ -112,7 +112,7 @@ void poison_actor(BattleActor* self, s32 force)
                 return;
             }
 
-            if (is_actor_invincible((BattleActor*)self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->status_resistance > resident_random_below(0xFF))
+            if (is_actor_invincible(self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->status_resistance > resident_random_below(0xFF))
             {
                 return;
             }
@@ -146,10 +146,10 @@ void poison_actor(BattleActor* self, s32 force)
             LibCharacterRecord* target2 = self->record;
             add_character_flags(target2, 8);
 
-            if (self->unk544_bits.silent_hit == 0)
+            if (self->has_poison_tint == 0)
             {
-                start_condition_tint((Battle280310Object4*)self, 2, scale);
-                self->unk544_bits.silent_hit = 1;
+                start_condition_tint((BattleActor*)self, 2, scale);
+                self->has_poison_tint = 1;
             }
 
             if ((BattlePoisonEffect*)self->poison_effect == 0)
@@ -299,10 +299,10 @@ void cure_petrification(BattleActor* self)
         remove_character_flags(record, 4);
         resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
 
-        if (self->unk544_bits.overrides_silent_hit != 0)
+        if (self->has_petrify_tint != 0)
         {
-            start_condition_tint((Battle280310Object4*)self, 3, 45.0f);
-            self->unk544_bits.overrides_silent_hit = 0;
+            start_condition_tint((BattleActor*)self, 3, 45.0f);
+            self->has_petrify_tint = 0;
         }
     }
 }
@@ -367,11 +367,14 @@ public:
     u8 unk04[0x58];
     LibTransform* unk58;
     u8 unk5c[0x4E4];
-    union
-    {
-        u8 unk544;
-        BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x1B];
     u8 unk557;
 
@@ -446,10 +449,10 @@ void petrify_actor(Battle293600Object2* self, s32 force)
 
             add_character_flags(self->unkb84, 4);
 
-            if (self->unk544_bits.overrides_silent_hit == 0)
+            if (self->has_petrify_tint == 0)
             {
-                start_condition_tint((Battle280310Object4*)self, 0, scale);
-                self->unk544_bits.overrides_silent_hit = 1;
+                start_condition_tint((BattleActor*)self, 0, scale);
+                self->has_petrify_tint = 1;
             }
 
             battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
@@ -487,28 +490,28 @@ void end_freeze(BattleActor* self, s32 shatter, s32 quiet)
             resident_sound_play_at(g_sound, 0x1A8, self->sound_emitter, 0, 0, 0x80, 0xAF0);
             resident_sound_play_at(g_sound, 0x190, self->sound_emitter, 0, 0, 0x70, 0x1B58);
 
-            if (self->unk544_bits.has_experience_bonus != 0)
+            if (self->has_freeze_tint != 0)
             {
-                start_condition_tint((Battle280310Object4*)self, 4, 1.0f);
-                self->unk544_bits.has_experience_bonus = 0;
+                start_condition_tint((BattleActor*)self, 4, 1.0f);
+                self->has_freeze_tint = 0;
             }
         }
         else if (quiet != 0)
         {
-            if (self->unk544_bits.has_experience_bonus != 0)
+            if (self->has_freeze_tint != 0)
             {
-                start_condition_tint((Battle280310Object4*)self, 4, 1.0f);
-                self->unk544_bits.has_experience_bonus = 0;
+                start_condition_tint((BattleActor*)self, 4, 1.0f);
+                self->has_freeze_tint = 0;
             }
         }
         else
         {
             resident_sound_play_at(g_sound, 0x17B, self->sound_emitter, 0, 0, 0x7F, 0);
 
-            if (self->unk544_bits.has_experience_bonus != 0)
+            if (self->has_freeze_tint != 0)
             {
-                start_condition_tint((Battle280310Object4*)self, 4, 45.0f);
-                self->unk544_bits.has_experience_bonus = 0;
+                start_condition_tint((BattleActor*)self, 4, 45.0f);
+                self->has_freeze_tint = 0;
             }
         }
     }
@@ -593,7 +596,7 @@ struct Battle293B60Object3LayoutMade : Battle293B60Object3LayoutInit
  */
 void freeze_actor(BattleActor* self, s32 force)
 {
-    if (g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0)
+    if (g_battle->app->is_invincible != 0 || self->unkc98 != 0)
     {
         return;
     }
@@ -607,7 +610,7 @@ void freeze_actor(BattleActor* self, s32 force)
                 return;
             }
 
-            if (is_actor_invincible((BattleActor*)self) != 0 || self->status_resistance > func_0010D570(0xFF))
+            if (is_actor_invincible(self) != 0 || self->status_resistance > func_0010D570(0xFF))
             {
                 return;
             }
@@ -639,10 +642,10 @@ void freeze_actor(BattleActor* self, s32 force)
                         play_emitter_sound(self->sound_emitter, 0x1A7, 0x7F, 0);
                     }
 
-                    if (self->unk544_bits.has_experience_bonus == 0)
+                    if (self->has_freeze_tint == 0)
                     {
-                        start_condition_tint((Battle280310Object4*)self, 1, 30.0f);
-                        self->unk544_bits.has_experience_bonus = 1;
+                        start_condition_tint((BattleActor*)self, 1, 30.0f);
+                        self->has_freeze_tint = 1;
                     }
 
                     battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
@@ -653,9 +656,9 @@ void freeze_actor(BattleActor* self, s32 force)
 
                         if (target != 0)
                         {
-                            if (start_freeze_effect((Battle3BBBB0Object*)target, (BattleActor*)self))
+                            if (start_freeze_effect((Battle3BBBB0Object*)target, self))
                             {
-                                self->freeze_effect = (void*)target;
+                                self->freeze_effect = target;
                                 return;
                             }
 
@@ -931,7 +934,7 @@ void cure_paralysis(BattleActor* self, s32 quiet)
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void paralyze_actor(BattleActor* self, bool force)
 {
-    if ((g_battle->app->is_invincible != 0 || ((BattleActor*)self)->unkc98 != 0) && !force)
+    if ((g_battle->app->is_invincible != 0 || self->unkc98 != 0) && !force)
     {
         return;
     }
@@ -953,7 +956,7 @@ void paralyze_actor(BattleActor* self, bool force)
             return;
         }
 
-        if (is_actor_invincible((BattleActor*)self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->status_resistance > resident_random_below(0xFF))
+        if (is_actor_invincible(self) != 0 || is_out_of_battle((const BattleObjectB84*)self) || self->status_resistance > resident_random_below(0xFF))
         {
             return;
         }

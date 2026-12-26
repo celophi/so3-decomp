@@ -5,8 +5,8 @@
 #include "overlays/3454-00/battle_pools.h"
 
 struct Battle3CA1E0Object4;
-class BattleClass15FA70;
-class BattleClass170350;
+class BattleParticleBurst;
+class BattleBurstEffect;
 struct Battle3CBEB0Object4;
 struct Battle3CCF20Grid;
 struct Battle3CD610Object2;
@@ -21,7 +21,7 @@ struct Battle3D3C60Object2;
 struct Battle3D44C0Object2;
 struct Battle3D5280Object2;
 struct Battle3D60E0Object2;
-class BattleClass170350;
+class BattleBurstEffect;
 class BattlePoolCell16DCC8;
 
 /**
@@ -36,14 +36,14 @@ void update_particle_burst(Battle3CA1E0Object4* self);
  * @param first_size Size for the first emitter.
  * @param second_size Size for the second emitter.
  */
-void set_burst_particle_sizes(BattleClass170350* self, float first_size, float second_size);
+void set_burst_particle_sizes(BattleBurstEffect* self, float first_size, float second_size);
 
 /**
  * @brief Add a burst to the list and give it the emitters.
  * @param self Effect to work on.
  * @param burst Burst to add.
  */
-void add_burst(BattleClass170350* self, BattleClass15FA70* burst);
+void add_burst(BattleBurstEffect* self, BattleParticleBurst* burst);
 
 /**
  * @brief Advance the tile animation of one spark.

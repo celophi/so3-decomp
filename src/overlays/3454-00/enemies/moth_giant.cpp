@@ -31,7 +31,6 @@ struct Battle32BC30Object12;
 struct Battle32BC30Object3;
 struct Battle32BC30Object4;
 class Battle32BC30Object5;
-struct Battle32BC30Object7;
 struct Battle32BC30Object9;
 
 extern u8 D_3E2780[];
@@ -284,7 +283,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
         flight->unk1e2 = 0;
         flight->unk2a8 = 30.0f;
         flight->unk2b9 = 1;
-        set_hit_flash((Battle3B4160Object*)flight->unkd0, 7, 0);
+        ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(7, 0);
         trail_settings.unk0c = 96.0f;
         trail_settings.unk1c = 0;
         trail_settings.unk20 = 8.0f;
@@ -320,7 +319,7 @@ void BattleMothGiantActor::update_skill_1()
     {
     case 0:
         skill_effect.object =
-            ((BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2790, 0, 0, (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f));
+            ((BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2790, 0, 0, (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f));
 
         BattleEffect* effect = skill_effect.get();
 
@@ -342,7 +341,7 @@ void BattleMothGiantActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 struct Battle32B8B0Object4
@@ -449,7 +448,7 @@ void BattleMothGiantActor::update_attack()
         }
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 /**
@@ -472,23 +471,29 @@ void BattleMothGiantActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 struct Battle32BC30Object8
 {
     u8 unk00[0x541];
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
     u8 unk542[0x2];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x19];
     u8 unk55e;
     u8 unk55f[0x2];
@@ -648,19 +653,11 @@ struct Battle32BC30Object6
     }
 };
 
-struct Battle32BC30Object7
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 struct Battle32BC30Object9
 {
     u8 unk00[0x52];
     u16 unk52;
 };
-
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Let the particles of the emitters hit the opponents they touch.
@@ -673,7 +670,7 @@ void BattleMothGiantActor::update()
     Battle32BC30Object8* self = (Battle32BC30Object8*)this;
     FieldVec4A hit_position;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -706,20 +703,20 @@ void BattleMothGiantActor::update()
                                     if (particles != 0)
                                     {
                                         s32 particle_count = particles->unk00;
-                                        Battle32BC30Object7* characters = (Battle32BC30Object7*)g_battle->app->characters;
+                                        BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
                                         s32 i2 = 0;
 
                                         while (i2 < 0xB)
                                         {
-                                            void* member = (void*)characters->unk78[i2];
+                                            void* member = (void*)(int)characters->actors[i2];
 
-                                            if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0)
+                                            if (member != 0 && ((BattleActor*)member)->battle_get_side(0) == 0)
                                             {
                                                 float hit_delay = self->unk2fb0[i2];
 
                                                 if (hit_delay <= 0.0f)
                                                 {
-                                                    if (!battle_actor_is_down((BattleActor*)member))
+                                                    if (!((BattleActor*)member)->battle_actor_is_down())
                                                     {
                                                         if (!is_out_of_battle((const BattleObjectB84*)member))
                                                         {
@@ -745,10 +742,10 @@ void BattleMothGiantActor::update()
                                                                         }
                                                                     }
 
-                                                                    self->unk541_bits.ignores_gravity = 1;
+                                                                    self->overrides_hit_sound = 1;
                                                                     self->unk5bc = self->unkbf8[attack_action]->unk52;
-                                                                    battle_apply_attack_hit(self, member, &hit_position, 1, attack_action, 0, 0x100, 0, 0);
-                                                                    self->unk541_bits.ignores_gravity = 0;
+                                                                    ((BattleActor*)self)->battle_apply_attack_hit((BattleActor*)member, &hit_position, 1, attack_action, 0, 0x100, 0, 0);
+                                                                    self->overrides_hit_sound = 0;
                                                                     particles->clear(i3);
                                                                     self->unk2fb0[i2] = 30.0f;
                                                                     break;

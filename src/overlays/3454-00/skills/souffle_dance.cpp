@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/souffle_dance.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -19,15 +22,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2B7DA0Object2;
-struct Battle2B7C80Object
-{
-    u8 unk00[0x470];
-    u8 unk470[128];
-    s32 unk4f0;
-    u8 unk4f4[0x10];
-    s8 unk504;
-};
-
 struct Battle2B7C80Object4
 {
     s32 unk00;
@@ -59,7 +53,7 @@ void stop_souffle_dance(BattlePeppitaActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2B7C80Object* effect = (Battle2B7C80Object*)self->ability_effect.object;
+        BattleSouffleDanceEffect* effect = (BattleSouffleDanceEffect*)self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -67,9 +61,9 @@ void stop_souffle_dance(BattlePeppitaActor* self)
 
             if (is_loaded != 0)
             {
-                Battle2B7C80Object2* members = (Battle2B7C80Object2*)effect->unk470;
-                effect->unk504 = 1;
-                s32 member_count = effect->unk4f0;
+                Battle2B7C80Object2* members = (Battle2B7C80Object2*)&effect->unk470;
+                effect->is_ending = 1;
+                s32 member_count = effect->member_count;
 
                 for (s32 i = 0; i < member_count; i++)
                 {
@@ -165,18 +159,21 @@ public:
     virtual s32 func_slot7C();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
     FieldVec4A unk90;
     u8 unka0[0x150];
     u8 unk1f0[854];
-    union
-    {
-    u8 unk546;
-    Battle2B17D0Object3Bits546 unk546_bits;
-    };
+    u8 ignores_invincibility : 1;
+    u8 has_dodge_invincibility : 1;
+    u8 unk546_2 : 1;
+    u8 unk546_3 : 1;
+    u8 unk546_4 : 1;
+    u8 unk546_5 : 1;
+    u8 unk546_6 : 1;
+    u8 unk546_7 : 1;
     u8 unk547[0x29];
     u8 unk570;
     u8 unk571[0x143];
@@ -311,13 +308,13 @@ void update_souffle_dance_skill(Battle2B7DA0Object4* self)
             if (self->unk6b4 < 120.0f)
             {
                 self->unk6b4 = 120.0f;
-                self->unk546_bits.bit1 = 0;
+                self->has_dodge_invincibility = 0;
             }
         }
         else if (self->unk6b4 < 60.0f)
         {
             self->unk6b4 = 60.0f;
-            self->unk546_bits.bit1 = 0;
+            self->has_dodge_invincibility = 0;
         }
 
         Battle2B7DA0Object2* new_effect = (Battle2B7DA0Object2*)new (0) BattleSouffleDanceEffect;
@@ -355,7 +352,7 @@ void update_souffle_dance_skill(Battle2B7DA0Object4* self)
             effect->unk500 = battle_get_indexed_entry((BattleIndexedData*)record, (s32)5);
             effect->unk458 = 0;
             bool has_failed = 1;
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
 
             if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0), battle_get_indexed_entry((BattleIndexedData*)record, (s32)1),
                                     0, 0) &

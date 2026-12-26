@@ -40,7 +40,6 @@ struct Obj27E060;
 
 struct Battle2647C0Object3;
 struct Battle361930Object2;
-class Battle361A40Object17;
 class Battle361A40Object3;
 class Battle3626D0Object14;
 struct Battle3A1B60Object2;
@@ -117,7 +116,7 @@ void start_dragoon_breath(BattleDragoonActor* self, Battle361930Object2* record,
 
         if (sequence_index >= 0)
         {
-            start_breath_sequencer((BattleBreathObject*)breath, (void*)battle_get_indexed_entry(records, sequence_index));
+            start_breath_sequencer(breath, (void*)battle_get_indexed_entry(records, sequence_index));
         }
     }
 
@@ -147,65 +146,6 @@ public:
     u8 unk64[0x6];
     s8 unk6a;
     s8 unk6b;
-};
-
-class Battle361A40Object17
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 s32 func_00100E70(u32 size, s32 line, const char* file);
@@ -244,8 +184,8 @@ void BattleDragoonActor::update_skill_3()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5090, (FieldVec4A*)&position,
-                                                                     (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5090, &position,
+                                                                     &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -257,7 +197,7 @@ void BattleDragoonActor::update_skill_3()
                 action_step++;
             }
 
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, sound_emitter, target->sound_emitter, &direction);
             battle_actor_turn_to(this, &direction, 0.5f);
             break;
         case 2:
@@ -340,7 +280,7 @@ void BattleDragoonActor::update_skill_3()
 
                     for (s32 i = 0; i < 0xB; i++)
                     {
-                        BattleActor* actor = (BattleActor*)characters->actors[i];
+                        BattleActor* actor = characters->actors[i];
 
                         if (actor != 0 && actor->is_enemy == 0 && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
@@ -365,23 +305,23 @@ void BattleDragoonActor::update_skill_3()
         {
         case 0:
             battle_enemy_play_voice(this, battle_random() % 100 < 50 ? 0x1107 : 0x1108);
-            unk541_bits.touches_ground = 1;
-            unk542_bits.ignores_invincibility = 1;
-            unk542_bits.overrides_silent_hit = 1;
+            overrides_knockback = 1;
+            overrides_knockback_power = 1;
+            overrides_knockback_resistance = 1;
             *(s32*)&knockback_forward = 0;
             knockback_up = 150.0f;
             knockback_power = (void*)0x20;
             knockback_resistance = 0;
-            Battle361A40Object17* target_node = (Battle361A40Object17*)target->body_joint;
+            LibTransform* target_node = target->body_joint;
 
-            if (target_node->unk61 == 0)
+            if (target_node->matrix_ready == 0)
             {
-                target_node->func_slot60();
+                target_node->update_transform_matrix();
             }
 
-            jump_end.x = target_node->unk9c;
-            jump_end.y = target_node->unkac;
-            jump_end.z = target_node->unkbc;
+            jump_end.x = target_node->transform.m[0][3];
+            jump_end.y = target_node->transform.m[1][3];
+            jump_end.z = target_node->transform.m[2][3];
             jump_end.w = 1.0f;
             action_step++;
             break;
@@ -509,7 +449,7 @@ void BattleDragoonActor::update_skill_2()
             action_step++;
         }
 
-        get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)this->target->sound_emitter, (FieldVec4A*)&direction);
+        get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
         battle_actor_turn_to(this, &direction, 0.5f);
         break;
     case 2:
@@ -596,9 +536,9 @@ void BattleDragoonActor::update_skill_1()
         switch (action_step)
         {
         case 0:
-            unk541_bits.touches_ground = 1;
-            unk542_bits.ignores_invincibility = 1;
-            unk542_bits.overrides_silent_hit = 1;
+            overrides_knockback = 1;
+            overrides_knockback_power = 1;
+            overrides_knockback_resistance = 1;
             *(s32*)&knockback_forward = 0;
             knockback_up = 97.0f;
             knockback_power = (void*)0x20;
@@ -828,13 +768,13 @@ void BattleDragoonActor::on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 0xD)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
-    unk541_bits.touches_ground = 0;
-    unk542_bits.ignores_invincibility = 0;
-    unk542_bits.overrides_silent_hit = 0;
+    overrides_knockback = 0;
+    overrides_knockback_power = 0;
+    overrides_knockback_resistance = 0;
 
     for (s32 i = 0; i < 2; i++)
     {

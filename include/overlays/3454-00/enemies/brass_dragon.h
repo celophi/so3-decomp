@@ -41,6 +41,18 @@ public:
 
     virtual void start_skill(s32 value0, s32 value1);
 
+    /**
+     * @brief Create an effect for the dragon and place it.
+     * @param records Records of the effect.
+     * @param position Position, or null.
+     * @param rotation Rotation, or null.
+     * @param parent Model it hangs on, or 0.
+     * @param handle Receives the effect slot and the effect, or null.
+     * @param duration Time it lasts, or 0 to keep it until it is released.
+     * @return Effect, or null if it could not be created.
+     */
+    void* create_brass_dragon_effect(Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
+
     s32 variant;
     BattleObjectRef<Battle35C220Object3> aura;
     BattleBreathObject* breath;
@@ -58,18 +70,5 @@ public:
  * @param radius Radius of the area.
  */
 void hit_actors_near_brass_dragon(Battle35B4B0Object4* self, FieldVec4A* position, float radius);
-
-/**
- * @brief Create an effect for the dragon and place it.
- * @param self Enemy that acts.
- * @param records Records of the effect.
- * @param position Position, or null.
- * @param rotation Rotation, or null.
- * @param parent Model it hangs on, or 0.
- * @param handle Receives the effect slot and the effect, or null.
- * @param duration Time it lasts, or 0 to keep it until it is released.
- * @return Effect, or null if it could not be created.
- */
-void* create_brass_dragon_effect(BattleBrassDragonActor* self, Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
 
 #endif

@@ -4,6 +4,7 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
@@ -62,29 +63,6 @@ struct Battle39F2E0Object7
     u8 unk14;
     s8 unk15;
     u8 unk16[0xA];
-};
-
-struct Battle39F2E0Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
 };
 
 struct Battle39F2E0Object3
@@ -192,7 +170,7 @@ void update_range_display(Battle39F2E0Object4* self)
                     Battle39F2E0Object7* wave = reset_entry(waves, wave_index);
                     wave->unk0 = waves->unk20;
                     wave->unk15 = 0;
-                    Battle39F2E0Object2* ring = (Battle39F2E0Object2*)reset_wave_ring((Battle39FE80Object2*)waves, wave_index);
+                    BattleWaveRing* ring = reset_wave_ring((BattleMultiWaveModel*)waves, wave_index);
                     float radius = self->unk4c;
                     float width;
 
@@ -207,16 +185,16 @@ void update_range_display(Battle39F2E0Object4* self)
 
                     float speed = self->unk50;
                     s32 color = (self->unk54 & 0xFFFFFF) | 0x60000000;
-                    ring->unk30 = -300.0f * speed;
-                    ring->unk34 = -100.0f * speed;
-                    ring->unk38 = radius;
-                    ring->unk3c = 25.0f + width;
-                    ring->unk44 = color;
-                    ring->unk80 = ring->unk30;
-                    ring->unk84 = ring->unk34;
-                    ring->unk88 = radius;
-                    ring->unk8c = 25.0f + -1.0f * width;
-                    ring->unk94 = color;
+                    ring->alpha_speed = -300.0f * speed;
+                    ring->alpha_acceleration = -100.0f * speed;
+                    ring->radius = radius;
+                    ring->height = 25.0f + width;
+                    ring->color = color;
+                    ring[1].alpha_speed = ring->alpha_speed;
+                    ring[1].alpha_acceleration = ring->alpha_acceleration;
+                    ring[1].radius = radius;
+                    ring[1].height = 25.0f + -1.0f * width;
+                    ring[1].color = color;
                     float size = width * speed;
                     FieldVec4A velocity;
                     clear_vector((LibVector4*)&velocity);
@@ -224,10 +202,10 @@ void update_range_display(Battle39F2E0Object4* self)
                     FieldVec4A acceleration;
                     clear_vector((LibVector4*)&acceleration);
                     acceleration.z = -5.5f * size;
-                    ring->unk00 = velocity;
-                    ring->unk10 = acceleration;
-                    ring->unk50 = velocity;
-                    ring->unk60 = acceleration;
+                    ring->velocity = velocity;
+                    ring->acceleration = acceleration;
+                    ring[1].velocity = velocity;
+                    ring[1].acceleration = acceleration;
                     show_entry(waves, wave_index);
                 }
             }
@@ -646,7 +624,7 @@ s32 create_range_display_models(void* display)
         bool are_waves_added = 0;
         waves->unka54 = self->unk60;
 
-        if (allocate_waves((Battle3A16D0Object3*)waves, 2) != 0)
+        if (allocate_waves((BattleMultiWaveModel*)waves, 2) != 0)
         {
             s32 texture = (s32)g_battle->app->clut_changer->unk00->unk220;
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));

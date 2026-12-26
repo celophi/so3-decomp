@@ -72,29 +72,29 @@ typedef struct LibSealedRecord
     u8 game_cleared;
     u16 variable_bits;
     u32 encoded_encounters;
-    u32 unk08;
+    u32 encoded_enemies_defeated;
     u32 unk0C;
-    u32 unk10;
-    u32 unk14;
-    u32 unk18;
+    u32 encoded_incapacitations;
+    u32 encoded_button_presses;
+    u32 encoded_killing_blows;
     u32 unk1C;
-    u32 unk20;
-    u32 unk24;
-    u32 unk28;
+    u32 encoded_angers;
+    u32 encoded_no_damage_win_streak;
+    u32 encoded_solo_win_streak;
     u32 unk2C;
-    u32 unk30;
-    u32 unk34;
-    u32 unk38;
+    u32 encoded_killing_blow_streak;
+    u32 encoded_rear_attack_streak;
+    u32 encoded_surrounded_streak;
     u32 unk3C;
-    u32 unk40;
-    u32 unk44;
-    u32 unk48;
+    u32 encoded_item_streak;
+    u32 encoded_single_blow_streak;
+    u32 encoded_escape_streak;
     // The older Field build (1070-00) seals a 0x50-byte record that ends here.
 #ifndef SO3_FIELD_1070
     u32 unk4C;
-    u32 unk50;
-    u32 unk54;
-    u32 unk58;
+    u32 encoded_cancel_bonuses;
+    u32 encoded_ethereal_queen_defeats;
+    u32 encoded_freya_defeats;
     u8 unk5C[8];
     u8 encoded_tail[LIB_RECORD_ENCODED_TAIL_SIZE];
 #endif
@@ -337,10 +337,10 @@ struct LibSystemSettings
     // map mode and the two low fields is a guess.
 #ifndef SO3_FIELD_1070
     u8 map_mode;
-    u8 unk24_low : 2;
-    u8 unk24_mid : 2;
+    u8 battle_camera_mode : 2;
+    u8 battle_camera_distance : 2;
 #endif
-    u8 unk24_bit4 : 1;
+    u8 battle_voices : 1;
     u8 vibration : 1;
     u8 unk24_bit6 : 1;
     u8 event_skip : 1;

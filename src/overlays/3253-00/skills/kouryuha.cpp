@@ -70,8 +70,8 @@ void update_albel_kouryuha(BattleAlbelActor* self)
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     attack->hit_interval = 8.0f;
                     has_failed = 0;
                     add_attack_window(attack, 8, 115.0f, 149.0f);

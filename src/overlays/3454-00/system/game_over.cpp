@@ -7,10 +7,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 
 struct Battle2087D0Object2;
-struct Battle2089F0Object6;
 class Battle208EB0Object;
-struct Battle209260Object8;
-
 extern float D_3DC0D0[];
 
 s32 func_0010CAA0(s32 value0);
@@ -142,15 +139,6 @@ void load_game_over_texture(void* object)
     }
 }
 
-struct Battle2089F0Object6
-{
-    u8 unk00[0x5E];
-    u16 unk5e;
-    u16 unk60;
-    u8 unk62[0x2E];
-    BattleData_68_90* unk90;
-};
-
 struct Battle2089F0Packet
 {
     s64 unk00;
@@ -200,41 +188,40 @@ static inline BattleImageRegion* get_second_image(s32 index)
 
 /**
  * @brief Fill the current packet with the four images of the screen.
- * @param self Game over screen.
  */
-void draw_game_over_screen(BattleGameOver* self)
+void BattleGameOver::draw_game_over_screen()
 {
-    LibPacketBuffer* buffer = self->packets[self->fill_index];
+    LibPacketBuffer* buffer = packets[fill_index];
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2(buffer, *(s64*)0x4ED330);
-    u16 page = ((Battle2089F0Object6*)g_battle->status)->unk5e;
-    u16 block = ((Battle2089F0Object6*)g_battle->status)->unk60;
+    u16 page = ((BattleStatus*)g_battle->status)->banner_image_address;
+    u16 block = ((BattleStatus*)g_battle->status)->banner_palette_address;
     resident_packet_set_tex0_2(buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2(buffer, (u64)page | 0x626C18000ULL | (u64)block << 37);
     Battle2089F0Packet* packet = (Battle2089F0Packet*)resident_packet_reserve(buffer, 12);
-    float scaleX = self->area_scale_x;
-    float scaleY = self->area_scale_y;
-    s32 x = self->viewport_left + (320.0f + self->x) * scaleX;
-    s32 y = self->viewport_top + 0.5f * (224.0f + self->y) * scaleY;
+    float scaleX = area_scale_x;
+    float scaleY = area_scale_y;
+    s32 x = viewport_left + (320.0f + this->x) * scaleX;
+    s32 y = viewport_top + 0.5f * (224.0f + this->y) * scaleY;
 
     for (s32 i = 0; i < 4; i++)
     {
         BattleImageRegion* image = get_second_image(i);
         s32 left = x - (s32)(0.5f * (float)image->width * scaleX);
         s32 top = y + scaleY * (0.5f * D_3DC0D0[i]);
-        packet->unk00 = self->sprite_tag;
-        packet->unk08 = self->unkf0;
-        float alpha = self->opacity;
+        packet->unk00 = sprite_tag;
+        packet->unk08 = unkf0;
+        float alpha = opacity;
 
         if (i == 0)
         {
-            alpha *= self->image_opacity;
+            alpha *= image_opacity;
         }
         else
         {
-            alpha *= self->text_opacity;
+            alpha *= text_opacity;
         }
 
         packet->unk10 = 0x256;
@@ -426,7 +413,7 @@ void BattleGameOver::update()
     if (!(self->unkb8 <= 0.0f) && self->unk12d != 0)
     {
         self->unkbc[self->unkbf] = 0;
-        draw_game_over_screen((BattleGameOver*)self);
+        ((BattleGameOver*)self)->draw_game_over_screen();
         self->unkbc[self->unkbf] = 1;
         self->unkbe = 1;
         return;
@@ -481,16 +468,6 @@ struct Battle209260Object8Bits24
     u8 bit0 : 4;
     u8 bit4 : 1;
     u8 bit5 : 3;
-};
-
-struct Battle209260Object8
-{
-    u8 unk00[0x24];
-    union
-    {
-    u8 unk24;
-    Battle209260Object8Bits24 unk24_bits;
-    };
 };
 
 /**
@@ -560,7 +537,7 @@ s32 set_up_game_over_screen(Battle209260Object6* self)
     self->unk10c = 0x3E23D70A;
     s32 victory_motion = g_battle->unk2f;
 
-    if (((Battle209260Object8*)g_battle->settings)->unk24_bits.bit4 != 0 && victory_motion != 0)
+    if (((LibSystemSettings*)g_battle->settings)->battle_voices != 0 && victory_motion != 0)
     {
         s32 voice = -1;
 

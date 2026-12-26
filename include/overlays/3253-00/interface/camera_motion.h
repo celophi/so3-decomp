@@ -2,39 +2,34 @@
 #define SO3_OVERLAYS_3253_00_INTERFACE_CAMERA_MOTION_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_camera.h"
 
-struct Battle248220Object2;
-struct Battle2484F0Object;
-struct Battle2485E0Object;
-struct Battle2485E0Object2;
-struct Battle2488C0Object;
-struct Battle248AA0Object;
-struct Battle249180Object;
-struct Battle2492C0Object6;
+class BattleCamera;
+class BattleCamera;
+class BattleCamera;
+class BattleCamera;
+class BattleCamera;
 class FieldVec4A;
+class LibTransform;
+class BattleCamera;
+class BattleCamera;
 class FieldVec4A;
-class Battle249560Object;
-struct Battle249620Object;
-struct Battle249640Object;
-class FieldVec4A;
-struct Battle249820Object2;
-struct Battle249AD0Object;
-struct Battle249C70Object3;
-struct Battle24A140Object;
+class BattleCamera;
+class BattleCamera;
+class BattleCamera;
 class BattleActor;
-struct BattleCamera;
 
 /**
  * @brief Show a dying boss: first together with the player, then past a player's shoulder, then from the front while turning.
  * @param self Battle camera.
  */
-void update_boss_dying_camera(Battle248220Object2* self);
+void update_boss_dying_camera(BattleCamera* self);
 
 /**
  * @brief Turn the camera's yaw towards its goal, slowly at first when the goal is far away.
  * @param self Battle camera.
  */
-void turn_camera_to_goal(Battle2484F0Object* self);
+void turn_camera_to_goal(BattleCamera* self);
 
 /**
  * @brief Place the camera's goal so that a near actor and a far actor sit at given places on the screen.
@@ -47,7 +42,7 @@ void turn_camera_to_goal(Battle2484F0Object* self);
  * @param near_height Part of the near actor's height the camera sits at.
  * @param far_height Part of the far actor's height the camera looks at.
  */
-void frame_two_actors(Battle2485E0Object* self, Battle2485E0Object2* near, Battle2485E0Object2* far, float width, float near_side, float far_side, float near_height, float far_height);
+void frame_two_actors(BattleCamera* self, BattleActor* near, BattleActor* far, float width, float near_side, float far_side, float near_height, float far_height);
 
 /**
  * @brief Place the camera's goal around an actor at the current yaw, far enough away to fit the actor's height.
@@ -55,7 +50,7 @@ void frame_two_actors(Battle2485E0Object* self, Battle2485E0Object2* near, Battl
  * @param actor Actor to look at.
  * @param preset Entry of the pitch and distance tables.
  */
-void place_camera_around_actor(Battle2488C0Object* self, BattleActor* actor, s32 preset);
+void place_camera_around_actor(BattleCamera* self, BattleActor* actor, s32 preset);
 
 /**
  * @brief Place the camera's goal so that both actors of a boss defeat shot fit on the screen.
@@ -63,20 +58,20 @@ void place_camera_around_actor(Battle2488C0Object* self, BattleActor* actor, s32
  * @param tilt_offset Pitch added to the computed one, in degrees.
  * @param margin Extra width kept around the actors; 1 adds 45 percent.
  */
-void frame_closeup_actors(Battle248AA0Object* self, float tilt_offset, float margin);
+void frame_closeup_actors(BattleCamera* self, float tilt_offset, float margin);
 
 /**
  * @brief Collect the players a boss defeat shot can show, starting with the one that ended the battle.
  * @param self Battle camera.
  */
-void collect_closeup_players(Battle249180Object* self);
+void collect_closeup_players(BattleCamera* self);
 
 /**
  * @brief Switch the battle camera to another mode and load the mode's delays and speeds.
  * Versus battles, the player's camera setting and an escape can change or block the request.
  * @param self Battle camera.
  */
-void set_camera_mode(Battle2492C0Object6* self, s32 value, s32 value2);
+void set_camera_mode(BattleCamera* self, s32 value, s32 value2);
 
 /**
  * @brief Shake the battle camera, unless a longer shake is running.
@@ -88,20 +83,20 @@ void start_battle_camera_shake(BattleCamera* self, FieldVec4A* object, FieldVec4
  * @brief Shake the battle camera from the place of a node.
  * @param self Battle camera.
  */
-void start_battle_camera_shake_at(void* self, void* object, Battle249560Object* object2, float amount, float amount2);
+void start_battle_camera_shake_at(void* self, void* object, LibTransform* object2, float amount, float amount2);
 
 /**
  * @brief Let the camera follow an actor.
  * @param self Battle camera.
  * @param actor Actor to follow; null keeps the current one.
  */
-void set_camera_actor(Battle249620Object* self, s32 actor);
+void set_camera_actor(BattleCamera* self, s32 actor);
 
 /**
  * @brief Let the camera follow an actor if it is the controlled one, or a standing one during an escape.
  * @param self Battle camera.
  */
-void follow_actor_with_camera(Battle249640Object* self, BattleActor* object);
+void follow_actor_with_camera(BattleCamera* self, BattleActor* object);
 
 /**
  * @brief Choose what the action camera shows and turn it sideways to the line between the actor and its subject.
@@ -130,24 +125,24 @@ void set_camera_focus(BattleCamera* self, FieldVec4A* position, s8 shape, float 
  * @param pivot_x X of the point to turn around.
  * @param pivot_z Z of the point to turn around.
  */
-void measure_fighter_bounds(Battle249820Object2* self, s32 side, float yaw, float pivot_x, float pivot_z);
+void measure_fighter_bounds(BattleCamera* self, s32 side, float yaw, float pivot_x, float pivot_z);
 
 /**
  * @brief Move the camera's distance scale and its roll towards their goals.
  * @param self Battle camera.
  */
-void move_camera_scale_and_roll(Battle249AD0Object* self);
+void move_camera_scale_and_roll(BattleCamera* self);
 
 /**
  * @brief Move the camera's position and target towards their goals, limited by the current speed.
  * @param self Battle camera.
  */
-void move_camera_to_goal(Battle249C70Object3* self);
+void move_camera_to_goal(BattleCamera* self);
 
 /**
  * @brief Move the camera's goal around or over parts of the stage that block the view of the followed actor.
  * @param self Battle camera.
  */
-void avoid_camera_obstacles(Battle24A140Object* self);
+void avoid_camera_obstacles(BattleCamera* self);
 
 #endif

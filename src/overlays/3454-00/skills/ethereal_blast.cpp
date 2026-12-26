@@ -67,14 +67,12 @@ void fade_out_ethereal_blast(Battle2B5C60Object2* self)
     self->unk364 += g_frame_ticks;
 }
 
-void test_effect_hit(Battle3B5870Object* self, void* object, u8 value, s8 value2);
-
 /** @brief Update the beam. It hits between the times 52 and 80, and its light fades when it ends. */
 void BattleEtherealBlastEffect::update()
 {
     FieldVec4A position;
 
-    if (!!has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (!!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
@@ -96,22 +94,22 @@ void BattleEtherealBlastEffect::update()
                     this->state = state + 1;
                 }
 
-                if (get_emitter_position((Battle3B5BE0Object3*)&unk290, &position, 1) == 0)
+                if (((BattleEffectOwner*)(&pool))->get_emitter_position(&position, 1) == 0)
                 {
                     position = ((BattleActor*)target)->position;
                     float height = ((BattleActor*)target)->height;
                     position.y -= 0.55f * height;
                 }
 
-                test_effect_hit((Battle3B5870Object*)&unk290, &position, 0xF, 4);
+                ((BattleEffectOwner*)(&pool))->test_effect_hit(&position, 0xF, 4);
             }
         }
-        else if (has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+        else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
     }
-    else if (light != 0 && unk36d == 0)
+    else if (light != 0 && second_step == 0)
     {
         float brightness = light_brightness * (1.0f - 0.05f * timer);
         brightness = ee_max(brightness, 0.0f);
@@ -119,10 +117,10 @@ void BattleEtherealBlastEffect::update()
 
         if (brightness == 0.0f)
         {
-            unk36d++;
+            second_step++;
         }
     }
-    else if (has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+    else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
     {
         static_cast<BattleEffectOwner&>(*this).release();
     }
@@ -152,26 +150,25 @@ struct Battle2B5FB0Object
 
 /**
  * @brief Stop the ability and let its beam fade.
- * @param self Fayt.
  */
-void stop_ethereal_blast(BattleFaytActor* self)
+void BattleFaytActor::stop_ethereal_blast()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2B5FB0Object* effect = (Battle2B5FB0Object*)self->ability_effect.object;
+        Battle2B5FB0Object* effect = (Battle2B5FB0Object*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -189,12 +186,12 @@ void stop_ethereal_blast(BattleFaytActor* self)
                 effect->unk368 = 0;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -307,7 +304,7 @@ public:
     u8 unk04[0x4C];
     s32 unk50;
     u8 unk54[0x4];
-    Battle2B60B0Object6* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x180];
@@ -328,12 +325,6 @@ public:
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
-};
-
-struct Battle2B60B0Object6
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
 };
 
 struct Battle2B60B0Object5
@@ -441,10 +432,10 @@ void update_ethereal_blast_skill(Battle2B60B0Object4* self)
     switch (self->unk570)
     {
     case 0:
-        end_enchant_weapon((BattleFaytActor*)self);
+        ((BattleFaytActor*)self)->end_enchant_weapon();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        void* record = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
 
         if (self->unkbb8 != 0)
         {
@@ -454,7 +445,7 @@ void update_ethereal_blast_skill(Battle2B60B0Object4* self)
 
         self->unkbb8 = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)7));
         position = self->unk60;
-        rotation = self->unk58->unk30;
+        rotation = *(FieldVec4A*)&self->unk58->orientation;
         settings.unk1c = 0;
         settings.unk18 = 0;
         settings.unk10 = 0;

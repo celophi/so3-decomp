@@ -28,7 +28,7 @@ struct Battle2686C0Object3
  * @param extra Passed on to the effect base.
  * @return 1 on success, otherwise 0.
  */
-s32 func_0026FF40(BattleClass15F0C0* self, void* model, s32 motion, s32 shape, s32 extra)
+s32 func_0026FF40(BattleContactEffect* self, void* model, s32 motion, s32 shape, s32 extra)
 {
     if (!load_effect((Battle3B31B0Object2*)self, model, motion, shape, extra))
     {
@@ -42,8 +42,8 @@ s32 func_0026FF40(BattleClass15F0C0* self, void* model, s32 motion, s32 shape, s
         return 0;
     }
 
-    self->unk290 = 2;
-    self->unk294 = handle;
+    self->pool = 2;
+    self->slot = handle;
     self->radius = 1.1f * ((Battle2686C0Object2*)self->shape.data)->unk30->unk1c;
     self->hit_mode = 1;
     self->hit_interval = 30.0f;

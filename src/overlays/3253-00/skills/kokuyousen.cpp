@@ -25,7 +25,7 @@
  */
 void hit_actor_with_kokuyousen(BattleKokuyousenEffect* effect, s32 origin, void* contact_point, void* actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&effect->unk290, origin, (s32)contact_point, (s32)actor);
+    hit_actor_with_effect((Battle3B41F0Object2*)&effect->pool, origin, (s32)contact_point, (s32)actor);
     effect->is_finished = 0;
 }
 
@@ -262,7 +262,7 @@ void update_kokuyousen_skill(BattleNelActor* self)
     {
         stop_nel_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_hold(&self->part_set, 1);
         self->action_step++;
@@ -305,8 +305,8 @@ void update_kokuyousen_skill(BattleNelActor* self)
                     effect->ends_itself = 1;
                     effect->waits_for_particles = 1;
                     effect->set_range(3, 0);
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     self->ability_effect.pool = 4;
                     self->ability_effect.slot = slot;
                     self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
@@ -377,8 +377,8 @@ void update_kokuyousen_skill(BattleNelActor* self)
                         has_failed = 0;
                         blade->hit_interval = 16.0f;
                         blade->hit_mode = 2;
-                        blade->unk290 = 2;
-                        blade->unk294 = slot;
+                        blade->pool = 2;
+                        blade->slot = slot;
                         self->kokuyousen_effect.pool = 2;
                         self->kokuyousen_effect.slot = slot;
                         self->kokuyousen_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);

@@ -11,7 +11,6 @@
 #include "overlays/3454-00/battle_body_parts.h"
 
 class Battle3A9DD0Object3;
-class Battle3A9DD0Object4;
 class Battle3AA370Object2;
 class Battle3AA370Object;
 class BattleActor;
@@ -25,162 +24,14 @@ struct RecordF5C;
 union BattleQuaternionView;
 extern u8 D_168BB0[];
 
-class Battle3A9DD0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(FieldVec4A* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0xE0];
-    FieldVec4A unk910;
-    u8 unk920[0x4];
-    s32 unk924;
-    u8 unk928[0x10];
-    s32 unk938;
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    u8 unk946;
-    u8 unk947[0x109];
-    s8 unka54;
-};
-
 struct Battle3A9DD0Object6
 {
     u8 unk00[0x30];
     FieldVec4A unk30;
     FieldVec4A unk40;
-    Battle3A9DD0Object2* unk50;
+    BattleMultiWaveModel* unk50;
     Battle3A9DD0Object3* unk54;
-    Battle3A9DD0Object4* unk58;
+    LibLight* unk58;
 };
 
 struct Battle3A9DD0Object8
@@ -249,55 +100,6 @@ public:
     virtual s32 func_slot0C(Battle3A9DD0Object14* params);
 
     virtual void func_slot10(Battle3A9DD0Object14* params);
-};
-
-class Battle3A9DD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    u8 unk04[0x21C];
-    float unk220;
-    float unk224;
-    float unk228;
-    float unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
 };
 
 struct Battle3A9DD0Object7
@@ -417,46 +219,46 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
     Battle3A9DD0Object3* spark_emitter;
     s32 texture;
     Battle3A9DD0Object6* self;
-    Battle3A9DD0Object2* waves;
+    BattleMultiWaveModel* waves;
     texture = (int)g_battle->app->clut_changer->unk00->unk220;
     // TODO: My guess is that the function got its object in another type; the registers only fit when self is set after the texture.
     self = (Battle3A9DD0Object6*)(s32)object;
-    waves = (Battle3A9DD0Object2*)func_00100E70(0xA60, 139, D_3EA240);
+    waves = (BattleMultiWaveModel*)func_00100E70(0xA60, 139, D_3EA240);
 
     if (waves != 0)
     {
-        waves = (Battle3A9DD0Object2*)(s32)func_0039B6A0((BattleEffectBody*)waves);
+        waves = (BattleMultiWaveModel*)(s32)func_0039B6A0((BattleEffectBody*)waves);
     }
 
     if (waves != 0)
     {
-        waves->unka54 = 0x20;
+        waves->segment_count = 0x20;
         bool is_added = false;
 
-        if (allocate_waves((Battle3A16D0Object3*)waves, 3) != 0)
+        if (allocate_waves((BattleMultiWaveModel*)waves, 3) != 0)
         {
-            waves->func_slot20(&self->unk30);
-            waves->unk910 = self->unk40;
-            waves->unk938 = 2;
-            waves->unk828 = 1;
-            waves->unk82c = 0x3E4CCCCD;
-            waves->unk924 = (int)g_battle->app->clut_changer->unk00->unk220;
+            waves->set_translation_vector((const LibVector4*)&self->unk30);
+            waves->facing = self->unk40;
+            waves->blend_mode = 2;
+            waves->end_mode = 1;
+            waves->end_limit = 0.2f;
+            waves->texture = (void*)((int)g_battle->app->clut_changer->unk00->unk220);
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
             func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
             Battle3A9DD0Object13* layout_view = layout.unk04;
-            waves->unk93c = layout_view->unk1b0;
-            waves->unk940 = layout_view->unk1b4;
+            waves->uv_start = layout_view->unk1b0;
+            waves->uv_end = layout_view->unk1b4;
             waves->unk946 = layout_view->unk1bc;
 
-            if (waves->func_slot108() != 0)
+            if (waves->owner_slot08() != 0)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, waves, 0, 2);
 
                 if (slot >= 0)
                 {
                     is_added = true;
-                    waves->unk820 = 2;
-                    waves->unk824 = slot;
+                    waves->pool = 2;
+                    waves->slot = slot;
                     self->unk50 = waves;
                 }
             }
@@ -464,7 +266,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
 
         if (!is_added)
         {
-            waves->func_slot10();
+            waves->destroy();
             waves = 0;
             func_0013DAA0(0);
         }
@@ -540,64 +342,64 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
         battle_show_debug_text(new (211, D_3EA240) BattleDebugText, D_3EA280);
     }
 
-    Battle3A9DD0Object4* light = (Battle3A9DD0Object4*)new (217, D_3EA240) Battle3A9DD0Object4LayoutMade2;
+    LibLight* light = (LibLight*)new (217, D_3EA240) Battle3A9DD0Object4LayoutMade2;
 
     if (light != 0)
     {
         self->unk58 = light;
-        light->func_slot20((s32)&self->unk30);
-        light->unk294 = 5;
-        light->unk28b = 2;
+        light->set_translation_vector((const LibVector4*)((s32)&self->unk30));
+        light->kind = 5;
+        light->falloff = 2;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float cutoff = light->unk27c;
-            float range = light->unk268;
-            light->unk280 = range * range / (cutoff * cutoff);
+            float cutoff = light->cutoff_distance;
+            float range = light->range;
+            light->cutoff_attenuation = range * range / (cutoff * cutoff);
             break;
         }
 
-        light->unk220 = 1.0f;
-        light->unk224 = 1.0f;
-        light->unk228 = 1.0f;
-        light->unk22c = 1.0f;
-        light->unk268 = 250.0f;
+        light->color.x = 1.0f;
+        light->color.y = 1.0f;
+        light->color.z = 1.0f;
+        light->color.w = 1.0f;
+        light->range = 250.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float cutoff2 = light->unk27c;
-            float range2 = light->unk268;
-            light->unk280 = range2 * range2 / (cutoff2 * cutoff2);
+            float cutoff2 = light->cutoff_distance;
+            float range2 = light->range;
+            light->cutoff_attenuation = range2 * range2 / (cutoff2 * cutoff2);
             break;
         }
 
-        light->unk298 = 3;
+        light->mask = 3;
         light->unk289 = 1;
         light->unk288 = 1;
         light->unk28e = 1;
-        light->unk28d = 1;
-        light->unk27c = 600.0f;
+        light->has_cutoff = 1;
+        light->cutoff_distance = 600.0f;
 
-        switch (light->unk28b)
+        switch (light->falloff)
         {
         case 0:
         case 1:
-            light->unk280 = light->unk268 / light->unk27c;
+            light->cutoff_attenuation = light->range / light->cutoff_distance;
             break;
         case 2:
-            float cutoff3 = light->unk27c;
-            float range3 = light->unk268;
-            light->unk280 = range3 * range3 / (cutoff3 * cutoff3);
+            float cutoff3 = light->cutoff_distance;
+            float range3 = light->range;
+            light->cutoff_attenuation = range3 * range3 / (cutoff3 * cutoff3);
             break;
         }
 

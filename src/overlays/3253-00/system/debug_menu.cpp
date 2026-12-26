@@ -158,9 +158,9 @@ static inline s32 pressed_buttons_of(const BattlePads* pads, s32 player)
  * @param settings Settings.
  * @return The setting, or zero for a wrong checksum.
  */
-static inline u8 is_full_active(const BattleData_4* settings)
+static inline u8 is_full_active(const LibSystemSettings* settings)
 {
-    if (settings->unka4 != (lib_compute_checksum(settings->unka6, &settings->unk26, (const u8*)&settings->unka4 - &settings->unk26) & 0xFFFF))
+    if (settings->checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (const u8*)&settings->checksum - &settings->checksum_start) & 0xFFFF))
     {
         return 0;
     }
@@ -173,13 +173,13 @@ static inline u8 is_full_active(const BattleData_4* settings)
  * @param settings Settings.
  * @param value New setting.
  */
-static inline void set_full_active(BattleData_4* settings, u8 value)
+static inline void set_full_active(LibSystemSettings* settings, u8 value)
 {
-    if (settings->unka4 == (lib_compute_checksum(settings->unka6, &settings->unk26, (const u8*)&settings->unka4 - &settings->unk26) & 0xFFFF))
+    if (settings->checksum == (lib_compute_checksum(settings->key, &settings->checksum_start, (const u8*)&settings->checksum - &settings->checksum_start) & 0xFFFF))
     {
         settings->unk27 = value;
-        settings->unka6 = resident_next_random_word();
-        settings->unka4 = lib_compute_checksum(settings->unka6, &settings->unk26, (const u8*)&settings->unka4 - &settings->unk26);
+        settings->key = resident_next_random_word();
+        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (const u8*)&settings->checksum - &settings->checksum_start);
     }
 }
 
@@ -376,7 +376,7 @@ void BattleDebugMenu::open()
     unk4c = 4.5f;
     unk50 = 0;
     unk54 = 0;
-    BattleData_18*& app = g_battle->app;
+    BattleApp*& app = g_battle->app;
     D_3D7D10[0].value = app->stops_enemies;
     D_3D7D10[1].value = app->stops_camera;
     D_3D7D10[2].value = app->has_quick_attacks;

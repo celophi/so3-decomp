@@ -58,32 +58,31 @@ void EquipTooltipFrame::draw()
 
 /**
  * @brief Show the tooltip with up to eight texts, once the cursor has rested long enough.
- * @param self Tooltip.
  * @param texts Text numbers, zero after the last one.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @param delay Ticks to wait.
  */
-void show_factor_tooltip(BattleFactorTooltip* self, Battle226F00Object8* texts, float x, float y, float delay)
+void BattleFactorTooltip::show_factor_tooltip(Battle226F00Object8* texts, float x, float y, float delay)
 {
-    if (texts->unk0 > 0 && self->visible == 0)
+    if (texts->unk0 > 0 && visible == 0)
     {
-        self->position_z += g_field_runtime->rate;
+        position_z += g_field_runtime->rate;
 
-        if (!(self->position_z < delay))
+        if (!(position_z < delay))
         {
-            self->position_x = x;
-            self->position_y = y;
-            self->factor_ids[0] = texts->unk0;
-            self->factor_ids[1] = texts->unk2;
-            self->factor_ids[2] = texts->unk4;
-            self->factor_ids[3] = texts->unk6;
-            self->factor_ids[4] = texts->unk8;
-            self->factor_ids[5] = texts->unka;
-            self->factor_ids[6] = texts->unkc;
-            self->factor_ids[7] = texts->unke;
-            self->state = 1;
-            self->visible = 1;
+            position_x = x;
+            position_y = y;
+            factor_ids[0] = texts->unk0;
+            factor_ids[1] = texts->unk2;
+            factor_ids[2] = texts->unk4;
+            factor_ids[3] = texts->unk6;
+            factor_ids[4] = texts->unk8;
+            factor_ids[5] = texts->unka;
+            factor_ids[6] = texts->unkc;
+            factor_ids[7] = texts->unke;
+            state = 1;
+            visible = 1;
         }
     }
 }
@@ -181,24 +180,23 @@ void BattleFactorTooltip::update_state()
 
 /**
  * @brief Set the tooltip up with its frame and eight empty texts.
- * @param self Tooltip.
  * @param windows Menu windows that own the tooltip.
  * @return One on success, else zero.
  */
-s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows)
+s32 BattleFactorTooltip::init_factor_tooltip(void* windows)
 {
     bool is_frame_ready;
-    self->windows = (BattleMenuWindows*)((s32)windows);
-    lib_container_init(self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
-    self->type_id = 0x7FF2;
+    this->windows = (BattleMenuWindows*)((s32)windows);
+    lib_container_init(this, 5, 0, 0, 0.0f, 0.0f, 0.0f);
+    type_id = 0x7FF2;
 
-    if (lib_allocate_drawing_storage(&self->frame.storage, 0x12) == 0)
+    if (lib_allocate_drawing_storage(&frame.storage, 0x12) == 0)
     {
         is_frame_ready = 0;
     }
     else
     {
-        self->frame.active = 1;
+        frame.active = 1;
         is_frame_ready = 1;
     }
 
@@ -207,8 +205,8 @@ s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget(self, &self->frame);
-    LibTextWidget* text = self->factor_texts;
+    lib_container_attach_widget(this, &frame);
+    LibTextWidget* text = factor_texts;
     float y = 6.0f;
     s32 index = 0;
 
@@ -226,14 +224,14 @@ s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows)
         text->draw_scale_y = 0.9166667f;
         text->draw_scale = 0.9166667f;
         text->unkf9 = 0;
-        lib_container_attach_widget(self, text);
+        lib_container_attach_widget(this, text);
         text++;
         y += 23.833334f;
         index++;
     } while (index < 8);
 
-    self->position_z = 0.0f;
-    self->state = 0;
-    self->visible = 0;
+    position_z = 0.0f;
+    state = 0;
+    visible = 0;
     return 1;
 }

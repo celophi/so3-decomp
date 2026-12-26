@@ -41,9 +41,6 @@ struct Battle27C2A0Object7;
 struct Battle317E20Object5;
 struct Battle317E20Object7;
 struct Battle3185A0Object3;
-class Battle318A70Object3;
-struct Battle319280Object3;
-
 extern u8 D_3DE100[];
 extern s8 D_3DE10D[];
 extern u8 D_3E6B10[];
@@ -62,107 +59,6 @@ extern u8 D_3E7258[];
 
 float func_004E7600(void* object0, void* object1);
 
-class Battle317E20Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x30];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s32 unke8;
-    u8 unkec[0x4];
-    FieldVec4A unkf0;
-    u8 unk100[0x74];
-    s32 unk174;
-    BattleExecutioner03Actor* unk178;
-    u8 unk17c[0x1C];
-    s32 unk198;
-    s32 unk19c;
-    u8 unk1a0[0x36];
-    s8 unk1e2;
-    u8 unk1e3[0x71];
-    float unk248;
-    float unk24c;
-    float unk250;
-    float unk254;
-    float unk258;
-    u8 unk25c[0x4];
-    s32 unk260;
-    u8 unk264[0x2];
-    s8 unk266;
-    u8 unk267[0x9];
-    BattleExecutioner03Actor* unk270;
-    u8 unk274[0xC];
-};
-
-class Battle317E20Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 struct Battle317E20Object5
 {
     float unk00;
@@ -176,7 +72,7 @@ struct Battle317E20Object7
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle317E20Object* unk0c;
+    BattleExecutioner03Laser* unk0c;
 };
 
 s32 func_00100E70(u32 size, s32 line, const char* file);
@@ -197,48 +93,48 @@ s32 shoot_enforcer_laser(BattleExecutioner03Actor* self, s32 model_entry, Battle
 {
     FieldVec4A direction;
     FieldVec4A position2;
-    Battle317E20Object* laser = (Battle317E20Object*)new (574, D_3E7220) BattleExecutioner03Laser;
+    BattleExecutioner03Laser* laser = new (574, D_3E7220) BattleExecutioner03Laser;
 
-    Battle317E20Object* laser2 = laser;
+    BattleExecutioner03Laser* laser2 = laser;
     s32 slot = -1;
     s32 serial = -1;
 
     if (laser2 != 0)
     {
-        laser2->unk174 = (s32)self->target;
-        laser2->unk178 = self;
-        ((Battle317E20Object2*)&laser2->unkd0)->func_slot2C();
+        laser2->target = (void*)((s32)self->target);
+        laser2->attacker = self;
+        ((BattleEffectOwner*)&laser2->pool)->link_owner();
         s32 action = self->action;
-        laser2->unk198 = 1;
-        laser2->unk19c = action;
-        set_hit_flash((Battle3B4160Object*)&laser2->unkd0, hit_flash, 0);
-        laser2->unk248 = laser_settings->unk00;
-        laser2->unk260 = (s32)laser_settings->unk04;
+        laser2->attack_kind = 1;
+        laser2->attack_index = action;
+        set_hit_flash((Battle3B4160Object*)&laser2->pool, hit_flash, 0);
+        laser2->speed = laser_settings->unk00;
+        laser2->step_count = (s32)laser_settings->unk04;
         float max_length = laser_settings->unk08;
-        laser2->unk266 = 1;
-        laser2->unk254 = max_length;
-        laser2->unk258 = 1.0f / max_length;
+        laser2->stretches = 1;
+        laser2->max_length = max_length;
+        laser2->inverse_max_length = 1.0f / max_length;
         float range = laser_settings->unk0c;
-        laser2->unk24c = range;
-        laser2->unk250 = 0.2f * range;
+        laser2->range = range;
+        laser2->ray_radius = 0.2f * range;
         func_004E7600(rotation, &direction);
-        laser2->unkf0 = direction;
-        laser2->unk1e2 = 0;
-        laser2->unk90 = (*rotation);
+        laser2->direction = direction;
+        laser2->takes_rotation_direction = 0;
+        laser2->rotation = (*rotation);
         vu0_move_along_xyz(&position2, position, &direction, 80.0f);
         bool has_failed = 1;
-        laser2->unk60 = position2;
+        laser2->position = position2;
 
-        if (laser2->func_slot50(battle_get_indexed_entry(&self->effect_records, model_entry), 0, 0) & 0xFF)
+        if (laser2->load((void*)battle_get_indexed_entry(&self->effect_records, model_entry), 0, 0) & 0xFF)
         {
             void* effects = (void*)(s32)g_battle->app->effects;
             slot = battle_add_effect((Battle243E90Object3*)effects, laser2, 1, 2);
 
             if (slot >= 0)
             {
-                laser2->unkd0 = 2;
-                laser2->unkd4 = slot;
-                laser2->unk270 = self;
+                laser2->pool = 2;
+                laser2->slot = slot;
+                laser2->shooter = self;
                 serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
                 has_failed = 0;
             }
@@ -246,7 +142,7 @@ s32 shoot_enforcer_laser(BattleExecutioner03Actor* self, s32 model_entry, Battle
 
         if (has_failed)
         {
-            laser2->func_slot10();
+            laser2->destroy();
             laser2 = 0;
             func_0013DAA0(0);
         }
@@ -312,8 +208,8 @@ void BattleExecutioner03Actor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        this->effect.object = (BattleEffect*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6B80, (FieldVec4A*)&position,
-                                                                            (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
+        this->effect.object = (BattleEffect*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6B80, &position,
+                                                                            &rotation, 0, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         BattleEffect* effect2 = this->effect.get();
 
@@ -332,7 +228,7 @@ void BattleExecutioner03Actor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
         {
-            BattleCharacterManager* world = (BattleCharacterManager*)g_battle->app->characters;
+            BattleCharacterManager* world = g_battle->app->characters;
             s32 target_count = 0;
             s32 target_index = 0;
 
@@ -340,7 +236,7 @@ void BattleExecutioner03Actor::update_skill_2()
             {
                 BattleActor* actor = world->actors[j];
 
-                if (actor != 0 && actor->record->stat_limit_type == 0 && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && actor->record->stat_limit_type == 0 && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     targets.unk00[target_count] = (s32)actor;
                     target_count++;
@@ -387,10 +283,10 @@ void BattleExecutioner03Actor::update_skill_2()
                     direction.z = 0.0f;
                     func_004E7670(&facing, &direction, 0.0f);
                     flight = (Battle3146E0Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
-                                                                                    (FieldVec4A*)&node_position, (FieldVec4A*)&facing,
+                                                                                    &node_position, (FieldVec4A*)&facing,
                                                                                     (Battle27B870Object9*)D_3E6BA0, 0);
                     flight2 = (Battle3146E0Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E6B90, 1800.0f,
-                                                                                     (FieldVec4A*)&node_position2, (FieldVec4A*)&facing,
+                                                                                     &node_position2, (FieldVec4A*)&facing,
                                                                                      (Battle27B870Object9*)D_3E6BA0, 0);
                     angle += 1.0471976f;
 
@@ -501,7 +397,7 @@ void BattleExecutioner03Actor::update_skill_1()
                 ((Battle3185A0Object3*)this->destruction_flight.object)->unk4f6 = 0;
             }
 
-            update_enforcer_ground_effect((Battle319280Object3*)this);
+            update_enforcer_ground_effect((BattleExecutioner03Actor*)this);
             action_step++;
         }
 
@@ -562,144 +458,6 @@ void update_enforcer_special_attack(BattleExecutioner03Actor* self)
     battle_enemy_update_action(self);
 }
 
-class Battle318A70Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle318A70Object4
-{
-    u8 unk00[0x190];
-    float unk190;
-    u8 unk194[0xC8];
-    float unk25c;
-    u8 unk260[0x8];
-    s8 unk268;
-};
-
-class Battle318A70Object8
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle318A70Object9
-{
-    u8 unk00[0x190];
-    float unk190;
-    u8 unk194[0xC8];
-    float unk25c;
-    u8 unk260[0x8];
-    s8 unk268;
-};
-
 float func_004E8EE0(void* object0, const void* object1);
 
 /**
@@ -744,16 +502,16 @@ void BattleExecutioner03Actor::update_attack()
 
             if (time < 0.0f)
             {
-                Battle318A70Object3* joint = (Battle318A70Object3*)control_joint3;
+                LibTransform* joint = (LibTransform*)control_joint3;
 
-                if (joint->unk61 == 0)
+                if (joint->matrix_ready == 0)
                 {
-                    joint->func_slot60();
+                    joint->update_transform_matrix();
                 }
 
-                node_position.x = joint->unk9c;
-                node_position.y = joint->unkac;
-                node_position.z = joint->unkbc;
+                node_position.x = joint->transform.m[0][3];
+                node_position.y = joint->transform.m[1][3];
+                node_position.z = joint->transform.m[2][3];
                 node_position.w = 1.0f;
                 u8 counter = action_counter2;
                 float x = -0.6981317f + -0.5235988f * (counter & 1);
@@ -761,14 +519,14 @@ void BattleExecutioner03Actor::update_attack()
                 func_004E8EE0(&turn, &FieldVec4A(x, y, 0.0f, 1.0f));
                 vu0_quaternion_multiply_assign((FieldVec4B*)&turn, (FieldVec4B*)&rotation);
                 func_004E82C0(&turn);
-                Battle318A70Object4* projectile = (Battle318A70Object4*)shoot_enemy_projectile(this, 0x13, (Battle27B1F0Object3*)D_3E6BB0, &node_position,
+                BattleGeneralLaser* projectile = (BattleGeneralLaser*)shoot_enemy_projectile(this, 0x13, (Battle27B1F0Object3*)D_3E6BB0, &node_position,
                                                                                                (FieldVec4A*)&turn, 0x11, 0);
 
                 if (projectile != 0)
                 {
-                    projectile->unk190 = (float)(s32)action_data[this->action]->hit_interval;
-                    projectile->unk268 = 1;
-                    projectile->unk25c = 25.0f;
+                    projectile->hit_interval = (float)(s32)action_data[this->action]->hit_interval;
+                    projectile->pierces = 1;
+                    projectile->hit_radius = 25.0f;
                     resident_sound_play_at(g_sound, 0x16D, (LibTransform*)joint, 0, 0, 90, 0);
                 }
 
@@ -856,29 +614,29 @@ void BattleExecutioner03Actor::update_attack()
                 if (time2 < 0.0f)
                 {
                     D_3DE10D[0] = action_counter2 + 0x30;
-                    Battle318A70Object8* node = (Battle318A70Object8*)func_004A0B70(this->effect.object->model, D_3DE100);
+                    LibTransform* node = (LibTransform*)func_004A0B70(this->effect.object->model, D_3DE100);
 
-                    if (node->unk61 == 0)
+                    if (node->matrix_ready == 0)
                     {
-                        node->func_slot60();
+                        node->update_transform_matrix();
                     }
 
-                    node_position2.x = node->unk9c;
-                    node_position2.y = node->unkac;
-                    node_position2.z = node->unkbc;
+                    node_position2.x = node->transform.m[0][3];
+                    node_position2.y = node->transform.m[1][3];
+                    node_position2.z = node->transform.m[2][3];
                     node_position2.w = 1.0f;
 
                     func_004E8EE0(&turn2, &FieldVec4A(-0.6981317f, D_3E6BC0[action_counter2], 0.0f, 1.0f));
                     vu0_quaternion_multiply_assign((FieldVec4B*)&turn2, (FieldVec4B*)&rotation);
                     func_004E82C0(&turn2);
-                    Battle318A70Object9* laser = (Battle318A70Object9*)shoot_enforcer_laser(this, 0x13, (Battle317E20Object5*)D_3E6BB0, &node_position2,
+                    BattleGeneralLaser* laser = (BattleGeneralLaser*)shoot_enforcer_laser(this, 0x13, (Battle317E20Object5*)D_3E6BB0, &node_position2,
                                                                                             (FieldVec4A*)&turn2, 0x11, 0);
 
                     if (laser != 0)
                     {
-                        laser->unk190 = (float)(s32)action_data[this->action]->hit_interval;
-                        laser->unk268 = 1;
-                        laser->unk25c = 20.0f;
+                        laser->hit_interval = (float)(s32)action_data[this->action]->hit_interval;
+                        laser->pierces = 1;
+                        laser->hit_radius = 20.0f;
                         resident_sound_play_at(g_sound, 0x16D, (LibTransform*)node, 0, 0, 90, 0);
                     }
 
@@ -903,47 +661,34 @@ void BattleExecutioner03Actor::update_attack()
     battle_enemy_update_action(this);
 }
 
-struct Battle319280Object3 : public BattleEnemyActor
-{
-    u8 unk2f90[0x24];
-    s32 unk2fb4;
-    s32 unk2fb8;
-    s32 unk2fbc;
-    BattleEffect* unk2fc0;
-    s32 unk2fc4;
-    s32 unk2fc8;
-    s32 unk2fcc;
-    BattleEffect* unk2fd0;
-};
-
 /**
  * @brief Keep the effect on the ground under the flight of Destruction, and let it fade when the flight is over.
  * @param self Enemy that acts.
  */
-void update_enforcer_ground_effect(Battle319280Object3* self)
+void update_enforcer_ground_effect(BattleExecutioner03Actor* self)
 {
     float ground_height;
     FieldVec4A ground_position;
 
-    if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fcc, self->unk2fc4, self->unk2fc8) & 0xFF))
+    if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->ground_effect.pool, self->ground_effect.slot, self->ground_effect.serial) & 0xFF))
     {
-        self->unk2fc4 = -1;
-        self->unk2fc8 = -1;
-        self->unk2fcc = -1;
-        self->unk2fd0 = 0;
+        self->ground_effect.slot = -1;
+        self->ground_effect.serial = -1;
+        self->ground_effect.pool = -1;
+        self->ground_effect.object = 0;
     }
 
-    if (is_other_object(self->unk2fd0, 0) != 0)
+    if (is_other_object(self->ground_effect.object, 0) != 0)
     {
-        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fbc, self->unk2fb4, self->unk2fb8) & 0xFF))
+        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->destruction_flight.pool, self->destruction_flight.slot, self->destruction_flight.serial) & 0xFF))
         {
-            self->unk2fb4 = -1;
-            self->unk2fb8 = -1;
-            self->unk2fbc = -1;
-            self->unk2fc0 = 0;
+            self->destruction_flight.slot = -1;
+            self->destruction_flight.serial = -1;
+            self->destruction_flight.pool = -1;
+            self->destruction_flight.object = 0;
         }
 
-        BattleEffect* flight = self->unk2fc0;
+        BattleEffect* flight = self->destruction_flight.object;
 
         if (is_other_object(flight, 0) != 0)
         {
@@ -953,22 +698,22 @@ void update_enforcer_ground_effect(Battle319280Object3* self)
                 ground_position = flight->position;
                 battle_sample_ground_height((BattleStage*)(Battle265660Object2*)map, &ground_position, (Battle265660Object3*)&ground_height);
                 ground_position.y = ground_height;
-                self->unk2fd0->position = ground_position;
-                self->unk2fd0->rotation = self->unk2fc0->rotation;
+                self->ground_effect.object->position = ground_position;
+                self->ground_effect.object->rotation = self->destruction_flight.object->rotation;
                 return;
             }
 
-            BattleEffect* ground_effect = self->unk2fd0;
+            BattleEffect* ground_effect = self->ground_effect.object;
             ground_effect->unk1e9 = 1;
-            ground_effect->unk1a0 = 0x3D124925;
-            self->unk2fd0 = 0;
+            ground_effect->unk1a0 = 0.035714287f;
+            self->ground_effect.object = 0;
             return;
         }
 
-        BattleEffect* ground_effect2 = self->unk2fd0;
+        BattleEffect* ground_effect2 = self->ground_effect.object;
         ground_effect2->unk1e9 = 1;
-        ground_effect2->unk1a0 = 0x3D124925;
-        self->unk2fd0 = 0;
+        ground_effect2->unk1a0 = 0.035714287f;
+        self->ground_effect.object = 0;
     }
 }
 
@@ -979,7 +724,7 @@ void update_enforcer_ground_effect(Battle319280Object3* self)
  */
 void BattleExecutioner03Actor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         // TODO: My guess is that these flags were for something that was removed; nothing reads them.
         u8 unused_flags = g_battle->status->pause_flags;
@@ -1012,7 +757,7 @@ void BattleExecutioner03Actor::update()
             }
         }
 
-        update_enforcer_ground_effect((Battle319280Object3*)this);
+        update_enforcer_ground_effect((BattleExecutioner03Actor*)this);
         update_enemy_actor((Battle27F800Object4*)this);
     }
 }

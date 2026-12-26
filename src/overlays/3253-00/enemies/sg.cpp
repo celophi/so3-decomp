@@ -304,7 +304,7 @@ static inline void turn_sg_to_target(BattleSgActor* self)
         func_115C20(526, D_3E7AC8, 0x18A89, 0, 0, 0, 0);
     }
 
-    get_direction_between_nodes(self, (Battle27C5C0Object*)muzzle, (Battle27C5C0Object2*)target_node, &direction);
+    get_direction_between_nodes(self, (LibTransform*)muzzle, (LibTransform*)target_node, &direction);
     direction.y = 0.0f;
     battle_actor_turn_to(self, &direction, 0.25f);
 }
@@ -520,7 +520,7 @@ void update_sg_burst_attack(BattleSgActor* self)
 
         if (!(frame < (float)(u32)timing->unk02 - 5.0f))
         {
-            turn_sg_to_target((BattleSgActor*)self);
+            turn_sg_to_target(self);
 
             if (!(frame < (float)(u32)timing->unk02))
             {

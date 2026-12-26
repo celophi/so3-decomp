@@ -32,6 +32,24 @@ public:
 
     virtual void update_skill_4();
 
+    /** @brief Stop Fiery Fury: show the axes again, release the sequence and let the effect fade. */
+    void stop_enemy_roger_fiery_fury();
+
+    /** @brief Stop Raging Helmet: release the sequence and let the effect fade. */
+    void stop_enemy_roger_raging_helmet();
+
+    /** @brief Stop Shield Cannon: release the sequence and end the cannon effect. */
+    void stop_enemy_roger_shield_cannon();
+
+    /** @brief Stop Star Fall: release the sequences of the falling things and let the attack fade. */
+    void stop_enemy_roger_star_fall();
+
+    /**
+     * @brief Run the light attack for the close distance. After a hit he starts over in 40 percent of the cases.
+     * @return 1 when the attack was started again, 0 otherwise.
+     */
+    s32 update_enemy_roger_close_light_attack();
+
     BattleEffectHandle<BattleEffect> skill_effect;
     BattleEffectHandle<BattleEffect> unk2f9c;
     BattleEffectHandle<BattleEffect> unk2fa8;
@@ -54,40 +72,9 @@ public:
 };
 
 /**
- * @brief Stop Star Fall: release the sequences of the falling things and let the attack fade.
- * @param self Enemy that acts.
- */
-void stop_enemy_roger_star_fall(BattleEnemyRogerActor* self);
-
-/**
- * @brief Stop Shield Cannon: release the sequence and end the cannon effect.
- * @param self Enemy that acts.
- */
-void stop_enemy_roger_shield_cannon(BattleEnemyRogerActor* self);
-
-/**
- * @brief Stop Raging Helmet: release the sequence and let the effect fade.
- * @param self Enemy that acts.
- */
-void stop_enemy_roger_raging_helmet(BattleEnemyRogerActor* self);
-
-/**
- * @brief Stop Fiery Fury: show the axes again, release the sequence and let the effect fade.
- * @param self Enemy that acts.
- */
-void stop_enemy_roger_fiery_fury(BattleEnemyRogerActor* self);
-
-/**
  * @brief Run the heavy attack for the far distance: turn to the target and leap at it.
  * @param receiver Enemy that acts.
  */
 void update_enemy_roger_far_heavy_attack(void* receiver);
-
-/**
- * @brief Run the light attack for the close distance. After a hit he starts over in 40 percent of the cases.
- * @param self Enemy that acts.
- * @return 1 when the attack was started again, 0 otherwise.
- */
-s32 update_enemy_roger_close_light_attack(BattleEnemyRogerActor* self);
 
 #endif

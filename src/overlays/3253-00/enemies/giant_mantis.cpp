@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3253-00/enemies/enemy_inlines.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -21,7 +22,6 @@
 float func_004E7600(void* object0, void* object1);
 
 struct Battle355400Object2;
-struct Battle355400Object5;
 struct Obj27E060;
 extern u8 D_3E52E0[];
 extern u8 D_3E52F0[];
@@ -69,7 +69,7 @@ public:
     u8 unk67c[0x574];
     s32 unkbf8[2278];
     u8 unk2f90_old[0x10];
-    Battle355400Object5* unk2f90;
+    BattleActor* unk2f90;
     u8 unk2f94[0x10];
     s32 unk2fa4;
     s32 unk2fa8;
@@ -91,24 +91,6 @@ struct Battle355400Object3
     u16 unk04;
 };
 
-struct Battle355400Object4
-{
-    u8 unk00[0x78];
-    Battle355400Object5* unk78[1];
-};
-
-struct Battle355400Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x30];
-    FieldVec4A unka0;
-    u8 unkb0[0x470];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-};
-
 struct Battle355400Object9
 {
     u8 unk00[0x2];
@@ -116,34 +98,6 @@ struct Battle355400Object9
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
-struct Battle355400Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-
-    Battle355400Layer()
-    {
-    }
-};
-
-struct Battle355400Particles
-{
-    Battle355400Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
 
 /**
  * @brief Run skill 2: grab an actor that the attack touched, drag it along while hitting it, then throw it away.
@@ -173,12 +127,12 @@ void BattleGiantMantisActor::update_skill_2()
 
         if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk04)
         {
-            Battle355400Object4* characters = (Battle355400Object4*)g_battle->app->characters;
+            BattleCharacterManager* characters = g_battle->app->characters;
             s32 i = 0;
 
             while (i < 0xB)
             {
-                Battle355400Object5* actor = characters->unk78[i];
+                BattleActor* actor = (BattleActor*)characters->actors[i];
 
                 if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && self->unk600[i] != 0 && !get_actor_disable_flags((BattleActor*)actor))
                 {
@@ -223,7 +177,7 @@ void BattleGiantMantisActor::update_skill_2()
             self->unk570++;
         }
 
-        Battle355400Object5* held_actor = self->unk2f90;
+        BattleActor* held_actor = self->unk2f90;
 
         if (held_actor != 0)
         {
@@ -237,7 +191,7 @@ void BattleGiantMantisActor::update_skill_2()
             pull.y += position->y;
             pull.z += position->z;
             pull.w = position->w;
-            subtract_vector(pull, *(FieldVec4A*)&self->unk2f90->unk60);
+            subtract_vector(pull, *&self->unk2f90->position);
 
             if (!(vector_length(&pull) <= 10.0f))
             {
@@ -246,7 +200,7 @@ void BattleGiantMantisActor::update_skill_2()
             }
 
             pull.y = 0.0f;
-            self->unk2f90->unka0 = pull;
+            self->unk2f90->velocity = pull;
             float ring_timer = self->unk678;
 
             if (ring_timer <= 0.0f)
@@ -255,38 +209,38 @@ void BattleGiantMantisActor::update_skill_2()
                 clear_vector((LibVector4*)&size);
                 FieldVec4A end_size;
                 clear_vector((LibVector4*)&end_size);
-                Battle355400Particles particles;
-                Battle355400Layer* layer = particles.layers;
-                layer->unk30 = -200.0f;
-                layer->unk34 = -120.0f;
-                layer->unk38 = 50.0f;
-                layer->unk3c = 0;
+                BattleMultiWaveSettings particles;
+                BattleWaveRing* layer = particles.rings;
+                layer->alpha_speed = -200.0f;
+                layer->alpha_acceleration = -120.0f;
+                layer->radius = 50.0f;
+                layer->height = 0;
                 layer->color = 0x40FFFFFF;
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 2000.0f;
-                layer->size = size;
-                layer->end_size = end_size;
+                layer->velocity = size;
+                layer->acceleration = end_size;
                 layer++;
-                layer->unk30 = -200.0f;
-                layer->unk34 = -120.0f;
-                layer->unk38 = 0.0f;
-                layer->unk3c = 0;
+                layer->alpha_speed = -200.0f;
+                layer->alpha_acceleration = -120.0f;
+                layer->radius = 0.0f;
+                layer->height = 0;
                 layer->color = 0x10FFFFFF;
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 1500.0f;
-                layer->size = size;
-                layer->end_size = end_size;
-                particles.position = self->unk2f90->unk60;
+                layer->velocity = size;
+                layer->acceleration = end_size;
+                particles.position = self->unk2f90->position;
                 particles.position.y = -15.0f;
-                particles.unkb0 = 0x24;
-                particles.unkb4 = -1;
-                particles.unkb8 = 0;
-                particles.unkbc = 0;
-                Battle32F3B0Object5* wave = (Battle32F3B0Object5*)(s32)battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+                particles.segment_count = 0x24;
+                particles.texture_region = -1;
+                particles.end_mode = 0;
+                particles.end_limit = 0;
+                BattleMultiWaveModel* wave = battle_create_multi_wave(&particles, 1, 0);
 
                 if (wave != 0)
                 {
-                    wave->unk938 = 1;
+                    wave->blend_mode = 1;
                 }
 
                 ring_timer = 20.0f;
@@ -301,8 +255,8 @@ void BattleGiantMantisActor::update_skill_2()
             {
                 FieldVec4A contact;
                 FieldVec4A actor_center;
-                actor_center = self->unk2f90->unk60;
-                float height = self->unk2f90->unk698;
+                actor_center = self->unk2f90->position;
+                float height = self->unk2f90->height;
                 actor_center.y -= 0.5f * height;
                 contact = actor_center;
                 contact.x = ((const FieldVec4A*)&self->unk60)->x - contact.x;
@@ -310,7 +264,7 @@ void BattleGiantMantisActor::update_skill_2()
                 contact.z = ((const FieldVec4A*)&self->unk60)->z - contact.z;
                 contact.w = ((const FieldVec4A*)&self->unk60)->w;
                 func_004EA000(&contact);
-                scale_vector(contact, self->unk2f90->unk520);
+                scale_vector(contact, self->unk2f90->radius);
                 contact.x += actor_center.x;
                 contact.y += actor_center.y;
                 contact.z += actor_center.z;
@@ -326,7 +280,7 @@ void BattleGiantMantisActor::update_skill_2()
                 throw_velocity.y = -20.0f;
                 throw_velocity.z *= 25.0f;
                 battle_actor_set_state((Battle2A0720Object4*)self->unk2f90, 6);
-                knock_back_actor((Battle2928D0Object2*)self->unk2f90, (FieldVec4A*)&throw_velocity, 1, 1);
+                knock_back_actor((Battle2928D0Object2*)self->unk2f90, &throw_velocity, 1, 1);
                 self->unk570++;
             }
         }
@@ -443,8 +397,8 @@ void BattleGiantMantisActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 0xD)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);

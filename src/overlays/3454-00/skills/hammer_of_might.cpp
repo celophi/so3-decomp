@@ -18,26 +18,25 @@
 
 /**
  * @brief Stop Hammer of Might early and fade out its effect.
- * @param self Actor to work on.
  */
-void stop_cliff_hammer_of_might(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_hammer_of_might()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -45,12 +44,12 @@ void stop_cliff_hammer_of_might(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -250,7 +249,7 @@ void update_cliff_hammer_of_might(Battle2E0040Object5* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         running_object = self->unkbb8;
 
@@ -260,7 +259,7 @@ void update_cliff_hammer_of_might(Battle2E0040Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (Battle2E0040Object2*)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)7));
         effect_settings.unk1c = 0;
         effect_settings.unk18 = 0;
@@ -335,13 +334,13 @@ void update_cliff_hammer_of_might(Battle2E0040Object5* self)
         }
 
         self->unk2ec0 = 0;
-        battle_sample_ground_height((g_battle->app->stage_holder->stage), &position, (Battle265660Object3*)&ground_height);
+        (g_battle->app->stage_holder->stage)->battle_sample_ground_height(&position, (Battle265660Object3*)&ground_height);
         attack_settings.unk20 = 0;
         attack_settings.unk1c = 0;
         attack_settings.unk14 = 0;
         position.y = ground_height;
         attack_settings.unk18 = 0;
-        s32 attack_data = (s32)&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        s32 attack_data = (s32)&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         attack_settings.unk04 = 2;
         attack_settings.unk00 = attack_data;
         attack_settings.unk08 = 3;

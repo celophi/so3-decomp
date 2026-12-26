@@ -4,12 +4,9 @@
 #include "overlays/3454-00/battle_voice_queue.h"
 
 struct Battle2179E0Object;
-struct Battle217D70Object;
 struct Battle219210Object;
 class Battle219400Object;
 struct Battle21C150Object3;
-struct Battle21C250Object;
-
 extern u8 D_15C920[];
 extern u8 D_15CE30[];
 extern u8 D_15CEC0[];
@@ -399,40 +396,10 @@ struct FieldVtableB5CE0
 /**
  * @brief Detach a list object from its owner and destroy it.
  * @param receiver Object, or null.
- * @param delete_flag Positive to free the memory too.
- * @return The object.
  */
-void* func_002119F0(void* receiver, s16 delete_flag)
+BattleSystemSetup::~BattleSystemSetup()
 {
-    FieldVtableB5CE0* object = (FieldVtableB5CE0*)receiver;
-
-    if (receiver != 0)
-    {
-        object->vtable = D_15BE90;
-
-        if (receiver != 0)
-        {
-            object->vtable = D_15BE60;
-            lib_object_detach_owner(receiver);
-
-            if (receiver != 0)
-            {
-                object->vtable = D_15BE50;
-
-                if (receiver != 0)
-                {
-                    object->vtable = D_15BE40;
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(receiver);
-        }
-    }
-
-    return receiver;
+    FieldVtableB5CE0* object = (FieldVtableB5CE0*)this;
 }
 
 /**
@@ -488,12 +455,12 @@ void BattleScreenPass::end_packet(ResidentPacket* packet)
 }
 
 /** @brief Destroy the part of the battle screen. */
-BattleClass15BFF0::~BattleClass15BFF0()
+BattleVersusStart::~BattleVersusStart()
 {
 }
 
 /** @brief Draw in bucket nine. */
-void BattleClass15BFF0::set_default_draw_bucket()
+void BattleVersusStart::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
@@ -537,12 +504,12 @@ void BattleVersusTimer::set_default_draw_bucket()
 }
 
 /** @brief Destroy the part of the battle screen. */
-BattleClass15C230::~BattleClass15C230()
+BattleHitCounter::~BattleHitCounter()
 {
 }
 
 /** @brief Draw in bucket 6 by default. */
-void BattleClass15C230::set_default_draw_bucket()
+void BattleHitCounter::set_default_draw_bucket()
 {
     draw_bucket = 6;
 }
@@ -559,29 +526,29 @@ void BattleCooldownIcons::set_default_draw_bucket()
 }
 
 /** @brief Draw in bucket 9 by default. */
-void BattleClass15C500::set_default_draw_bucket()
+void BattleMemberPanels::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
 
 /** @brief Destroy the part of the battle screen. */
-BattleClass15C5A0::~BattleClass15C5A0()
+BattleRadar::~BattleRadar()
 {
 }
 
 /** @brief Draw in bucket 9 by default. */
-void BattleClass15C5A0::set_default_draw_bucket()
+void BattleRadar::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
 
 /** @brief Destroy the part of the battle screen. */
-BattleClass15C630::~BattleClass15C630()
+BattleDistancePanel::~BattleDistancePanel()
 {
 }
 
 /** @brief Draw in bucket 9 by default. */
-void BattleClass15C630::set_default_draw_bucket()
+void BattleDistancePanel::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
@@ -1434,7 +1401,7 @@ struct ResetVectorB0_0020D730
 void FieldHermiteVectorTrack::reset()
 {
     ((ResetVectorB0_0020D730*)this)->value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    ((FieldHermiteVectorTrackBase*)((Battle217D70Object*)this))->FieldHermiteVectorTrackBase::reset();
+    ((FieldHermiteVectorTrackBase*)this)->FieldHermiteVectorTrackBase::reset();
 }
 
 /**
@@ -3061,45 +3028,21 @@ struct Battle217D70ObjectBits53
     u8 bit2 : 6;
 };
 
-struct Battle217D70Object
-{
-    u8 unk00[0x4];
-    s32 unk04;
-    u8 unk08[0x38];
-    s32 unk40;
-    u8 unk44[0x4];
-    s16 unk48;
-    s16 unk4a;
-    s16 unk4c;
-    s16 unk4e;
-    s16 unk50;
-    union
-    {
-    u8 unk52;
-    Battle217D70ObjectBits52 unk52_bits;
-    };
-    union
-    {
-    u8 unk53;
-    Battle217D70ObjectBits53 unk53_bits;
-    };
-};
-
 /** @brief Forget the keys of the vector curve track and set its modes and search positions to their defaults. */
 void FieldHermiteVectorTrackBase::reset()
 {
-    Battle217D70Object* self = (Battle217D70Object*)this;
-    self->unk04 = 0;
-    self->unk52_bits.bit0 = 1;
-    self->unk52_bits.bit4 = 1;
-    self->unk4a = 0;
-    self->unk48 = 0;
-    self->unk4c = -1;
-    self->unk40 = 0;
-    self->unk4e = -1;
-    self->unk50 = -1;
-    self->unk53_bits.bit0 = 0;
-    self->unk53_bits.bit1 = 0;
+    FieldHermiteVectorTrackBase* self = this;
+    self->keys = 0;
+    self->state.before_mode = 1;
+    self->state.after_mode = 1;
+    self->state.key_capacity = 0;
+    self->state.key_count = 0;
+    self->state.search_index = -1;
+    self->state.cycle_count = 0;
+    self->state.segment_lower = -1;
+    self->state.segment_upper = -1;
+    self->state.extends_segment = 0;
+    self->state.external_keys = 0;
 }
 
 /**
@@ -4328,41 +4271,27 @@ struct Battle218E50ObjectBits33
     u8 bit2 : 6;
 };
 
-struct Battle218E50Object
-{
-    u8 unk00[0x4];
-    s32 unk04;
-    u8 unk08[0x22];
-    s16 unk2a;
-    u8 unk2c[0x7];
-    union
-    {
-    u8 unk33;
-    Battle218E50ObjectBits33 unk33_bits;
-    };
-};
-
 /**
  * @brief Drop the keys of the vector track and make room for new ones.
  * @param self Track.
  * @param key_count Number of keys.
  */
-void allocate_vector_track_keys(Battle218E50Object* self, s32 key_count)
+void allocate_vector_track_keys(FieldVectorTrackBase* self, s32 key_count)
 {
-    self->unk33_bits.bit1 = 0;
-    s32 value4 = self->unk04;
+    self->state.external_keys = 0;
+    s32 value4 = (s32)self->keys;
 
     if (value4 != 0)
     {
         operator delete[]((void*)(value4 - 0x10));
     }
 
-    self->unk04 = func_00142F10((s32) operator new[](key_count * 0x10 + 0x10, 0), D_218F00, 0, 0x10, key_count);
-    self->unk2a = key_count;
+    self->keys = (void*)(func_00142F10((s32) operator new[](key_count * 0x10 + 0x10, 0), D_218F00, 0, 0x10, key_count));
+    self->state.key_capacity = key_count;
 
-    if (self->unk04 == 0)
+    if ((s32)self->keys == 0)
     {
-        self->unk2a = 0;
+        self->state.key_capacity = 0;
     }
 }
 
@@ -7884,31 +7813,10 @@ struct Battle21C250Object2Bits43
     u8 bit2 : 6;
 };
 
-struct Battle21C250Object2
-{
-    u8 unk00[0x4];
-    Battle21C250Object* unk04;
-    u8 unk08[0x2C];
-    float unk34;
-    s16 unk38;
-    s16 unk3a;
-    u8 unk3c[0x7];
-    union
-    {
-    u8 unk43;
-    Battle21C250Object2Bits43 unk43_bits;
-    };
-};
-
 struct Battle21C250Object3
 {
     float unk00;
     u8 unk04[0x1C];
-};
-
-struct Battle21C250Object
-{
-    Battle21C250Object3 unk00[1];
 };
 
 /**
@@ -7917,14 +7825,14 @@ struct Battle21C250Object
  * @param key_count Number of keys.
  * @param keys Array of keys.
  */
-void bind_float_quaternion_track_keys(Battle21C250Object2* self, u32 key_count, Battle21C250Object* keys)
+void bind_float_quaternion_track_keys(FieldFloatQuaternionTrackBase* self, u32 key_count, FieldFloatQuaternionKey* keys)
 {
-    self->unk43_bits.bit1 = 1;
-    self->unk04 = keys;
-    self->unk3a = key_count;
-    self->unk38 = key_count;
-    Battle21C250Object* target = self->unk04;
-    self->unk34 = *(float*)((u8*)target + (key_count - 1) * 32) - *(float*)((u8*)target);
+    self->state.external_keys = 1;
+    self->keys = keys;
+    self->state.key_capacity = key_count;
+    self->state.key_count = key_count;
+    FieldFloatQuaternionKey* target = (FieldFloatQuaternionKey*)self->keys;
+    self->state.span = *(float*)((u8*)target + (key_count - 1) * 32) - *(float*)((u8*)target);
 }
 
 /**

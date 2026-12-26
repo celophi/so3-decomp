@@ -5,10 +5,4 @@
 
 class BattleMagicScript;
 
-/**
- * @brief Start the attack of Southern Cross on the ground below the caster.
- * @param self Spell script.
- */
-void create_southern_cross_attack(BattleMagicScript* self);
-
 #endif

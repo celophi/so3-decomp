@@ -12,7 +12,7 @@ struct Battle377550Object4;
 struct Battle377630Object4;
 struct Battle377630Object5;
 struct Battle3776F0Object2;
-struct Battle3779B0Object;
+class BattleItemEffectPlayer;
 class BattleItemEffect;
 
 /**
@@ -76,6 +76,6 @@ void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_co
  * @brief Free the index of the file with the item effects.
  * @param self Item effect player.
  */
-void release_item_effect_data(Battle3779B0Object* self);
+void release_item_effect_data(BattleItemEffectPlayer* self);
 
 #endif

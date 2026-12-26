@@ -44,7 +44,7 @@ public:
 
     virtual void update();
 
-    virtual void func_slot1C();
+    virtual s32 create();
 
     u8 unk28[0x8];
     FieldVec4A position;

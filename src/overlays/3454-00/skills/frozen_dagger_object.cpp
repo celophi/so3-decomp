@@ -1,5 +1,6 @@
 #include "overlays/3454-00/skills/frozen_dagger_object.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -12,7 +13,6 @@
 #include "overlays/3454-00/effects/sphere_object.h"
 #include "overlays/3454-00/interface/effect_manager.h"
 
-class Battle2B8E30Object5;
 class BattleActor;
 
 struct BattlePartSet;
@@ -25,9 +25,6 @@ struct Battle3977D0Object;
 struct Battle39B040Object2;
 struct Battle3AE190Object;
 struct Battle3AE210Object;
-struct Battle3B5210Object;
-struct Battle3B5AC0Object2;
-
 extern u8 D_15FD40[];
 
 struct Battle2B8B90Object
@@ -56,139 +53,24 @@ struct Battle2B8B90Object2
     s32 unk00[1];
 };
 
-/**
- * @brief Destroy the group of daggers and stop its sounds.
- * @param self Group to destroy.
- * @param flags Above zero to free the memory too.
- * @return The group.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_002B8B90(Battle2B8B90Object* self, s16 flags)
+/** @brief Destroy the group of daggers and stop its sounds. */
+BattleFrozenDaggers::~BattleFrozenDaggers()
 {
-    if (self != 0)
+    for (s32 i = 0; i < 4; i++)
     {
-        self->unk00 = (s32)D_15FD40;
-
-        for (s32 i = 0; i < 4; i++)
+        if (unk6c[i] != 0)
         {
-            if (self->unk6c[i] != 0)
-            {
-                resident_sound_stop(g_sound, self->unk7c[i], 0);
-                self->unk6c[i]->func_slot10();
-                self->unk6c[i] = 0;
-            }
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 j = 0; j < self->unk20; j++)
-                {
-                    s32 sound = self->unk1c->unk00[j];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[j] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
+            resident_sound_stop(g_sound, unk7c[i], 0);
+            unk6c[i]->func_slot10();
+            unk6c[i] = 0;
         }
     }
-
-    return self;
 }
 
-struct Battle2B8D30Object
+/** @brief Create an empty group of daggers. */
+BattleFrozenDaggers::BattleFrozenDaggers()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    u8 unk24[0x1];
-    s8 unk25;
-    u8 unk26[0xE];
-    s32 unk34;
-    u8 unk38[0x4];
-    s32 unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x4];
-    s32 unk4c;
-    u8 unk50[0x4];
-    s32 unk54;
-    u8 unk58[0x4];
-    s32 unk5c;
-    u8 unk60[0x4];
-    s32 unk64;
-    u8 unk68[0x4];
-    s32 unk6c;
-    s32 unk70;
-    s32 unk74;
-    s32 unk78;
-    u8 unk7c[0x14];
-    s32 unk90;
-    s8 unk94;
-    s8 unk95;
-};
-
-/**
- * @brief Create an empty group of daggers.
- * @param self Group to set up.
- * @return The group.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_002B8D30(Battle2B8D30Object* self)
-{
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15ED70;
-    self->unk14 = -1;
-    self->unk18 = -1;
-    self->unk1c = 0;
-    self->unk20 = 0;
-    self->unk25 = 0;
-    self->unk00 = (s32)D_15FD40;
+    BattleFrozenDaggers* self = (BattleFrozenDaggers*)this;
     self->unk34 = 0;
     self->unk3c = 0;
     self->unk44 = 0;
@@ -196,33 +78,31 @@ void* func_002B8D30(Battle2B8D30Object* self)
     self->unk54 = 0;
     self->unk5c = 0;
     self->unk64 = 0;
-    self->unk6c = 0;
-    self->unk70 = 0;
-    self->unk74 = 0;
-    self->unk78 = 0;
-    self->unk90 = 0;
+    self->unk6c[0] = 0;
+    self->unk6c[1] = 0;
+    self->unk6c[2] = 0;
+    self->unk6c[3] = 0;
+    self->unk90 = 0.0f;
     self->unk94 = 0;
     self->unk95 = 0;
-    return self;
 }
 
 /**
  * @brief Cancel the dagger. One that is already flying fades away, one that still waits bursts.
- * @param self Dagger.
  */
-void fade_out_frozen_dagger(BattleFrozenDagger* self)
+void BattleFrozenDagger::fade_out_frozen_dagger()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->is_canceled = 1;
+        is_canceled = 1;
 
-        if (self->state >= 2)
+        if (state >= 2)
         {
-            self->state = 4;
+            state = 4;
         }
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 struct Battle2B8E30Object7
@@ -259,7 +139,7 @@ struct Battle2B8E30Object7
     FieldVec4A unk470;
     Battle2B8E30Object12* unk480;
     Battle2B8E30Object6* unk484;
-    Battle2B8E30Object5* unk488;
+    LibLight* unk488;
     float unk48c;
     float unk490;
     float unk494;
@@ -317,27 +197,6 @@ public:
     virtual void func_slot58();
 
     virtual void func_slot5C(void* value0, s32 value1);
-};
-
-class Battle2B8E30Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x228];
-    float unk22c;
 };
 
 class Battle2B8E30Object2
@@ -484,14 +343,6 @@ public:
     FieldVec4A unk970;
     u8 unk980[0x30];
     FieldVec4A unk9b0;
-};
-
-struct Battle2B8E30Object3
-{
-    FieldVec4A unk00;
-    u8 unk10[32];
-    float unk30;
-    float unk34;
 };
 
 struct Battle2B8E30Object8
@@ -644,10 +495,10 @@ void BattleFrozenDagger::update()
     case 0:
         if (self->unk488 != 0)
         {
-            float level = self->unk488->unk22c;
+            float level = self->unk488->color.w;
             level += 0.026666667f * D_1B6688;
             level = ee_min(level, 0.8f);
-            self->unk488->unk22c = level;
+            self->unk488->color.w = level;
         }
 
         if (self->unk49f == 0)
@@ -728,19 +579,11 @@ void BattleFrozenDagger::update()
                     clear_vector((LibVector4*)&growth);
                     size.x = size.y = 200.0f;
                     growth.x = growth.y = 50.0f;
-                    Battle2B8E30Object3* first = (Battle2B8E30Object3*)&effect->unk970;
-                    first->unk00 = size;
-                    vu0_scale_xyz(first->unk10, &growth, 0.5f);
-                    first->unk30 = -500.0f;
-                    first->unk34 = -300.0f;
-                    first->unk34 *= 0.5f;
+                    BattleWaveMotion* first = (BattleWaveMotion*)&effect->unk970;
+                    first->set(size, growth, -500.0f, -300.0f);
                     bool registered;
-                    Battle2B8E30Object3* second = (Battle2B8E30Object3*)&effect->unk9b0;
-                    second->unk00 = size;
-                    vu0_scale_xyz(second->unk10, &growth, 0.5f);
-                    second->unk30 = -500.0f;
-                    second->unk34 = -300.0f;
-                    second->unk34 *= 0.5f;
+                    BattleWaveMotion* second = (BattleWaveMotion*)&effect->unk9b0;
+                    second->set(size, growth, -500.0f, -300.0f);
                     registered = false;
 
                     if (effect->func_slot108() != 0)
@@ -835,11 +678,11 @@ void BattleFrozenDagger::update()
         test.unk08 = (s32)&hit;
         test.unk0f = 1;
 
-        switch (find_effect_hit((Battle3B5210Object*)self->unk290, &test))
+        switch (((BattleEffectOwner*)self->unk290)->find_effect_hit(&test))
         {
         case 0:
             g_battle->app->hit_marks->unk08 = 0;
-            battle_apply_attack_hit(self->unk338, hit, &self->unk470, self->unk358, self->unk35c, &place, (s32)(self->unk394 * self->unk390), 0, 0);
+            ((BattleActor*)self->unk338)->battle_apply_attack_hit((BattleActor*)hit, &self->unk470, self->unk358, self->unk35c, &place, (s32)(self->unk394 * self->unk390), 0, 0);
             place.y = 10000.0f;
             self->unk49e = 1;
             self->unk39d = 1;
@@ -862,7 +705,7 @@ void BattleFrozenDagger::update()
 
         if (self->unk488 != 0)
         {
-            self->unk488->func_slot20(&place);
+            self->unk488->set_translation_vector((const LibVector4*)&place);
         }
 
         if (blink && self->unk484 != 0)
@@ -883,37 +726,36 @@ void BattleFrozenDagger::update()
 
 /**
  * @brief Load the dagger and place it at its first floating height.
- * @param self Dagger.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_frozen_dagger(BattleFrozenDagger* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleFrozenDagger::load_frozen_dagger(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    FieldVec4A position = self->position;
-    self->base_height = position.y;
-    float sine = func_004CC690(self->float_angle);
+    FieldVec4A position = this->position;
+    base_height = position.y;
+    float sine = func_004CC690(float_angle);
     position.y += 10.0f * sine;
-    self->position = position;
-    allocate_sound_slots((Battle3B5AC0Object2*)&self->unk290, 1);
+    this->position = position;
+    ((BattleEffectOwner*)(&pool))->allocate_sound_slots(1);
     return 1;
 }
 
 /** @brief Destroy the dagger and its light. */
 BattleFrozenDagger::~BattleFrozenDagger()
 {
-    Battle2B8E30Object5* light = this->light;
+    LibLight* light = this->light;
 
     if (light != 0)
     {
-        light->func_slot10();
+        light->destroy();
         this->light = 0;
     }
 }

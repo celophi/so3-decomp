@@ -5,7 +5,6 @@
 
 struct Battle226F00Object8;
 class BattleFactorTooltip;
-class BattleFactorTooltip;
 
 /**
  * @brief Show the tooltip with up to eight texts, once the cursor has rested long enough.

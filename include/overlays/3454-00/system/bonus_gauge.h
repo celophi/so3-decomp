@@ -10,21 +10,6 @@ struct Battle20C950Object;
 class BattleBonusGauge;
 
 /**
- * @brief Draw the glowing message of three images that appears when a full bonus gauge drops.
- * @param self Bonus gauge.
- * @param buffer Packet to write to.
- * TODO: My guess is that the message says that the bonus was broken.
- */
-void draw_gauge_break_message(BattleBonusGauge* self, s32 buffer);
-
-/**
- * @brief Draw the bonus rate in percent. Below it stands the count that a victory with a full gauge raises.
- * @param self Bonus gauge.
- * @param buffer Packet to write to.
- */
-void draw_bonus_rate(BattleBonusGauge* self, s32 buffer);
-
-/**
  * @brief Move and fade the particles that fall from the bar, and draw them as triangles and points.
  * @param self Bonus gauge.
  * @param buffer Packet to write to.

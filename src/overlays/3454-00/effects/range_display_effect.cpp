@@ -3,6 +3,7 @@
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -63,29 +64,6 @@ struct Battle39F2E0Object7
     u8 unk14;
     s8 unk15;
     u8 unk16[0xA];
-};
-
-struct Battle39F2E0Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    float unk88;
-    float unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
 };
 
 struct Battle39F2E0Object3
@@ -192,7 +170,7 @@ void update_range_display(Battle39F2E0Object4* self)
                     Battle39F2E0Object7* wave = reset_entry(waves, wave_index);
                     wave->unk0 = waves->unk20;
                     wave->unk15 = 0;
-                    Battle39F2E0Object2* ring = (Battle39F2E0Object2*)reset_wave_ring((Battle39FE80Object2*)waves, wave_index);
+                    BattleWaveRing* ring = reset_wave_ring((BattleMultiWaveModel*)waves, wave_index);
                     float radius = self->unk4c;
                     float width;
 
@@ -207,16 +185,16 @@ void update_range_display(Battle39F2E0Object4* self)
 
                     float speed = self->unk50;
                     s32 color = (self->unk54 & 0xFFFFFF) | 0x60000000;
-                    ring->unk30 = -300.0f * speed;
-                    ring->unk34 = -100.0f * speed;
-                    ring->unk38 = radius;
-                    ring->unk3c = 25.0f + width;
-                    ring->unk44 = color;
-                    ring->unk80 = ring->unk30;
-                    ring->unk84 = ring->unk34;
-                    ring->unk88 = radius;
-                    ring->unk8c = 25.0f + -1.0f * width;
-                    ring->unk94 = color;
+                    ring->alpha_speed = -300.0f * speed;
+                    ring->alpha_acceleration = -100.0f * speed;
+                    ring->radius = radius;
+                    ring->height = 25.0f + width;
+                    ring->color = color;
+                    ring[1].alpha_speed = ring->alpha_speed;
+                    ring[1].alpha_acceleration = ring->alpha_acceleration;
+                    ring[1].radius = radius;
+                    ring[1].height = 25.0f + -1.0f * width;
+                    ring[1].color = color;
                     float size = width * speed;
                     FieldVec4A velocity;
                     clear_vector((LibVector4*)&velocity);
@@ -224,10 +202,10 @@ void update_range_display(Battle39F2E0Object4* self)
                     FieldVec4A acceleration;
                     clear_vector((LibVector4*)&acceleration);
                     acceleration.z = -5.5f * size;
-                    ring->unk00 = velocity;
-                    ring->unk10 = acceleration;
-                    ring->unk50 = velocity;
-                    ring->unk60 = acceleration;
+                    ring->velocity = velocity;
+                    ring->acceleration = acceleration;
+                    ring[1].velocity = velocity;
+                    ring[1].acceleration = acceleration;
                     show_entry(waves, wave_index);
                 }
             }
@@ -648,7 +626,7 @@ s32 create_range_display_models(void* display)
         bool are_waves_added = 0;
         waves->unka54 = self->unk60;
 
-        if (allocate_waves((Battle3A16D0Object3*)waves, 2) != 0)
+        if (allocate_waves((BattleMultiWaveModel*)waves, 2) != 0)
         {
             s32 texture = (s32)g_battle->app->clut_changer->unk00->unk220;
             set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
@@ -702,135 +680,28 @@ struct Battle39F8A0Object2
     s32 unk00[1];
 };
 
-/**
- * @brief Destroy the range display and stop its sounds.
- * @param self Range display to destroy.
- * @param flags Positive to also free the memory.
- * @return The range display.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0039F8A0(Battle39F8A0Object* self, s16 flags)
+/** @brief Destroy the range display and stop its sounds. */
+BattleRangeDisplay::~BattleRangeDisplay()
 {
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_16E890;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 index = 0; index < self->unk20; index++)
-                {
-                    s32 sound = self->unk1c->unk00[index];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c->unk00[index] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
-struct Battle39F9F0Object
+/** @brief Construct a range display with a radius of 500, 24 sides and 10 rings. */
+BattleRangeDisplay::BattleRangeDisplay()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    u8 unk24[0x1];
-    s8 unk25;
-    u8 unk26[0xA];
-    FieldVec4A unk30;
-    s32 unk40;
-    s32 unk44;
-    float unk48;
-    float unk4c;
-    s32 unk50;
-    s32 unk54;
-    s32 unk58;
-    float unk5c;
-    s8 unk60;
-    s8 unk61;
-    s8 unk62;
-    s8 unk63;
-    s8 unk64;
-};
-
-/**
- * @brief Construct a range display with a radius of 500, 24 sides and 10 rings.
- * @param self Range display to construct.
- * @return The range display.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0039F9F0(Battle39F9F0Object* self)
-{
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15ED70;
-    self->unk14 = -1;
-    self->unk18 = -1;
-    self->unk1c = 0;
-    self->unk20 = 0;
-    self->unk25 = 0;
-    self->unk00 = (s32)D_16E890;
+    BattleRangeDisplay* self = (BattleRangeDisplay*)this;
     clear_vector((LibVector4*)&self->unk30);
     self->unk30.w = 1.0f;
     self->unk40 = 0;
     self->unk44 = 0;
     self->unk48 = 12.0f;
     self->unk4c = 500.0f;
-    self->unk50 = 0x3ECCCCCD;
+    self->unk50 = 0.4f;
     self->unk54 = 0x804060FF;
-    self->unk58 = 0;
+    self->unk58 = 0.0f;
     self->unk5c = 30.0f;
     self->unk60 = 0x18;
     self->unk61 = 10;
     self->unk62 = 0;
     self->unk63 = 1;
     self->unk64 = 0;
-    return self;
 }

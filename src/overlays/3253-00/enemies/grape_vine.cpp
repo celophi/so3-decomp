@@ -468,7 +468,7 @@ void create_grape_vine_root(BattleGrapeVineActor* self, s32 down_chance, float f
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self->root_attack.object, window_index, 0x153);
         }
 
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&root_position, 0, 10.0f);
+        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&root_position, 0, 10.0f);
         resident_sound_play_at(g_sound, 0x17F, self->root_attack.object->sound_emitter, 0, 0, 0x7F, 0x5DC);
     }
 }
@@ -492,8 +492,8 @@ void BattleGrapeVineActor::update_skill_3()
     {
     case 0:
         D_3DE014[0] = 0x1C;
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, (FieldVec4A*)&position,
-                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, &position,
+                                                                 &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:
@@ -510,65 +510,6 @@ void BattleGrapeVineActor::update_skill_3()
 
     battle_enemy_update_action(this);
 }
-
-class Battle340630Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 /** @brief Run skill 2: lob eight seeds in a circle. */
 void BattleGrapeVineActor::update_skill_2()
@@ -595,29 +536,29 @@ void BattleGrapeVineActor::update_skill_2()
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
         {
             launch_angles.x = 0.08726646f;
-            Battle340630Object3* mouth_node;
+            LibTransform* mouth_node;
             float* angle = &launch_angles.y;
             func_004CDA40(&angles, &rotation);
             *angle = angles.y;
             launch_angles.z = 0.0f;
             launch_angles.w = 1.0f;
-            mouth_node = (Battle340630Object3*)func_004A0B70(model, D_3E7738);
+            mouth_node = (LibTransform*)func_004A0B70(model, D_3E7738);
 
-            if (mouth_node->unk61 == 0)
+            if (mouth_node->matrix_ready == 0)
             {
-                mouth_node->func_slot60();
+                mouth_node->update_transform_matrix();
             }
 
             i = 0;
-            joint_position.x = mouth_node->unk9c;
-            joint_position.y = mouth_node->unkac;
-            joint_position.z = mouth_node->unkbc;
+            joint_position.x = mouth_node->transform.m[0][3];
+            joint_position.y = mouth_node->transform.m[1][3];
+            joint_position.z = mouth_node->transform.m[2][3];
             joint_position.w = 1.0f;
             joint_position.y = position.y - 100.0f;
 
             do
             {
-                lob_grape_vine_seed((Battle33FF70Object8*)this, (FieldVec4A*)&joint_position, &launch_angles, 10.0f);
+                lob_grape_vine_seed((Battle33FF70Object8*)this, &joint_position, &launch_angles, 10.0f);
                 float next_angle = *angle;
                 next_angle += 0.7853982f;
 

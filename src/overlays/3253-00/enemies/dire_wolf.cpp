@@ -76,7 +76,7 @@ void BattleDireWolfActor::update_skill_2()
             direction.z = brightness;
             vu0_dot_matrix_rows((void*)((s32)sound_emitter + 0x90), &direction, &direction);
             velocity = direction;
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, sound_emitter, target->sound_emitter, &direction);
             direction.y = 0.0f;
             battle_actor_turn_to(this, &direction, 0.3f);
         }
@@ -355,12 +355,12 @@ void BattleDireWolfActor::update_attack()
         switch (action_step)
         {
         case 0:
-            unk542_bits.has_experience_bonus = 1;
+            suppresses_hits = 1;
 
             if (battle_part_is_finished(&part_set))
             {
                 set_motion(0x29, 0.0f, 0, 0);
-                unk542_bits.has_experience_bonus = 0;
+                suppresses_hits = 0;
                 action_step++;
             }
 
@@ -380,7 +380,7 @@ void BattleDireWolfActor::update_attack()
             if (has_hit & 0xFF || battle_part_is_finished(&part_set))
             {
                 set_motion(0x2A, 0.0f, 0, 0);
-                unk542_bits.has_experience_bonus = 1;
+                suppresses_hits = 1;
                 action_step++;
             }
 
@@ -413,7 +413,7 @@ void BattleDireWolfActor::update_attack()
 
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)target->sound_emitter, &direction);
             direction.y = 0.0f;
             battle_actor_turn_to(this, &direction, 0.5f);
             clear_vector((LibVector4*)&position);

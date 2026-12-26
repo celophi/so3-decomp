@@ -11,7 +11,7 @@ struct Battle26CB40Object2;
 class FieldVec4A;
 
 /** Battle effect with vtable D_15A940 in main data. */
-class BattleAttackBall : public BattleClass15F0C0
+class BattleAttackBall : public BattleContactEffect
 {
 public:
     BattleAttackBall();

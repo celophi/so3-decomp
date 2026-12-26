@@ -19,21 +19,15 @@ struct BattleIndexedData;
 class LibTransform;
 
 struct Battle2C0E00Object5;
-struct Battle2C10A0Object6;
 struct Battle2C1970Object;
 class Battle2C1970Object3;
 class Battle2C1B80Object16;
-struct Battle2C1B80Object4;
 class Battle2C1B80Object5;
 class Battle2C1B80Object6;
 struct Battle2C2A70Params;
-struct Battle2C2CA0Object3;
 struct Battle3ADD30Object;
 class Battle3B3710Object4;
-struct Battle3B4160Object;
-struct Battle3B5A00Object;
 struct Battle3B60D0Object2;
-struct Battle3C6640Object;
 struct Battle3C7DA0Object;
 
 extern u8 D_160120[];
@@ -173,7 +167,7 @@ void shoot_tri_funnel_laser(Battle2C0E00Object6* self, s32 target)
         laser->unk276 = 1;
         laser->unk264 = 400.0f;
         laser->unk268 = 0x3B23D70A;
-        set_hit_flash((Battle3B4160Object*)&laser->unkd0, 1, 0);
+        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(1, 0);
         laser->unk258 = 100.0f;
         laser->unk25c = 800.0f;
         laser->unk260 = 160.0f;
@@ -217,7 +211,7 @@ void shoot_tri_funnel_laser(Battle2C0E00Object6* self, s32 target)
         }
     }
 
-    s32 sound_slot = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+    s32 sound_slot = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
     if (sound_slot >= 0)
     {
@@ -245,7 +239,7 @@ void BattleTriFunnelBee::on_model_created()
 {
     Battle2C1060Object* self = (Battle2C1060Object*)this;
     self->unk474 = (s32)lib_find_named_entry(self->unk50, (char*)D_3E08F0);
-    allocate_sound_slots((Battle3B5AC0Object2*)self->unk290, 2);
+    ((BattleEffectOwner*)self->unk290)->allocate_sound_slots(2);
 }
 
 struct Battle2C10A0Object2Base
@@ -277,12 +271,6 @@ struct Battle2C10A0Object2Base290
 
 struct Battle2C10A0Object2 : public Battle2C10A0Object2Base, public Battle2C10A0Object2Base290
 {
-};
-
-struct Battle2C10A0Object6
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
 };
 
 class Battle2C10A0Object4
@@ -420,7 +408,7 @@ void BattleTriFunnelBee::update()
             {
                 BattleActor* target;
 
-                if (func_003AC860((BattleActor*)self->unk338) != 0 && g_battle->unk2c_bits.is_versus == 0)
+                if (self->unk338->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
                 {
                     target = g_battle->app->kernel->targets;
                 }
@@ -453,15 +441,15 @@ void BattleTriFunnelBee::update()
                 else
                 {
                     BattleActor* owner = self->unk338;
-                    Battle2C10A0Object6* party = (Battle2C10A0Object6*)owner->owner;
-                    s32 side = battle_get_side((BattleActor*)owner, owner) & 0xFF;
+                    BattleCharacterManager* party = (BattleCharacterManager*)owner->owner;
+                    s32 side = owner->battle_get_side(owner) & 0xFF;
 
                     for (s32 i = 0; i < 0xB; i++)
                     {
-                        BattleActor* other = party->unk78[i];
+                        BattleActor* other = party->actors[i];
 
-                        if (!battle_actor_is_down(other) && !is_out_of_battle((const BattleObjectB84*)other) &&
-                            differs(battle_get_side(other, self->unk338), side))
+                        if (!other->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
+                            differs(other->battle_get_side(self->unk338), side))
                         {
                             target = other;
                             break;
@@ -531,7 +519,7 @@ void BattleTriFunnelBee::update()
         case 0:
             if (time >= 30.0f)
             {
-                set_model_render_mode((BattleModelObject*)self, 2);
+                ((BattleModelObject*)self)->set_model_render_mode(2);
                 self->unk36d = 1;
                 self->unk368 = 0.0f;
             }
@@ -691,12 +679,6 @@ struct Battle2C1B80Object2 : public Battle2C1B80Object2Base, public Battle2C1B80
 {
 };
 
-struct Battle2C1B80Object4
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
-};
-
 class Battle2C1B80Object5
 {
 public:
@@ -803,70 +785,6 @@ public:
     virtual void func_slot40();
 
     virtual void func_slot44(void* object0);
-};
-
-class Battle2C1B80Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    BattleActor* unk334;
-    BattleActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x34];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-    u8 unk39b[0xBD];
-    s8 unk458;
 };
 
 class Battle2C1B80Object9
@@ -998,10 +916,10 @@ struct Battle2C1B80Object7LayoutMade5 : Battle2C1B80Object7LayoutInit5
  * @param kind Kind of the attack.
  * @param index Attack or ability number.
  */
-static inline void set_origin(Battle2C1B80Object7* effect, s32 kind, s32 index)
+static inline void set_origin(BattleEffect* effect, s32 kind, s32 index)
 {
-    effect->unk358 = kind;
-    effect->unk35c = index;
+    effect->attack_kind = kind;
+    effect->attack_index = index;
 }
 
 /**
@@ -1074,7 +992,7 @@ void BattleTriFunnelBall::update()
         switch (self->unk36c)
         {
         case 0:
-            if (func_003AC860(self->unk338) != 0 && g_battle->unk2c_bits.is_versus == 0)
+            if (self->unk338->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
             {
                 target = g_battle->app->kernel->targets;
             }
@@ -1088,15 +1006,15 @@ void BattleTriFunnelBall::update()
             if (target == 0)
             {
                 BattleActor* owner = self->unk338;
-                Battle2C1B80Object4* characters = (Battle2C1B80Object4*)owner->owner;
-                s32 side = battle_get_side(owner, owner) & 0xFF;
+                BattleCharacterManager* characters = (BattleCharacterManager*)owner->owner;
+                s32 side = owner->battle_get_side(owner) & 0xFF;
                 s32 i = 0;
 
                 while (i < 0xB)
                 {
-                    BattleActor* other = characters->unk78[i];
+                    BattleActor* other = characters->actors[i];
 
-                    if (!battle_actor_is_down(other) && !is_out_of_battle((const BattleObjectB84*)other) && differs(battle_get_side(other, self->unk338), side))
+                    if (!other->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)other) && differs(other->battle_get_side(self->unk338), side))
                     {
                         target = other;
                         break;
@@ -1249,7 +1167,7 @@ void BattleTriFunnelBall::update()
             case 0:
                 if (!(time < 30.0f))
                 {
-                    set_model_render_mode((BattleModelObject*)self, 2);
+                    ((BattleModelObject*)self)->set_model_render_mode(2);
                     self->unk36d = 1;
                     self->unk368 = 0.0f;
                 }
@@ -1309,7 +1227,7 @@ void BattleTriFunnelBall::update()
 
                 if (g_battle->status->phase <= 5)
                 {
-                    Battle2C1B80Object7* explosion = (Battle2C1B80Object7*)new (0) Battle2C1B80Object7LayoutMade5;
+                    BattleEffect* explosion = (BattleEffect*)new (0) Battle2C1B80Object7LayoutMade5;
 
                     if (explosion != 0)
                     {
@@ -1320,15 +1238,15 @@ void BattleTriFunnelBall::update()
 
                         if (source != 0)
                         {
-                            explosion->unk394 = self->unk394;
-                            explosion->unk60 = current_bomb->unk10;
-                            explosion->unk334 = current_bomb->unk30;
-                            explosion->unk338 = self->unk338;
-                            ((Battle2B2F50Object2*)&explosion->unk290)->func_slot2C();
+                            explosion->power_rate = self->unk394;
+                            explosion->position = current_bomb->unk10;
+                            explosion->target = (void*)current_bomb->unk30;
+                            explosion->attacker = (void*)self->unk338;
+                            ((Battle2B2F50Object2*)&explosion->pool)->func_slot2C();
                             set_origin(explosion, self->unk358, self->unk35c);
-                            explosion->unk458 = 0;
+                            explosion->unk458[0] = 0;
 
-                            if (explosion->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)6),
+                            if (explosion->load((void*)(battle_get_indexed_entry((BattleIndexedData*)record, (s32)6)),
                                                        battle_get_indexed_entry((BattleIndexedData*)record, (s32)7), source, 1) &
                                 0xFF)
                             {
@@ -1337,16 +1255,16 @@ void BattleTriFunnelBall::update()
                                 if (slot >= 0)
                                 {
                                     has_failed = 0;
-                                    explosion->unk39a = 2;
-                                    explosion->unk290 = 2;
-                                    explosion->unk294 = slot;
+                                    explosion->hit_mode = 2;
+                                    explosion->pool = 2;
+                                    explosion->slot = slot;
                                 }
                             }
                         }
 
                         if (has_failed)
                         {
-                            explosion->func_slot10();
+                            explosion->destroy();
                             func_00121FE0(0);
                         }
                     }
@@ -1454,31 +1372,25 @@ struct Battle2C2A70Params
 
 /**
  * @brief Shoot from the fish at an actor.
- * @param self Fish.
  * @param target Actor to shoot at.
  *
  * TODO: My guess is that the shot is a moving wall of light, drawn as two layers.
  */
-void shoot_tri_funnel_wave(BattleTriFunnelFish* self, s32 target)
+void BattleTriFunnelFish::shoot_tri_funnel_wave(s32 target)
 {
-    Battle2C2A70Object* shot = (Battle2C2A70Object*)operator new(0x110, 0);
-
-    if (shot != 0)
-    {
-        shot = (Battle2C2A70Object*)(s32)func_003C6640((Battle3C6640Object*)shot);
-    }
+    BattleWaveRings* shot = new (0) BattleWaveRings;
 
     if (shot != 0)
     {
         shot->unk54 = target;
-        shot->unk50 = (s32)self->unk338;
-        s32 index = self->attack_index;
-        shot->unk58 = self->attack_kind;
+        shot->unk50 = (s32)attacker;
+        s32 index = attack_index;
+        shot->unk58 = attack_kind;
         shot->unk5c = index;
         shot->unk60 = 20.0f;
-        shot->unk40 = self->direction;
+        shot->unk40 = direction;
         FieldVec4A position;
-        shot->unk30 = position = self->position;
+        shot->unk30 = position = this->position;
         FieldVec4A size;
         size.x = 50.0f;
         size.y = 50.0f;
@@ -1501,26 +1413,26 @@ void shoot_tri_funnel_wave(BattleTriFunnelFish* self, s32 target)
         second.unk28 = 15.0f;
         second.unk2c = 0.0f;
         second.unk30 = 0x80808080;
-        copy_wave_layer((Battle2C2A70Params*)shot->unk70, &first);
-        copy_wave_layer((Battle2C2A70Params*)shot->unkb0, &second);
+        copy_wave_layer((Battle2C2A70Params*)&shot->unk70, &first);
+        copy_wave_layer((Battle2C2A70Params*)&shot->unkb0, &second);
         shot->unkf4 = 10.0f;
         bool has_failed = 1;
 
-        if (shot->func_slot1C() != 0)
+        if (shot->create() != 0)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, shot, 1, 2);
 
             if (slot >= 0)
             {
                 has_failed = 0;
-                shot->unk14 = 2;
-                shot->unk18 = slot;
+                shot->pool = 2;
+                shot->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            shot->func_slot10();
+            shot->destroy();
             FlushCache(0);
         }
     }
@@ -1574,12 +1486,6 @@ struct Battle2C2CA0Object5
     u8 unk241[0xF];
     float unk250;
     u8 unk254;
-};
-
-struct Battle2C2CA0Object3
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
 };
 
 class Battle2C2CA0Object4
@@ -1662,7 +1568,7 @@ void BattleTriFunnelFish::update()
             }
             else
             {
-                if (func_003AC860(self->unk178) != 0 && g_battle->unk2c_bits.is_versus == 0)
+                if (self->unk178->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
                 {
                     target = g_battle->app->kernel->targets;
                 }
@@ -1682,15 +1588,15 @@ void BattleTriFunnelFish::update()
                 else
                 {
                     BattleActor* owner = self->unk178;
-                    Battle2C2CA0Object3* party = (Battle2C2CA0Object3*)owner->owner;
-                    s32 side = battle_get_side(owner, owner) & 0xFF;
+                    BattleCharacterManager* party = (BattleCharacterManager*)owner->owner;
+                    s32 side = owner->battle_get_side(owner) & 0xFF;
 
                     for (s32 i = 0; i < 0xB; i++)
                     {
-                        BattleActor* other = party->unk78[i];
+                        BattleActor* other = party->actors[i];
 
-                        if (!battle_actor_is_down(other) && !is_out_of_battle((const BattleObjectB84*)other) &&
-                            differs(battle_get_side(other, self->unk178), side))
+                        if (!other->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
+                            differs(other->battle_get_side(self->unk178), side))
                         {
                             target = other;
                             break;
@@ -1761,7 +1667,7 @@ void BattleTriFunnelFish::update()
                     vu0_subtract_xyz(&direction, &goal, &place);
                     func_004CF5E0(&direction);
                     self->unkf0 = direction;
-                    shoot_tri_funnel_wave((BattleTriFunnelFish*)self, (s32)((void*)target));
+                    ((BattleTriFunnelFish*)self)->shoot_tri_funnel_wave((s32)((void*)target));
                 }
             }
 
@@ -1800,7 +1706,7 @@ void BattleTriFunnelFish::update()
         if (get_ground_height(&place) <= place.y - 20.0f)
         {
             ((Battle2C2CA0Object4*)self->unkd0)->func_slot0C();
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)((void*)&place), (s32)1, (float)5.0f);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)((void*)&place), (s32)1, (float)5.0f);
             return;
         }
 
@@ -1809,7 +1715,7 @@ void BattleTriFunnelFish::update()
         case 0:
             if (time >= 30.0f)
             {
-                set_model_render_mode((BattleModelObject*)self, 2);
+                ((BattleModelObject*)self)->set_model_render_mode(2);
                 self->unk1ad = 1;
             }
 

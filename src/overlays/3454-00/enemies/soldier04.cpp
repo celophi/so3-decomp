@@ -27,8 +27,6 @@ struct Obj27E060;
 
 class Battle3B2750Object11;
 class Battle3B31B0Object2;
-struct Battle3B5210Object;
-
 extern u8 D_3E2750[];
 extern s32 D_3E2760[];
 extern s32 D_3E2764[];
@@ -83,8 +81,6 @@ public:
     virtual float func_slot0C();
 };
 
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /** @brief Move the effect, hit what it meets and fade it out at its end. */
 void BattleSoldier04Effect::update()
 {
@@ -108,7 +104,7 @@ void BattleSoldier04Effect::update()
     switch (phase)
     {
     case 2:
-        if (has_live_particles((Battle3B5CC0Object7*)self->unk290) == 0)
+        if (((BattleEffectOwner*)self->unk290)->has_live_particles() == 0)
         {
             self->unk36c = 4;
         }
@@ -129,7 +125,7 @@ void BattleSoldier04Effect::update()
         const void* point = &self->unk60;
         const void* direction = self->unk2b0;
         vu0_move_along_xyz_scale_first(&new_position, point, direction, 50.0f * g_frame_ticks);
-        battle_sample_ground_height(g_battle->app->stage_holder->stage, &new_position, (Battle265660Object3*)&new_position.y);
+        g_battle->app->stage_holder->stage->battle_sample_ground_height(&new_position, (Battle265660Object3*)&new_position.y);
         self->unk60 = new_position;
         break;
     case 0:
@@ -153,7 +149,7 @@ void BattleSoldier04Effect::update()
             hit_query.unk08 = (s32)&hit_actor;
             hit_query.unk0d = 0;
             hit_query.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)self->unk290, &hit_query);
+            hit_kind = ((BattleEffectOwner*)self->unk290)->find_effect_hit(&hit_query);
         }
         else
         {
@@ -162,7 +158,7 @@ void BattleSoldier04Effect::update()
 
         if (hit_kind == 0)
         {
-            battle_apply_attack_hit(self->unk338, hit_actor, self->unk460, self->unk358, self->unk35c, &ray_end, 0x100, 0, 0);
+            ((BattleActor*)self->unk338)->battle_apply_attack_hit((BattleActor*)hit_actor, self->unk460, self->unk358, self->unk35c, &ray_end, 0x100, 0, 0);
             self->unk36c = 2;
         }
         else if (hit_kind == 3)
@@ -251,20 +247,20 @@ void BattleSoldier04Actor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 class Battle32C550Object2
@@ -375,7 +371,7 @@ void BattleSoldier04Actor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
         {
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2770, &position, &rotation, (s32)model, 0,
+            create_enemy_model_effect((Battle27BD10Object3*)D_3E2770, &position, &rotation, (s32)model, 0,
                                       0.0f);
             action_step++;
         }
@@ -437,7 +433,7 @@ void BattleSoldier04Actor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Destroy the object. */
@@ -461,7 +457,7 @@ void BattleSoldier04Actor::update_skill_1()
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2750, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2750, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 10.0f);
             action_step++;
         }
@@ -506,7 +502,7 @@ void BattleSoldier04Actor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -525,5 +521,5 @@ void BattleSoldier04Actor::on_state_change(u8 new_state, u8 previous_state)
         attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

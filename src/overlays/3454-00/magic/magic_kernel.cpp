@@ -23,8 +23,6 @@ struct Battle380530Object4;
 class Battle380BC0Object3;
 struct Battle381180Object;
 struct Battle3B24E0Object6;
-struct Battle3B5CC0Object7;
-
 extern u8 D_16BFF0[];
 
 s32 func_0010CAA0(s32 value0);
@@ -140,7 +138,7 @@ void update_magic_voice(Battle380250Object4* self)
                     {
                         func_00121FE0(0);
                         memcpy((void*)buffer, (void*)self->unka4[self->unkc8], clip_size);
-                        self->unkd0 = play_cast_voice(self->unk54, buffer);
+                        self->unkd0 = self->unk54->play_cast_voice(buffer);
 
                         if (self->unkd0 == -1)
                         {
@@ -585,7 +583,7 @@ void reset_magic_script(Battle380960Object* self)
     self->unk2c0 = end;
     self->unk250 = start;
     self->unk2d0 = end;
-    release_script_effects((BattleThunderFlareEffect*)self, 1);
+    ((BattleThunderFlareEffect*)self)->release_script_effects(1);
     self->unk50 = 0;
     self->unk4c = 0;
     self->unk48 = 0;
@@ -657,12 +655,11 @@ public:
 
 /**
  * @brief Empty the effect list of the script.
- * @param self Spell script.
  * @param releases_effects Nonzero to release the effects first, zero to only clear the list.
  */
-void release_script_effects(BattleThunderFlareEffect* self, s32 releases_effects)
+void BattleThunderFlareEffect::release_script_effects(s32 releases_effects)
 {
-    Battle380BC0Object2* entry = (Battle380BC0Object2*)&self->section_start;
+    Battle380BC0Object2* entry = (Battle380BC0Object2*)&section_start;
     void* effect_manager = g_battle->app->effects;
 
     if (releases_effects != 0)
@@ -744,76 +741,30 @@ struct Battle380D70Object
     };
 };
 
-/**
- * @brief Destroy the script with its effects, and its file unless it is borrowed.
- * @param self Spell script to destroy.
- * @param flags Above zero to free the memory too.
- * @return The script.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00380D70(Battle380D70Object* self, s16 flags)
+/** @brief Destroy the script with its effects, and its file unless it is borrowed. */
+BattleMagicScript::~BattleMagicScript()
 {
-    if (self != 0)
+    Battle380D70Object* self = (Battle380D70Object*)this;
+    ((BattleThunderFlareEffect*)self)->release_script_effects(1);
+
+    if (self->unkd6_bits.bit3 == 0)
     {
-        self->unk00 = (s32)D_16BFF0;
-        release_script_effects((BattleThunderFlareEffect*)self, 1);
+        s32 script_file = self->unk4c;
 
-        if (self->unkd6_bits.bit3 == 0)
+        if (script_file != 0)
         {
-            s32 script_file = self->unk4c;
-
-            if (script_file != 0)
-            {
-                free((void*)script_file);
-                self->unk4c = 0;
-            }
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
+            free((void*)script_file);
+            self->unk4c = 0;
         }
     }
-
-    return self;
 }
 
-/**
- * @brief Construct an empty spell script.
- * @param self Spell script to construct.
- * @return The script.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00380E40(Battle380960Object* self)
+/** @brief Construct an empty spell script. */
+BattleMagicScript::BattleMagicScript()
 {
-    self->unk0 = (s32)D_15BE40;
-    self->unk0 = (s32)D_15BE50;
-    self->unk4 = 0;
-    self->unk8 = 0;
-    self->unk0 = (s32)D_15BE60;
-    self->unke = 0;
-    self->unkf = 0;
-    self->unk10 = 0;
-    self->unk0 = (s32)D_16BFF0;
+    Battle380960Object* self = (Battle380960Object*)this;
     self->unkd8 = 0;
     self->unkdc = 0;
-    release_script_effects((BattleThunderFlareEffect*)self, 0);
+    ((BattleThunderFlareEffect*)self)->release_script_effects(0);
     reset_magic_script(self);
-    return self;
 }

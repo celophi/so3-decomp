@@ -24,7 +24,6 @@ struct BattlePartSet;
 struct Battle2C8A10Object3;
 struct Battle2C8C60Object;
 struct Battle2C8C60Object4;
-struct Battle3B5870Object;
 struct Battle3C92E0Object;
 struct Battle3C92E0Object2;
 
@@ -74,28 +73,28 @@ struct Battle2C8A10Object2Made2 : Battle2C8A10Object2Init2
  * @param actor Actor that was hit.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void hit_actor_with_stream_shell(BattleStreamAttackShell* self, s32 origin, Battle2C8A10Object5* contact_point, s32 actor)
+void BattleStreamAttackShell::hit_actor_with_stream_shell(s32 origin, Battle2C8A10Object5* contact_point, s32 actor)
 {
     bool has_failed;
-    Battle2C7570Object3* bursts = (Battle2C7570Object3*)new (0) BattleClass170350;
+    BattleBurstEffect* bursts = new (0) BattleBurstEffect;
 
     if (bursts != 0)
     {
         FieldVec4A bursts_position;
         clear_vector((LibVector4*)&bursts_position);
         bursts_position.w = 1.0f;
-        bursts->unk60 = bursts_position;
+        bursts->position = bursts_position;
         has_failed = 1;
 
-        if (bursts->func_slot50(self->burst_data, 0, 0) & 0xFF)
+        if (bursts->load((void*)burst_data, 0, 0) & 0xFF)
         {
             s32 effect_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, bursts, 1, 2);
 
             if (effect_slot >= 0)
             {
-                bursts->unkd0 = 2;
-                bursts->unkd4 = effect_slot;
-                set_burst_particle_sizes((BattleClass170350*)bursts, 3.0f, 1.7f);
+                bursts->pool = 2;
+                bursts->slot = effect_slot;
+                bursts->set_burst_particle_sizes(3.0f, 1.7f);
                 has_failed = 0;
                 Battle2C7570Object7* burst = new (0) Battle2C8A10Object2Made2;
 
@@ -108,30 +107,30 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, s32 origin, Batt
                     burst->unk34 = 1;
                     burst->unk38 = 30.0f;
                     burst->unk3c = 25.0f;
-                    add_burst((BattleClass170350*)bursts, (Battle3CA3C0Object*)burst);
+                    bursts->add_burst((Battle3CA3C0Object*)burst);
                 }
 
-                bursts->unk1dd = 1;
+                bursts->is_finished = 1;
             }
         }
 
         if (has_failed)
         {
-            bursts->func_slot10();
+            bursts->destroy();
             FlushCache(0);
         }
     }
 
-    hit_actor_with_model_flight((Battle3C92E0Object*)self, origin, (Battle3C92E0Object2*)contact_point, (void*)actor);
-    Battle2C8A10Object3* caster = (Battle2C8A10Object3*)self->unk338;
+    hit_actor_with_model_flight((Battle3C92E0Object*)this, origin, (Battle3C92E0Object2*)contact_point, (void*)actor);
+    Battle2C8A10Object3* caster = (Battle2C8A10Object3*)attacker;
 
-    if (battle_get_side((BattleActor*)caster, caster) == 0)
+    if (((BattleActor*)caster)->battle_get_side(caster) == 0)
     {
-        ((Battle2C8A10Object3*)self->unk338)->unk2fe1 = 1;
+        ((Battle2C8A10Object3*)attacker)->unk2fe1 = 1;
         return;
     }
 
-    ((Battle2C8A10Object3*)self->unk338)->unk3012 = 1;
+    ((Battle2C8A10Object3*)attacker)->unk3012 = 1;
 }
 
 struct Battle2C8C60Object3
@@ -157,16 +156,22 @@ struct Battle2C8C60Object2
 struct Battle2C8C60Object
 {
     u8 unk00[0x541];
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
-    union
-    {
-    u8 unk542;
-    BattleFlagBits unk542_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x79];
     s32 unk5bc;
     u8 unk5c0[0x4];
@@ -198,16 +203,16 @@ void hit_actor_with_stream_attack(Battle2C8C60Object2* self, s32 origin, Battle2
     FieldVec4A sine_cosine;
     hit_position = contact_point->unk00;
     Battle2C8C60Object* caster = self->unk338;
-    caster->unk541_bits.touches_ground = 1;
-    caster->unk542_bits.overrides_silent_hit = 1;
-    caster->unk542_bits.silent_hit = 1;
-    caster->unk541_bits.ignores_gravity = 1;
+    caster->overrides_knockback = 1;
+    caster->overrides_knockback_resistance = 1;
+    caster->unk542_2 = 1;
+    caster->overrides_hit_sound = 1;
     caster->unk734 = 55.0f;
     caster->unk738 = 95.0f;
     caster->unk5c4 = 0x20;
     caster->unk5c8 = 0xFF;
     caster->unk5bc = 0x171;
-    battle_apply_attack_hit(caster, actor, &hit_position, self->unk358, self->unk35c, (void*)origin, (s32)(self->unk394 * self->unk390), 0, 0);
+    ((BattleActor*)caster)->battle_apply_attack_hit((BattleActor*)actor, &hit_position, self->unk358, self->unk35c, (const FieldVec4A*)(void*)origin, (s32)(self->unk394 * self->unk390), 0, 0);
     velocity = actor->unka0;
     clear_vector((LibVector4*)&zero);
     float angle = battle_get_angle_between(&zero, &velocity, 0);
@@ -216,10 +221,10 @@ void hit_actor_with_stream_attack(Battle2C8C60Object2* self, s32 origin, Battle2
     velocity.x = 18.0f * sine_cosine.z;
     velocity.z = 18.0f * sine_cosine.w;
     actor->unka0 = velocity;
-    caster->unk541_bits.touches_ground = 0;
-    caster->unk542_bits.overrides_silent_hit = 0;
-    caster->unk542_bits.silent_hit = 0;
-    caster->unk541_bits.ignores_gravity = 0;
+    caster->overrides_knockback = 0;
+    caster->overrides_knockback_resistance = 0;
+    caster->unk542_2 = 0;
+    caster->overrides_hit_sound = 0;
     self->unk474[self->unk4a0] = actor;
     self->unk4a0++;
 }
@@ -416,67 +421,6 @@ public:
     s32 unk2d0;
 };
 
-class Battle2C8E60Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 static inline void set_origin(Battle2C8E60Object3* object, s32 kind, s32 index)
 {
     object->unk198 = kind;
@@ -531,7 +475,7 @@ void BattleStreamAttackEffect::update()
 
             if (g_battle->status->phase < 5)
             {
-                if (!get_emitter_position((Battle3B5BE0Object3*)self->unk290, &origin, 3))
+                if (!((BattleEffectOwner*)self->unk290)->get_emitter_position(&origin, 3))
                 {
                     origin = self->unk60;
                     origin.y -= 70.0f;
@@ -568,7 +512,7 @@ void BattleStreamAttackEffect::update()
                         laser->unk276 = 1;
                         laser->unk264 = 350.0f;
                         laser->unk268 = 0x3B3B3EE7;
-                        set_hit_flash((Battle3B4160Object*)&laser->unkd0, 20, 0);
+                        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(20, 0);
                         laser->unk258 = 100.0f;
                         laser->unk25c = 800.0f;
                         laser->unk260 = 160.0f;
@@ -626,7 +570,7 @@ void BattleStreamAttackEffect::update()
 
         break;
     case 2:
-        test_effect_hit((Battle3B5870Object*)self->unk290, (void*)(s32)&self->unk60, 3, 4);
+        ((BattleEffectOwner*)self->unk290)->test_effect_hit((void*)(s32)&self->unk60, 3, 4);
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 89.0f))
         {
@@ -694,21 +638,21 @@ void BattleStreamAttackEffect::update()
                     shell->unk2b5 = 1;
                     shell->unkd8 = 1;
                     shell->unkdc = 800.0f;
-                    Battle2C8E60Object7* node = (Battle2C8E60Object7*)func_00473390(self->unk50, D_3E0888);
+                    LibTransform* node = (LibTransform*)func_00473390(self->unk50, D_3E0888);
 
-                    if (node->unk61 == 0)
+                    if (node->matrix_ready == 0)
                     {
-                        node->func_slot60();
+                        node->update_transform_matrix();
                     }
 
-                    shell_position.x = node->unk9c;
-                    shell_position.y = node->unkac;
-                    shell_position.z = node->unkbc;
+                    shell_position.x = node->transform.m[0][3];
+                    shell_position.y = node->transform.m[1][3];
+                    shell_position.z = node->transform.m[2][3];
                     shell_position.w = 1.0f;
                     shell->unk60 = shell_position;
                     clear_vector((LibVector4*)&axis);
                     axis.y = -1.0f;
-                    vu0_dot_matrix_rows((void*)node->func_slot64(), &axis, &shell_direction);
+                    vu0_dot_matrix_rows((void*)node->get_transform_matrix(), &axis, &shell_direction);
                     shell->unkf0 = shell_direction;
                     shell->unk1e2 = 0;
                     set_vector((LibVector4*)&speed_settings, 55.0f, 0.0f, 55.0f, 0.0f);
@@ -760,22 +704,21 @@ void BattleStreamAttackEffect::update()
 
 /**
  * @brief Stop Stream Attack: release its sounds, show the hidden models again and fade the effect out.
- * @param self Roger.
  */
-void stop_stream_attack(BattleRogerActor* self)
+void BattleRogerActor::stop_stream_attack()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     for (s32 i = 0; i < 2; i++)
     {
-        Battle2B5570Object* model = (Battle2B5570Object*)self->axe_shapes[i];
+        Battle2B5570Object* model = (Battle2B5570Object*)axe_shapes[i];
 
         if (model != 0)
         {
@@ -789,11 +732,11 @@ void stop_stream_attack(BattleRogerActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -801,11 +744,11 @@ void stop_stream_attack(BattleRogerActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

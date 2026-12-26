@@ -72,9 +72,8 @@ struct Battle27AFB0Object3
 
 /**
  * @brief Create the lines of light around a character that starts an ability, and play their sound.
- * @param self Character.
  */
-void create_skill_start_effect(BattlePlayerActor* self)
+void BattlePlayerActor::create_skill_start_effect()
 {
     bool has_failed;
     Battle27AFB0Object3* settings;
@@ -102,8 +101,8 @@ void create_skill_start_effect(BattlePlayerActor* self)
 
         if (settings != 0)
         {
-            FieldVec4A position = self->position;
-            position.y -= 0.5f * self->height;
+            FieldVec4A position = this->position;
+            position.y -= 0.5f * height;
             settings->unk00 = position;
             settings->unk10.x = 96.0f;
             settings->unk10.y = 96.0f;
@@ -113,7 +112,7 @@ void create_skill_start_effect(BattlePlayerActor* self)
             settings->unk38 = 3;
             settings->unk3c = 24.0f;
             settings->unk40 = 12.0f;
-            settings->unk48 = 500.0f + self->radius;
+            settings->unk48 = 500.0f + radius;
             get_effect_texture(g_battle->app->clut_changer);
             settings->unk30 = get_effect_texture(g_battle->app->clut_changer);
             settings->unk34 = 30;
@@ -151,5 +150,5 @@ void create_skill_start_effect(BattlePlayerActor* self)
         }
     }
 
-    resident_sound_play_at(g_sound, 0x22D, self->sound_emitter, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, 0x22D, sound_emitter, 0, 0, 0x7F, 0);
 }

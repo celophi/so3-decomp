@@ -28,9 +28,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-class Battle27C5C0Object;
-class Battle27C5C0Object2;
-class Battle31DF90Object5;
 struct Battle31F440Object2;
 struct Battle31F6D0Object3;
 struct Battle3203E0Object;
@@ -187,65 +184,6 @@ struct Battle31DF90Object7
     float unk0c;
 };
 
-class Battle31DF90Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /** @brief Run skill 1: a chain of strikes on the ground that shake the camera, with a last effect at a joint. */
 void BattleCrocellActor::update_skill_1()
 {
@@ -269,7 +207,7 @@ void BattleCrocellActor::update_skill_1()
             set_motion(0xEF, 8.0f, 0, 0);
         }
 
-        unk542_bits.has_experience_bonus = 1;
+        suppresses_hits = 1;
         battle_enemy_play_voice(this, 0x1118);
         action_step++;
         break;
@@ -381,21 +319,21 @@ void BattleCrocellActor::update_skill_1()
     case 5:
         if (action_counter2 == 0)
         {
-            Battle31DF90Object5* joint = (Battle31DF90Object5*)control_joint3;
+            LibTransform* joint = (LibTransform*)control_joint3;
 
             if (joint == 0)
             {
                 func_115C20(490, D_3E7310, 0x18A89, 0, 0, 0, 0);
             }
 
-            if (joint->unk61 == 0)
+            if (joint->matrix_ready == 0)
             {
-                joint->func_slot60();
+                joint->update_transform_matrix();
             }
 
-            position.x = joint->unk9c;
-            position.y = joint->unkac;
-            position.z = joint->unkbc;
+            position.x = joint->transform.m[0][3];
+            position.y = joint->transform.m[1][3];
+            position.z = joint->transform.m[2][3];
             position.w = 1.0f;
             create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6960, (FieldVec4A*)&position, 0, 0, 0, 0.4f);
             action_counter2++;
@@ -486,11 +424,11 @@ void BattleCrocellActor::update_attack()
 
             if (motion_kind == 1)
             {
-                unk542_bits.has_experience_bonus = 0;
+                suppresses_hits = 0;
             }
             else
             {
-                unk542_bits.has_experience_bonus = 1;
+                suppresses_hits = 1;
             }
 
             action_step++;
@@ -513,7 +451,7 @@ void BattleCrocellActor::update_attack()
         }
         else
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+            get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)target->sound_emitter, &direction);
             direction.y = 0.0f;
             battle_actor_turn_to(this, &direction, 0.25f);
         }

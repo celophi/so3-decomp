@@ -380,7 +380,7 @@ void BattleCliffActor::func_slot30(void* context)
 /** @brief Update the actor, unless the battle is paused. */
 void BattleCliffActor::update()
 {
-    if (flag546 != 0 && (g_battle->status->pause_flags & 0x13) == 0)
+    if (is_ready != 0 && (g_battle->status->pause_flags & 0x13) == 0)
     {
         BattlePlayerActor::update();
     }

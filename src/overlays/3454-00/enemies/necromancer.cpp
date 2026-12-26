@@ -218,7 +218,7 @@ void BattleNecromancerActor::update_attack()
 
                 if (flight != 0)
                 {
-                    set_hit_flash((Battle3B4160Object*)((void*)(flight + 0x290)), 6, 0);
+                    set_hit_flash((BattleEffectOwner*)((void*)(flight + 0x290)), 6, 0);
                 }
             }
 

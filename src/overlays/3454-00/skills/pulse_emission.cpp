@@ -613,7 +613,7 @@ void update_maria_pulse_emission(Battle2DA6B0Object7* self)
             position.w = 1.0f;
             self->unk2f89 = 1;
             self->unk2f8a = 0;
-            aim_maria_gun((Battle2D7720Object3*)self);
+            aim_maria_gun((BattleMariaActor*)self);
             vu0_move_along_xyz(&position, &position, &self->unk2f70, 20.0f);
             self->unk2ef0 = position;
             self->unk2f00 = self->unk2f70;
@@ -650,7 +650,7 @@ void update_maria_pulse_emission(Battle2DA6B0Object7* self)
                 shot->unk25c = 0x44BB8000;
                 shot->unk260 = 300.0f;
                 shot->unk277 = 1;
-                set_hit_flash((Battle3B4160Object*)&shot->unkd0, 20, 0);
+                set_hit_flash((BattleEffectOwner*)&shot->unkd0, 20, 0);
                 Battle2DA6B0Object2* shared_particles = self->unk2ec0;
 
                 if (shared_particles != 0)

@@ -26,7 +26,7 @@ void fade_out_shisentou(BattleShisentouEffect* self)
     if (self->fade_timer == 0.0f)
     {
         self->is_ending = 1;
-        stop_effect_emitters(&self->unk290);
+        stop_effect_emitters(&self->pool);
         self->advances_motion = 0;
     }
 
@@ -43,7 +43,7 @@ void BattleShisentouEffect::on_model_created()
 void BattleShisentouEffect::update()
 {
     FieldVec4A hit_position;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -52,7 +52,7 @@ void BattleShisentouEffect::update()
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
 
     if (!battle_part_is_finished(&part_set) && is_ending == 0)
     {
@@ -80,7 +80,7 @@ void BattleShisentouEffect::update()
                 hit_position = position;
             }
 
-            test_effect_hit((Battle3B5870Object*)&unk290, &hit_position, 0xF, 4);
+            test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 0xF, 4);
         }
 
         time += g_frame_ticks;
@@ -88,7 +88,7 @@ void BattleShisentouEffect::update()
         return;
     }
 
-    if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+    if (!has_live_particles((BattleEffectOwner*)&pool))
     {
         is_finished = 1;
         static_cast<BattleEffectOwner&>(*this).release();
@@ -126,7 +126,7 @@ void stop_shisentou(BattleNelActor* self)
             if (is_loaded != 0)
             {
                 effect->is_ending = 1;
-                stop_effect_emitters(&effect->unk290);
+                stop_effect_emitters(&effect->pool);
                 effect->advances_motion = 0;
             }
 
@@ -178,14 +178,14 @@ void update_shisentou_skill(BattleNelActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
             start_position = self->position;
             effect->position = start_position;
-            start_rotation = *(FieldVec4A*)&((LibTransform*)self->sound_emitter)->orientation;
+            start_rotation = *(FieldVec4A*)&self->sound_emitter->orientation;
             effect->rotation = start_rotation;
             s32 shape_source = battle_get_indexed_entry(ability_data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(ability_data, 3) - shape_source);
@@ -201,8 +201,8 @@ void update_shisentou_skill(BattleNelActor* self)
                     if (effect_slot >= 0)
                     {
                         effect->hit_mode = 2;
-                        effect->unk290 = 2;
-                        effect->unk294 = effect_slot;
+                        effect->pool = 2;
+                        effect->slot = effect_slot;
                         has_failed = 0;
                         self->ability_effect.pool = 2;
                         self->ability_effect.slot = effect_slot;

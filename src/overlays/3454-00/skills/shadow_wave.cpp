@@ -28,7 +28,6 @@ class BattlePlayerActor;
 struct Battle2CC6B0Object2;
 class Battle2CC6B0Object3;
 struct Battle3B41F0Object2;
-struct Battle3B5870Object;
 struct Battle3C9480Object4;
 
 extern u8 D_3E0AA0[];

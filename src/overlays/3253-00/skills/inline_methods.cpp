@@ -29,12 +29,11 @@
 #include "overlays/3253-00/skills/turrell_mine.h"
 #include "overlays/3253-00/skills/turrell_mine_object.h"
 
-struct Battle3B3DF0Object;
 struct Battle3C8A10Object6;
 struct Battle3C9360Object6;
 
 /** @brief Destroy the object. */
-BattleClass15FA70::~BattleClass15FA70()
+BattleParticleBurst::~BattleParticleBurst()
 {
 }
 
@@ -129,7 +128,7 @@ void finish_flight_outside_field(void* self)
  */
 void finish_cannon_shield_missile_on_ground(BattleCannonShieldMissile* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((Battle3B3DF0Object*)&self->unk290, point);
+    show_hit_flash((BattleEffectOwner*)&self->pool, point);
     finish_flight((Battle3C8A10Object6*)self);
     count_flight_miss(self);
     self->has_hit_ground = 1;
@@ -143,7 +142,7 @@ void finish_cannon_shield_missile_on_ground(BattleCannonShieldMissile* self, con
  */
 void finish_flight_on_object(BattleGeneralFlight* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((Battle3B3DF0Object*)&self->unk290, point);
+    show_hit_flash((BattleEffectOwner*)&self->pool, point);
     finish_flight((Battle3C8A10Object6*)self);
     count_flight_miss(self);
 }
@@ -171,7 +170,7 @@ void finish_model_flight_outside_field(void* self)
  */
 void finish_model_flight_on_ground(BattleGeneralFlightModel* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((Battle3B3DF0Object*)&self->unk290, point);
+    show_hit_flash((BattleEffectOwner*)&self->pool, point);
     finish_model_flight((Battle3C9360Object6*)self);
     count_model_flight_miss(self);
 }
@@ -184,7 +183,7 @@ void finish_model_flight_on_ground(BattleGeneralFlightModel* self, const FieldVe
  */
 void finish_model_flight_on_object(BattleGeneralFlightModel* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((Battle3B3DF0Object*)&self->unk290, point);
+    show_hit_flash((BattleEffectOwner*)&self->pool, point);
     finish_model_flight((Battle3C9360Object6*)self);
     count_model_flight_miss(self);
 }
@@ -207,7 +206,7 @@ BattleKokuyousenEffect::~BattleKokuyousenEffect()
  */
 void finish_flight_on_ground(BattleGeneralFlight* self, const FieldVec4A* origin, const FieldVec4A* point)
 {
-    show_hit_flash((Battle3B3DF0Object*)&self->unk290, point);
+    show_hit_flash((BattleEffectOwner*)&self->pool, point);
     finish_flight((Battle3C8A10Object6*)self);
     count_flight_miss(self);
 }
@@ -226,10 +225,10 @@ BattleMariaActor::~BattleMariaActor()
  */
 void hit_actor_with_gravity_bullet(BattleEffect* self, void* origin, void* point, void* hit_actor)
 {
-    check_attacker(self->unk338, 53, D_3E4BA0);
+    check_attacker(self->attacker, 53, D_3E4BA0);
     check_attack_number(self->attack_kind, 54, D_3E4B80);
     check_attack_number(self->attack_index, 55, D_3E4B60);
-    battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    battle_apply_attack_hit(self->attacker, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
 }
 
 /** @brief Destroy the object. */

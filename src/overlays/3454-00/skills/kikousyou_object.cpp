@@ -13,17 +13,16 @@
 
 /**
  * @brief End the flight of the shot the first time it is asked to fade.
- * @param self Effect to work on.
  */
-void fade_out_kikousyou(BattleKikousyouEffect* self)
+void BattleKikousyouEffect::fade_out_kikousyou()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->state = 1;
-        self->timer = 34.0f;
+        state = 1;
+        timer = 34.0f;
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 struct Battle2E3160Object7
@@ -419,11 +418,11 @@ void BattleKikousyouEffect::update()
                     hit_test.unk08 = (s32)&hit_actor;
                     hit_test.unk0d = 0;
                     hit_test.unk0e = 0;
-                    s32 hit_kind = find_effect_hit((Battle3B5210Object*)self->unk290, &hit_test);
+                    s32 hit_kind = ((BattleEffectOwner*)self->unk290)->find_effect_hit(&hit_test);
 
                     if (hit_kind == 0)
                     {
-                        battle_apply_attack_hit(self->unk338, hit_actor, self->unk460, self->unk358, self->unk35c, &position,
+                        ((BattleActor*)self->unk338)->battle_apply_attack_hit((BattleActor*)hit_actor, self->unk460, self->unk358, self->unk35c, &position,
                                                 (s32)(self->unk394 * self->unk390), 0, 0);
                         Battle2E3160Object4* palm_model = (Battle2E3160Object4*)func_00473940(self->unk50, (const char*)D_3E0E00);
 

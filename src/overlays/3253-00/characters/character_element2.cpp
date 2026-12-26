@@ -16,12 +16,6 @@
 #include "overlays/3253-00/characters/character_status.h"
 #include "overlays/3253-00/effects/effect_global.h"
 
-struct Battle2AA4B0Object2
-{
-    u8 unk00[0x78];
-    void* unk78[11];
-};
-
 /**
  * @brief Return the free distance between two actors on the ground.
  * @param self First actor.
@@ -72,7 +66,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
         avoid_shared = true;
     }
 
-    Battle2AA4B0Object2* characters = (Battle2AA4B0Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = g_battle->app->characters;
 
     if (by_hp || avoid_shared)
     {
@@ -83,9 +77,9 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
 
         for (s32 i = 0; i < 11; i++)
         {
-            BattleActor* candidate = (BattleActor*)characters->unk78[i];
+            BattleActor* candidate = (BattleActor*)(void*)characters->actors[i];
 
-            if (candidate != 0 && side == ((BattleActor*)candidate)->is_enemy && !battle_actor_is_down((BattleActor*)candidate) &&
+            if (candidate != 0 && side == candidate->is_enemy && !battle_actor_is_down(candidate) &&
                 !is_out_of_battle((const BattleObjectB84*)candidate))
             {
                 if (!(candidate->unk718 < 1.0f) && ((u32)func_0010DA50() & 0xFFFF) < 0xCB20)
@@ -102,9 +96,9 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
 
                     for (s32 j = 0; j < 11; j++)
                     {
-                        BattleActor* attacker = (BattleActor*)characters->unk78[j];
+                        BattleActor* attacker = (BattleActor*)(void*)characters->actors[j];
 
-                        if (attacker == 0 || side == ((BattleActor*)attacker)->is_enemy)
+                        if (attacker == 0 || side == attacker->is_enemy)
                         {
                             continue;
                         }
@@ -112,7 +106,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
                         s32 attacker_state = attacker->state;
 
                         if (attacker == 0 || attacker_state == 0 || attacker_state == 4 || attacker->target != candidate ||
-                            battle_actor_is_down((BattleActor*)attacker))
+                            battle_actor_is_down(attacker))
                         {
                             continue;
                         }
@@ -154,7 +148,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
 
     s32 attacker_state = 0;
     side = self->is_enemy == 0 ? 2 : 1;
-    find_nearest_actor((BattleCharacterManager*)characters, (Battle273110Object4*)self, (Battle273110Object5*)&attacker_state, side & 0xFF);
+    find_nearest_actor(characters, (BattleActor*)self, (BattleActor**)&attacker_state, side & 0xFF);
     return attacker_state;
 }
 
@@ -190,7 +184,7 @@ void func_002AFE70(BattleActor* self)
     }
 
     battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
-    self->unk542_bits.touches_ground = 1;
+    self->renews_disable_4 = 1;
     self->disable_flags |= 4;
 }
 
@@ -204,11 +198,14 @@ struct Battle2AAA10ObjectBits542
 struct Battle2AAA10Object
 {
     u8 unk00[0x542];
-    union
-    {
-        u8 unk542;
-        Battle2AAA10ObjectBits542 unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x91];
     s32 unk5cc;
 };
@@ -225,7 +222,7 @@ void func_002AFF00(Battle2AAA10Object* self)
     }
 
     battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
-    self->unk542_bits.bit4 = 1;
+    self->renews_disable_2 = 1;
     self->unk5cc |= 2;
 }
 
@@ -311,11 +308,14 @@ public:
     u8 unk214[0x310];
     s8 unk524;
     u8 unk525[0x1C];
-    union
-    {
-        u8 unk541;
-        BattleFlagBits unk541_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
     u8 unk542[0x20];
     u8 unk559;
     u8 unk55a[0x4];
@@ -388,10 +388,10 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
 
     if (self->unk559 == 0 && result & 1 && !is_out_of_battle((const BattleObjectB84*)self))
     {
-        if (self->unk541_bits.overrides_silent_hit != 0)
+        if (self->is_defeat_handled != 0)
         {
             LibCharacterRecord* target = self->unkb84;
-            self->unk541_bits.overrides_silent_hit = 0;
+            self->is_defeat_handled = 0;
             remove_character_flags(self->unkb84, 1);
             s32 state = hp_rate * character_max_hp(target);
 
@@ -469,9 +469,9 @@ void start_landing(BattleEnemyActor* self)
 {
     if (self->state == 0 && self->is_flying != 0 && !(self->flight_height <= 0.0f) && !(self->default_flight_height <= 0.0f))
     {
-        if (self->flag54d == 0)
+        if (self->is_landing == 0)
         {
-            self->flag54d = 1;
+            self->is_landing = 1;
         }
     }
 }
@@ -482,7 +482,7 @@ void start_landing(BattleEnemyActor* self)
  */
 void start_flying(BattleEnemyActor* self)
 {
-    if (self->state == 0 && self->is_flying == 0 && self->flight_height <= 0.0f && !(self->default_flight_height <= 0.0f) && self->flag54d == 0)
+    if (self->state == 0 && self->is_flying == 0 && self->flight_height <= 0.0f && !(self->default_flight_height <= 0.0f) && self->is_landing == 0)
     {
         self->is_flying = 1;
         self->flight_height = self->default_flight_height;
@@ -893,68 +893,13 @@ struct Battle2AB980Object2
     u8 unk00[0x90];
     FieldVec4A unk90;
     u8 unka0[0x1EC];
-    Battle2AB980Object* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x400];
     s32 unk688;
     u8 unk68c[0x36C];
     FieldVec4A unka00;
     u8 unka10[0x70];
     FieldVec4A unka80;
-};
-
-class Battle2AB980Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
 };
 
 /**
@@ -1005,18 +950,18 @@ void align_actor_to_model(Battle2AB980Object2* self)
     FieldVec4A origin;
     FieldVec4A turned;
     FieldVec4A angles;
-    Battle2AB980Object* body = self->unk28c;
+    LibTransform* body = self->unk28c;
 
     if (body != 0)
     {
-        if (body->unk61 == 0)
+        if (body->matrix_ready == 0)
         {
-            body->func_slot60();
+            body->update_transform_matrix();
         }
 
         clear_vector((LibVector4*)&forward);
         forward.x = 1.0f;
-        vu0_dot_matrix_rows((void*)body->func_slot64(), &forward, &direction);
+        vu0_dot_matrix_rows((void*)body->get_transform_matrix(), &forward, &direction);
         direction.y = 0.0f;
         func_004EA000(&direction);
         old_direction = self->unka80;
@@ -1037,61 +982,6 @@ void align_actor_to_model(Battle2AB980Object2* self)
 }
 #pragma pop
 
-class Battle2ABCA0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
-
 /**
  * @brief Store the direction the actor's model faces.
  * @param self Actor to update.
@@ -1099,19 +989,19 @@ public:
 void store_model_direction(BattleActor* self)
 {
     FieldVec4A vector;
-    Battle2ABCA0Object* target = (Battle2ABCA0Object*)self->body_joint;
+    LibTransform* target = self->body_joint;
 
     if (target != 0)
     {
-        if (target->unk61 == 0)
+        if (target->matrix_ready == 0)
         {
-            target->func_slot60();
+            target->update_transform_matrix();
         }
 
         FieldVec4A vector2;
         clear_vector((LibVector4*)&vector2);
         vector2.x = 1.0f;
-        vu0_dot_matrix_rows((void*)target->func_slot64(), &vector2, &vector);
+        vu0_dot_matrix_rows((void*)target->get_transform_matrix(), &vector2, &vector);
         vector.y = 0.0f;
         func_004EA000(&vector);
         self->model_direction = vector;

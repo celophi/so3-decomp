@@ -29,73 +29,72 @@
 
 /**
  * @brief Run Adray's cast of a spell. His motion loops until the spell is finished.
- * @param self Actor to work on.
  */
-void update_adray_spell(BattleAdrayActor* self)
+void BattleAdrayActor::update_adray_spell()
 {
     s32 marker;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->ability_active = 1;
-        self->set_motion(80, 0.0f, 0, 0);
-        set_motion_repeat(&self->part_set, 0);
-        self->action_step++;
+        ability_active = 1;
+        set_motion(80, 0.0f, 0, 0);
+        set_motion_repeat(&part_set, 0);
+        action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 59.0f))
+        if (!(battle_get_part_frame(&part_set) < 59.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.2f);
-            self->action_step++;
+            battle_actor_turn_to_actor(target, 0.2f);
+            action_step++;
         }
 
         break;
     case 2:
-        if (get_motion_marker(&self->part_set, (float*)&marker))
+        if (get_motion_marker(&part_set, (float*)&marker))
         {
-            self->action_step++;
-            set_motion_repeat(&self->part_set, 1);
-            BattleIndexedData* skill_data = &self->ability_data[find_ability_slot(self, self->ability)];
-            s32 started_slot = start_magic_on_target(g_battle->app->magic, self->ability, self, (s32)self->target, skill_data->block, 0);
+            action_step++;
+            set_motion_repeat(&part_set, 1);
+            BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
+            s32 started_slot = start_magic_on_target(g_battle->app->magic, ability, this, (s32)target, skill_data->block, 0);
 
             if (started_slot >= 0)
             {
-                self->action_counter2 = started_slot;
+                action_counter2 = started_slot;
                 return;
             }
 
-            self->action_counter2 = 0xFF;
+            action_counter2 = 0xFF;
             return;
         }
 
         break;
     case 3:
-        void* magic_slot = (void*)self->action_counter2;
+        void* magic_slot = (void*)action_counter2;
 
         if ((s32)magic_slot != 0xFF)
         {
             if (is_magic_slot_finished((s32)g_battle->app->magic, magic_slot) != 0)
             {
-                release_magic_slot((Battle264740Object*)g_battle->app->magic, (s32)magic_slot);
-                set_motion_repeat(&self->part_set, 0);
-                self->action_step++;
+                g_battle->app->magic->release_magic_slot((s32)magic_slot);
+                set_motion_repeat(&part_set, 0);
+                action_step++;
                 return;
             }
         }
         else
         {
-            set_motion_repeat(&self->part_set, 0);
-            self->action_step++;
+            set_motion_repeat(&part_set, 0);
+            action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&self->part_set))
+        if (battle_part_is_finished(&part_set))
         {
-            self->ability_active = 0;
-            battle_actor_set_state((Battle2A0720Object4*)self, 0);
+            ability_active = 0;
+            battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
 
         break;
@@ -128,9 +127,8 @@ struct Battle2F1B10Object3
 
 /**
  * @brief Run Adray's attack 13, which hits the ground in front of him.
- * @param self Actor to work on.
  */
-void update_adray_dash_attack(BattleAdrayActor* self)
+void BattleAdrayActor::update_adray_dash_attack()
 {
     s32 marker;
     Battle2F1B10Object3 resource;
@@ -138,40 +136,40 @@ void update_adray_dash_attack(BattleAdrayActor* self)
     FieldVec4A direction;
     FieldVec4A position;
 
-    if (self->can_cancel != 0)
+    if (can_cancel != 0)
     {
-        if (check_ability_cancel((Battle278710Object4*)self, 0))
+        if (check_ability_cancel((Battle278710Object4*)this, 0))
         {
             return;
         }
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        if (get_motion_marker((BattlePartSet*)self->part_set.parts, (float*)&marker))
+        if (get_motion_marker((BattlePartSet*)part_set.parts, (float*)&marker))
         {
-            self->action_step++;
+            action_step++;
             settings.unk20 = 0;
             settings.unk1c = 0;
             settings.unk14 = 0;
             settings.unk18 = 0;
-            set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)g_battle->app->characters->files[self->battle_slot]);
+            set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
             settings.unk00 = (s32)&resource;
             settings.unk04 = 0x26;
             settings.unk08 = 40;
             settings.unk0c = 0x27;
-            func_004CCBE0((void*)((s32)self->sound_emitter + 0x30), &direction);
-            vu0_move_along_xyz(&position, (u8*)&self->position, &direction, 80.0f);
+            func_004CCBE0((void*)((s32)sound_emitter + 0x30), &direction);
+            vu0_move_along_xyz(&position, (u8*)&this->position, &direction, 80.0f);
             float ground_height = get_ground_height(&position);
-            settings.unk24 = self;
+            settings.unk24 = this;
             settings.unk10 = (s32)&position;
             position.y = ground_height;
-            settings.unk18 = (s32)&self->rotation;
+            settings.unk18 = (s32)&rotation;
             settings.unk20 = 9;
-            settings.unk28 = (s32)self->target;
+            settings.unk28 = (s32)target;
             settings.unk2c = 1;
-            settings.unk30 = self->action;
+            settings.unk30 = action;
             settings.unk34 = 60.0f;
             void* attack = (void*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
@@ -179,7 +177,7 @@ void update_adray_dash_attack(BattleAdrayActor* self)
             {
                 add_attack_window((Battle3C8390Object2*)attack, 4, 5.0f, 33.0f);
                 add_attack_window((Battle3C8390Object2*)attack, 8, 14.0f, 33.0f);
-                resident_sound_play_at(g_sound, 440, self->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 440, sound_emitter, 0, 0, 0x7F, 0);
             }
         }
 
@@ -507,7 +505,7 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                             shot->unk39a = 1;
                             shot->unk290 = 2;
                             shot->unk294 = shot_slot;
-                            set_hit_flash((Battle3B4160Object*)&shot->unk290, (s8)0x26, (Battle3B4160Object2*)0);
+                            ((BattleEffectOwner*)(&shot->unk290))->set_hit_flash((s8)0x26, (Battle3B4160Object2*)0);
                             shot->unk4f8 = 0;
                             shot->unk4f6 = 0;
                             self->unk2f02 = 2;
@@ -778,7 +776,7 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                             shot->unk39a = 1;
                             shot->unk290 = 2;
                             shot->unk294 = slot;
-                            set_hit_flash((Battle3B4160Object*)&shot->unk290, (s8)20, (Battle3B4160Object2*)0);
+                            ((BattleEffectOwner*)(&shot->unk290))->set_hit_flash((s8)20, (Battle3B4160Object2*)0);
                             has_failed = 0;
                             resident_sound_play_at(g_sound, 530, self->unk58, 0, 0, 0x7F, 0x1F40);
                         }
@@ -814,10 +812,10 @@ void BattleAdrayActor::update_attack()
     switch (action)
     {
     case 0xC:
-        update_dash_attack_loop(this, 16.0f, 18.0f);
+        update_dash_attack_loop(16.0f, 18.0f);
         break;
     case 0xD:
-        update_adray_dash_attack(this);
+        update_adray_dash_attack();
         break;
     case 2:
         update_adray_shot_attack((Battle2F21C0Object6*)this);
@@ -838,7 +836,7 @@ void BattleAdrayActor::update_ability()
         switch (ability)
         {
         case 0x6B:
-            update_adray_sirocco(this);
+            update_adray_sirocco();
             return;
         case 0x6C:
             update_adray_titan_fist((Battle2F3850Object4*)this);
@@ -853,7 +851,7 @@ void BattleAdrayActor::update_ability()
             update_adray_emotion_torrent((Battle2F0510Object3*)this);
             return;
         default:
-            update_adray_spell(this);
+            update_adray_spell();
             break;
         }
     }
@@ -861,25 +859,24 @@ void BattleAdrayActor::update_ability()
 
 /**
  * @brief End the sequence and the effects that an earlier battle skill left behind.
- * @param self Actor to work on.
  */
-void reset_adray_skill_effects(BattleAdrayActor* self)
+void BattleAdrayActor::reset_adray_skill_effects()
 {
-    self->ability_active = 0;
-    self->unkcda = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    has_placed_object = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
-    self->titan_fist_effect.release(0.035714287f);
+    titan_fist_effect.release(0.035714287f);
 
-    self->sea_gate_effect.release(0.083333336f);
+    sea_gate_effect.release(0.083333336f);
 
-    stop_adray_emotion_torrent_effects(self);
+    stop_adray_emotion_torrent_effects();
 }
 
 struct Battle2F28D0Object3
@@ -965,41 +962,40 @@ void stop_adray_skill(Battle2F28D0Object* self, s32 count)
 
 /**
  * @brief Clean up after a battle skill or attack that was interrupted, then do what every player character does on a state change.
- * @param self Actor to work on.
  * @param new_state State that begins.
  * @param old_state State that ends.
  */
-void change_adray_state(BattleAdrayActor* self, u8 new_state, s32 old_state)
+void BattleAdrayActor::change_adray_state(u8 new_state, s32 old_state)
 {
-    if (self->ability_active != 0)
+    if (ability_active != 0)
     {
         s32 state = new_state & 0xFF;
 
-        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
+        if ((state == 6 || state == 7 || state == 0x10) || (cancel_buttons != 0 && state == 0xFF))
         {
-            switch (self->ability)
+            switch (ability)
             {
             case 0x6D:
-                stop_adray_skill((Battle2F28D0Object*)self, 2);
+                stop_adray_skill((Battle2F28D0Object*)this, 2);
                 break;
             case 0x6F:
-                stop_adray_emotion_torrent(self);
+                stop_adray_emotion_torrent();
                 break;
             default:
-                stop_adray_skill((Battle2F28D0Object*)self, 1);
+                stop_adray_skill((Battle2F28D0Object*)this, 1);
                 break;
             }
         }
     }
     else if ((old_state & 0xFF) == 5 && g_battle->status->phase <= 5)
     {
-        self->charge_effect.release(0.06666667f);
+        charge_effect.release(0.06666667f);
 
-        Battle2F13A0Object* shot = self->shot.object;
+        Battle2F13A0Object* shot = this->shot.object;
 
         if (shot != 0)
         {
-            bool is_loaded = self->shot.is_registered();
+            bool is_loaded = this->shot.is_registered();
 
             if (is_loaded)
             {
@@ -1017,11 +1013,11 @@ void change_adray_state(BattleAdrayActor* self, u8 new_state, s32 old_state)
                 }
             }
 
-            self->shot.clear();
+            this->shot.clear();
         }
     }
 
-    update_player_on_state_change((Battle276C80Actor*)self, new_state, old_state);
+    update_player_on_state_change((Battle276C80Actor*)this, new_state, old_state);
 }
 
 struct Battle2F2C80Object

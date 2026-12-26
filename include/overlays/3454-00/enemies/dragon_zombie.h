@@ -35,6 +35,8 @@ public:
 
     virtual void update_skill_2();
 
+    void shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
+
     s32 variant;
     Battle3461A0Object4* shot_node;
     BattleBreathObject* breath;
@@ -47,7 +49,5 @@ public:
  * @param attacker Actor that hit the enemy.
  */
 void splash_dragon_zombie_attacker(Battle345970Object3* self, Battle345970Object4* attacker);
-
-void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
 
 #endif

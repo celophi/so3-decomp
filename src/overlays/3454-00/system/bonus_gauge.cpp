@@ -36,11 +36,10 @@ static inline void get_size(s32 index, float& width, float& height)
 
 /**
  * @brief Draw the glowing message of three images that appears when a full bonus gauge drops.
- * @param self Bonus gauge.
  * @param buffer Packet to write to.
  * TODO: My guess is that the message says that the bonus was broken.
  */
-void draw_gauge_break_message(BattleBonusGauge* self, s32 buffer)
+void BattleBonusGauge::draw_gauge_break_message(s32 buffer)
 {
     BattleStatus* texture = g_battle->status;
     u16 page = texture->image_address;
@@ -48,11 +47,11 @@ void draw_gauge_break_message(BattleBonusGauge* self, s32 buffer)
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)page | 0x626C20000ULL | (u64)block << 37);
     Battle209590Sprite* packet = (Battle209590Sprite*)resident_packet_reserve((ResidentPacket*)buffer, 9);
-    float level = self->opacity * self->break_message_opacity;
-    float scale_x = self->area_scale_x;
-    float scale_y = self->area_scale_y;
-    float x = (float)self->viewport_left + scale_x * (320.0f + (self->break_message_x + self->break_message_slide));
-    float y = (float)self->viewport_top + 0.5f * (224.0f + self->break_message_y) * scale_y;
+    float level = opacity * break_message_opacity;
+    float scale_x = area_scale_x;
+    float scale_y = area_scale_y;
+    float x = (float)viewport_left + scale_x * (320.0f + (break_message_x + break_message_slide));
+    float y = (float)viewport_top + 0.5f * (224.0f + break_message_y) * scale_y;
 
     float width = 0.0f;
 
@@ -68,12 +67,12 @@ void draw_gauge_break_message(BattleBonusGauge* self, s32 buffer)
 
     for (s32 i = 0; i < 3; i++)
     {
-        packet->unk00 = self->sprite_tag;
-        packet->unk08 = self->unk2520;
+        packet->unk00 = sprite_tag;
+        packet->unk08 = unk2520;
         packet->unk10 = 0x256;
         u32 color = ((u32)(128.0f * level) << 24) | 0x144C80;
         u32* out = &packet->unk18;
-        float factor = 0.84f + 0.28f * func_004CC690(self->break_message_phase);
+        float factor = 0.84f + 0.28f * func_004CC690(break_message_phase);
         u32 shade = color;
         scale_rgb_in_place(shade, factor);
         out[0] = shade;
@@ -120,24 +119,23 @@ static inline u32 join_color(u32 level, u32 rgb)
 
 /**
  * @brief Draw the bonus rate in percent. Below it stands the count that a victory with a full gauge raises.
- * @param self Bonus gauge.
  * @param buffer Packet to write to.
  */
-void draw_bonus_rate(BattleBonusGauge* self, s32 buffer)
+void BattleBonusGauge::draw_bonus_rate(s32 buffer)
 {
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)page | 0x626C20000ULL | (u64)block << 37);
     s64* packet = (s64*)resident_packet_reserve((ResidentPacket*)buffer, 0x1E);
-    float alpha = self->opacity;
-    float scale_x = self->area_scale_x;
-    float scale_y = self->area_scale_y;
-    float x = (float)self->viewport_left + scale_x * (320.0f + (self->rate_x + self->slide_x));
-    float y = (float)self->viewport_top + 0.5f * (224.0f + self->rate_y) * scale_y;
+    float alpha = opacity;
+    float scale_x = area_scale_x;
+    float scale_y = area_scale_y;
+    float x = (float)viewport_left + scale_x * (320.0f + (rate_x + slide_x));
+    float y = (float)viewport_top + 0.5f * (224.0f + rate_y) * scale_y;
     bool chained = func_003F5CC0(g_battle->bonus_values) >= 1;
-    packet[0] = self->shaded_quad_tag;
-    packet[1] = self->unk2500;
+    packet[0] = shaded_quad_tag;
+    packet[1] = unk2500;
     float bar_height;
 
     if (chained)
@@ -165,8 +163,8 @@ void draw_bonus_rate(BattleBonusGauge* self, s32 buffer)
     *(u32*)(packet + 9) = light;
     packet[10] = pack_fixed_position((s32)(16.0f * x), (s32)(16.0f * y), 0xFFF2B7);
     packet[11] = 0;
-    packet[12] = self->sprite_tag;
-    packet[13] = self->unk2520;
+    packet[12] = sprite_tag;
+    packet[13] = unk2520;
     packet[14] = 0x256;
     out = (u32*)(packet + 15);
     u32 level = (u32)(128.0f * alpha) << 24;
@@ -197,12 +195,12 @@ void draw_bonus_rate(BattleBonusGauge* self, s32 buffer)
 
     if (count <= 0)
     {
-        float glow = 0.8f + 0.2f * func_004CC690(self->empty_rate_phase);
+        float glow = 0.8f + 0.2f * func_004CC690(empty_rate_phase);
         color = (u32)(72.0f * glow) << 16 | ((u32)(128.0f * glow) | (u32)(64.0f * glow) << 8) | 0x80000000;
     }
-    else if (!(self->rate_time < 0.8f * self->rate_interval) || count <= 20)
+    else if (!(rate_time < 0.8f * rate_interval) || count <= 20)
     {
-        if ((self->blink_frames & 3) >= 2)
+        if ((blink_frames & 3) >= 2)
         {
             color = 0x80808080;
         }
@@ -223,8 +221,8 @@ void draw_bonus_rate(BattleBonusGauge* self, s32 buffer)
 
     x += 20.0f * scale_x;
     y -= 11.0f * scale_y;
-    packet[20] = self->sprite_tag;
-    packet[21] = self->unk2520;
+    packet[20] = sprite_tag;
+    packet[21] = unk2520;
     packet[22] = 0x256;
     out = (u32*)(packet + 23);
     color = scale_alpha(color, alpha);
@@ -250,8 +248,8 @@ void draw_bonus_rate(BattleBonusGauge* self, s32 buffer)
 
     for (s32 i = func_0013CA60(text) - 1; i >= 0; i--)
     {
-        packet[0] = self->sprite_tag;
-        packet[1] = self->unk2520;
+        packet[0] = sprite_tag;
+        packet[1] = unk2520;
         packet[2] = 0x256;
         set_color((u32*)(packet + 3), color);
         const float top = y;
@@ -270,8 +268,8 @@ void draw_bonus_rate(BattleBonusGauge* self, s32 buffer)
 
     if (chained)
     {
-        packet[0] = self->sprite_tag;
-        packet[1] = self->unk2520;
+        packet[0] = sprite_tag;
+        packet[1] = unk2520;
         packet[2] = 0x256;
         set_color((u32*)(packet + 3), level | 0x308080);
         y -= 5.0f * scale_y;
@@ -295,8 +293,8 @@ void draw_bonus_rate(BattleBonusGauge* self, s32 buffer)
 
         for (s32 i = length - 1; i >= 0; i--)
         {
-            packet[0] = self->sprite_tag;
-            packet[1] = self->unk2520;
+            packet[0] = sprite_tag;
+            packet[1] = unk2520;
             packet[2] = 0x256;
             set_color((u32*)(packet + 3), join_color(level, 0x808080));
             const float top = y;
@@ -477,21 +475,6 @@ struct Battle20B6C0Object2
     float unk2564;
 };
 
-struct Battle20B6C0Object
-{
-    float unk00;
-    float unk04;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-    s32 unk20;
-    s8 unk24;
-    u8 unk25[0x3];
-};
-
 /**
  * @brief Start particles at the top of the bar, in free entries.
  * @param self Bonus gauge.
@@ -503,7 +486,7 @@ struct Battle20B6C0Object
 #pragma inline_depth(7)
 void start_gauge_particles(Battle20B6C0Object2* self, s32 count)
 {
-    Battle20B6C0Object* particle = (Battle20B6C0Object*)self->unke4;
+    BattleGaugeParticle* particle = (BattleGaugeParticle*)self->unke4;
     s32 started = 0;
     s32 index = 0;
 
@@ -1261,13 +1244,13 @@ void BattleBonusGauge::update()
         packet->unk0c = packet->unk08;
         packet->unk15 = 1;
         resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
-        draw_bonus_rate((BattleBonusGauge*)self, (s32)packet);
+        ((BattleBonusGauge*)self)->draw_bonus_rate((s32)packet);
         draw_bonus_bar((Battle20BC20Owner*)self, (s32)packet);
         draw_gauge_particles((Battle20B1D0Object3*)self, (s32)packet);
 
         if (self->unk253c > 0)
         {
-            draw_gauge_break_message((BattleBonusGauge*)self, (s32)packet);
+            ((BattleBonusGauge*)self)->draw_gauge_break_message((s32)packet);
         }
 
         self->unkbc[self->unkbf] = 1;

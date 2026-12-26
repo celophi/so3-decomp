@@ -536,14 +536,12 @@ void LibImageModel::destroy()
 }
 
 /**
- * @brief When effects are left at the end of a battle, list them with the address that created each until a button is pressed.
+ * @brief Look for an effect that is still in use.
  * @param self Effect manager.
+ * @param has_leak Set when there is one.
  */
-void check_effect_leaks(Battle243E90Object3* self)
+static inline void find_effect_leak(Battle243E90Object3* self, bool& has_leak)
 {
-    char text[128];
-    bool has_leak = false;
-
     for (s32 pool = 0; pool < 5; pool++)
     {
         const Battle243E90Object4* slots = &self->slots[pool];
@@ -554,12 +552,21 @@ void check_effect_leaks(Battle243E90Object3* self)
             if (objects[slot] != 0 && used((const u64*)slots->words->unk00, slot) && self->return_addresses[pool][slot] != 0)
             {
                 has_leak = true;
-                goto checked;
+                return;
             }
         }
     }
+}
 
-checked:
+/**
+ * @brief When effects are left at the end of a battle, list them with the address that created each until a button is pressed.
+ * @param self Effect manager.
+ */
+void check_effect_leaks(Battle243E90Object3* self)
+{
+    char text[128];
+    bool has_leak = false;
+    find_effect_leak(self, has_leak);
 
     if (has_leak)
     {
@@ -883,12 +890,6 @@ struct Battle2446A0Object
     s32 unk128;
 };
 
-struct Battle2446A0Object2
-{
-    u8 unk00[0x44];
-    Battle2446A0Object* unk44;
-};
-
 /**
  * @brief Give the camera the renderer's extra full screen filter with its default colors, switched off.
  * @param self Camera.
@@ -896,7 +897,7 @@ struct Battle2446A0Object2
  * @param display Display the filter works on.
  * TODO: My guess is that the filter blurs or tints the picture during camera effects; I have not seen it in the game.
  */
-void set_up_camera_filter(Battle2446A0Object2* self, Battle2446A0Object3* renderer, s32 display)
+void set_up_camera_filter(BattleCamera* self, Battle2446A0Object3* renderer, s32 display)
 {
     Battle2446A0Object* filter = renderer->unk446c;
     ((LibClass1727E0*)filter)->func_004209C0(8, 8);
@@ -917,5 +918,5 @@ void set_up_camera_filter(Battle2446A0Object2* self, Battle2446A0Object3* render
     filter->unkdc = 0;
     filter->unkfc = -4.0f;
     g_renderer_extra_enabled = 0;
-    self->unk44 = filter;
+    self->hidden_actor_filter = (LibClass1727E0*)filter;
 }

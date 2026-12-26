@@ -5,9 +5,10 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+class Battle3BEDD0Object2;
+
 class BattleActor;
 class BattleEnemyActor;
-class BattleCommonSkillEffect;
 class BattleCommonSkillEffect;
 struct Battle3BF890Object3;
 
@@ -26,7 +27,7 @@ public:
 
     virtual void update();
 
-    void* ring;
+    Battle3BEDD0Object2* ring;
     u8 unk224[0xC];
 };
 

@@ -155,7 +155,7 @@ public:
     u8 cancel_buttons;
     u8 is_cancel_window_open;
     u8 is_chain_window_open;
-    u8 unkcda;
+    u8 has_placed_object;
     u8 is_control_known;
     u8 expected_cancel_buttons;
     u8 expected_chain_buttons;
@@ -269,11 +269,11 @@ public:
     u8 active_plan_action;
     u8 unk2e52[0x2];
     s32 active_plan_target;
-    void* nearest_opponent;
+    BattlePlayerActor* nearest_opponent;
     u8 unk2e5c[0x4];
     FieldVec4A last_position;
     float idle_time;
-    s32 unk2e74;
+    float unk2e74;
     float time_since_hit;
     float ability_cooldown;
     s32 planned_ability;

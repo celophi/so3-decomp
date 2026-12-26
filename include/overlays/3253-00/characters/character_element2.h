@@ -10,7 +10,6 @@ class Battle2AB440Object;
 class Battle2AB490Object3;
 struct Battle2AB980Object2;
 class BattleActor;
-class BattleActor;
 class BattleEnemyActor;
 struct ObjAAAA0;
 

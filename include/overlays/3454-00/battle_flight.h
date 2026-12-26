@@ -104,7 +104,7 @@ struct BattleFollowUpAttackData
     s32 sound;
     s32 sound_volume;
     s32 unk10;
-    s32 start_frame;
+    float start_frame;
     float end_frame;
 };
 

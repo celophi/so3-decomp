@@ -30,23 +30,22 @@ struct Battle387300Object3
 
 /**
  * @brief Start the attack of Ifrit Sword at the caster, with four windows in which it hits.
- * @param self Spell script.
  */
-void create_ifrit_sword_attack(BattleMagicScript* self)
+void BattleMagicScript::create_ifrit_sword_attack()
 {
     Battle387300Object3 settings;
     settings.unk20 = 0;
     settings.unk1c = 0;
     settings.unk14 = 0;
     settings.unk18 = 0;
-    settings.unk00 = (s32)&self->data;
+    settings.unk00 = (s32)&data;
     settings.unk04 = 0;
     settings.unk08 = 2;
     settings.unk0c = 1;
-    settings.unk10 = (s32)&self->caster->position;
-    settings.unk18 = (s32)&self->caster->rotation;
-    settings.unk24 = self->caster;
-    settings.unk28 = (s32)self->targets[0];
+    settings.unk10 = (s32)&caster->position;
+    settings.unk18 = (s32)&caster->rotation;
+    settings.unk24 = caster;
+    settings.unk28 = (s32)targets[0];
     settings.unk30 = 8;
     settings.unk34 = 30.0f;
     settings.unk2c = 0;
@@ -54,67 +53,66 @@ void create_ifrit_sword_attack(BattleMagicScript* self)
 
     if (attack != 0)
     {
-        if (self->unkd6_bits.touches_ground != 0)
+        if (state.is_chained != 0)
         {
-            attack->power_rate = from_sixteenths(self->caster->get_chain_bonus());
+            attack->power_rate = from_sixteenths(caster->get_chain_bonus());
         }
 
-        attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(&self->data, 3), battle_get_indexed_entry(&self->data, 4));
+        attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(&data, 3), battle_get_indexed_entry(&data, 4));
         add_attack_window((Battle3C8390Object2*)attack, 4, 30.0f, 210.0f);
         add_attack_window((Battle3C8390Object2*)attack, 8, 32.0f, 212.0f);
         add_attack_window((Battle3C8390Object2*)attack, 0x10, 39.0f, 51.0f);
         add_attack_window((Battle3C8390Object2*)attack, 0x10, 130.0f, 165.0f);
     }
 
-    if (self->unkd6_bits.has_experience_bonus == 0)
+    if (state.is_file_borrowed == 0)
     {
-        self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 5));
+        sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 5));
     }
 }
 
 /**
  * @brief Run the spell Ifrit Sword. The caster is free after 180 ticks and the spell ends after 420.
- * @param self Spell script.
  */
-void update_ifrit_sword_spell(BattleMagicScript* self)
+void BattleMagicScript::update_ifrit_sword_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(self, 0, 3.0f);
+                create_magic_start_rings(0, 3.0f);
             }
 
-            create_ifrit_sword_attack(self);
-            self->step = 1;
+            create_ifrit_sword_attack();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 180.0f) || status->phase >= 6)
+            if (!(timer < 180.0f) || status->phase >= 6)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 420.0f))
+            if (!(timer < 420.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

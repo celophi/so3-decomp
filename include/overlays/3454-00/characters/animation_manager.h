@@ -5,7 +5,6 @@
 
 struct Battle2AF0F0Object9;
 struct BattlePartSet;
-struct BattlePartSet;
 class FieldVec4A;
 
 /**

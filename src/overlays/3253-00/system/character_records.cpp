@@ -1241,17 +1241,23 @@ struct Battle1E5B90Object
     u8 unk00[0x520];
     float unk520;
     u8 unk524[0x1D];
-    union
-    {
-        u8 unk541;
-        BattleFlagBits unk541_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
     u8 unk542[0x1];
-    union
-    {
-        u8 unk543;
-        BattleFlagBits unk543_bits;
-    };
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
     u8 unk544[0x19];
     u8 unk554;
     u8 unk555;
@@ -1428,18 +1434,18 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
 {
     LibCharacterRecord* record = actor->unkb84;
     const u8* data = source;
-    actor->unk541_bits.slows_in_air = 1;
+    actor->has_aura = 1;
     actor->unk698 = *(const u16*)data;
     data += 2;
     actor->unk57c = *data++;
 
     if (*data != 0)
     {
-        actor->unk543_bits.touches_ground = 0;
+        actor->has_neck_joint = 0;
     }
     else
     {
-        actor->unk543_bits.touches_ground = 1;
+        actor->has_neck_joint = 1;
     }
 
     data++;
@@ -1458,13 +1464,13 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
 
     if (yaw_angle <= 0.0f && pitch_angle <= 0.0f)
     {
-        actor->unk541_bits.silent_hit = 0;
+        actor->tracks_with_head = 0;
     }
     else
     {
         actor->unk690 = 1.5707964f - 0.017453292f * yaw_angle;
         actor->unk694 = 1.5707964f - 0.017453292f * pitch_angle;
-        actor->unk541_bits.silent_hit = 1;
+        actor->tracks_with_head = 1;
     }
 
     actor->unk760 = 2.0f * *data++;
@@ -1504,7 +1510,7 @@ void read_actor_settings(void* self, Battle1E5B90Object* actor, const u8* source
     raise_effective_critical_rate(record, setting);
     raise_critical_rate(record, setting);
     data++;
-    actor->unk541_bits.slows_in_air = *data++;
+    actor->has_aura = *data++;
     actor->unkf0d = *data++;
     setting = *(const s32*)data;
     actor->unkd14 = setting ^ (actor->unkcc8 & 0xFD93E028);

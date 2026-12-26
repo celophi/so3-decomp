@@ -361,13 +361,13 @@ s32 try_instant_defeat(BattleActor* self, s32 force, float rate)
     {
         if (is_status_immune((const BattleObjectB84*)self) || is_actor_invincible(self) != 0)
         {
-            self->unk543_bits.is_countered = 0;
+            self->is_countered = 0;
             return 0;
         }
 
         if (self->defeat_resistance > func_0010D570(0xFF))
         {
-            self->unk543_bits.is_countered = 0;
+            self->is_countered = 0;
             return 0;
         }
 
@@ -475,7 +475,7 @@ s32 is_actor_invincible(BattleActor* self)
  */
 s32 can_enemy_cast(BattleEnemyActor* self)
 {
-    if (self->unk540_bits.ignores_gravity == 0 || !!battle_actor_is_down(self))
+    if (self->has_skills == 0 || !!battle_actor_is_down(self))
     {
         return 0;
     }
@@ -632,7 +632,7 @@ void update_actor_appearance(BattleEnemyActor* self)
         }
         else if (count == 2)
         {
-            create_tint_palettes((Battle281180Object14*)self);
+            create_tint_palettes((BattleActor*)self);
         }
         else if (count == 0)
         {
@@ -688,7 +688,7 @@ void update_actor_appearance(BattleEnemyActor* self)
     {
         set_model_render_mode((BattleModelObject*)self, 0);
         scale = 0.0f;
-        self->unk540_bits.has_experience_bonus = 1;
+        self->has_appeared = 1;
         self->life_step++;
     }
 
@@ -723,11 +723,11 @@ void start_actor_downed(BattleActor* self)
             knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 1, 1);
             battle_actor_set_state((Battle2A0720Object4*)self, 6);
             self->next_state = 8;
-            self->unk541_bits.overrides_silent_hit = 1;
+            self->is_defeat_handled = 1;
         }
     }
 
-    self->unk540_bits.silent_hit = 1;
+    self->can_appear = 1;
 }
 
 float func_004E8EE0(void* object0, const void* object1);
@@ -764,10 +764,10 @@ u8 update_escape(BattleActor* self)
             self->turn_ticks = 0.25f;
             self->turn_elapsed = 0.0f;
 
-            if (self->is_enemy == 0 && !(self->unk541 & 1) && g_battle->status->phase < 5)
+            if (self->is_enemy == 0 && !(self->has_played_escape_voice) && g_battle->status->phase < 5)
             {
                 play_escape_voice((BattleActor*)self);
-                self->unk541_bits.ignores_invincibility = 1;
+                self->has_played_escape_voice = 1;
             }
 
             self->action_counter4++;
@@ -784,7 +784,7 @@ u8 update_escape(BattleActor* self)
                 vector3.w = 1.0f;
                 battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&vector3);
                 set_model_render_mode((BattleModelObject*)self, 2);
-                self->unk540_bits.is_countered = 1;
+                self->has_left_battle = 1;
                 self->action_counter4++;
             }
 
@@ -813,8 +813,8 @@ u8 update_escape(BattleActor* self)
         default:
             s32 done = 1;
             state2 = done;
-            self->flag54a = done;
-            self->flag549 = done;
+            self->has_vanished = done;
+            self->skips_state_update = done;
             break;
         }
     }
@@ -872,7 +872,14 @@ struct Battle2916B0Object4
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x32E];
-    BattleFlagBits unk542;
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x1F];
     u8 unk559;
     u8 unk55a[0x7];
@@ -944,7 +951,7 @@ static inline Battle2916B0Window* get_window(Battle2916B0Object5* skill, s32 ind
  */
 bool test_attack_hits(Battle2916B0Object4* self)
 {
-    if (self->unk542.has_experience_bonus != 0)
+    if (self->suppresses_hits != 0)
     {
         return false;
     }
@@ -1044,7 +1051,7 @@ struct Battle291A40ObjectBits2c
 struct Battle291A40Object
 {
     u8 unk00[0x18];
-    BattleData_18* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x10];
     union
     {
@@ -1786,7 +1793,7 @@ s32 update_skill_cast(Battle291A40Object13* self)
                     // TODO: My guess is that the original read the global through another type here; a plain read swaps two registers.
                     void* camera = ((Battle291A40Object*&)g_battle)->unk18->camera;
 
-                    set_camera_mode((Battle2492C0Object6*)camera, 5, 0);
+                    set_camera_mode((BattleCamera*)camera, 5, 0);
                     set_camera_framing((BattleCamera*)camera, 0, 1, 0.0f);
                 }
 
@@ -1918,9 +1925,9 @@ public:
     s8 unk532;
     u8 unk533;
     u8 unk534[0x11];
-    u8 flag545;
+    u8 slows_in_air;
     u8 unk546[0x1];
-    u8 flag547;
+    u8 touches_ground;
     u8 unk548[0x1F];
     u8 unk567;
     u8 unk568[0xD];
@@ -1970,7 +1977,7 @@ void knock_back_actor(Battle2928D0Object2* self, FieldVec4A* velocity, s32 kind,
         vector.y = 0.0f;
     }
 
-    self->flag545 = airborne;
+    self->slows_in_air = airborne;
     bool state6 = false;
 
     if ((!(read_character_flags(self->unkb84) & 1) && read_character_flags(self->unkb84) & 0x26) || self->unk5d4 & 0x1F || self->unk567 == 0x10)
@@ -2007,7 +2014,7 @@ void knock_back_actor(Battle2928D0Object2* self, FieldVec4A* velocity, s32 kind,
         }
 
         self->unk670 = 10.0f / state5;
-        self->flag547 = 0;
+        self->touches_ground = 0;
         self->unk533 = 0;
 
         if (!state6)
@@ -2022,7 +2029,7 @@ void knock_back_actor(Battle2928D0Object2* self, FieldVec4A* velocity, s32 kind,
 
         if (vector.y <= -3.0f)
         {
-            self->flag547 = 0;
+            self->touches_ground = 0;
         }
 
         if (!state6)

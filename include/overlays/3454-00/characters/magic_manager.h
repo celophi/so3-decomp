@@ -4,21 +4,14 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
-struct Battle264740Object;
+class BattleMagicManager;
 struct Battle2647C0Object3;
 struct Battle264A70Object9;
 struct Battle264D20Object;
 struct Battle264D20Object2;
 struct Battle264D50Object2;
-struct Battle264E00Object;
+class BattleMagicManager;
 class BattleActor;
-
-/**
- * @brief Free a magic slot.
- * @param self Magic manager.
- * @param slot Slot to free, from 0 to 3.
- */
-void release_magic_slot(Battle264740Object* self, s32 slot);
 
 /**
  * @brief Return whether the magic in a slot has ended.
@@ -82,12 +75,5 @@ void set_magic_file_table(Battle264D20Object* self, s32 index, Battle264D20Objec
  * @return 1 if the number is valid, otherwise 0.
  */
 s32 read_magic_settings(s32 unused, s32 symbol, Battle264D50Object2* settings);
-
-/**
- * @brief Return whether none of the four magic scripts is at work.
- * @param self Magic manager.
- * @return 1 if all are idle, otherwise 0.
- */
-s32 are_magic_scripts_idle(Battle264E00Object* self);
 
 #endif

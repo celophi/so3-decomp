@@ -36,7 +36,7 @@ struct Battle320030Object4
 static inline void start_shake(void* world, float strength, float falloff, float x, float y, float z, void* origin)
 {
     FieldVec4A range(x, y, z, 1.0f);
-    start_battle_camera_shake_at(world, &range, (Battle249560Object*)origin, strength, falloff);
+    start_battle_camera_shake_at(world, &range, (LibTransform*)origin, strength, falloff);
 }
 
 /**
@@ -358,7 +358,7 @@ void BattleNoblemanActor::update_attack()
  */
 void BattleNoblemanActor::update()
 {
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8)
         {

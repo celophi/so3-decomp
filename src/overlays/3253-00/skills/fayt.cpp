@@ -264,7 +264,7 @@ void update_fayt_jump_attack(BattleFaytActor* self)
 
         break;
     case 4:
-        if (self->is_on_ground != 0 || self->is_blocked != 0 || self->flag547 != 0)
+        if (self->is_on_ground != 0 || self->is_blocked != 0 || self->touches_ground != 0)
         {
             skip_motion_movement(&self->part_set);
             battle_set_part_frame(&self->part_set, 71.0f);
@@ -302,7 +302,7 @@ u8 update_high_heavy_attack(BattleFaytActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 action = self->action;
             attack->attack_kind = 1;
@@ -324,8 +324,8 @@ u8 update_high_heavy_attack(BattleFaytActor* self)
                 if (slot >= 0)
                 {
                     attack->hit_mode = 2;
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     attack->shape_follows_node = 1;
                     has_failed = 0;
                     attack->shape_node = (void*)func_4A0B70((u32)attack->model, D_3E2248);
@@ -390,7 +390,7 @@ u8 update_high_heavy_attack(BattleFaytActor* self)
                     self->action_counter4 = 0;
                     self->action = 0;
 
-                    if (func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, 0) != 0)
+                    if (func_0027F830((Battle277C90Object4*)self, self->target, 0) != 0)
                     {
                         battle_actor_turn_to_actor(self, (BattleActor*)((void*)self->target), (float)0.1f);
                         func_00278300(self, 0, 0);
@@ -463,7 +463,7 @@ u8 update_long_heavy_attack(BattleFaytActor* self)
             battle_set_part_frame((BattlePartSet*)((void*)&self->part_set), (float)71.0f);
             self->action_step++;
         }
-        else if (self->is_on_ground != 0 || self->is_blocked != 0 || self->flag547 != 0)
+        else if (self->is_on_ground != 0 || self->is_blocked != 0 || self->touches_ground != 0)
         {
             battle_set_part_frame((BattlePartSet*)((void*)&self->part_set), (float)81.0f);
             set_motion_hold((BattlePartSet*)((void*)&self->part_set), (u8)0);
@@ -475,7 +475,7 @@ u8 update_long_heavy_attack(BattleFaytActor* self)
     case 2:
         self->velocity.y += 0.35f;
 
-        if (self->is_on_ground != 0 || self->is_blocked != 0 || self->flag547 != 0)
+        if (self->is_on_ground != 0 || self->is_blocked != 0 || self->touches_ground != 0)
         {
             battle_set_part_frame((BattlePartSet*)((void*)&self->part_set), (float)81.0f);
             set_motion_hold((BattlePartSet*)((void*)&self->part_set), (u8)0);
@@ -592,7 +592,7 @@ u8 update_short_heavy_attack(BattleFaytActor* self)
         if (!(position.y - target_position.y < 150.0f))
         {
             self->action = 9;
-            func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, 9);
+            func_0027F830((Battle277C90Object4*)self, self->target, 9);
             return 1;
         }
 
@@ -641,8 +641,8 @@ u8 update_short_heavy_attack(BattleFaytActor* self)
     case 3:
         if (battle_part_is_finished((BattlePartSet*)self->part_set.parts))
         {
-            self->flag54b = 1;
-            self->flag54c = 1;
+            self->unk545_2 = 1;
+            self->aligns_to_model = 1;
             return 0;
         }
 
@@ -762,7 +762,7 @@ u8 update_long_light_attack(Battle2B4BD0Object* self)
             velocity.x *= 34.0f;
             velocity.y = 0.0f;
             velocity.z *= 34.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
             self->unk570++;
         }
 
@@ -838,7 +838,7 @@ u8 update_long_light_attack(Battle2B4BD0Object* self)
 
         if (!(self->unk678 < 1.0f))
         {
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)self->unk60, 2, self->unk520);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)self->unk60, 2, self->unk520);
             self->unk678 = 0.0f;
         }
     }
@@ -1065,7 +1065,7 @@ void change_fayt_state(BattleFaytActor* self, u8 new_state, s32 previous_state)
 /** @brief Update Fayt, and watch a running enchantment. */
 void BattleFaytActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (!(g_battle->status->pause_flags & 0x13))
         {
@@ -1248,7 +1248,7 @@ void update_swordless_attack(BattleFaytActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 ability = self->ability;
             attack->attack_kind = 2;
@@ -1258,7 +1258,7 @@ void update_swordless_attack(BattleFaytActor* self)
             rotation = self->rotation;
             attack->rotation = rotation;
             attack->emitter_count = 15;
-            attack->model->linked = (LibEntryManager*)self->model;
+            attack->model->linked = self->model;
             BattleIndexedData* data = &self->ability_data[find_ability_slot(self, self->ability)];
             s32 shape_source = battle_get_indexed_entry(data, 1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 2) - shape_source);
@@ -1274,8 +1274,8 @@ void update_swordless_attack(BattleFaytActor* self)
                     if (slot >= 0)
                     {
                         attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(data, 3), battle_get_indexed_entry(data, 4));
-                        attack->unk290 = 4;
-                        attack->unk294 = slot;
+                        attack->pool = 4;
+                        attack->slot = slot;
                         attack->hit_interval = 10.0f;
                         has_failed = 0;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 260.0f, 360.0f);

@@ -241,7 +241,7 @@ void battle_set_part_frame(BattlePartSet* object, float value);
  * @param offset Offset from the spider.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void create_huge_spider_sticky_wave(BattleHugeSpiderActor* self, FieldVec4A* offset)
+void BattleHugeSpiderActor::create_huge_spider_sticky_wave(FieldVec4A* offset)
 {
     FieldVec4A position;
     FieldVec4A angles;
@@ -251,12 +251,12 @@ void create_huge_spider_sticky_wave(BattleHugeSpiderActor* self, FieldVec4A* off
 
     if (wave != 0)
     {
-        wave->unk334 = (s32)self->target;
-        wave->unk338 = self;
+        wave->unk334 = (s32)target;
+        wave->unk338 = this;
         ((Battle347FE0Object2*)&wave->unk290)->func_slot2C();
         wave->unk358 = 1;
         wave->unk35c = 0x12;
-        position = self->position;
+        position = this->position;
         position.x += offset->x;
         position.y += offset->y;
         position.z += offset->z;
@@ -271,7 +271,7 @@ void create_huge_spider_sticky_wave(BattleHugeSpiderActor* self, FieldVec4A* off
         scale.z = 0.5f;
         wave->unk70 = scale;
         battle_set_part_frame((BattlePartSet*)wave->unk1f0, 10.0f);
-        BattleIndexedData* records = &self->effect_records;
+        BattleIndexedData* records = &effect_records;
         s32 shape_data = battle_get_indexed_entry(records, 0xF);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(records, 0x10) - shape_data);
         bool has_failed = 1;
@@ -287,7 +287,7 @@ void create_huge_spider_sticky_wave(BattleHugeSpiderActor* self, FieldVec4A* off
                     has_failed = 0;
                     wave->unk290 = 2;
                     wave->unk294 = slot;
-                    BattleActionData* action_data = self->action_data[self->action];
+                    BattleActionData* action_data = this->action_data[action];
                     BattleActionTiming* timing = &action_data->timings[0];
                     wave->unk350 = (float)(s32)action_data->hit_interval;
                     set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)wave,
@@ -307,17 +307,16 @@ void create_huge_spider_sticky_wave(BattleHugeSpiderActor* self, FieldVec4A* off
 
 /**
  * @brief Drop sticky waves in random places 1.5 to 2.5 meters around the spider.
- * @param self Enemy that acts.
  * @param count Number of waves.
  * @param only_behind Zero for all directions, anything else for one half circle.
  */
-void scatter_huge_spider_sticky_waves(BattleHugeSpiderActor* self, s32 count, s32 only_behind)
+void BattleHugeSpiderActor::scatter_huge_spider_sticky_waves(s32 count, s32 only_behind)
 {
     FieldVec4A offset;
     FieldVec4A angles;
     float distance;
     float angle;
-    ((LibVector4*)&angles)->func_004CDA40((LibVector4*)&self->rotation);
+    ((LibVector4*)&angles)->func_004CDA40((LibVector4*)&rotation);
 
     float facing = angles.y;
 
@@ -340,7 +339,7 @@ void scatter_huge_spider_sticky_waves(BattleHugeSpiderActor* self, s32 count, s3
         offset.y = -10.0f;
         offset.z *= distance;
         offset.w = 1.0f;
-        create_huge_spider_sticky_wave(self, &offset);
+        create_huge_spider_sticky_wave(&offset);
     }
 }
 
@@ -510,7 +509,7 @@ public:
  * @param plays_sound Nonzero to play the sound of the shot.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void shoot_huge_spider_net(BattleHugeSpiderActor* self, s32 plays_sound)
+void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
 {
     FieldVec4A start;
     FieldVec4A goal;
@@ -524,15 +523,15 @@ void shoot_huge_spider_net(BattleHugeSpiderActor* self, s32 plays_sound)
 
     if (net != 0)
     {
-        net->unk334 = self->target;
-        net->unk338 = self;
+        net->unk334 = target;
+        net->unk338 = this;
         ((Battle348510Object2*)&net->unk290)->func_slot2C();
-        s32 action = self->action;
+        s32 action = this->action;
         net->unk358 = 1;
         net->unk35c = action;
         net->unk4f5 = 1;
         set_flight_homing((Battle3C9A30Object*)&net->unk460, 0, 0, 0.0f);
-        node = (Battle348510Object3*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E3E38);
+        node = (Battle348510Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3E38);
 
         if (node->unk61 == 0)
         {
@@ -544,12 +543,12 @@ void shoot_huge_spider_net(BattleHugeSpiderActor* self, s32 plays_sound)
         start.z = node->unkbc;
         start.w = 1.0f;
         net->unk60 = start;
-        BattleActor* opponent = self->target;
+        BattleActor* opponent = target;
         goal = opponent->position;
         goal.y -= 0.5f * opponent->height;
-        func_004CCBE0((void*)((s32)self->sound_emitter + 0x30), &direction);
+        func_004CCBE0((void*)((s32)sound_emitter + 0x30), &direction);
         turn_direction_by_yaw_pitch(&start, &goal, (Battle3AE190Object*)&direction, 30.0f, 30.0f);
-        records = (void*)((s32)self + 0xCC0);
+        records = (void*)((s32)this + 0xCC0);
         net->unk2b0 = direction;
         net->unk3a2 = 0;
         net->unk460 = D_3E1E00[0];
@@ -616,7 +615,7 @@ void BattleHugeSpiderActor::update_skill_1()
 
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
-            scatter_huge_spider_sticky_waves(this, 7, 0);
+            scatter_huge_spider_sticky_waves(7, 0);
             action_step++;
         }
 
@@ -641,7 +640,7 @@ void BattleHugeSpiderActor::update_special_attack_1()
 
         if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
         {
-            scatter_huge_spider_sticky_waves(this, 3, 1);
+            scatter_huge_spider_sticky_waves(3, 1);
             action_step++;
         }
 
@@ -668,7 +667,7 @@ void BattleHugeSpiderActor::update_attack()
 
             if (!(frame < start_time))
             {
-                shoot_huge_spider_net(this, 1);
+                shoot_huge_spider_net(1);
                 action_step++;
             }
 

@@ -7,28 +7,9 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
-class Battle3AF3F0Object;
 struct Battle270810Object6;
 
 extern u8 D_168FE0[];
-
-class Battle3AF290Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-};
 
 struct Battle3AF290Object3
 {
@@ -69,7 +50,7 @@ s32 load_effect_textures(BattlePolygonObject* self, Battle3AF290Object* model_da
     hidden_position.w = 1.0f;
     hidden_position.y = 10000.0f;
     self->position = hidden_position;
-    ((Battle3AF290Object4*)self->sound_emitter)->func_slot20(&hidden_position);
+    self->sound_emitter->set_translation_vector((const LibVector4*)&hidden_position);
     color.unk00 = 1.0f;
     color.unk04 = 1.0f;
     color.unk08 = 1.0f;
@@ -139,57 +120,11 @@ void* func_003A9A70(Battle3AF370Object* self, s16 flags)
 
 struct Battle3AF3F0Object2
 {
-    Battle3AF3F0Object* unk00;
+    BattlePolygonObject* unk00;
     s32 unk04;
     BattleDebugTextLayer* unk08;
     s32 unk0c;
     s32 unk10;
-};
-
-class Battle3AF3F0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    u8 unkd0[24];
-    s32 unke8;
 };
 
 struct Battle3AF3F0Object3
@@ -209,13 +144,13 @@ void* func_003A9B10(Battle3AF3F0Object2* self)
     self->unk10 = (s32)D_168FE0;
     self->unk04 = -1;
     bool is_loaded = false;
-    Battle3AF3F0Object* textures = (Battle3AF3F0Object*)new (36, D_3EA2E0) BattlePolygonObject;
+    BattlePolygonObject* textures = new (36, D_3EA2E0) BattlePolygonObject;
 
     if (textures != 0)
     {
         set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-        if (textures->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0), 0, 0) & 0xFF)
+        if (textures->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0)), 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect_entry(g_battle->app->effects, textures, 1, 2);
 
@@ -533,10 +468,10 @@ s32 BattleDiscModel::owner_slot08()
 }
 
 /** Model with its own textures, one image per record, with vtable D_1690F8 in main data. */
-class BattleClass16F350 : public LibModel
+class BattleReplacedTextureModel : public LibModel
 {
 public:
-    BattleClass16F350()
+    BattleReplacedTextureModel()
     {
         unk798_0 = 1;
         images[0] = 0;
@@ -545,7 +480,7 @@ public:
         images[3] = 0;
     }
 
-    virtual ~BattleClass16F350();
+    virtual ~BattleReplacedTextureModel();
 
     virtual void set_default_draw_bucket();
 
@@ -562,7 +497,7 @@ public:
  * @param index Record's index.
  * @return The model's own image for the record.
  */
-s32 BattleClass16F350::replace_texture(void* image, s32 index)
+s32 BattleReplacedTextureModel::replace_texture(void* image, s32 index)
 {
     if ((s16)index < 4)
     {
@@ -580,7 +515,7 @@ s32 BattleClass16F350::replace_texture(void* image, s32 index)
  * @param palette Receives the image's palette.
  * @return VRAM address, or zero when the record has no image.
  */
-s32 BattleClass16F350::place_texture(void* image, s16 index, void** palette)
+s32 BattleReplacedTextureModel::place_texture(void* image, s16 index, void** palette)
 {
     if (index < 4)
     {
@@ -588,7 +523,7 @@ s32 BattleClass16F350::place_texture(void* image, s16 index, void** palette)
 
         if (target != 0)
         {
-            *palette = (u8*)target + ((LibImageHeader*)target)->palette_offset;
+            *palette = (u8*)target + target->palette_offset;
             return g_texture_cache->acquire_clut(target, index, 1);
         }
     }

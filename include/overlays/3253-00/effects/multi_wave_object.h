@@ -2,9 +2,9 @@
 #define SO3_OVERLAYS_3253_00_EFFECTS_MULTI_WAVE_OBJECT_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_models.h"
 
-struct Battle39FAD0Object6;
-struct Battle39FAD0Object7;
+struct BattleWaveHitSettings;
 struct Battle39FE30Object2;
 struct Battle39FE80Object2;
 struct Battle39FF00Object2;
@@ -20,7 +20,7 @@ class BattleMultiWaveModel;
  * @param hit_settings Attack that the wave carries, or null when it is only for show.
  * @return The wave model, or null when it could not be made.
  */
-void* battle_create_multi_wave(Battle39FAD0Object6* settings, s8 follows_ground, Battle39FAD0Object7* hit_settings);
+BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings, s8 follows_ground, BattleWaveHitSettings* hit_settings);
 
 /**
  * @brief Clear the state of a wave so that it can be filled in.
@@ -28,7 +28,7 @@ void* battle_create_multi_wave(Battle39FAD0Object6* settings, s8 follows_ground,
  * @param index Wave.
  * @return The wave, or null.
  */
-void* reset_wave(Battle39FE30Object2* self, s32 index);
+BattleWave* reset_wave(BattleMultiWaveModel* self, s32 index);
 
 /**
  * @brief Clear a pair of wave rings so that it can be filled in.
@@ -36,21 +36,21 @@ void* reset_wave(Battle39FE30Object2* self, s32 index);
  * @param index Wave.
  * @return The first ring of the pair, or null.
  */
-void* reset_wave_ring(Battle39FE80Object2* self, s32 index);
+BattleWaveRing* reset_wave_ring(BattleMultiWaveModel* self, s32 index);
 
 /**
  * @brief Find a wave that is not in use.
  * @param self Effect that owns the waves.
  * @return Index of the wave, or minus one if all are running.
  */
-s32 find_free_wave(Battle39FF00Object2* self);
+s32 find_free_wave(BattleMultiWaveModel* self);
 
 /**
  * @brief Start a wave that has been filled in.
  * @param self Effect that owns the waves.
  * @param wave Wave.
  */
-void start_wave(Battle39FF50Object3* self, s32 wave);
+void start_wave(BattleMultiWaveModel* self, s32 wave);
 
 /**
  * @brief Advance the two circles of a wave and stop the wave at its end: after a time, at a size, or once it is transparent.
@@ -72,6 +72,6 @@ s32 draw_waves(Battle3A05E0Object17* self);
  * @param wave_count Number of waves.
  * @return One if the memory could be reserved, zero otherwise.
  */
-s32 allocate_waves(Battle3A16D0Object3* self, s32 wave_count);
+s32 allocate_waves(BattleMultiWaveModel* self, s32 wave_count);
 
 #endif

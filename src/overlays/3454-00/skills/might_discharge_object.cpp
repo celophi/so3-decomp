@@ -1,5 +1,6 @@
 #include "overlays/3454-00/skills/might_discharge_object.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -21,8 +22,6 @@ class Battle2DD690Object3;
 class Battle2DD690Object4;
 struct Battle2DD690Object7;
 class Battle2DDC90Object4;
-struct Battle39FAD0Object6;
-struct Battle3B5870Object;
 union BattleQuaternionView;
 struct BattleVector4View;
 
@@ -252,31 +251,6 @@ struct Battle2DD310Object7
     u8 unk90[1];
 };
 
-struct Battle2DD310Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 unk44;
-    u8 unk48[0x8];
-};
-
-struct Battle2DD310Object6
-{
-    Battle2DD310Object5 unk00[2];
-    FieldVec4A unka0;
-    s32 unkb0;
-    s16 unkb4;
-    s16 unkb6;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Create one part of the shock wave.
  * @param self Effect to work on.
@@ -322,21 +296,10 @@ void create_might_discharge_wave(Battle2DD310Object7* self, u8 part)
             end_size.y = 300.0f;
             end_size.z = 0.0f;
             end_size.w = 1.0f;
-            Battle2D5D20Object7* first_growth = (Battle2D5D20Object7*)&ring->unk970;
-            ring->unk970 = start_size;
-
-            vu0_scale_xyz(first_growth->unk10, &end_size, 0.5f);
-
-            first_growth->unk30 = -400.0f;
-            first_growth->unk34 = -100.0f;
-            first_growth->unk34 *= 0.5f;
-            Battle2B8E30Object3* second_growth = (Battle2B8E30Object3*)&ring->unk9b0;
-            second_growth->unk00 = start_size;
-
-            vu0_scale_xyz(second_growth->unk10, &end_size, 0.5f);
-            second_growth->unk30 = -400.0f;
-            second_growth->unk34 = -100.0f;
-            second_growth->unk34 *= 0.5f;
+            BattleWaveMotion* first_growth = (BattleWaveMotion*)&ring->unk970;
+            first_growth->set(start_size, end_size, -400.0f, -100.0f);
+            BattleWaveMotion* second_growth = (BattleWaveMotion*)&ring->unk9b0;
+            second_growth->set(start_size, end_size, -400.0f, -100.0f);
             bool is_added = 0;
 
             if (ring->func_slot108(second_growth, first_growth) != 0)
@@ -366,34 +329,34 @@ void create_might_discharge_wave(Battle2DD310Object7* self, u8 part)
         wave_start_size.x = 800.0f;
         wave_end_size.y = 1500.0f;
         wave_end_size.x = 1500.0f;
-        Battle2DD310Object6 waves;
-        Battle2DD310Object5* layer = waves.unk00;
-        layer->unk30 = -400.0f;
-        layer->unk34 = -100.0f;
-        layer->unk38 = 250.0f;
-        layer->unk3c = 0;
-        layer->unk44 = 0x80808080;
-        layer->unk00 = wave_start_size;
-        layer->unk10 = wave_end_size;
+        BattleMultiWaveSettings waves;
+        BattleWaveRing* layer = waves.rings;
+        layer->alpha_speed = -400.0f;
+        layer->alpha_acceleration = -100.0f;
+        layer->radius = 250.0f;
+        layer->height = 0;
+        layer->color = 0x80808080;
+        layer->velocity = wave_start_size;
+        layer->acceleration = wave_end_size;
         layer++;
-        layer->unk30 = -400.0f;
-        layer->unk34 = -100.0f;
-        layer->unk38 = -50.0f;
-        layer->unk3c = 0;
-        layer->unk44 = 0x80808080;
+        layer->alpha_speed = -400.0f;
+        layer->alpha_acceleration = -100.0f;
+        layer->radius = -50.0f;
+        layer->height = 0;
+        layer->color = 0x80808080;
         wave_end_size.y = 700.0f;
         wave_end_size.x = 700.0f;
-        layer->unk00 = wave_start_size;
-        layer->unk10 = wave_end_size;
-        waves.unka0 = self->unk60;
-        waves.unka0.y = -15.0f;
-        waves.unkb0 = 0x18;
-        waves.unkb4 = 0x12;
-        waves.unkb6 = 4;
-        waves.unkb8 = 0;
-        waves.unkbc = 0;
+        layer->velocity = wave_start_size;
+        layer->acceleration = wave_end_size;
+        waves.position = self->unk60;
+        waves.position.y = -15.0f;
+        waves.segment_count = 0x18;
+        waves.texture_region = 0x12;
+        waves.texture_setting = 4;
+        waves.end_mode = 0;
+        waves.end_limit = 0;
 
-        (s32) battle_create_multi_wave((Battle39FAD0Object6*)&waves, 1, 0);
+        (s32) battle_create_multi_wave(&waves, 1, 0);
     }
 }
 
@@ -464,16 +427,6 @@ public:
 };
 
 class Battle2DD690Object5
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
-class Battle2DD690Object6
 {
 public:
     u8 unk00[0x18];
@@ -579,7 +532,7 @@ void BattleMightDischargeEffect::update()
             hit_position.y = hit_source->unkac;
             hit_position.z = hit_source->unkbc;
             hit_position.w = 1.0f;
-            test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position, 0xF, 4);
+            test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position, 0xF, 4);
 
             if (!(time < 86.0f))
             {
@@ -647,7 +600,7 @@ void BattleMightDischargeEffect::update()
             if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
             {
                 self->unk39d = 1;
-                ((Battle2DD690Object6*)self->unk290)->func_slot0C();
+                ((BattleEffectOwner*)self->unk290)->release();
             }
 
             break;
@@ -691,10 +644,10 @@ void BattleMightDischargeEffect::update()
             }
         }
 
-        if (has_faded && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+        if (has_faded && !has_live_particles((BattleEffectOwner*)self->unk290))
         {
             self->unk39d = 1;
-            ((Battle2DD690Object6*)self->unk290)->func_slot0C();
+            ((BattleEffectOwner*)self->unk290)->release();
         }
     }
 

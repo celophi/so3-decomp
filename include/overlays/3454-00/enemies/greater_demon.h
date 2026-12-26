@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
+class BattleModelEffect;
+
 class BattleBreathObject;
 class BattleEffect;
 class BattleGeneralAttack;
@@ -42,9 +44,19 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Shoot one shot of the special attack.
+     * @param records Records of the shot.
+     * @param position Place to start from.
+     * @param direction Direction to fly in.
+     * @param handle Receives the effect slot and the shot, or null.
+     * @param range Distance it flies.
+     */
+    void shoot_greater_demon_wave(Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction, FieldVec4A* handle, float range);
+
     BattleBreathObject* breath;
     BattleBreathObject* second_breath;
-    void* impact_effect;
+    BattleModelEffect* impact_effect;
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fbc[0x4];
@@ -57,16 +69,5 @@ public:
  * @param radius Radius of the area.
  */
 void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float radius);
-
-/**
- * @brief Shoot one shot of the special attack.
- * @param self Enemy that acts.
- * @param records Records of the shot.
- * @param position Place to start from.
- * @param direction Direction to fly in.
- * @param handle Receives the effect slot and the shot, or null.
- * @param range Distance it flies.
- */
-void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction, FieldVec4A* handle, float range);
 
 #endif

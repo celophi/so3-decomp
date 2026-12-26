@@ -6,7 +6,7 @@
 
 struct Battle3CA1E0Object4;
 struct Battle3CA3C0Object;
-class BattleClass170350;
+class BattleBurstEffect;
 struct Battle3CBEB0Object4;
 struct Battle3CCF20Grid;
 struct Battle3CD610Object2;
@@ -21,7 +21,7 @@ struct Battle3D3C60Object2;
 struct Battle3D44C0Object2;
 struct Battle3D5280Object2;
 struct Battle3D60E0Object2;
-class BattleClass170350;
+class BattleBurstEffect;
 class BattlePoolCell16DCC8;
 
 /**
@@ -29,21 +29,6 @@ class BattlePoolCell16DCC8;
  * @param self Burst.
  */
 void update_particle_burst(Battle3CA1E0Object4* self);
-
-/**
- * @brief Set the particle size of the first two emitters.
- * @param self Effect to work on.
- * @param first_size Size for the first emitter.
- * @param second_size Size for the second emitter.
- */
-void set_burst_particle_sizes(BattleClass170350* self, float first_size, float second_size);
-
-/**
- * @brief Add a burst to the list and give it the emitters.
- * @param self Effect to work on.
- * @param burst Burst to add.
- */
-void add_burst(BattleClass170350* self, Battle3CA3C0Object* burst);
 
 /**
  * @brief Advance the tile animation of one spark.

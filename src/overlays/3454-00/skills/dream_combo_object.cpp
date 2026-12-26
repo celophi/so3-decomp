@@ -15,16 +15,15 @@
 
 /**
  * @brief Let the weapon of the combo fly away the first time this is called.
- * @param self Combo effect.
  */
-void fade_out_dream_combo(BattleEffect* self)
+void BattleEffect::fade_out_dream_combo()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        attach_dream_combo((Battle2BDF60Object4*)self);
+        attach_dream_combo((Battle2BDF60Object4*)this);
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 class Battle2B2050Object;
@@ -38,9 +37,6 @@ struct Battle2BE170Object2;
 struct Battle2BE170Object3;
 struct Battle2BE290Object2;
 class Battle2BE3D0Object;
-struct Battle3B5870Object;
-struct Battle3B5E50Object;
-
 extern u8 D_15FFD0[];
 extern u8 D_15FFF4[];
 extern u8 D_3E04E0[];
@@ -49,30 +45,28 @@ extern u8 D_3E0898[];
 
 /**
  * @brief Show the impact on the ground for the steps that strike it, when the hit test found nothing.
- * @param self Combo effect.
  * @param position Position of the strike.
  */
-void miss_with_dream_combo(BattleDreamComboEffect* self, void* position)
+void BattleDreamComboEffect::miss_with_dream_combo(void* position)
 {
-    s32 step = self->unk36d;
+    s32 step = second_step;
 
     if (step == 1 || step == 3 || step == 5)
     {
-        create_dream_combo_impact(self, position, 0);
+        create_dream_combo_impact(position, 0);
     }
 }
 
 /**
  * @brief Hit an actor and show the impact.
- * @param self Combo effect.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_dream_combo(BattleEffect* self, void* origin, void* point, void* hit_actor)
+void BattleEffect::hit_actor_with_dream_combo(void* origin, void* point, void* hit_actor)
 {
-    battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power_rate * self->power, 0, 0);
-    create_dream_combo_impact((BattleDreamComboEffect*)self, origin, hit_actor);
+    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, attack_kind, attack_index, (const FieldVec4A*)origin, power_rate * power, 0, 0);
+    ((BattleDreamComboEffect*)this)->create_dream_combo_impact(origin, hit_actor);
 }
 
 /** @brief Find the point of the weapon that hits. */
@@ -86,7 +80,7 @@ struct Battle2BDF60Object4
     u8 unk00[0x50];
     LibEntryManager* unk50;
     u8 unk54[0x4];
-    s32 unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -105,67 +99,6 @@ struct Battle2BDF60Object4
     FieldVec4A unk4a0;
 };
 
-class Battle2BDF60Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-    u8 unkc0[0x148];
-    s32 unk208;
-};
-
 /**
  * @brief Take the weapon off its owner and throw it away.
  *
@@ -179,18 +112,18 @@ void attach_dream_combo(Battle2BDF60Object4* self)
     FieldVec4A end;
     FieldVec4A direction;
     FieldVec4A angles;
-    Battle2BDF60Object* start_node = (Battle2BDF60Object*)lib_find_named_entry(self->unk50, (char*)D_3E0888);
+    LibTransform* start_node = (LibTransform*)lib_find_named_entry(self->unk50, (char*)D_3E0888);
 
     if (start_node != 0)
     {
-        if (start_node->unk61 == 0)
+        if (start_node->matrix_ready == 0)
         {
-            start_node->func_slot60();
+            start_node->update_transform_matrix();
         }
 
-        start.x = start_node->unk9c;
-        start.y = start_node->unkac;
-        start.z = start_node->unkbc;
+        start.x = start_node->transform.m[0][3];
+        start.y = start_node->transform.m[1][3];
+        start.z = start_node->transform.m[2][3];
         start.w = 1.0f;
         self->unk60 = start;
         self->unk490 = start;
@@ -229,11 +162,11 @@ void attach_dream_combo(Battle2BDF60Object4* self)
             return;
         }
 
-        start_node->unk208 = self->unk58;
+        start_node->parent_transform = self->unk58;
         self->unk368 = 0;
         self->unk460 = 0;
         self->unkeb = 0;
-        set_model_render_mode((BattleModelObject*)self, (bool)1);
+        ((BattleModelObject*)self)->set_model_render_mode((bool)1);
         Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter(self->unk290, 0);
 
         if (emitter != 0)
@@ -301,7 +234,7 @@ void start_dream_combo_step(Battle2BE170Object* self, u8 step, float frame)
     direction2.z -= position.z;
     func_004CF5E0(&direction2);
     self->unk2b0 = direction2;
-    battle_sample_ground_height(g_battle->app->stage_holder->stage, &position, (Battle265660Object3*)&ground);
+    g_battle->app->stage_holder->stage->battle_sample_ground_height(&position, (Battle265660Object3*)&ground);
     position.y = ground;
     FieldVec4A* start = &position;
     FieldVec4A* direction = &direction2;
@@ -335,11 +268,10 @@ struct Battle2BE290Object2
 
 /**
  * @brief Create the impact of a strike. It can hit others too, but not the actor that was hit already.
- * @param self Combo effect.
  * @param position Position of the impact.
  * @param hit_actor Actor that was hit already, or null.
  */
-void create_dream_combo_impact(BattleDreamComboEffect* self, void* position, void* hit_actor)
+void BattleDreamComboEffect::create_dream_combo_impact(void* position, void* hit_actor)
 {
     Battle2BE290Object4 settings;
 
@@ -351,17 +283,17 @@ void create_dream_combo_impact(BattleDreamComboEffect* self, void* position, voi
         settings.unk14 = 0;
         settings.unk30 = 0;
         settings.unk00 = 0;
-        settings.unk04 = self->impact_model_data;
-        settings.unk08 = self->impact_animation_data;
+        settings.unk04 = impact_model_data;
+        settings.unk08 = impact_animation_data;
         settings.unk0c = (s32)position;
-        settings.unk20 = (s32)self->unk338;
-        settings.unk24 = (s32)self->target;
+        settings.unk20 = (s32)attacker;
+        settings.unk24 = (s32)target;
         BattleDreamComboEffect* effect = (BattleDreamComboEffect*)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
         if (effect != 0)
         {
-            s32 attack_index = self->attack_index;
-            effect->attack_kind = self->attack_kind;
+            s32 attack_index = this->attack_index;
+            effect->attack_kind = attack_kind;
             effect->attack_index = attack_index;
             effect->hit_emitter_index = 0;
             effect->unk374 = 10.0f;
@@ -370,13 +302,13 @@ void create_dream_combo_impact(BattleDreamComboEffect* self, void* position, voi
 
             if (hit_actor != 0)
             {
-                set_effect_hit_timer((Battle3B5E50Object*)&effect->unk290, hit_actor, 6000.0f);
+                ((BattleEffectOwner*)(&effect->pool))->set_effect_hit_timer(hit_actor, 6000.0f);
             }
 
-            effect->power_rate = self->power_rate;
+            effect->power_rate = power_rate;
             effect->power = 0x80;
 
-            if (allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, 1) != 0)
+            if (((BattleEffectOwner*)(&effect->pool))->allocate_sound_slots(1) != 0)
             {
                 s32 sound = resident_sound_play_at(g_sound, 0x1C6, effect->sound_emitter, 0, 0, 0x7F, 0);
                 Battle2BE290Object2* sounds = (Battle2BE290Object2*)effect->sounds;
@@ -429,16 +361,6 @@ public:
 
     u8 unk04[0x228];
     float unk22c;
-};
-
-class Battle2BE3D0Object4
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
 };
 
 /**
@@ -532,7 +454,7 @@ void update_dream_combo(s32 effect)
                             hit_position = self->unk60;
                         }
 
-                        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position, 0xF, 4);
+                        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, 0xF, 4);
                         self->unk4b0 = 1;
                     }
                 }
@@ -589,9 +511,9 @@ void update_dream_combo(s32 effect)
 
     stop_effect_emitters(self->unk290);
 
-    if (!has_live_particles((Battle3B5CC0Object7*)self->unk290) && are_lights_gone)
+    if (!((BattleEffectOwner*)self->unk290)->has_live_particles() && are_lights_gone)
     {
-        ((Battle2BE3D0Object4*)self->unk290)->func_slot0C();
+        ((BattleEffectOwner*)self->unk290)->release();
     }
 }
 
@@ -600,12 +522,12 @@ BattleDreamComboEffect::~BattleDreamComboEffect()
 {
     for (s32 i = 0; i < 3; i++)
     {
-        BattleObject* target = unk470[i];
+        BattleObject* target = lights[i];
 
         if (target != 0)
         {
             target->destroy();
-            unk470[i] = 0;
+            lights[i] = 0;
         }
     }
 }
@@ -649,37 +571,36 @@ void* func_002BE8D0(Battle2BE8D0Object* self)
 
 /**
  * @brief Stop the ability and throw its weapon away.
- * @param self Peppita.
  */
-void stop_dream_combo(BattlePeppitaActor* self)
+void BattlePeppitaActor::stop_dream_combo()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        void* effect = (void*)(s32)self->ability_effect.object;
+        void* effect = (void*)(s32)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
                 attach_dream_combo((Battle2BDF60Object4*)effect);
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }

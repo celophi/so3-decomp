@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle34EB00Object6;
+class BattlePorcupineActor;
 class BattleEffect;
 
 /** Battle object with vtable D_168B00 in main data. */
@@ -26,6 +26,12 @@ public:
 
     virtual void update_skill_2();
 
+    /**
+     * @brief Shoot one needle upward from a random place on the porcupine's back.
+     * @param unused Unused.
+     */
+    void shoot_porcupine_needle(s32 unused);
+
     s32 variant;
     s32 is_needle_kind;
     s32 has_bounced;
@@ -34,12 +40,5 @@ public:
     s32 roll_sound;
     u8 unk2fb4[0xC];
 };
-
-/**
- * @brief Shoot one needle upward from a random place on the porcupine's back.
- * @param self Enemy that acts.
- * @param unused Unused.
- */
-void shoot_porcupine_needle(Battle34EB00Object6* self, s32 unused);
 
 #endif

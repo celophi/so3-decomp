@@ -13,8 +13,7 @@ class BattleGeneralAttack;
 struct Battle317E20Object5;
 class FieldVec4A;
 struct Battle317E20Object7;
-struct Battle319280Object3;
-
+class BattleExecutioner03Actor;
 class LibTransform;
 
 /** Battle object with vtable D_15D240 in main data. */
@@ -90,6 +89,6 @@ void update_enforcer_special_attack(BattleExecutioner03Actor* self);
  * @brief Keep the effect on the ground under the flight of Destruction, and let it fade when the flight is over.
  * @param self Enemy that acts.
  */
-void update_enforcer_ground_effect(Battle319280Object3* self);
+void update_enforcer_ground_effect(BattleExecutioner03Actor* self);
 
 #endif

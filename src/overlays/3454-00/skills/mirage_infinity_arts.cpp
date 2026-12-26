@@ -30,7 +30,6 @@ class Battle2EB470Object3;
 struct Battle2EB470Object5;
 struct Battle2EC680Object2;
 class Battle2ED490Object;
-struct Battle2EDAA0Object;
 class Battle2EE2E0Object2;
 class Battle2EE2E0Object5;
 class Battle2EEC10Object6;
@@ -261,7 +260,7 @@ void update_mirage_infinity_arts(Battle2EAB50Object5* self)
             s32 eighth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 204.0f, 213.0f);
             s32 ninth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 234.0f, 242.0f);
             s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 264.0f, 270.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, (s32)0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)attack, (s32)0x20);
             set_attack_windows_down_chance((s32)attack, third_window, last_window, 0xFF);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (float)28.0f, (float)0.0f);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, (float)22.0f, (float)38.0f);

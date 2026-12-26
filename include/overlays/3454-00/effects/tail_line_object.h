@@ -4,13 +4,28 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_emitters.h"
 
 class Battle3BD940Object;
 struct Battle3BDF80Object;
 struct Battle3BE670Object;
-class Battle3BE670Object2;
-
+class BattleCellTailSource;
 void* func_003BD940(Battle3BD940Object* self);
+
+/** Emitter that draws tail lines, with vtable D_16FB60 in main data. */
+class BattleTailLineEmitter : public BattleImageModelOwner
+{
+public:
+    virtual ~BattleTailLineEmitter();
+
+    /** Create the model that draws the tail lines and the grid that holds them. */
+    virtual s32 create_model(const void* settings);
+
+    /** Do nothing. The tail line object has no settings to reset. */
+    virtual void set_default_settings(void* settings);
+
+
+};
 
 /**
  * @brief Start to fade a tail line out. The grid deletes it at the end.
@@ -32,6 +47,6 @@ void reset_tail_line_points(Battle3BDF80Object* self, s32 index);
  * @param line Line to add.
  * @return Index of the line.
  */
-s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line);
+s32 add_tail_line(Battle3BE670Object* pool, BattleCellTailSource* line);
 
 #endif

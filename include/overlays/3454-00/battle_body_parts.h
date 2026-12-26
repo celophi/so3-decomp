@@ -146,7 +146,7 @@ public:
     s8 motion_slots[10];
     s8 unkf7;
     u8 unkf8[0xA8];
-    s32 unk1a0;
+    float unk1a0;
 #ifdef SO3_BATTLE_3253
     u8 unk1a4[0x2D];
 #else

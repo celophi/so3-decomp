@@ -34,7 +34,7 @@ public:
     BattleEffectHandle<BattleGeneralAttack> aura_wall;
     u8 unk2f08[0x8];
     FieldVec4A dash_velocity;
-    FieldVec4A unk2f20;
+    FieldVec4A last_position;
     u8 has_hit_target;
     u8 unk2f31[0xF];
 };
@@ -55,7 +55,7 @@ struct AlbelSlashStep
 static inline void prepare_albel_skill(BattleAlbelActor* self)
 {
     self->ability_active = 0;
-    self->unkcda = 0;
+    self->has_placed_object = 0;
 
     if (self->sequencer != 0)
     {

@@ -34,11 +34,7 @@ struct Obj27E060;
 
 struct Battle28BEC0Object18;
 struct Battle338E20Object6;
-class Battle339620Object2;
-struct Battle339B00Object10;
 struct Battle339B00Object3;
-struct Battle33A8E0Object2;
-
 extern u8 D_3E5D80[];
 extern u8 D_3E5D90[];
 extern u8 D_3E5DA0[];
@@ -536,7 +532,7 @@ void BattleCurrentFishActor::update_skill_1()
                 func_115C20(235, D_3E7680, 0x18A89, 0, 0, 0, 0);
             }
 
-            get_direction_between_nodes(this, (Battle27C5C0Object*)joint, (Battle27C5C0Object2*)target_joint, (FieldVec4A*)&direction);
+            get_direction_between_nodes(this, (LibTransform*)joint, (LibTransform*)target_joint, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(this, &direction, 0.05f);
         }
@@ -561,65 +557,6 @@ void BattleCurrentFishActor::update_skill_1()
 
     battle_enemy_update_action(this);
 }
-
-class Battle339620Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 /** @brief Run the attacks: shoot water, or send out five rings in a row. */
 void BattleCurrentFishActor::update_attack()
@@ -663,16 +600,16 @@ void BattleCurrentFishActor::update_attack()
             {
                 if (action_step == 0)
                 {
-                    Battle339620Object2* joint = (Battle339620Object2*)control_joint3;
+                    LibTransform* joint = (LibTransform*)control_joint3;
 
-                    if (joint->unk61 == 0)
+                    if (joint->matrix_ready == 0)
                     {
-                        joint->func_slot60();
+                        joint->update_transform_matrix();
                     }
 
-                    wave_position.x = joint->unk9c;
-                    wave_position.y = joint->unkac;
-                    wave_position.z = joint->unkbc;
+                    wave_position.x = joint->transform.m[0][3];
+                    wave_position.y = joint->transform.m[1][3];
+                    wave_position.z = joint->transform.m[2][3];
                     wave_position.w = 1.0f;
                     wave_rotation = rotation;
                 }

@@ -9,8 +9,6 @@ struct Battle272C90Object;
 struct Battle272D30Object;
 struct Battle272D30Object2;
 struct Battle272EA0Object4;
-struct Battle273110Object4;
-struct Battle273110Object5;
 class Battle273350Object2;
 struct Battle273450Object;
 class BattleActor;
@@ -109,7 +107,7 @@ s32 find_touching_actors(void* owner, void* actor, void* results, s32 finds_all,
  * @param side 0 for any side, or the side plus one.
  * @return Free distance to it, or -1 if there is none.
  */
-float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* actor, Battle273110Object5* result, u8 side);
+float find_nearest_actor(BattleCharacterManager* self, BattleActor* actor, BattleActor** result, u8 side);
 
 /**
  * @brief Add an actor to the battle and count it for its side.

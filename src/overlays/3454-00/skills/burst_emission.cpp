@@ -22,8 +22,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2D5870Object;
-struct Battle3B5870Object;
-
 struct Battle2D5500Object
 {
     u8 unk00[0x1DD];
@@ -37,7 +35,7 @@ void BattleBurstEmissionEffect::update()
 {
     float marker;
     FieldVec4A center;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -67,7 +65,7 @@ void BattleBurstEmissionEffect::update()
         }
 
         center = position;
-        test_effect_hit((Battle3B5870Object*)&unk290, &center, 0xF, 4);
+        ((BattleEffectOwner*)(&pool))->test_effect_hit(&center, 0xF, 4);
 
         if (is_looping == 0)
         {
@@ -98,7 +96,7 @@ void BattleBurstEmissionEffect::update()
 
         break;
     case 3:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
             return;
@@ -118,45 +116,44 @@ BattleBurstEmissionEffect::~BattleBurstEmissionEffect()
 
 /**
  * @brief Stop Burst Emission: end its sounds and tell the burst to end.
- * @param self Maria.
  */
-void stop_burst_emission(BattleMariaActor* self)
+void BattleMariaActor::stop_burst_emission()
 {
-    self->ability_active = 0;
-    BattleSequencer* running_sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* running_sequencer = this->sequencer;
 
     if (running_sequencer != 0)
     {
         running_sequencer->signal6 = 1;
     }
 
-    BattleSequencer* sequencer = self->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleBurstEmissionEffect* effect = (BattleBurstEmissionEffect*)self->ability_effect.object;
+        BattleBurstEmissionEffect* effect = (BattleBurstEmissionEffect*)ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
                 effect->is_canceled = 1;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -382,9 +379,9 @@ void update_burst_emission_skill(Battle2D5870Object5* self)
     switch (step)
     {
     case 0:
-        stop_maria_skill_effects((BattleMariaActor*)self);
+        ((BattleMariaActor*)self)->stop_maria_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)((void*)self->unk1f0), (u8)0);
         self->unk570++;
         BattleSequencer* old_sequencer = self->unkbb8;
@@ -397,7 +394,7 @@ void update_burst_emission_skill(Battle2D5870Object5* self)
 
         self->unkbb8 = battle_start_sequencer(
             self,
-            (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)])), 6));
+            (void*)battle_get_indexed_entry((BattleIndexedData*)((void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)])), 6));
         Battle2D5870Object* made = (Battle2D5870Object*)new (0) BattleBurstEmissionEffect;
         Battle2D5870Object* effect = made;
 
@@ -412,7 +409,7 @@ void update_burst_emission_skill(Battle2D5870Object5* self)
             effect->unk458 = 0;
             effect->unk60 = start_position = self->unk60;
             effect->unk90 = start_rotation = self->unk90;
-            void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             effect->unk474 = battle_get_indexed_entry((BattleIndexedData*)ability_data, 3);
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, 1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, 2) - shape_source);
@@ -470,7 +467,7 @@ void update_burst_emission_skill(Battle2D5870Object5* self)
 
         break;
     case 2:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)self, 0x1A, 0, -100) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)self)->check_chain_input(0x1A, 0, -100) != 0)
         {
             self->unk571 = 1;
         }
@@ -482,7 +479,7 @@ void update_burst_emission_skill(Battle2D5870Object5* self)
         {
             self->unk2f10 = 0.0f;
 
-            if (self->unk571 != 0 && pay_skill_step_fury((BattlePlayerActor*)self, 0x1A, 0, 1) != 0)
+            if (self->unk571 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury(0x1A, 0, 1) != 0)
             {
                 self->unk571 = 0;
                 return;

@@ -103,7 +103,7 @@ void update_splitting_sky_skill(BattleNelActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 ability = self->ability;
             attack->attack_kind = 2;
@@ -127,8 +127,8 @@ void update_splitting_sky_skill(BattleNelActor* self)
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 2;
-                        attack->unk294 = slot;
+                        attack->pool = 2;
+                        attack->slot = slot;
                         attack->hit_interval = 25.0f;
                         has_failed = 0;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 175.0f, 213.0f);

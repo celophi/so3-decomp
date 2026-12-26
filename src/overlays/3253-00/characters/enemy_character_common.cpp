@@ -850,99 +850,6 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
     return (s32)flight;
 }
 
-class Battle27BD10Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x94];
-    s32 unk334;
-    BattleEnemyActor* unk338;
-    u8 unk33c[0x51];
-    s8 unk399;
-    u8 unk39a[0x5];
-    s8 unk39f;
-    u8 unk3a0[0x1];
-    s8 unk3a1;
-    u8 unk3a2[0xB2];
-    s8 unk458;
-};
-
-class Battle27BD10Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 struct Battle27BD10Object3
 {
     s32 unk00;
@@ -955,7 +862,7 @@ struct Battle27BD10Object6
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle27BD10Object* unk0c;
+    BattleEffect* unk0c;
 };
 
 /**
@@ -974,7 +881,7 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
 {
     s32 result;
     bool state;
-    Battle27BD10Object* target;
+    BattleEffect* target;
     s32 result2;
     s32 state2;
     bool state3;
@@ -982,11 +889,11 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
     void* state4;
     s32 result3;
     void* valueb4;
-    target = (Battle27BD10Object*)operator new(0x450, 246, D_3E1770);
+    target = (BattleEffect*)operator new(0x450, 246, D_3E1770);
 
     if (target != 0)
     {
-        target = (Battle27BD10Object*)func_003AE200(target);
+        target = (BattleEffect*)func_003AE200(target);
     }
 
     result2 = -1;
@@ -996,10 +903,10 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
     if (target != 0)
     {
         state = 1;
-        target->unk334 = (s32)self->target;
-        target->unk338 = self;
-        ((Battle27BD10Object2*)&target->unk290)->func_slot2C();
-        target->unk399 = records->unk08;
+        target->target = (void*)((s32)self->target);
+        target->attacker = self;
+        ((BattleEffectOwner*)&target->pool)->link_owner();
+        target->emitter_count = records->unk08;
 
         if (parent == 0)
         {
@@ -1008,7 +915,7 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
         else
         {
             state2 = 4;
-            target->unk50->linked = (LibEntryManager*)parent;
+            target->model->linked = (LibEntryManager*)parent;
         }
 
         if (duration < 0.0f)
@@ -1018,28 +925,28 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
         else if (duration == 0.0f)
         {
             state3 = 0;
-            target->unk298 = 3;
-            target->unk29c = 0.0f;
+            target->end_mode = 3;
+            target->end_limit = 0.0f;
         }
         else
         {
-            target->unk298 = 1;
+            target->end_mode = 1;
             state3 = 1;
-            target->unk29c = duration;
+            target->end_limit = duration;
         }
 
-        target->unk458 = state3;
-        target->unk39f = 1;
-        target->unk3a1 = 1;
+        target->unk458[0] = state3;
+        target->ends_itself = 1;
+        target->waits_for_particles = 1;
 
         if (position != 0)
         {
-            target->unk60 = (*position);
+            target->position = (*position);
         }
 
         if (rotation != 0)
         {
-            target->unk90 = (*rotation);
+            target->rotation = (*rotation);
         }
 
         value4 = records->unk04;
@@ -1054,15 +961,15 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
             result3 = 0;
         }
 
-        if (target->func_slot54(battle_get_indexed_entry((BattleIndexedData*)state4, records->unk00), result3, 0, 0) & 0xFF)
+        if (target->load((void*)(battle_get_indexed_entry((BattleIndexedData*)state4, records->unk00)), result3, 0, 0) & 0xFF)
         {
             valueb4 = g_battle->app->effects;
             result2 = battle_add_effect((Battle243E90Object3*)valueb4, target, 1, state2);
 
             if (result2 >= 0)
             {
-                target->unk290 = state2;
-                target->unk294 = result2;
+                target->pool = state2;
+                target->slot = result2;
                 result = battle_get_effect_serial((Battle243E00Object2*)valueb4, state2, result2);
                 state = 0;
             }
@@ -1070,10 +977,7 @@ void* create_enemy_model_effect(BattleEnemyActor* self, Battle27BD10Object3* rec
 
         if (state)
         {
-            if (target != 0)
-            {
-                target->func_slot08(1);
-            }
+            delete target;
 
             target = 0;
             FlushCache(0);
@@ -1151,7 +1055,7 @@ void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* fi
     if (attack != 0)
     {
         attack->target = self->target;
-        attack->unk338 = self;
+        attack->attacker = self;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         s32 action = self->action;
         attack->attack_kind = 1;
@@ -1175,7 +1079,7 @@ void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* fi
         else
         {
             list = 4;
-            ((BattleScene*)attack->model)->linked = (LibEntryManager*)parent;
+            attack->model->linked = (LibEntryManager*)parent;
         }
 
         s32 motion_index = files->unk04;
@@ -1202,8 +1106,8 @@ void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* fi
 
             if (slot >= 0)
             {
-                attack->unk290 = list;
-                attack->unk294 = slot;
+                attack->pool = list;
+                attack->slot = slot;
                 serial = battle_get_effect_serial((Battle243E00Object2*)effects, list, slot);
                 has_failed = 0;
 
@@ -1244,66 +1148,6 @@ void* battle_enemy_create_attack(BattleEnemyActor* self, Battle27BF90Object6* fi
     return attack;
 }
 
-class Battle27C2A0Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x10];
-    FieldVec4A unk90;
-    u8 unka0[0x30];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s32 unke8;
-    u8 unkec[0x88];
-    s32 unk174;
-    BattleEnemyActor* unk178;
-    u8 unk17c[0x57];
-    s8 unk1df;
-};
-
 struct Battle27C2A0Object2Base
 {
     u8 unk00[0x18];
@@ -1338,7 +1182,7 @@ struct Battle27C2A0Object7
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle27C2A0Object* unk0c;
+    BattleModelEffect* unk0c;
 };
 
 /**
@@ -1359,8 +1203,8 @@ void* create_enemy_effect(BattleEnemyActor* self, s32 record, FieldVec4A* positi
     s32 state;
     s32 result;
     state = record;
-    Battle27C2A0Object* target = (Battle27C2A0Object*)new (95, D_3E1770) BattleModelEffect;
-    Battle27C2A0Object* target2 = target;
+    BattleModelEffect* target = new (95, D_3E1770) BattleModelEffect;
+    BattleModelEffect* target2 = target;
 
     s32 result2 = -1;
     result = -1;
@@ -1370,23 +1214,23 @@ void* create_enemy_effect(BattleEnemyActor* self, s32 record, FieldVec4A* positi
     {
         if (position != 0)
         {
-            target2->unk60 = (*position);
+            target2->position = (*position);
         }
 
         if (rotation != 0)
         {
-            target2->unk90 = (*rotation);
+            target2->rotation = (*rotation);
         }
 
         if (scale != 0)
         {
-            target2->unk70 = (*scale);
+            target2->model_scale = (*scale);
         }
 
-        target2->unk174 = 0;
-        target2->unk178 = self;
-        ((Battle27C2A0Object2*)&target2->unkd0)->func_slot2C();
-        target2->unk1df = 1;
+        target2->target = 0;
+        target2->attacker = self;
+        ((Battle27C2A0Object2*)&target2->pool)->func_slot2C();
+        target2->ends_itself = 1;
 
         if (parent == 0)
         {
@@ -1395,20 +1239,20 @@ void* create_enemy_effect(BattleEnemyActor* self, s32 record, FieldVec4A* positi
         else
         {
             state2 = 4;
-            target2->unk50->linked = (LibEntryManager*)parent;
+            target2->model->linked = (LibEntryManager*)parent;
         }
 
         bool state3 = 1;
 
-        if (target2->func_slot50(battle_get_indexed_entry(&self->effect_records, state), 0, 0) & 0xFF)
+        if (target2->load((void*)battle_get_indexed_entry(&self->effect_records, state), 0, 0) & 0xFF)
         {
             void* valueb4 = g_battle->app->effects;
             result2 = battle_add_effect((Battle243E90Object3*)valueb4, target2, 1, state2);
 
             if (result2 >= 0)
             {
-                target2->unkd0 = state2;
-                target2->unkd4 = result2;
+                target2->pool = state2;
+                target2->slot = result2;
                 result = battle_get_effect_serial((Battle243E00Object2*)valueb4, state2, result2);
                 state3 = 0;
             }
@@ -1416,10 +1260,7 @@ void* create_enemy_effect(BattleEnemyActor* self, s32 record, FieldVec4A* positi
 
         if (state3)
         {
-            if (target2 != 0)
-            {
-                target2->func_slot08(1);
-            }
+            delete target2;
 
             target2 = 0;
             FlushCache(0);
@@ -1538,124 +1379,6 @@ void* create_unplaced_enemy_effect(void* enemy, s32 record)
     return target;
 }
 
-class Battle27C5C0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-class Battle27C5C0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Get the direction from one model node to another.
  * @param self Unused.
@@ -1664,24 +1387,24 @@ public:
  * @param direction Receives the direction.
  * @return Always 0.
  */
-s32 get_direction_between_nodes(void* self, Battle27C5C0Object* from, Battle27C5C0Object2* to, FieldVec4A* direction)
+s32 get_direction_between_nodes(void* self, LibTransform* from, LibTransform* to, FieldVec4A* direction)
 {
-    if (from->unk61 == 0)
+    if (from->matrix_ready == 0)
     {
-        from->func_slot60();
+        from->update_transform_matrix();
     }
 
-    if (to->unk61 == 0)
+    if (to->matrix_ready == 0)
     {
-        to->func_slot60();
+        to->update_transform_matrix();
     }
 
-    float from_x = from->unk9c;
-    float to_x = to->unk9c;
-    float from_y = from->unkac;
-    float to_y = to->unkac;
-    float from_z = from->unkbc;
-    float to_z = to->unkbc;
+    float from_x = from->transform.m[0][3];
+    float to_x = to->transform.m[0][3];
+    float from_y = from->transform.m[1][3];
+    float to_y = to->transform.m[1][3];
+    float from_z = from->transform.m[2][3];
+    float to_z = to->transform.m[2][3];
     direction->x = to_x - from_x;
     direction->y = to_y - from_y;
     direction->z = to_z - from_z;

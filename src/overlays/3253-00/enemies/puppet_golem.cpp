@@ -10,30 +10,9 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 
 class LibTransform;
-struct Battle33FAA0Object4;
 struct Obj27E060;
 
 extern u8 D_3E5C00[];
-
-struct Battle33FAA0Object
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle33FAA0Object4
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 /**
  * @brief Look for an actor near the enemy.
@@ -55,11 +34,11 @@ s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind)
         range = 300.0f;
     }
 
-    Battle33FAA0Object* emitter = (Battle33FAA0Object*)self->sound_emitter;
+    LibTransform* emitter = (LibTransform*)self->sound_emitter;
     FieldVec4A origin;
-    origin.x = emitter->unk9c;
-    origin.y = emitter->unkac;
-    origin.z = emitter->unkbc;
+    origin.x = emitter->transform.m[0][3];
+    origin.y = emitter->transform.m[1][3];
+    origin.z = emitter->transform.m[2][3];
     origin.w = 1.0f;
 
     for (s32 i = 0; i < 0xB; i++)
@@ -70,11 +49,11 @@ s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind)
         {
             if ((search_kind == 0 && member->record->stat_limit_type == 1) || (search_kind == 1 && member->record->stat_limit_type == 0))
             {
-                Battle33FAA0Object4* transform = (Battle33FAA0Object4*)member->sound_emitter;
+                LibTransform* transform = (LibTransform*)member->sound_emitter;
                 FieldVec4A delta;
-                delta.x = transform->unk9c;
-                delta.y = transform->unkac;
-                delta.z = transform->unkbc;
+                delta.x = transform->transform.m[0][3];
+                delta.y = transform->transform.m[1][3];
+                delta.z = transform->transform.m[2][3];
                 delta.w = 1.0f;
                 subtract_xz(&delta, &delta, &origin);
 

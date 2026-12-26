@@ -24,31 +24,9 @@ void load_versus_result_texture(void* object);
 void show_versus_winner(Battle1F6880Object* self, s32 result_kind);
 
 /**
- * @brief Start showing how a versus battle ended.
- * @param self Versus result.
- * @param result_kind Zero when one side is beaten, one when the time is over.
- */
-void start_versus_result(BattleVersusResult* self, s32 result_kind);
-
-/**
- * @brief Draw one image of the versus result: first plain, then again shifted by six pixels in a second color.
- * @param self Versus result.
- * @param packet_address Packet to add to.
- * @param offset_x Horizontal offset in pixels.
- */
-void draw_versus_result_image(BattleVersusResult* self, s32 packet_address, float offset_x);
-
-/**
  * @brief Fill the current packet of the versus result with its image, or with the winner and the word behind it.
  * @param self Versus result.
  */
 void build_versus_result_packet(Battle1F7220Object4* self);
-
-/**
- * @brief Create the packets of the versus result and set up their GIF tag.
- * @param self Versus result.
- * @return One, or zero when a packet cannot be created.
- */
-s32 set_up_versus_result(BattleVersusResult* self);
 
 #endif

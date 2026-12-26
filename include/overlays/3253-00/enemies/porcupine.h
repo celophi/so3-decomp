@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-struct Battle34EB00Object6;
+class BattlePorcupineActor;
 class BattleEffect;
 
 /** Battle object with vtable D_162B20 in main data. */
@@ -40,6 +40,6 @@ public:
  * @param self Enemy that acts.
  * @param unused Unused.
  */
-void shoot_porcupine_needle(Battle34EB00Object6* self, s32 unused);
+void shoot_porcupine_needle(BattlePorcupineActor* self, s32 unused);
 
 #endif

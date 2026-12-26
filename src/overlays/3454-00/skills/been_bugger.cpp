@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/been_bugger.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -26,120 +29,95 @@ struct Battle2E0910Object3
     FieldVec4A unk00;
 };
 
-struct Battle2E0910Object
-{
-    u8 unk00[0x541];
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
-    union
-    {
-    u8 unk542;
-    Battle2B17D0Object3Bits546 unk542_bits;
-    };
-    u8 unk543[0x79];
-    s32 unk5bc;
-    u8 unk5c0[0x4];
-    s32 unk5c4;
-    u8 unk5c8[0x16C];
-    float unk734;
-    float unk738;
-};
-
 /**
  * @brief Hit an actor with the current uppercut. The upward push varies a little.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_been_bugger(BattleBeenBuggerEffect* self, void* origin, Battle2E0910Object3* point, void* hit_actor)
+void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, Battle2E0910Object3* point, void* hit_actor)
 {
     FieldVec4A position = point->unk00;
-    Battle2E0910Object* attacker = (Battle2E0910Object*)self->unk338;
-    attacker->unk542_bits.bit1 = 1;
-    attacker->unk5c4 = 0x20;
+    BattleActor* attacker = (BattleActor*)this->attacker;
+    attacker->overrides_knockback_resistance = 1;
+    attacker->knockback_resistance = (void*)0x20;
     bool enabled = 1;
     float extra_lift = battle_random_scaled(6.0f);
 
-    switch (self->window_index)
+    switch (window_index)
     {
     case 1:
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk541_bits.ignores_gravity = enabled;
-        attacker->unk734 = 15.0f;
-        attacker->unk738 = 68.0f + extra_lift;
-        attacker->unk5bc = 360;
+        attacker->overrides_knockback = enabled;
+        attacker->overrides_hit_sound = enabled;
+        attacker->knockback_forward = 15.0f;
+        attacker->knockback_up = 68.0f + extra_lift;
+        attacker->hit_sound = 360;
         break;
     case 2:
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk734 = 20.0f;
-        attacker->unk738 = 62.0f + extra_lift;
+        attacker->overrides_knockback = enabled;
+        attacker->knockback_forward = 20.0f;
+        attacker->knockback_up = 62.0f + extra_lift;
         break;
     case 3:
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk541_bits.ignores_gravity = enabled;
-        attacker->unk734 = 35.0f;
-        attacker->unk738 = 30.0f + extra_lift;
-        attacker->unk5bc = 360;
+        attacker->overrides_knockback = enabled;
+        attacker->overrides_hit_sound = enabled;
+        attacker->knockback_forward = 35.0f;
+        attacker->knockback_up = 30.0f + extra_lift;
+        attacker->hit_sound = 360;
         break;
     case 4:
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk541_bits.ignores_gravity = enabled;
-        attacker->unk734 = 10.0f;
-        attacker->unk738 = 70.0f + extra_lift;
-        attacker->unk5bc = 0x169;
+        attacker->overrides_knockback = enabled;
+        attacker->overrides_hit_sound = enabled;
+        attacker->knockback_forward = 10.0f;
+        attacker->knockback_up = 70.0f + extra_lift;
+        attacker->hit_sound = 0x169;
         break;
     }
 
-    battle_apply_attack_hit(attacker, hit_actor, &position, self->attack_kind, self->attack_index, origin, (s32)(self->power_rate * self->power), 0, 0);
-    self->is_finished = 1;
-    self->has_hit = 1;
-    attacker->unk541_bits.touches_ground = 0;
-    attacker->unk541_bits.ignores_gravity = 0;
-    attacker->unk542_bits.bit1 = 0;
+    attacker->battle_apply_attack_hit((BattleActor*)hit_actor, &position, attack_kind, attack_index, (const FieldVec4A*)origin, (s32)(power_rate * power), 0, 0);
+    is_finished = 1;
+    has_hit = 1;
+    attacker->overrides_knockback = 0;
+    attacker->overrides_hit_sound = 0;
+    attacker->overrides_knockback_resistance = 0;
 }
 
 /**
  * @brief Load the attack and choose how it hits.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_been_bugger_effect(BattleGeneralAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleGeneralAttack::load_been_bugger_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->hit_mode = 2;
-    self->hit_target_flags = 3;
-    return (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
+    hit_mode = 2;
+    hit_target_flags = 3;
+    return (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 
 /**
  * @brief Stop Been Bugger early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_been_bugger(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_been_bugger()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -147,12 +125,12 @@ void stop_cliff_been_bugger(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -279,18 +257,21 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
     FieldVec4A unk90;
     u8 unka0[0x150];
     u8 unk1f0[853];
-    union
-    {
-    u8 unk545;
-    BattleFlagBits unk545_bits;
-    };
+    u8 skips_state_update : 1;
+    u8 has_vanished : 1;
+    u8 unk545_2 : 1;
+    u8 aligns_to_model : 1;
+    u8 is_landing : 1;
+    u8 fades_when_blocking_view : 1;
+    u8 snaps_to_standing : 1;
+    u8 was_restarted : 1;
     u8 unk546[0x2A];
     u8 unk570;
     u8 unk571;
@@ -430,7 +411,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 1, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 1, 0);
         set_motion_hold((BattlePartSet*)self->unk1f0, (u8)1);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
@@ -442,7 +423,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
         }
 
         self->unkbb8 = (s32)battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)5));
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)5));
         Battle2E0CF0Object2* new_effect = (Battle2E0CF0Object2*)new (0) BattleBeenBuggerEffect;
 
         Battle2E0CF0Object2* effect = new_effect;
@@ -453,12 +434,12 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
             effect->unk338 = self;
             ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
             set_origin(effect, 2, self->unkcdf);
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
             start_position = self->unk60;
             effect->unk60 = start_position;
             start_rotation = self->unk90;
             effect->unk90 = start_rotation;
-            void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             s32 shape_start = battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)2);
             s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)3) - shape_start);
             bool has_failed = 1;
@@ -486,7 +467,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)170.0f, (float)176.0f);
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)222.0f, (float)226.0f);
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)238.0f, (float)242.0f);
-                        set_attack_windows_enabled((BattleGeneralAttack*)effect, (s8)0);
+                        ((BattleGeneralAttack*)effect)->set_attack_windows_enabled((s8)0);
                         effect->unk486[0].unk00 = 1;
                         self->unk2ec6 = 4;
                         self->unk2ec4 = slot;
@@ -504,10 +485,10 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
         }
 
         self->unk2ec0 = effect;
-        store_model_direction((BattleActor*)self);
+        ((BattleActor*)self)->store_model_direction();
         break;
     case 1:
-        battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.0f);
+        ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.0f);
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 33.0f))
         {
@@ -538,7 +519,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
 
         break;
     default:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)self, (s32)0x18, (s32)0, (u32)-1) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)self)->check_chain_input((s32)0x18, (s32)0, (u32)-1) != 0)
         {
             self->unk571 = 1;
         }
@@ -549,10 +530,10 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
 
             if (g_battle->status->phase <= 5)
             {
-                if (self->unk571 != 0 && pay_skill_step_fury((BattlePlayerActor*)self, 0x18, 0, 1) != 0)
+                if (self->unk571 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury(0x18, 0, 1) != 0)
                 {
                     self->unk571 = 0;
-                    battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.0f);
+                    ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.0f);
                     target_position = self->unkb88->position;
                     float target_height = get_ground_height(&target_position) - target_position.y;
                     sequence = 5;
@@ -603,7 +584,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
 
                     self->unkbb8 = (s32)battle_start_sequencer(
                         self, (void*)battle_get_indexed_entry(
-                                  (BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), sequence));
+                                  (BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), sequence));
                     Battle2E0CF0Object2* chained_effect = self->unk2ec0;
 
                     if (chained_effect != 0)
@@ -614,7 +595,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                         if (is_still_loaded)
                         {
                             battle_set_part_frame((BattlePartSet*)chained_effect->unk1f0, section_frame);
-                            set_attack_windows_enabled((BattleGeneralAttack*)chained_effect, (s8)0);
+                            ((BattleGeneralAttack*)chained_effect)->set_attack_windows_enabled((s8)0);
                             chained_effect->unk486[section].unk00 = 1;
 
                             if (section == 3)
@@ -638,8 +619,8 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                 }
                 else
                 {
-                    self->unk545_bits.silent_hit = 1;
-                    self->unk545_bits.has_experience_bonus = 1;
+                    self->unk545_2 = 1;
+                    self->aligns_to_model = 1;
                     battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
                     self->unkcd1 = 0;
                     void* finished_sequencer = (void*)self->unkbb8;
@@ -671,8 +652,8 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                 return;
             }
 
-            self->unk545_bits.silent_hit = 1;
-            self->unk545_bits.has_experience_bonus = 1;
+            self->unk545_2 = 1;
+            self->aligns_to_model = 1;
             self->unkcd1 = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
             void* ended_sequencer = (void*)self->unkbb8;

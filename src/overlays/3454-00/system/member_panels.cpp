@@ -8,14 +8,10 @@
 class BattleActor;
 
 struct Battle204CA0Object8;
-struct Battle204FA0Object3;
 struct Battle204FA0Object4;
 struct Battle205BD0Object15;
 struct Battle205BD0Object4;
 struct Battle205BD0Object5;
-struct Battle205BD0Object7;
-struct Battle290E00Object;
-
 extern s16 D_1B6048[4];
 extern u8 D_1B6050;
 extern u8 D_1B6051;
@@ -947,7 +943,7 @@ void draw_member_numbers(BattleStatusPanel* self, s32 index, s32 buffer)
             {
                 color = 0x802C4490;
             }
-            else if (is_hp_low((Battle290E00Object*)self->unkf0[index]) != 0)
+            else if (is_hp_low((BattleActor*)self->unkf0[index]) != 0)
             {
                 color = 0x80207888;
             }
@@ -1864,19 +1860,6 @@ void draw_member_panels(BattleStatusPanel* self)
     self->unkbc[self->unkbf] = 1;
 }
 
-struct Battle204FA0Object
-{
-    u8 unk00[0x18];
-    Battle204FA0Object3* unk18;
-    u8 unk1c[0x3C];
-    float unk58;
-    u8 unk5c[0x8];
-    s32 unk64;
-    Battle204FA0Object4* unk68;
-    u8 unk6c[0x4];
-    s32 unk70;
-};
-
 struct Battle204FA0Object4Bits7
 {
     u8 bit0 : 6;
@@ -1897,33 +1880,27 @@ struct Battle204FA0Object4
     };
 };
 
-struct Battle204FA0Object3
-{
-    u8 unk00[0x90];
-    s32 unk90;
-};
-
 /**
  * @brief Get the battle's record at unk68.
  * @param battle Battle data.
  * @return The record.
  */
-static inline Battle204FA0Object4* get_setup(const Battle204FA0Object* battle)
+static inline Battle204FA0Object4* get_setup(const BattleState* battle)
 {
-    return battle->unk68;
+    return (Battle204FA0Object4*)battle->status;
 }
 
 /**
  * @brief Slide the panels in, keep the bars and icons moving during the battle, and slide the panels out at its end.
  */
-void BattleClass15C500::update()
+void BattleMemberPanels::update()
 {
     BattleStatusPanel* self = (BattleStatusPanel*)this;
-    float time = ((Battle204FA0Object*)g_battle)->unk58;
+    float time = ((BattleState*)g_battle)->frame_ticks;
     s32 frames = time;
-    u8 phase = ((Battle204FA0Object*)g_battle)->unk68->unk01;
+    u8 phase = ((Battle204FA0Object4*)((BattleState*)g_battle)->status)->unk01;
 
-    if (phase >= 6 && !(get_setup(((Battle204FA0Object*)g_battle))->unk07 & 7) && self->unk11c > 0.0f)
+    if (phase >= 6 && !(get_setup(((BattleState*)g_battle))->unk07 & 7) && self->unk11c > 0.0f)
     {
         self->unk11c -= 0.03f * time;
         self->unk120 += 0.18f * time;
@@ -1947,13 +1924,13 @@ void BattleClass15C500::update()
     if (phase >= 9)
     {
         self->unkbe = 0;
-        ((Battle204FA0Object*)g_battle)->unk18->unk90 = 0;
+        ((BattleState*)g_battle)->app->member_panels = 0;
         func_004D65C0(self);
         self->func_slot10();
         return;
     }
 
-    if (((Battle204FA0Object*)g_battle)->unk68->unk02 & 0x29)
+    if (((Battle204FA0Object4*)((BattleState*)g_battle)->status)->unk02 & 0x29)
     {
         time = 0.0f;
         frames = 0;
@@ -2037,7 +2014,7 @@ void BattleClass15C500::update()
             break;
         default:
             self->unkbe = 0;
-            ((Battle204FA0Object*)g_battle)->unk18->unk90 = 0;
+            ((BattleState*)g_battle)->app->member_panels = 0;
             func_004D65C0(self);
             self->func_slot10();
             return;
@@ -2070,7 +2047,7 @@ void BattleClass15C500::update()
         self->unk1cc = 1.0f;
     }
 
-    if (self->unk10c != ((Battle204FA0Object*)g_battle)->unk70 || self->unk108 != (((Battle204FA0Object*)g_battle)->unk64 & 9))
+    if (self->unk10c != (s32)((BattleState*)g_battle)->shown_target || self->unk108 != (((BattleState*)g_battle)->target_flags & 9))
     {
         self->unk114 = 5.0f;
     }
@@ -2192,7 +2169,7 @@ void BattleClass15C500::update()
         }
     }
 
-    if (((Battle204FA0Object*)g_battle)->unk68->unk07_bits.bit6 && !(get_setup(((Battle204FA0Object*)g_battle))->unk02 & 0x29))
+    if (((Battle204FA0Object4*)((BattleState*)g_battle)->status)->unk07_bits.bit6 && !(get_setup(((BattleState*)g_battle))->unk02 & 0x29))
     {
         switch (self->unk25f)
         {
@@ -2249,7 +2226,7 @@ void BattleClass15C500::update()
 }
 
 /** @brief Destroy the panels. */
-BattleClass15C500::~BattleClass15C500()
+BattleMemberPanels::~BattleMemberPanels()
 {
 }
 
@@ -2349,9 +2326,9 @@ struct Battle205BD0Object3Bits2d
 struct Battle205BD0Object3
 {
     u8 unk00[0x4];
-    BattleData_4* unk04;
+    LibSystemSettings* unk04;
     u8 unk08[0x10];
-    BattleData_18* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x10];
     union
     {
@@ -2377,12 +2354,6 @@ struct Battle205BD0Object5
     Battle205BD0Object15* unk00[1];
 };
 
-struct Battle205BD0Object7
-{
-    u8 unk00[0x78];
-    s32 unk78[11];
-};
-
 struct Battle205BD0Object15
 {
     u8 unk00[0x38];
@@ -2397,18 +2368,18 @@ struct Battle205BD0Object15
  * @param block The block.
  * @return The byte, or zero for a failed checksum.
  */
-static inline s32 get_count(BattleData_4* block)
+static inline s32 get_count(LibSystemSettings* block)
 {
-    if (block->unka4 != func_00457470(block->unka6, &block->unk26, (u8*)&block->unka4 - &block->unk26))
+    if (block->checksum != func_00457470(block->key, &block->checksum_start, (u8*)&block->checksum - &block->checksum_start))
     {
         return 0;
     }
 
-    return block->unk26;
+    return block->checksum_start;
 }
 
 /** @brief Create the packets, and set the bars of every member from its current HP, MP and fury. */
-BattleClass15C500::BattleClass15C500()
+BattleMemberPanels::BattleMemberPanels()
 {
     Battle205BD0Object9* self = (Battle205BD0Object9*)this;
     type_id = 0x4003;
@@ -2455,15 +2426,15 @@ BattleClass15C500::BattleClass15C500()
     s32 current;
     s32 maximum;
     LibCharacterRecord* record;
-    Battle205BD0Object7* group;
+    BattleCharacterManager* group;
     count = 0;
-    group = (Battle205BD0Object7*)((Battle205BD0Object3*)g_battle)->unk18->characters;
+    group = (BattleCharacterManager*)((Battle205BD0Object3*)g_battle)->unk18->characters;
 
     for (j = 0; j < 3; j++)
     {
         if (self->unkfc->unk00[j]->character_id != 0)
         {
-            self->unkf0[j] = group->unk78[count];
+            self->unkf0[j] = (int)group->actors[count];
 
             for (i = 0; i < 3; i++)
             {

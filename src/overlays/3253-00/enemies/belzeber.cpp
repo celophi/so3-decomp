@@ -33,8 +33,6 @@ struct Battle32F6D0Object5;
 struct Battle32F6D0Object6;
 struct Battle32F6D0Object9;
 struct Battle32FCC0Object2;
-class Battle32FCC0Object3;
-struct Battle32FE70Object3;
 struct Battle3C9360Object6;
 
 extern u8 D_3E60E0[];
@@ -166,9 +164,9 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
         {
             total_drained = 0;
-            BattleData_18* world = g_battle->app;
+            BattleApp* world = g_battle->app;
             s32 numbers = world->damage_numbers;
-            BattleCharacterManager* table = (BattleCharacterManager*)world->characters;
+            BattleCharacterManager* table = world->characters;
             target_count = 0;
             s32 side = (character_flags(self->unkb84) & 0x10) != 0;
             list = target_list;
@@ -177,7 +175,7 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
             {
                 member = table->actors[i];
 
-                if (member != 0 && side == member->record->stat_limit_type && !battle_actor_is_down((BattleActor*)member) &&
+                if (member != 0 && side == member->record->stat_limit_type && !battle_actor_is_down(member) &&
                     !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     *end = member;

@@ -10,7 +10,6 @@ struct Battle3169E0Object2;
 struct Battle3169E0Object3;
 struct Battle316B20Object3;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle316B20Object6;
 class Battle3173A0Object2;
 class BattleBreathObject;

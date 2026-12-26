@@ -7,34 +7,64 @@
 #ifdef SO3_BATTLE_3253
 class BattleStartVoiceQueue;
 class LibBattleSetup;
-struct BattleData_18;
+struct BattleApp;
 struct BattleFieldFiles;
 struct BattlePartyObserver;
 struct ResidentSoundBankSet;
 #endif
 
-/** Shows the message for a disc that cannot be read. */
+class Battle1F3320Object;
+
+/** Shows the disc error message, with vtable D_15BEE0 in main data. */
 class BattleDiscError : public LibListObject
 {
 public:
+    BattleDiscError();
+
     virtual ~BattleDiscError();
 
-    /** @brief Watch the drive and show or hide the message. */
+    /** Run the disc error object for one frame. */
     virtual void update();
 
-    u8 step[0x28];
+    s32 unk14;
+    s32 unk18;
+    s32 unk1c;
+    s32 unk20;
+    s32 unk24[2];
+    s32 unk2c[2];
+    Battle1F3320Object* unk34;
+    s32 unk38;
+    u8 unk3c[0x4];
 };
 
-/** Creates the objects of the battle system, one step per frame. */
+/** Creates the objects of the battle system, one step per frame, with vtable D_15BE90 in main data. */
 class BattleSystemSetup : public LibListObject
 {
 public:
+    BattleSystemSetup(s32 app);
+
     virtual ~BattleSystemSetup();
 
-    /** @brief Run the next step of the setup. */
+    /** Report zero; the base class's answer. */
+    virtual s32 get_default_list_kind();
+
+    /** Run the next step of the system setup and keep the screen transition moving. The last step starts the */
     virtual void update();
 
-    u8 step[0x30];
+    s32 unk14;
+    s32 unk18;
+    s32 unk1c;
+    s32 unk20;
+    u8 unk24[0x8];
+    s32 unk2c;
+    u8 unk30[0x8];
+    s32 unk38;
+    s8 unk3c;
+    s8 unk3d;
+    s8 unk3e;
+    s8 unk3f;
+    s8 unk40;
+    u8 unk41[0x3];
 };
 
 /** Loads and places everything a battle needs, one step per frame. */
@@ -46,7 +76,7 @@ public:
      * @brief Clear the steps, take over the files that the field has already loaded and count what is left to read.
      * @param app Battle app.
      */
-    BattleSetup(BattleData_18* app);
+    BattleSetup(BattleApp* app);
 
 #endif
     virtual ~BattleSetup();
@@ -107,7 +137,7 @@ public:
     s32 unread_file_count;
     s32 unread_file_size;
     s32 tutorial_request;
-    BattleData_18* app;
+    BattleApp* app;
     BattleFieldFiles* field_files;
     LibBattleSetup* files;
     ResidentSoundBankSet* sound_banks;

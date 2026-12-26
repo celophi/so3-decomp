@@ -19,7 +19,7 @@
 /** @brief Update the shot's flight. One kind of shot leaves a ring behind every ten ticks. */
 void BattleSophiaPachinkoShot::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleGeneralFlight::update();
 
@@ -48,9 +48,9 @@ void BattleSophiaPachinkoShot::update()
                     clear_vector((LibVector4*)&acceleration);
                     acceleration.y = -50.0f;
                     acceleration.x = -50.0f;
-                    SkillRingGrowth* outer_growth = (SkillRingGrowth*)&ring->outer_velocity;
+                    BattleWaveMotion* outer_growth = &ring->outer;
                     outer_growth->set(speed, acceleration, -400.0f, -250.0f);
-                    SkillRingGrowth* inner_growth = (SkillRingGrowth*)&ring->inner_velocity;
+                    BattleWaveMotion* inner_growth = &ring->inner;
                     inner_growth->set(speed, acceleration, -400.0f, -250.0f);
                     bool is_added = 0;
 
@@ -61,8 +61,8 @@ void BattleSophiaPachinkoShot::update()
                         if (slot >= 0)
                         {
                             is_added = 1;
-                            ring->unk290 = 2;
-                            ring->unk294 = slot;
+                            ring->pool = 2;
+                            ring->slot = slot;
                         }
                     }
 
@@ -115,7 +115,7 @@ s32 load_pachinko_shot(BattleSophiaPachinkoShot* self, void* model_data, s32 ani
 /** @brief Update the charge and fire the shot at the right frame. The attack number sets its range and homing. */
 void BattleSophiaPachinkoCharge::update()
 {
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         return;
     }
@@ -132,7 +132,7 @@ void BattleSophiaPachinkoCharge::update()
     case 0:
         if (!(battle_get_part_frame(&part_set) < 50.0f))
         {
-            resident_sound_play_at(g_sound, 0x129, ((BattleActor*)unk338)->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x129, ((BattleActor*)attacker)->sound_emitter, 0, 0, 0x7F, 0);
             state++;
         }
 
@@ -168,11 +168,11 @@ void BattleSophiaPachinkoCharge::update()
             if (shot != 0)
             {
                 BattleActor* shot_target = (BattleActor*)target;
-                BattleActor* owner = (BattleActor*)unk338;
+                BattleActor* owner = (BattleActor*)attacker;
                 set_effect_actors(*shot, shot_target, owner);
                 set_effect_attack(*shot, attack_kind, attack_index);
                 get_flight_settings(shot)->unk95 = 1;
-                set_hit_flash((Battle3B4160Object*)&shot->unk290, 0x16, 0);
+                set_hit_flash((Battle3B4160Object*)&shot->pool, 0x16, 0);
                 float turn_limit;
 
                 if (!is_dash_shot)
@@ -184,8 +184,8 @@ void BattleSophiaPachinkoCharge::update()
                     homing.y = 0.0010471975f;
                     homing.z = 0.02617994f;
                     set_homing(shot, 2, homing, 50.0f);
-                    shot->unk298 = 1;
-                    *(float*)&shot->unk29c = range;
+                    shot->end_mode = 1;
+                    *(float*)&shot->end_limit = range;
                     shot->hit_mode = 1;
                 }
                 else
@@ -197,8 +197,8 @@ void BattleSophiaPachinkoCharge::update()
                     homing.y = 0.0045378557f;
                     homing.z = 0.34906584f;
                     set_homing(shot, 2, homing, 42.0f);
-                    shot->unk298 = 1;
-                    *(float*)&shot->unk29c = 850.0f;
+                    shot->end_mode = 1;
+                    *(float*)&shot->end_limit = 850.0f;
                     void* weapon = lib_find_named_entry(owner->model, D_3E4B28);
 
                     if (weapon != 0)
@@ -214,7 +214,7 @@ void BattleSophiaPachinkoCharge::update()
 
                 FieldVec4A shot_position;
 
-                if (get_emitter_position((Battle3B5BE0Object3*)&unk290, &shot_position, 2) == 0)
+                if (get_emitter_position((Battle3B5BE0Object3*)&pool, &shot_position, 2) == 0)
                 {
                     shot_position = owner->position;
 
@@ -276,8 +276,8 @@ void BattleSophiaPachinkoCharge::update()
                     {
                         get_flight_settings(shot)->unk88 = 10.0f;
                         get_flight_settings(shot)->unk99 = 1;
-                        shot->unk290 = 2;
-                        shot->unk294 = slot;
+                        shot->pool = 2;
+                        shot->slot = slot;
                         has_failed = 0;
                     }
                 }
@@ -295,7 +295,7 @@ void BattleSophiaPachinkoCharge::update()
                 battle_show_debug_text(new (203, D_3E4AF0) BattleDebugText, D_3E4B40);
             }
 
-            resident_sound_play_at(g_sound, 0x12A, ((BattleActor*)unk338)->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x12A, ((BattleActor*)attacker)->sound_emitter, 0, 0, 0x7F, 0);
         }
 
         break;

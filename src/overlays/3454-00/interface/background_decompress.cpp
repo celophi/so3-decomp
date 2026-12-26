@@ -506,62 +506,29 @@ struct Battle257E10Object
     s32 unk08;
 };
 
-/**
- * @brief Free the buffers the decompressor has allocated and take it off its list.
- * @param self Decompressor.
- * @param delete_flag Above zero to free the memory too.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_decompressor(Battle257E10Object2* self, s16 delete_flag)
+/** @brief Free the buffers the decompressor has allocated and take it off its list. */
+BattleDecompressor::~BattleDecompressor()
 {
-    if (self != 0)
+    Battle257E10Object2* self = (Battle257E10Object2*)this;
+    for (s32 i = 0; i < 0x30; i++)
     {
-        self->unk00 = (s32)D_15E9E0;
+        Battle257E10Object* entry = (Battle257E10Object*)&self->unk14[i];
+        Battle257E10Object* request = entry;
 
-        for (s32 i = 0; i < 0x30; i++)
+        if (entry->unk00_bits.bit2 != 0)
         {
-            Battle257E10Object* entry = (Battle257E10Object*)&self->unk14[i];
-            Battle257E10Object* request = entry;
+            s32 data = request->unk08;
 
-            if (entry->unk00_bits.bit2 != 0)
+            if (data != 0)
             {
-                s32 data = request->unk08;
-
-                if (data != 0)
-                {
-                    free((void*)data);
-                    FlushCache(0);
-                    request->unk08 = 0;
-                    entry->unk00_bits.bit2 = 0;
-                    entry->unk00_bits.bit3 = 0;
-                }
+                free((void*)data);
+                FlushCache(0);
+                request->unk08 = 0;
+                entry->unk00_bits.bit2 = 0;
+                entry->unk00_bits.bit3 = 0;
             }
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
         }
     }
-
-    return self;
 }
 
 struct Battle257F40Object
@@ -579,26 +546,11 @@ struct Battle257F40Object
     s32 unk85c;
 };
 
-/**
- * @brief Create the decompressor without requests.
- * @param self Decompressor.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_decompressor(Battle257F40Object* self)
+/** @brief Create the decompressor without requests. */
+BattleDecompressor::BattleDecompressor()
 {
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15E9E0;
-    memset(self->unk14, 0, 0x840);
-    self->unk854 = -1;
-    self->unk85c = 0;
-    self->unk858 = 0;
-    return self;
+    memset(unk14, 0, 0x840);
+    unk854 = -1;
+    unk85c = 0;
+    unk858 = 0;
 }

@@ -76,6 +76,14 @@ public:
 
     virtual void fade_out();
 
+    /**
+     * @brief Shoot from the fish at an actor.
+     * @param target Actor to shoot at.
+     *
+     * TODO: My guess is that the shot is a moving wall of light, drawn as two layers.
+     */
+    void shoot_tri_funnel_wave(s32 target);
+
     u8 unk248[0x8];
     float turn_timer;
     u8 is_chasing;
@@ -99,7 +107,7 @@ public:
     FieldVec4A direction;
     void* target;
     BattleModelEffect* model;
-    s32 fall_time;
+    float fall_time;
     s32 model_data;
 };
 
@@ -116,15 +124,6 @@ void shoot_tri_funnel_laser(Battle2C0E00Object6* self, s32 target);
  * @return Nonzero once it has reached the ground, or if it has no model.
  */
 s32 update_tri_funnel_bomb(Battle2C1970Object2* self);
-
-/**
- * @brief Shoot from the fish at an actor.
- * @param self Fish.
- * @param target Actor to shoot at.
- *
- * TODO: My guess is that the shot is a moving wall of light, drawn as two layers.
- */
-void shoot_tri_funnel_wave(BattleTriFunnelFish* self, s32 target);
 
 /**
  * @brief Copy the settings of one layer of a shot.

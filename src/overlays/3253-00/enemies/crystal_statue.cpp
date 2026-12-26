@@ -135,9 +135,9 @@ void BattleCrystalStatueActor::update_special_attack_1()
     {
     case 0:
         store_model_direction(this);
-        unk541_bits.touches_ground = 1;
-        unk542_bits.ignores_invincibility = 1;
-        unk542_bits.overrides_silent_hit = 1;
+        overrides_knockback = 1;
+        overrides_knockback_power = 1;
+        overrides_knockback_resistance = 1;
         knockback_forward = 30.0f;
         knockback_up = 105.0f;
         knockback_power = (void*)0x20;
@@ -211,7 +211,7 @@ void BattleCrystalStatueActor::update_attack()
             if (counter_step == 2)
             {
                 FieldVec4A direction;
-                get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)target->sound_emitter, &direction);
+                get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)target->sound_emitter, &direction);
                 direction.y = 0.0f;
                 battle_actor_turn_to(this, &direction, 0.5f);
                 counter_step = 0;
@@ -258,9 +258,9 @@ void BattleCrystalStatueActor::update_attack()
         {
         case 0:
             store_model_direction(this);
-            unk541_bits.touches_ground = 1;
-            unk542_bits.ignores_invincibility = 1;
-            unk542_bits.overrides_silent_hit = 1;
+            overrides_knockback = 1;
+            overrides_knockback_power = 1;
+            overrides_knockback_resistance = 1;
             knockback_forward = 30.0f;
             knockback_up = 90.0f;
             knockback_power = (void*)0x20;
@@ -410,14 +410,14 @@ void BattleCrystalStatueActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 0xD || old_state == 5)
     {
-        unk541_bits.touches_ground = 0;
-        unk542_bits.ignores_invincibility = 0;
-        unk542_bits.overrides_silent_hit = 0;
+        overrides_knockback = 0;
+        overrides_knockback_power = 0;
+        overrides_knockback_resistance = 0;
 
         if (old_state == 0xD)
         {
-            flag54b = 1;
-            flag54c = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
     }
 

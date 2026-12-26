@@ -31,7 +31,7 @@ void create_earth_grave_attack(BattleMagicScript* self)
         position.y = 0.0f;
         vu0_begin_move_along_xyz(&position, &direction, caster->radius);
         attack->target = self->targets[0];
-        attack->unk338 = caster;
+        attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 0;
         attack->attack_index = 6;
@@ -48,8 +48,8 @@ void create_earth_grave_attack(BattleMagicScript* self)
 
             if (slot >= 0)
             {
-                attack->unk290 = 2;
-                attack->unk294 = slot;
+                attack->pool = 2;
+                attack->slot = slot;
                 attack->hit_interval = 20.0f;
                 add_attack_window((Battle3C8390Object2*)attack, 4, 32.0f, 80.0f);
                 add_attack_window((Battle3C8390Object2*)attack, 8, 50.0f, 80.0f);
@@ -99,7 +99,7 @@ void update_earth_grave_spell(BattleMagicScript* self)
         case 1:
             if (!(self->timer < 90.0f) || status->phase >= 6)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
                 self->step = 2;
             }
 
@@ -107,9 +107,9 @@ void update_earth_grave_spell(BattleMagicScript* self)
         case 2:
             if (!(self->timer < 420.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;

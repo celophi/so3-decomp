@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -30,7 +31,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle3B1520Object;
-class Battle3B1590Object;
 struct Battle3B1590Object2;
 
 float func_004E7600(void* object0, void* object1);
@@ -115,7 +115,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x1A));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x1A));
             }
         }
 
@@ -180,7 +180,7 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
         position.y = 0.0f;
         vu0_begin_move_along_xyzw(&position, &direction, self->radius);
         attack->target = self->target;
-        attack->unk338 = self;
+        attack->attacker = self;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 1;
         attack->attack_index = 0x12;
@@ -196,8 +196,8 @@ void create_earth_pluto_ground_attack(BattleEarthPlutoActor* self)
 
             if (slot >= 0)
             {
-                attack->unk290 = 2;
-                attack->unk294 = slot;
+                attack->pool = 2;
+                attack->slot = slot;
                 attack->hit_interval = 20.0f;
                 BattleActionData* action_data = self->action_data[self->action];
                 s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, 32.0f, 80.0f);
@@ -273,34 +273,6 @@ struct Battle35E930Object3Made : Battle35E930Object3Init
     }
 };
 
-struct Battle35E930Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-
-    Battle35E930Layer()
-    {
-    }
-};
-
-struct Battle35E930Particles
-{
-    Battle35E930Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /** @brief Run skill 1: hit the ground, then make rings on it and bend the field at that place. */
 void BattleEarthPlutoActor::update_skill_1()
 {
@@ -344,33 +316,33 @@ void BattleEarthPlutoActor::update_skill_1()
             clear_vector((LibVector4*)&end_size);
             size.x = size.y = 1500.0f;
             end_size.x = end_size.y = 2000.0f;
-            Battle35E930Particles particles;
-            Battle35E930Layer* layer = particles.layers;
-            layer->unk30 = -400.0f;
-            layer->unk34 = -250.0f;
-            layer->unk38 = 200.0f;
-            layer->unk3c = 0;
+            BattleMultiWaveSettings particles;
+            BattleWaveRing* layer = particles.rings;
+            layer->alpha_speed = -400.0f;
+            layer->alpha_acceleration = -250.0f;
+            layer->radius = 200.0f;
+            layer->height = 0;
             layer->color = 0x70FFFFFF;
-            layer->size = size;
-            layer->end_size = end_size;
+            layer->velocity = size;
+            layer->acceleration = end_size;
             layer++;
-            layer->unk30 = -400.0f;
-            layer->unk34 = -250.0f;
-            layer->unk38 = 0.0f;
-            layer->unk3c = 0;
+            layer->alpha_speed = -400.0f;
+            layer->alpha_acceleration = -250.0f;
+            layer->radius = 0.0f;
+            layer->height = 0;
             layer->color = 0;
             size.x = size.y = 500.0f;
             end_size.x = end_size.y = 1000.0f;
-            layer->size = size;
-            layer->end_size = end_size;
+            layer->velocity = size;
+            layer->acceleration = end_size;
             particles.position = impact;
             particles.position.y = -15.0f;
-            particles.unkb0 = 0x24;
-            particles.unkb4 = -1;
-            particles.unkb8 = 0;
-            particles.unkbc = 0;
-            (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
-            void* field_model = (void*)g_battle->app->stage_holder->stage->unk178;
+            particles.segment_count = 0x24;
+            particles.texture_region = -1;
+            particles.end_mode = 0;
+            particles.end_limit = 0;
+            (s32) battle_create_multi_wave(&particles, 1, 0);
+            void* field_model = (void*)g_battle->app->stage_holder->stage->field_modifier;
             Battle35E930Object3* modifier = new (245, D_3E7E28) Battle35E930Object3Made;
 
             if (modifier != 0)
@@ -385,7 +357,7 @@ void BattleEarthPlutoActor::update_skill_1()
                 modifier->unk64 = 150.0f;
                 modifier->unk68 = 0x3E20D97C;
                 modifier->unk6c = 152.0f;
-                add_field_modifier((Battle3B1590Object2*)field_model, (Battle3B1590Object*)modifier);
+                add_field_modifier((Battle3B1590Object2*)field_model, (BattleFieldModifier*)modifier);
             }
 
             if (modifier == 0)

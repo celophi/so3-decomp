@@ -634,7 +634,7 @@ void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setti
 {
     Battle39B040Object3 file;
     Battle39B040Object4 regions;
-    self->texture = (void*)(*(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220);
+    self->texture = (void*)(*(s32*)&((BattleClutChangerModel*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220);
     set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
     ((LibChunkData*)&regions)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file, 3));
     Battle39B040Object* entry = (Battle39B040Object*)(regions.unk04 + region * 0x10);
@@ -650,17 +650,6 @@ void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setti
     self->unk946 = entry->unk0c;
 }
 
-struct Battle39B100Object
-{
-    u8 unk00[0x924];
-    s32 unk924;
-    u8 unk928[0x14];
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    s8 unk946;
-};
-
 /**
  * @brief Set the texture of a ring or sphere effect.
  * @param self Effect that draws the texture.
@@ -669,11 +658,11 @@ struct Battle39B100Object
  * @param last_texcoord Texture coordinate of the last corner.
  * @param texture_setting Setting drawn with the texture.
  */
-void set_effect_texture(Battle39B100Object* self, s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
+void set_effect_texture(BattleBufferedModel* self, s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting)
 {
-    self->unk924 = texture;
-    self->unk93c = first_texcoord;
-    self->unk940 = last_texcoord;
+    self->texture = (void*)texture;
+    self->uv_start = first_texcoord;
+    self->uv_end = last_texcoord;
     self->unk946 = texture_setting;
 }
 
@@ -684,36 +673,22 @@ struct Battle39B120ObjectBits59d
     u8 bit2 : 6;
 };
 
-struct Battle39B120Object
-{
-    u8 unk00[0x590];
-    s32 unk590;
-    u8 unk594[0x9];
-    union
-    {
-        u8 unk59d;
-        Battle39B120ObjectBits59d unk59d_bits;
-    };
-    u8 unk59e[0x29E];
-    u8 unk83c[1];
-};
-
 /**
  * @brief Set the draw flags and the default draw mode, and give the model its buffer.
  * @return Whether the model could be set up.
  */
 s32 BattleBufferedModel::owner_slot08()
 {
-    Battle39B120Object* self = (Battle39B120Object*)this;
-    self->unk59d_bits.bit1 = 1;
-    self->unk59d_bits.bit0 = 1;
+    BattleBufferedModel* self = this;
+    self->sets_alpha_bit = 1;
+    self->header_dirty = 1;
 
-    if (self->unk590 == 0)
+    if (self->light_mask == 0)
     {
-        self->unk590 = 4;
+        self->light_mask = 4;
     }
 
-    return ((LibModelBase*)self)->set_resource((LibResourceBuffer*)self->unk83c);
+    return ((LibModelBase*)self)->set_resource(&self->draw_buffer);
 }
 
 class Battle39B180Object2
@@ -872,7 +847,7 @@ BattleBufferedModel::BattleBufferedModel()
     bounds_radius = 500.0f;
     elapsed_time = 0;
     time_offset = 0;
-    unk938 = 2;
+    blend_mode = 2;
     unk944 = 0;
     unk945 = 0;
     unk947 = 0;

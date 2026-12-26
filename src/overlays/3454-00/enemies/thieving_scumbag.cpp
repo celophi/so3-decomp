@@ -105,7 +105,7 @@ s32 is_character_casting(Battle35DB90Object2* self)
     {
         Battle35DB90Object* actor = self->unk78;
 
-        if (actor != 0 && (battle_get_side((BattleActor*)actor, 0) & 0xFF) != 1 && !battle_actor_is_down((BattleActor*)actor) && actor->unk55e == 0xB &&
+        if (actor != 0 && (((BattleActor*)actor)->battle_get_side(0) & 0xFF) != 1 && !((BattleActor*)actor)->battle_actor_is_down() && actor->unk55e == 0xB &&
             read_magic_settings((s32)g_battle->app->magic, actor->unk563, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
         {
             return 1;
@@ -120,30 +120,29 @@ s32 is_character_casting(Battle35DB90Object2* self)
 
 /**
  * @brief Play a motion. Running away and one character id have motions of their own.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  * @param blend_frames Frames to blend from the old motion.
  */
-void set_thieving_scumbag_motion(BattleThievingScumbagActor* self, s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
+void BattleThievingScumbagActor::set_thieving_scumbag_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
 {
     bool loops;
     s32 new_motion = motion;
 
-    if (self->state == 0xF && (new_motion == 3 || new_motion == 4 || new_motion == 2))
+    if (state == 0xF && (new_motion == 3 || new_motion == 4 || new_motion == 2))
     {
         loops = is_looping;
         new_motion = 0xE9;
         loops = 1;
     }
 
-    if (self->record->character_id == 0x26 && ((new_motion == 0 && (battle_random() & 0xFF) < 0x40) || (self->previous_state == 5 && new_motion == 0)))
+    if (record->character_id == 0x26 && ((new_motion == 0 && (battle_random() & 0xFF) < 0x40) || (previous_state == 5 && new_motion == 0)))
     {
         new_motion = 0xEA;
     }
 
-    set_actor_motion(self, new_motion, blend_frames, loops, keeps_time);
+    set_actor_motion(new_motion, blend_frames, loops, keeps_time);
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -161,7 +160,7 @@ void BattleThievingScumbagActor::update()
     LibCharacterRecord* record;
     u32 escape_chance;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -252,7 +251,7 @@ void BattleThievingScumbagActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((BattleActor*)this))
+                    if (update_escape())
                     {
                         LibCharacterRecord* leaving_record = this->record;
 

@@ -59,14 +59,11 @@ void fade_out_fairy_light(Battle38DFF0Object* self)
 }
 
 class Battle38E0A0Object2;
-class Battle38E0A0Object4;
-
 class Battle38E0A0Object12;
 class Battle38E0A0Object13;
 class Battle38E0A0Object3;
 struct Battle38E0A0Object5;
 struct Battle38E0A0Object6;
-class Battle38EBB0Object;
 class Battle38EBB0Object3;
 struct BattleResetFields69020;
 
@@ -106,7 +103,7 @@ struct Battle38E0A0Object7
     Battle38E0A0Object5* unk490;
     Battle38E0A0Object12* unk494;
     Battle38E0A0Object3* unk498;
-    Battle38E0A0Object4* unk49c;
+    LibLight* unk49c;
     u8 unk4a0[0x4];
     Battle38E0A0Object2* unk4a4;
     s32 unk4a8;
@@ -224,27 +221,6 @@ public:
     virtual void func_slot20(const FieldVec4A* position);
 };
 
-class Battle38E0A0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(const FieldVec4A* position);
-
-    u8 unk04[0x228];
-    float unk22c;
-};
-
 class Battle38E0A0Object12
 {
 public:
@@ -340,7 +316,7 @@ static inline FieldVec4A update_middle(Battle38E0A0Object7* self, float t)
 static inline void place_at_part(Battle38E0A0Object2* effect, s32 index)
 {
     FieldVec4A position;
-    get_target_scale((Battle3B5900Object2*)effect->unkd0, &position, index);
+    get_target_scale((BattleEffectOwner*)effect->unkd0, &position, index);
     effect->unk70 = position;
 }
 
@@ -371,7 +347,7 @@ void BattleFairyLightEffect::update()
 
     if (self->unk49c != 0)
     {
-        self->unk49c->func_slot20(&self->unk60);
+        self->unk49c->set_translation_vector((const LibVector4*)&self->unk60);
     }
 
     if (self->unk4b0 != 0)
@@ -394,7 +370,7 @@ void BattleFairyLightEffect::update()
 
         if (self->unk49c != 0)
         {
-            self->unk49c->unk22c = opacity;
+            self->unk49c->color.w = opacity;
         }
 
         if (opacity == 1.0f)
@@ -590,7 +566,7 @@ void BattleFairyLightEffect::update()
 
             if (self->unk49c != 0)
             {
-                self->unk49c->unk22c = opacity;
+                self->unk49c->color.w = opacity;
             }
 
             if (opacity <= 0.0f)
@@ -630,154 +606,10 @@ struct Battle38EBB0Object5
 {
     u8 unk00[0x60];
     u8 unk60[1080];
-    Battle38EBB0Object* unk498;
+    BattleDiscModel* unk498;
     Battle38EBB0Object3* unk49c;
     u8 unk4a0[0x10];
     s8 unk4b0;
-};
-
-class Battle38EBB0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    u8 unk828[0x110];
-    s32 unk938;
-    u8 unk93c[0x14];
-    float unk950;
-    s32 unk954;
-    s32 unk958;
 };
 
 class Battle38EBB0Object3
@@ -853,38 +685,38 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
     clear_vector((LibVector4*)&black);
     battle_effect_body_set_color((Battle270810Object6*)self, &black);
     self->unk4b0 = 1;
-    Battle38EBB0Object* faint_light = (Battle38EBB0Object*)func_00100AC0(0x960, 0);
+    BattleDiscModel* faint_light = (BattleDiscModel*)func_00100AC0(0x960, 0);
 
     if (faint_light != 0)
     {
-        faint_light = (Battle38EBB0Object*)func_003AAC80((Battle3AAC80Object2*)faint_light);
+        faint_light = (BattleDiscModel*)func_003AAC80((Battle3AAC80Object2*)faint_light);
     }
 
     if (faint_light != 0 && faint_light != 0)
     {
-        faint_light->func_slot20(self->unk60);
-        faint_light->unk950 = 150.0f;
-        faint_light->unk954 = 0x60A0;
-        faint_light->unk958 = 0;
-        faint_light->unk938 = 1;
+        faint_light->set_translation_vector((const LibVector4*)self->unk60);
+        faint_light->radius = 150.0f;
+        faint_light->center_color = 0x60A0;
+        faint_light->edge_color = 0;
+        faint_light->blend_mode = 1;
         was_added = 0;
 
-        if (faint_light->func_slot108() != 0)
+        if (faint_light->owner_slot08() != 0)
         {
             s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), faint_light, 0, 2);
 
             if (slot >= 0)
             {
                 was_added = 1;
-                faint_light->unk820 = 2;
-                faint_light->unk824 = slot;
+                faint_light->pool = 2;
+                faint_light->slot = slot;
                 self->unk498 = faint_light;
             }
         }
 
         if (!was_added)
         {
-            faint_light->func_slot10();
+            faint_light->destroy();
             func_00121FE0(0);
         }
     }

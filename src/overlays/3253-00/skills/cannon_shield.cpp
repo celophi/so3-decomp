@@ -32,7 +32,7 @@ void update_cannon_shield_skill(BattleRogerActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* old_sequencer = self->sequencer;
 
         if (old_sequencer != 0)
@@ -72,12 +72,12 @@ void update_cannon_shield_skill(BattleRogerActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             bool has_failed = 1;
             set_effect_origin(effect, 2, self->ability);
             effect->unk458[0] = 0;
-            effect->model->linked = (LibEntryManager*)self->model;
+            effect->model->linked = self->model;
             effect->caster = self;
 
             if (effect->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 1), 0, 0) & 0xFF)
@@ -113,9 +113,9 @@ void update_cannon_shield_skill(BattleRogerActor* self)
                     effect->explosion_animation_data = explosion_animation;
                     effect->explosion_shape_data = explosion_shape;
                     effect->explosion_shape_size = explosion_shape_end - explosion_shape;
-                    effect->unk290 = 4;
-                    effect->unk294 = effect_slot;
-                    allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, 9);
+                    effect->pool = 4;
+                    effect->slot = effect_slot;
+                    allocate_sound_slots((BattleEffectOwner*)&effect->pool, 9);
                     self->ability_effect.pool = 4;
                     has_failed = 0;
                     self->ability_effect.slot = effect_slot;

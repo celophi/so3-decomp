@@ -718,20 +718,13 @@ struct Battle2446A0Object
     s32 unk128;
 };
 
-struct Battle2446A0Object2
-{
-    u8 unk00[0x44];
-    Battle2446A0Object* unk44;
-};
-
 /**
  * @brief Give the camera the renderer's extra full screen filter with its default colors, switched off.
- * @param self Camera.
  * @param renderer Renderer that owns the filter.
  * @param display Display the filter works on.
  * TODO: My guess is that the filter blurs or tints the picture during camera effects; I have not seen it in the game.
  */
-void set_up_camera_filter(Battle2446A0Object2* self, Battle2446A0Object3* renderer, s32 display)
+void BattleCamera::set_up_camera_filter(Battle2446A0Object3* renderer, s32 display)
 {
     Battle2446A0Object* filter = renderer->unk446c;
     ((LibClass1727E0*)filter)->func_004209C0(8, 8);
@@ -752,5 +745,5 @@ void set_up_camera_filter(Battle2446A0Object2* self, Battle2446A0Object3* render
     filter->unkdc = 0;
     filter->unkfc = -4.0f;
     g_renderer_extra_enabled = 0;
-    self->unk44 = filter;
+    hidden_actor_filter = (LibClass1727E0*)filter;
 }

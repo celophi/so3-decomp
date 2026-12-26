@@ -22,7 +22,7 @@ void create_blood_scylla(BattleMagicScript* self)
     if (effect != 0)
     {
         effect->target = self->targets[0];
-        effect->unk338 = self->caster;
+        effect->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 15;
@@ -41,10 +41,10 @@ void create_blood_scylla(BattleMagicScript* self)
                 s32 cure_animation_data = battle_get_indexed_entry(&self->data, 5);
                 effect->cure_model_data = battle_get_indexed_entry(&self->data, 4);
                 effect->cure_animation_data = cure_animation_data;
-                effect->unk290 = 2;
-                effect->unk294 = slot;
-                effect->unk298 = 3;
-                effect->unk29c = 0;
+                effect->pool = 2;
+                effect->slot = slot;
+                effect->end_mode = 3;
+                effect->end_limit = 0;
                 has_failed = false;
             }
         }
@@ -62,7 +62,7 @@ void create_blood_scylla(BattleMagicScript* self)
         }
     }
 
-    if (self->unkd6_bits.has_experience_bonus == 0)
+    if (self->state.is_file_borrowed == 0)
     {
         self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 6));
 
@@ -86,7 +86,7 @@ void update_blood_scylla_spell(BattleMagicScript* self)
         switch (self->step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (self->state.is_file_borrowed == 0)
             {
                 create_magic_start_rings(self, 6.0f);
             }
@@ -97,7 +97,7 @@ void update_blood_scylla_spell(BattleMagicScript* self)
         case 1:
             if (!(self->timer < 360.0f) || status->phase >= 6)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
                 self->step = 2;
             }
 
@@ -105,9 +105,9 @@ void update_blood_scylla_spell(BattleMagicScript* self)
         case 2:
             if (!(self->timer < 570.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;

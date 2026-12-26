@@ -10,10 +10,6 @@ class LibTransform;
 class BattleMachine06Actor;
 struct Battle330370Object5;
 class FieldVec4A;
-class FieldVec4A;
-class FieldVec4A;
-class FieldVec4A;
-class FieldVec4A;
 /** Battle object with vtable D_15F9A0 in main data. */
 class BattleMachine06Actor : public BattleEnemyActor
 {

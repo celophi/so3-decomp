@@ -174,7 +174,7 @@ void BattleEquipmentList::update_state()
     case 2:
         if (is_equal(self->unk178, 0))
         {
-            set_equipment_list_visible((BattleEquipmentList*)self, 1);
+            ((BattleEquipmentList*)self)->set_equipment_list_visible(1);
             func_004138E0(self->unkf0, 0, 0, self->unk3e8);
             self->unkda0++;
         }
@@ -205,7 +205,7 @@ void BattleEquipmentList::update_state()
             if (((Battle2301D0Object2*)self->unkf0)->func_slot14() == 0)
             {
                 get_equipped_factor_texts((Battle223F20Object5*)self->unk420, &factors, self->unk3f8 - 1);
-                show_factor_tooltip(self->unk420->factor_tooltip, (Battle226F00Object8*)&factors, 36.0f,
+                self->unk420->factor_tooltip->show_factor_tooltip((Battle226F00Object8*)&factors, 36.0f,
                                     179.0f + 41.0f * self->unk402, 18.0f);
             }
             else
@@ -219,7 +219,7 @@ void BattleEquipmentList::update_state()
         func_00413750(self->unkf0);
         break;
     case 4:
-        set_equipment_list_visible((BattleEquipmentList*)self, 0);
+        ((BattleEquipmentList*)self)->set_equipment_list_visible(0);
         BattleFactorTooltip* tooltip = self->unk420->factor_tooltip;
         tooltip->position_z = 0.0f;
         tooltip->visible = 0;
@@ -310,22 +310,21 @@ void BattleEquipmentList::refresh_rows(s32 index)
 
 /**
  * @brief Show or hide the equipment list with all of its labels, names and images.
- * @param self Equipment list.
  * @param is_visible Nonzero to show the list.
  */
-void set_equipment_list_visible(BattleEquipmentList* self, s8 is_visible)
+void BattleEquipmentList::set_equipment_list_visible(s8 is_visible)
 {
-    self->image.enabled = is_visible;
-    self->item_names[0].text.enabled = is_visible;
-    self->item_names[1].text.enabled = is_visible;
-    self->item_names[2].text.enabled = is_visible;
-    self->item_names[3].text.enabled = is_visible;
-    self->selection_underline.enabled = is_visible;
-    self->slot_labels[0].enabled = is_visible;
-    self->slot_labels[1].enabled = is_visible;
-    self->slot_labels[2].enabled = is_visible;
-    self->slot_labels[3].enabled = is_visible;
-    self->list_cursor.enabled = is_visible;
+    image.enabled = is_visible;
+    item_names[0].text.enabled = is_visible;
+    item_names[1].text.enabled = is_visible;
+    item_names[2].text.enabled = is_visible;
+    item_names[3].text.enabled = is_visible;
+    selection_underline.enabled = is_visible;
+    slot_labels[0].enabled = is_visible;
+    slot_labels[1].enabled = is_visible;
+    slot_labels[2].enabled = is_visible;
+    slot_labels[3].enabled = is_visible;
+    list_cursor.enabled = is_visible;
 }
 
 struct Battle230570Object3
@@ -357,18 +356,6 @@ struct Battle230570Object
     u8 unk28[0x14];
     s8 unk3c;
     u8 unk3d[0xDB];
-};
-
-struct Battle230570Object2
-{
-    u8 unk00[0x3C];
-    s8 unk3c;
-    u8 unk3d[0x43];
-    s32 unk80;
-    float unk84;
-    u8 unk88[0xC];
-    s32 unk94;
-    u8 unk98[0x7C];
 };
 
 /**
@@ -434,22 +421,22 @@ s32 init_equipment_list(Battle230570Object3* self, BattleMenuWindows* owner)
 
     lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk350);
     s32 texts = self->unk420->text_slot;
-    Battle230570Object2* label = (Battle230570Object2*)self->unk424;
+    LibTextWidget* label = (LibTextWidget*)self->unk424;
     s32 label_index = 0;
 
     do
     {
-        if (lib_text_init_resource_rectangle((LibTextWidget*)label, texts, label_index + 0xA56, 1, 28.0f, 12.0f + 41.0f * label_index, 0.0f, 0.0f) == 0)
+        if (lib_text_init_resource_rectangle(label, texts, label_index + 0xA56, 1, 28.0f, 12.0f + 41.0f * label_index, 0.0f, 0.0f) == 0)
         {
             return 0;
         }
 
-        label->unk80 = 0x3F4CCCCD;
-        label->unk84 = 0.5f;
-        label->unk3c = 1;
-        label->unk94 = 0x505080;
-        label->unk3c = 1;
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)label);
+        label->draw_scale = 0.8f;
+        label->draw_scale_y = 0.5f;
+        label->needs_redraw = 1;
+        label->tint = 0x505080;
+        label->needs_redraw = 1;
+        lib_container_attach_widget((LibContainer*)self, label);
         label_index++;
         label++;
     } while (label_index < 4);
@@ -460,7 +447,7 @@ s32 init_equipment_list(Battle230570Object3* self, BattleMenuWindows* owner)
     }
 
     lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk280);
-    set_equipment_list_visible((BattleEquipmentList*)self, 0);
+    ((BattleEquipmentList*)self)->set_equipment_list_visible(0);
     ((LibWidgetAggregate*)self->unkf0)->configure_layout(4, 1, 4, 316.0f, 41.0f, 3.0f);
     self->unkda0 = 0;
     self->unkcb = 0;

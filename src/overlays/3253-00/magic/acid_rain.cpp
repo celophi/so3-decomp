@@ -45,7 +45,7 @@ void create_acid_rain(BattleMagicScript* self)
     if (effect != 0)
     {
         effect->target = target_actor;
-        effect->unk338 = self->caster;
+        effect->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 28;
@@ -90,7 +90,7 @@ void create_acid_rain(BattleMagicScript* self)
 
     if (sequencer != 0 && effect != 0)
     {
-        sequencer->transform = (LibTransform*)effect->sound_emitter;
+        sequencer->transform = effect->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }

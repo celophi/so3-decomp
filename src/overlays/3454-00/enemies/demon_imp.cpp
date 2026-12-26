@@ -18,27 +18,11 @@
 #include "overlays/3454-00/interface/technique_name.h"
 #include "overlays/3454-00/system/character_records.h"
 
-struct Battle354320Object
-{
-    u8 unk00[0x78];
-    BattleActor* unk78;
-};
-
 struct Battle354320Object6
 {
     u8 unk00[0xA];
     s16 unk0a;
     u8 unk0c[0x4];
-};
-
-struct Battle354320Object3
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 struct Battle354320Object5
@@ -51,29 +35,28 @@ struct Battle354320Object5
 
 /**
  * @brief Find a character that is casting an attack spell.
- * @param self Enemy that asks.
  * @param position Receives the place of the caster, or null.
  * @return One if there is one, otherwise zero.
  */
-s32 find_casting_character(BattleDemonImpActor* self, Battle354320Object5* position)
+s32 BattleDemonImpActor::find_casting_character(Battle354320Object5* position)
 {
     Battle354320Object6 magic_settings;
-    Battle354320Object* character_entry = (Battle354320Object*)self->owner;
+    BattleCharacterManager* character_entry = (BattleCharacterManager*)owner;
     s32 i = 0;
 
     do
     {
-        BattleActor* actor = character_entry->unk78;
+        BattleActor* actor = character_entry->actors[0];
 
-        if (actor != 0 && (battle_get_side(actor, 0) & 0xFF) != 1 && !battle_actor_is_down(actor) && actor->state == 0xB &&
+        if (actor != 0 && (actor->battle_get_side(0) & 0xFF) != 1 && !actor->battle_actor_is_down() && actor->state == 0xB &&
             read_magic_settings((s32)g_battle->app->magic, actor->cast_ability, (Battle264D50Object2*)&magic_settings) != 0 && magic_settings.unk0a == 0)
         {
             if (position != 0)
             {
-                Battle354320Object3* node = (Battle354320Object3*)actor->sound_emitter;
-                position->unk00 = node->unk9c;
-                position->unk04 = node->unkac;
-                position->unk08 = node->unkbc;
+                LibTransform* node = actor->sound_emitter;
+                position->unk00 = node->transform.m[0][3];
+                position->unk04 = node->transform.m[1][3];
+                position->unk08 = node->transform.m[2][3];
                 position->unk0c = 1.0f;
             }
 
@@ -81,17 +64,11 @@ s32 find_casting_character(BattleDemonImpActor* self, Battle354320Object5* posit
         }
 
         i++;
-        character_entry = (Battle354320Object*)((u8*)character_entry + 4);
+        character_entry = (BattleCharacterManager*)((u8*)character_entry + 4);
     } while (i < 0xB);
 
     return 0;
 }
-
-struct Battle354430Object
-{
-    u8 unk00[0x90];
-    float unk90[4][4];
-};
 
 float func_004CE4C0(void* object0, const void* object1);
 
@@ -101,9 +78,9 @@ float func_004CE4C0(void* object0, const void* object1);
  * @param axis Row from 0 to 2.
  * @return Four numbers of the row.
  */
-static inline const float* get_row(const Battle354430Object* bone, s32 axis)
+static inline const float* get_row(const LibTransform* bone, s32 axis)
 {
-    return bone->unk90[axis];
+    return bone->transform.m[axis];
 }
 
 /**
@@ -112,7 +89,7 @@ static inline const float* get_row(const Battle354430Object* bone, s32 axis)
  * @param axis Coordinate from 0 to 2.
  * @return Coordinate.
  */
-static inline float get_translation(const Battle354430Object* bone, s32 axis)
+static inline float get_translation(const LibTransform* bone, s32 axis)
 {
     return get_row(bone, axis)[3];
 }
@@ -131,7 +108,7 @@ void BattleDemonImpActor::update_skill_2()
         action_step++;
         return;
     case 1:
-        Battle354430Object* node = (Battle354430Object*)sound_emitter;
+        LibTransform* node = sound_emitter;
         float delta_x = unk2fb0 - get_translation(node, 0);
         float delta_z = unk2fb8 - get_translation(node, 2);
         func_004CDA40(&angles, &this->rotation);
@@ -159,16 +136,6 @@ void BattleDemonImpActor::update_skill_2()
     }
 }
 
-struct Battle354590Object2
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Run skill 1: take 50 fury from every character near the enemy, with a chance of 25 percent to stun each.
  */
@@ -177,7 +144,7 @@ void BattleDemonImpActor::update_skill_1()
     s32 i;
     BattleCharacterManager* characters;
     void* actor;
-    Battle354590Object2* node;
+    LibTransform* node;
     bool is_new;
     s32 j;
 
@@ -203,10 +170,10 @@ void BattleDemonImpActor::update_skill_1()
 
         break;
     case 2:
-        node = (Battle354590Object2*)sound_emitter;
-        center.x = node->unk9c;
-        center.y = node->unkac;
-        center.z = node->unkbc;
+        node = sound_emitter;
+        center.x = node->transform.m[0][3];
+        center.y = node->transform.m[1][3];
+        center.z = node->transform.m[2][3];
         center.w = 1.0f;
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 57.0f))
@@ -222,7 +189,7 @@ void BattleDemonImpActor::update_skill_1()
         {
             actor = characters->actors[0];
 
-            if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
+            if (actor != 0 && ((BattleActor*)actor)->battle_get_side(0) == 0)
             {
                 is_new = 1;
 
@@ -235,16 +202,16 @@ void BattleDemonImpActor::update_skill_1()
                     }
                 }
 
-                if (is_new && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+                if (is_new && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     is_actor_in_range(&center, (BattleActor*)actor, 300.0f))
                 {
-                    battle_actor_use_fury((BattleActor*)actor, 50.0f);
+                    ((BattleActor*)actor)->battle_actor_use_fury(50.0f);
                     drained_actors[drained_count] = (s32)actor;
                     drained_count++;
 
                     if (battle_random_fraction() <= 0.25f)
                     {
-                        silence_actor((BattleActor*)actor, 0, 1.0f);
+                        ((BattleActor*)actor)->silence_actor(0, 1.0f);
                     }
                 }
             }
@@ -266,22 +233,21 @@ void BattleDemonImpActor::update_skill_1()
 
 /**
  * @brief Play a motion. While the enemy runs away the walking motions are replaced by the escape motion.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param blend_frames Frames to blend from the old motion.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  */
-void set_demon_imp_motion(BattleDemonImpActor* self, s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
+void BattleDemonImpActor::set_demon_imp_motion(s32 motion, float blend_frames, bool is_looping, s32 keeps_time)
 {
     u32 new_motion = motion;
 
-    if (self->state == 0xF && (new_motion - 3 <= 1 || new_motion == 2))
+    if (state == 0xF && (new_motion - 3 <= 1 || new_motion == 2))
     {
         new_motion = 0xE8;
     }
 
-    set_actor_motion(self, new_motion, blend_frames, is_looping, keeps_time);
+    set_actor_motion(new_motion, blend_frames, is_looping, keeps_time);
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -294,7 +260,7 @@ void BattleDemonImpActor::update()
 {
     s32 new_motion;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -315,7 +281,7 @@ void BattleDemonImpActor::update()
                     {
                         if (battle_random_fraction() < 0.001f * hp_rate)
                         {
-                            battle_enemy_play_voice(this, 0x1697);
+                            battle_enemy_play_voice(0x1697);
                             battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                             set_action(0x12);
                             show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, this, 0xBD, 1);
@@ -330,9 +296,9 @@ void BattleDemonImpActor::update()
                             battle_actor_set_state((Battle2A0720Object4*)this, 0xF);
                             show_technique_name((Battle2603B0Object*)g_battle->app->technique_name, this, 0xBC, 1);
                         }
-                        else if (battle_random_fraction() < chance && find_casting_character(this, (Battle354320Object5*)&unk2fb0) != 0)
+                        else if (battle_random_fraction() < chance && find_casting_character((Battle354320Object5*)&unk2fb0) != 0)
                         {
-                            battle_enemy_play_voice(this, 0x1698);
+                            battle_enemy_play_voice(0x1698);
                             battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                             set_action(0x13);
                         }
@@ -340,7 +306,7 @@ void BattleDemonImpActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((BattleActor*)this))
+                    if (update_escape())
                     {
                         LibCharacterRecord* record2 = this->record;
 

@@ -103,7 +103,7 @@ void BattleAzazelActor::update_skill_2()
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)this->target->sound_emitter, (FieldVec4A*)&direction);
+            get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(this, &direction, ((float)(u32)timing->start_frame - 3.0f - frame) / 60.0f);
         }
@@ -118,13 +118,13 @@ void BattleAzazelActor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame))
         {
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5D68, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
+            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5D68, &position, &rotation, (s32)model, 0,
                                       0.0f);
             s32 action = this->action;
 
             if (g_battle->status->phase < 5)
             {
-                LibTransform* joint = (LibTransform*)control_joint3;
+                LibTransform* joint = control_joint3;
 
                 if (joint == 0)
                 {
@@ -141,8 +141,8 @@ void BattleAzazelActor::update_skill_2()
                 joint_position.z = joint->transform.m[2][3];
                 joint_position.w = 1.0f;
                 Battle33C010Object4* flight = (Battle33C010Object4*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E5D44,
-                                                                                               300.0f, (FieldVec4A*)&joint_position,
-                                                                                               (FieldVec4A*)&rotation, (const FieldVec4A*)D_3E5D20, 0);
+                                                                                               300.0f, &joint_position,
+                                                                                               &rotation, (const FieldVec4A*)D_3E5D20, 0);
 
                 if (flight != 0)
                 {
@@ -206,7 +206,7 @@ void BattleAzazelActor::update_skill_1()
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)sound_emitter, (Battle27C5C0Object2*)this->target->sound_emitter, (FieldVec4A*)&direction);
+            get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)this->target->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(this, &direction, ((float)(u32)timing->start_frame - 3.0f - frame) / 60.0f);
         }
@@ -446,7 +446,7 @@ void BattleAzazelActor::update()
 {
     float marker;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (is_other_object((Battle33CC30Object2*)bind_effect.get(), 0) != 0 && !battle_actor_is_down((BattleActor*)bound_actor))
         {
@@ -483,7 +483,7 @@ void BattleAzazelActor::record_damage_dealt(void* victim, s32 attack_kind, s32 a
         (hp_damage != 0 || mp_damage != 0))
     {
         bind_effect.object = (BattleEffect*)(BattleActor*)create_enemy_model_effect(
-            this, (Battle27BD10Object3*)D_3E5D58, (FieldVec4A*)&((BattleActor*)victim)->position, 0, 0, (Battle27BD10Object6*)&bind_effect.slot, 0.0f);
+            this, (Battle27BD10Object3*)D_3E5D58, &((BattleActor*)victim)->position, 0, 0, (Battle27BD10Object6*)&bind_effect.slot, 0.0f);
         bound_actor = (s32)victim;
 
         BattleActor* effect = (BattleActor*)bind_effect.get();
@@ -513,8 +513,8 @@ void BattleAzazelActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 13)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);

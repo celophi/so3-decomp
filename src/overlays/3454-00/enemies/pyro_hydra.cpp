@@ -79,7 +79,6 @@ struct Obj27E060;
 struct Battle32A420Object5;
 struct Battle32A420Object6;
 class Battle32A960Object7;
-class Battle32B250Object;
 class Battle32B2F0Object;
 
 extern s32 D_3E27B0[];
@@ -830,28 +829,6 @@ void BattlePyroHydraActor::update_skill_1()
     battle_enemy_update_action((BattleEnemyActor*)self);
 }
 
-class Battle32B250Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-};
-
 /**
  * @brief End the breaths of the skill.
  * @param new_state State that starts.
@@ -863,11 +840,11 @@ void BattlePyroHydraActor::on_state_change(u8 new_state, u8 previous_state)
     {
         for (s32 i = 0; i < 3; i++)
         {
-            Battle32B250Object* breath = (Battle32B250Object*)breaths[i];
+            BattlePyroHydraActor* breath = (BattlePyroHydraActor*)breaths[i];
 
             if (breath != 0)
             {
-                breath->func_slot28();
+                breath->start_next_state();
                 breaths[i] = 0;
             }
         }
@@ -880,11 +857,14 @@ struct Battle32B2F0Object2
 {
     u8 unk00[0x214];
     Battle32B2F0Object* unk214[204];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x2A5B];
     float unk2fa0;
 };
@@ -944,7 +924,7 @@ void BattlePyroHydraActor::update()
 {
     Battle32B2F0Object2* self = (Battle32B2F0Object2*)this;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

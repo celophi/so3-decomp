@@ -86,7 +86,7 @@ void update_tri_funnel(void* actor)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -103,7 +103,7 @@ void update_tri_funnel(void* actor)
         end_tri_funnel(self);
         stop_roger_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
         self->unkcc0 = 0;
@@ -193,7 +193,7 @@ void update_tri_funnel(void* actor)
             if (fish != 0)
             {
                 fish->target = self;
-                fish->unk338 = self;
+                fish->attacker = self;
                 static_cast<BattleEffectOwner&>(*fish).link_owner();
                 bool has_failed = 1;
                 s32 ability = self->ability;
@@ -213,9 +213,9 @@ void update_tri_funnel(void* actor)
 
                     if (slot >= 0)
                     {
-                        fish->unk290 = 2;
+                        fish->pool = 2;
                         has_failed = 0;
-                        fish->unk294 = slot;
+                        fish->slot = slot;
                         self->tri_funnel_fish.pool = 2;
                         self->tri_funnel_fish.slot = slot;
                         self->tri_funnel_fish.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
@@ -242,7 +242,7 @@ void update_tri_funnel(void* actor)
             if (ball != 0)
             {
                 ball->target = self;
-                ball->unk338 = self;
+                ball->attacker = self;
                 static_cast<BattleEffectOwner&>(*ball).link_owner();
                 bool has_failed = 1;
                 s32 ability = self->ability;
@@ -263,9 +263,9 @@ void update_tri_funnel(void* actor)
 
                     if (slot >= 0)
                     {
-                        ball->unk290 = 2;
+                        ball->pool = 2;
                         has_failed = 0;
-                        ball->unk294 = slot;
+                        ball->slot = slot;
                         self->tri_funnel_ball.pool = 2;
                         self->tri_funnel_ball.slot = slot;
                         self->tri_funnel_ball.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
@@ -292,7 +292,7 @@ void update_tri_funnel(void* actor)
             if (bee != 0)
             {
                 bee->target = self;
-                bee->unk338 = self;
+                bee->attacker = self;
                 static_cast<BattleEffectOwner&>(*bee).link_owner();
                 bool has_failed = 1;
                 s32 ability = self->ability;
@@ -312,9 +312,9 @@ void update_tri_funnel(void* actor)
 
                     if (slot >= 0)
                     {
-                        bee->unk290 = 2;
+                        bee->pool = 2;
                         has_failed = 0;
-                        bee->unk294 = slot;
+                        bee->slot = slot;
                         self->tri_funnel_bee.pool = 2;
                         self->tri_funnel_bee.slot = slot;
                         self->tri_funnel_bee.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);

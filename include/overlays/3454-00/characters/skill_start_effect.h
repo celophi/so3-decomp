@@ -5,10 +5,4 @@
 
 class BattlePlayerActor;
 
-/**
- * @brief Create the lines of light around a character that starts an ability, and play their sound.
- * @param self Character.
- */
-void create_skill_start_effect(BattlePlayerActor* self);
-
 #endif

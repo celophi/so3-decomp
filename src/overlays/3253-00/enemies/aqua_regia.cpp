@@ -365,85 +365,8 @@ struct BattleIndexedData;
 struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 
-struct Battle35AB20Object3;
 struct Battle35AB20Object5;
 extern u8 D_3E51B0[];
-
-class Battle35AB20Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle35AB20Object5* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x2D];
-    s8 unk399;
-    u8 unk39a[0x7];
-    s8 unk3a1;
-    u8 unk3a2[0xB2];
-    s8 unk458;
-    s8 unk459;
-    u8 unk45a[0x1A6];
-    s8 unk600;
-    s8 unk601;
-    u8 unk602[0x2];
-    s32 unk604;
-    s32 unk608;
-    s32 unk60c;
-};
 
 struct Battle35AB20Object5
 {
@@ -452,7 +375,7 @@ struct Battle35AB20Object5
     u8 unk562[0x61D];
     s32 unkb88;
     u8 unkb8c[0x6C];
-    Battle35AB20Object3* unkbf8[50];
+    BattleActionData* unkbf8[50];
     u8 unkcc0_old[0x10];
     u8 unkcc0[0x4];
 };
@@ -504,27 +427,12 @@ struct Battle35AB20Object8
     FieldVec4A unk00;
 };
 
-struct Battle35AB20Object3
-{
-    u8 unk00[0x20];
-    u8 unk20[48];
-    u16 unk50;
-    u16 unk52;
-};
-
-struct Battle35AB20Object4
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
-};
-
 struct Battle35AB20Object9
 {
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle35AB20Object* unk0c;
+    BattleAquaRegiaAttack* unk0c;
 };
 
 /**
@@ -545,32 +453,32 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
     Battle35AB20Object7* position_data = (Battle35AB20Object7*)position;
     Battle35AB20Object8* rotation_data = (Battle35AB20Object8*)rotation;
     Battle35AB20Object9* handle_data = (Battle35AB20Object9*)handle;
-    Battle35AB20Object* new_attack = (Battle35AB20Object*)new (205, D_3E7D58) BattleAquaRegiaAttack;
-    Battle35AB20Object* attack = new_attack;
+    BattleAquaRegiaAttack* new_attack = new (205, D_3E7D58) BattleAquaRegiaAttack;
+    BattleAquaRegiaAttack* attack = new_attack;
 
     s32 slot = -1;
     s32 serial = -1;
 
     if (attack != 0)
     {
-        attack->unk334 = self->unkb88;
-        attack->unk338 = self;
-        ((Battle35AB20Object2*)&attack->unk290)->func_slot2C();
+        attack->target = (void*)self->unkb88;
+        attack->attacker = self;
+        ((Battle35AB20Object2*)&attack->pool)->func_slot2C();
         s32 action = self->unk561;
-        attack->unk358 = 1;
-        attack->unk35c = action;
-        attack->unk399 = record_data->unk0c;
-        attack->unk458 = 0;
-        attack->unk3a1 = 1;
+        attack->attack_kind = 1;
+        attack->attack_index = action;
+        attack->emitter_count = record_data->unk0c;
+        attack->unk458[0] = 0;
+        attack->waits_for_particles = 1;
 
         if (position_data != 0)
         {
-            attack->unk60 = position_data->unk00;
+            attack->position = position_data->unk00;
         }
 
         if (rotation_data != 0)
         {
-            attack->unk90 = rotation_data->unk00;
+            attack->rotation = rotation_data->unk00;
         }
 
         s32 animation_index = record_data->unk04;
@@ -588,32 +496,32 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk08);
         s32 copied_shape_data =
             battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk08 + 1) - shape_data);
-        attack->unk459 = 1;
+        attack->unk458[1] = 1;
         bool has_failed = 1;
 
-        if (attack->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk00), animation_data, copied_shape_data, 1) & 0xFF)
+        if (attack->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk00)), animation_data, copied_shape_data, 1) & 0xFF)
         {
             void* effects = g_battle->app->effects;
             slot = battle_add_effect((Battle243E90Object3*)effects, attack, 1, 2);
 
             if (slot >= 0)
             {
-                attack->unk290 = 2;
-                attack->unk294 = slot;
+                attack->pool = 2;
+                attack->slot = slot;
                 serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
                 has_failed = 0;
-                Battle35AB20Object3* action_data = self->unkbf8[self->unk561];
-                Battle35AB20Object4* timing = (Battle35AB20Object4*)action_data->unk20;
-                attack->unk350 = (float)(s32)action_data->unk50;
+                BattleActionData* action_data = self->unkbf8[self->unk561];
+                BattleActionTiming* timing = action_data->timings;
+                attack->hit_interval = (float)(s32)action_data->hit_interval;
                 set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack,
-                                        add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->unk02, (float)(u32)timing->unk04),
-                                        action_data->unk52);
+                                        add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame),
+                                        action_data->hit_sound);
             }
         }
 
         if (has_failed)
         {
-            attack->func_slot10();
+            attack->destroy();
             attack = 0;
             FlushCache(0);
         }
@@ -766,11 +674,11 @@ void BattleAquaRegiaActor::update_skill_1()
 
         if (is_other_object(attack, 0) != 0 && attack->has_hit != 0)
         {
-            held_actor = (Battle2AAA10Object*)attack->held_actor;
+            held_actor = attack->held_actor;
 
             if (held_actor != 0 && !get_actor_disable_flags((BattleActor*)held_actor))
             {
-                func_002AFF00((Battle2AAA10Object*)attack->held_actor);
+                func_002AFF00(attack->held_actor);
                 has_caught = 1;
                 attack->holds_actor = 1;
             }

@@ -33,7 +33,7 @@ void update_albel_souhazan(void* actor)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* old_sequencer = self->sequencer;
 
         if (old_sequencer != 0)

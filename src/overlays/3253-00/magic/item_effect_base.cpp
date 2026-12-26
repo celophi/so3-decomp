@@ -16,7 +16,6 @@ class Battle377630Object3;
 struct Battle377630Object4;
 struct Battle377630Object5;
 struct Battle377630Object6;
-struct Battle3776F0Object;
 class Battle3B31B0Object2;
 class Battle3B3710Object4;
 struct Battle3B3C00Object2;
@@ -172,7 +171,7 @@ struct Battle3770D0Object2
  */
 void update_item_effect(BattleItemEffect* self)
 {
-    func_003AD2A0((Battle3B2750Object11*)self);
+    func_003AD2A0(self);
 
     if (g_battle->status->pause_flags == 0)
     {
@@ -628,15 +627,7 @@ struct Battle3776F0Object3
 struct Battle3776F0Object2
 {
     u8 unk00[0x68];
-    Battle3776F0Object* unk68;
-};
-
-struct Battle3776F0Object
-{
-    u8 unk00[0x220];
-    float unk220;
-    float unk224;
-    float unk228;
+    LibLight* unk68;
 };
 
 /**
@@ -691,7 +682,7 @@ void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_co
 
     if (first_color != 0)
     {
-        Battle3776F0Object* light = owner->unk68;
+        LibLight* light = owner->unk68;
         s32 red = (first_color >> 0x10) & 0xFF;
         s32 green = (first_color >> 8) & 0xFF;
         s32 blue = first_color & 0xFF;
@@ -699,26 +690,21 @@ void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_co
         if (light != 0)
         {
             float scale5 = (float)(u32)red;
-            light->unk220 = scale5 / 255.0f;
+            light->color.x = scale5 / 255.0f;
             float scale6 = (float)(u32)green;
-            light->unk224 = scale6 / 255.0f;
+            light->color.y = scale6 / 255.0f;
             float scale7 = (float)(u32)blue;
-            light->unk228 = scale7 / 255.0f;
+            light->color.z = scale7 / 255.0f;
         }
     }
 }
-
-struct Battle3779B0Object
-{
-    void* unk00;
-};
 
 /**
  * @brief Free the index of the file with the item effects.
  * @param self Item effect player.
  */
-void release_item_effect_data(Battle3779B0Object* self)
+void release_item_effect_data(BattleItemEffectPlayer* self)
 {
-    operator delete(self->unk00);
-    self->unk00 = 0;
+    operator delete(self->data);
+    self->data = 0;
 }

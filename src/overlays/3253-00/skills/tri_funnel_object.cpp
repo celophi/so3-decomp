@@ -18,7 +18,6 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 
 struct Battle3B4160Object;
-struct Battle3B5A00Object;
 struct Battle3C6640Object;
 
 /**
@@ -58,13 +57,13 @@ void shoot_tri_funnel_laser(BattleTriFunnelBee* self, BattleActor* target)
     if (laser != 0)
     {
         laser->target = target;
-        laser->unk338 = self->unk338;
+        laser->attacker = self->attacker;
         static_cast<BattleEffectOwner&>(*laser).link_owner();
         set_effect_origin(laser, self->attack_kind, self->attack_index);
         laser->stretches = 1;
         laser->max_length = 400.0f;
         laser->inverse_max_length = 0.0025f;
-        set_hit_flash((Battle3B4160Object*)&laser->unk290, 1, 0);
+        set_hit_flash((Battle3B4160Object*)&laser->pool, 1, 0);
         laser->speed = 100.0f;
         laser->range = 800.0f;
         laser->ray_radius = 160.0f;
@@ -100,8 +99,8 @@ void shoot_tri_funnel_laser(BattleTriFunnelBee* self, BattleActor* target)
             if (slot >= 0)
             {
                 has_failed = 0;
-                laser->unk290 = 2;
-                laser->unk294 = slot;
+                laser->pool = 2;
+                laser->slot = slot;
             }
         }
 
@@ -118,7 +117,7 @@ void shoot_tri_funnel_laser(BattleTriFunnelBee* self, BattleActor* target)
         battle_show_debug_text(new (1282, D_3E2B00) BattleDebugText, D_3E2B20);
     }
 
-    s32 sound_slot = find_free_sound_slot((Battle3B5A00Object*)&self->unk290);
+    s32 sound_slot = find_free_sound_slot((BattleEffectOwner*)&self->pool);
 
     if (sound_slot >= 0)
     {
@@ -130,7 +129,7 @@ void shoot_tri_funnel_laser(BattleTriFunnelBee* self, BattleActor* target)
 void BattleTriFunnelBee::on_model_created()
 {
     weapon_node = (LibTransform*)lib_find_named_entry(model, (char*)D_3E2B38);
-    allocate_sound_slots((Battle3B5AC0Object2*)&unk290, 2);
+    allocate_sound_slots((BattleEffectOwner*)&pool, 2);
 }
 
 /**
@@ -222,7 +221,7 @@ void BattleTriFunnelBee::update()
         }
     }
 
-    if (has_missing_bits(g_battle->status->pause_flags, this->unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, this->effect_pause_mask))
     {
         return;
     }
@@ -242,7 +241,7 @@ void BattleTriFunnelBee::update()
 
             if (this->attack_timer >= 75.0f || is_lucky(0.02f))
             {
-                BattleActor* target = get_attack_target((BattleActor*)unk338);
+                BattleActor* target = get_attack_target((BattleActor*)attacker);
 
                 if (target != 0)
                 {
@@ -271,8 +270,8 @@ void BattleTriFunnelBee::update()
             {
                 FieldVec4A goal;
                 FieldVec4A origin = this->position;
-                goal = ((BattleActor*)unk338)->position;
-                float height = ((BattleActor*)unk338)->height;
+                goal = ((BattleActor*)attacker)->position;
+                float height = ((BattleActor*)attacker)->height;
                 goal.y -= 100.0f + height;
                 FieldVec4A away;
                 away.x = goal.x - origin.x;
@@ -318,13 +317,13 @@ void BattleTriFunnelBee::update()
         const FieldVec4A* direction2 = &heading;
         vu0_move_along_xyz(&this->position, place2, direction2, 15.0f * g_frame_ticks);
 
-        switch (unk36d)
+        switch (second_step)
         {
         case 0:
             if (time >= 30.0f)
             {
                 set_model_render_mode((BattleModelObject*)this, 2);
-                unk36d = 1;
+                second_step = 1;
                 this->timer = 0.0f;
             }
 
@@ -362,7 +361,7 @@ s32 update_tri_funnel_bomb(BattleTriFunnelBomb* self)
 
     if (model != 0)
     {
-        FieldVec4A position = *(FieldVec4A*)&((LibTransform*)model->sound_emitter)->translation;
+        FieldVec4A position = *(FieldVec4A*)&model->sound_emitter->translation;
         FieldVec4A direction = self->direction;
         float seconds = 0.016666668f * self->fall_time;
         float step = 5.0f * g_frame_ticks;
@@ -370,7 +369,7 @@ s32 update_tri_funnel_bomb(BattleTriFunnelBomb* self)
         position.y += 50.0f * seconds * seconds;
         position.z += direction.z * step;
         self->position = position;
-        ((LibTransform*)self->model->sound_emitter)->set_translation_vector((LibVector4*)&position);
+        self->model->sound_emitter->set_translation_vector((LibVector4*)&position);
         self->fall_time += g_frame_ticks;
         float ground = get_ground_height(&position);
 
@@ -401,8 +400,8 @@ s32 load_tri_funnel_bomb_model(BattleTriFunnelBomb* self)
         size.w = 1.0f;
         size.y = 0.33333334f;
         size.z = 0.33333334f;
-        ((LibTransform*)model->sound_emitter)->set_scale_vector((LibVector4*)&size);
-        ((LibTransform*)model->sound_emitter)->set_translation_vector((LibVector4*)&self->position);
+        model->sound_emitter->set_scale_vector((LibVector4*)&size);
+        model->sound_emitter->set_translation_vector((LibVector4*)&self->position);
     }
 
     if (model == 0)
@@ -472,7 +471,7 @@ void BattleTriFunnelBall::update()
         }
     }
 
-    if (!has_missing_bits(g_battle->status->pause_flags, this->unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, this->effect_pause_mask))
     {
         BattleEffect::update();
         float time = this->timer;
@@ -483,12 +482,12 @@ void BattleTriFunnelBall::update()
         switch (this->state)
         {
         case 0:
-            BattleActor* target = get_attack_target((BattleActor*)unk338);
+            BattleActor* target = get_attack_target((BattleActor*)attacker);
             bool has_target = 1;
 
             if (target == 0)
             {
-                target = (BattleActor*)unk338;
+                target = (BattleActor*)attacker;
                 has_target = 0;
             }
 
@@ -610,13 +609,13 @@ void BattleTriFunnelBall::update()
             const void* current_position2 = &this->position;
             vu0_move_along_xyz(&base_position, current_position2, &direction, 10.0f * g_frame_ticks);
 
-            switch (unk36d)
+            switch (second_step)
             {
             case 0:
                 if (!(time < 30.0f))
                 {
                     set_model_render_mode((BattleModelObject*)this, 2);
-                    unk36d = 1;
+                    second_step = 1;
                     this->timer = 0.0f;
                 }
 
@@ -675,7 +674,7 @@ void BattleTriFunnelBall::update()
 
                 if (g_battle->status->phase <= 5)
                 {
-                    BattleClass1702F0* explosion = new (794, D_3E2B00) BattleClass1702F0;
+                    BattleFlightExplosion* explosion = new (794, D_3E2B00) BattleFlightExplosion;
 
                     if (explosion != 0)
                     {
@@ -688,7 +687,7 @@ void BattleTriFunnelBall::update()
                         {
                             explosion->position = current_bomb->position;
                             explosion->target = current_bomb->target;
-                            explosion->unk338 = this->unk338;
+                            explosion->attacker = this->attacker;
                             static_cast<BattleEffectOwner&>(*explosion).link_owner();
                             set_effect_origin(explosion, this->attack_kind, this->attack_index);
                             explosion->unk458[0] = 0;
@@ -701,8 +700,8 @@ void BattleTriFunnelBall::update()
                                 {
                                     has_failed = 0;
                                     explosion->hit_mode = 2;
-                                    explosion->unk290 = 2;
-                                    explosion->unk294 = slot;
+                                    explosion->pool = 2;
+                                    explosion->slot = slot;
                                 }
                             }
                         }
@@ -818,7 +817,7 @@ void shoot_tri_funnel_wave(BattleTriFunnelFish* self, BattleActor* target)
     if (shot != 0)
     {
         shot->unk54 = (s32)target;
-        shot->unk50 = (s32)self->unk338;
+        shot->unk50 = (s32)self->attacker;
         s32 index = self->attack_index;
         shot->unk58 = self->attack_kind;
         shot->unk5c = index;
@@ -927,7 +926,7 @@ void BattleTriFunnelFish::update()
         }
     }
 
-    if (has_missing_bits(g_battle->status->pause_flags, this->unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, this->effect_pause_mask))
     {
         return;
     }
@@ -950,7 +949,7 @@ void BattleTriFunnelFish::update()
 
             if (this->is_chasing == 0)
             {
-                target = (BattleActor*)unk338;
+                target = (BattleActor*)attacker;
                 speed = 5.0f * g_frame_ticks;
                 goal = target->position;
                 goal.x += 250.0f - 500.0f * battle_random_fraction();
@@ -960,7 +959,7 @@ void BattleTriFunnelFish::update()
 
                 if (this->attack_timer <= 0.0f)
                 {
-                    if (((BattleActor*)unk338)->state == 6 || ((BattleActor*)unk338)->state == 7 || ((BattleActor*)unk338)->state == 0x10)
+                    if (((BattleActor*)attacker)->state == 6 || ((BattleActor*)attacker)->state == 7 || ((BattleActor*)attacker)->state == 0x10)
                     {
                         this->is_chasing = 1;
                     }
@@ -968,7 +967,7 @@ void BattleTriFunnelFish::update()
             }
             else
             {
-                target = get_attack_target((BattleActor*)unk338);
+                target = get_attack_target((BattleActor*)attacker);
 
                 if (target != 0)
                 {
@@ -980,7 +979,7 @@ void BattleTriFunnelFish::update()
                 }
                 else
                 {
-                    target = (BattleActor*)unk338;
+                    target = (BattleActor*)attacker;
                     speed = 5.0f * g_frame_ticks;
                     goal = target->position;
                     goal.x += 250.0f - 500.0f * battle_random_fraction();
@@ -1079,17 +1078,17 @@ void BattleTriFunnelFish::update()
         if (get_ground_height(&place) <= place.y - 20.0f)
         {
             static_cast<BattleEffectOwner&>(*this).release();
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)(&place), (s32)1, (float)5.0f);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)(&place), (s32)1, (float)5.0f);
             return;
         }
 
-        switch (unk36d)
+        switch (second_step)
         {
         case 0:
             if (time >= 30.0f)
             {
                 set_model_render_mode((BattleModelObject*)this, 2);
-                unk36d = 1;
+                second_step = 1;
             }
 
             break;

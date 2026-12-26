@@ -23,7 +23,7 @@ void create_deep_freeze_attack(BattleMagicScript* self)
     {
         BattleActor* target_actor = (BattleActor*)self->targets[0];
         attack->target = target_actor;
-        attack->unk338 = self->caster;
+        attack->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 0;
         attack->attack_index = 9;
@@ -43,8 +43,8 @@ void create_deep_freeze_attack(BattleMagicScript* self)
             {
                 self->effects[0].slot = slot;
                 self->effects[0].pool = 2;
-                attack->unk290 = 2;
-                attack->unk294 = slot;
+                attack->pool = 2;
+                attack->slot = slot;
                 attack->releases_at_end = 0;
                 attack->hit_mode = 2;
                 attack->hit_interval = 45.0f;
@@ -79,7 +79,7 @@ void create_deep_freeze_attack(BattleMagicScript* self)
 
     if (sequencer != 0 && attack != 0)
     {
-        sequencer->transform = (LibTransform*)attack->sound_emitter;
+        sequencer->transform = attack->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }
@@ -125,11 +125,11 @@ void update_deep_freeze_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
@@ -138,14 +138,14 @@ void update_deep_freeze_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer;
             time += g_frame_ticks;
 
             if (!(time < 120.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             self->timer = time;

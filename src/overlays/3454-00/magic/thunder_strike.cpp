@@ -30,9 +30,8 @@ struct Battle37D8E0Object4
 
 /**
  * @brief Start the attack of Thunder Strike on the ground below the first target, with four windows in which it hits.
- * @param self Spell script.
  */
-void create_thunder_strike_attack(BattleMagicScript* self)
+void BattleMagicScript::create_thunder_strike_attack()
 {
     Battle37D8E0Object4 settings;
     FieldVec4A position;
@@ -40,17 +39,17 @@ void create_thunder_strike_attack(BattleMagicScript* self)
     settings.unk1c = 0;
     settings.unk14 = 0;
     settings.unk18 = 0;
-    settings.unk00 = (s32)&self->data;
+    settings.unk00 = (s32)&data;
     settings.unk04 = 0;
     settings.unk08 = 1;
     settings.unk0c = 2;
-    BattleActor* target_actor = (BattleActor*)self->targets[0];
+    BattleActor* target_actor = (BattleActor*)targets[0];
     position = target_actor->position;
     float ground = get_ground_height(&position);
     settings.unk10 = (s32)&position;
     position.y = ground;
     settings.unk18 = (s32)&target_actor->rotation;
-    settings.unk24 = self->caster;
+    settings.unk24 = caster;
     settings.unk30 = 0xD;
     settings.unk34 = 25.0f;
     settings.unk28 = target_actor;
@@ -59,9 +58,9 @@ void create_thunder_strike_attack(BattleMagicScript* self)
 
     if (attack != 0)
     {
-        if (self->unkd6_bits.touches_ground != 0)
+        if (state.is_chained != 0)
         {
-            attack->power_rate = from_sixteenths(self->caster->get_chain_bonus());
+            attack->power_rate = from_sixteenths(caster->get_chain_bonus());
         }
 
         add_attack_window((Battle3C8390Object2*)attack, 4, 3.0f, 5.0f);
@@ -70,52 +69,51 @@ void create_thunder_strike_attack(BattleMagicScript* self)
         add_attack_window((Battle3C8390Object2*)attack, 4, 75.0f, 200.0f);
     }
 
-    self->sequencer = battle_start_sequencer(target_actor, (void*)battle_get_indexed_entry(&self->data, 3));
+    sequencer = battle_start_sequencer(target_actor, (void*)battle_get_indexed_entry(&data, 3));
 }
 
 /**
  * @brief Run the spell Thunder Strike. The caster is free after 240 ticks and the spell ends after 360.
- * @param self Spell script.
  */
-void update_thunder_strike_spell(BattleMagicScript* self)
+void BattleMagicScript::update_thunder_strike_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (state.is_file_borrowed == 0)
             {
-                create_magic_start_rings(self, 0, 4.0f);
+                create_magic_start_rings(0, 4.0f);
             }
 
-            create_thunder_strike_attack(self);
-            self->step = 1;
+            create_thunder_strike_attack();
+            step = 1;
             break;
         case 1:
-            if (!(self->timer < 240.0f) || status->phase >= 6)
+            if (!(timer < 240.0f) || status->phase >= 6)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
-                self->step = 2;
+                state.is_caster_free = 1;
+                step = 2;
             }
 
             break;
         case 2:
-            if (!(self->timer < 360.0f))
+            if (!(timer < 360.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        self->timer += g_frame_ticks;
+        timer += g_frame_ticks;
     }
 }

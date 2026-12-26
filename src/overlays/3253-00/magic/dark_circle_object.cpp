@@ -258,7 +258,7 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
     if (soul != 0)
     {
         soul->unk174 = actor;
-        soul->unk178 = (s32)self->unk338;
+        soul->unk178 = (s32)self->attacker;
         ((Battle3915D0Object2*)&soul->unkd0)->func_slot2C();
         s32 attack_kind;
         s32 attack_index = self->attack_index;
@@ -380,23 +380,23 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
  */
 void BattleDarkCircleEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C38B0((Battle3C83D0Object6*)this);
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (!(battle_get_part_frame(&part_set) < 200.0f))
             {
-                unk36f++;
+                third_step++;
                 return;
             }
 
             break;
         case 1:
             FieldVec4A center = position;
-            void* caster = unk338;
+            void* caster = attacker;
             u8 target_side = ((BattleActor*)this->target)->is_enemy;
             s32 index = 0;
             BattleCharacterManager* actors = g_battle->app->characters;
@@ -419,7 +419,7 @@ void BattleDarkCircleEffect::update()
 
             if (!(battle_get_part_frame(&part_set) < 340.0f))
             {
-                unk36f++;
+                third_step++;
             }
 
             break;

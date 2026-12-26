@@ -8,11 +8,11 @@ struct Battle1E1180Object4;
 struct Battle1E1320Object2;
 struct Battle1E1630Object4;
 struct Battle1E17F0Object3;
-struct Battle1E1870Object9;
+class BattleSetup;
 struct Battle1E2240Object;
 struct Battle1E2240Object3;
 class BattleSetup;
-struct BattleData_68_84;
+struct BattleDataFile;
 
 /**
  * @brief Choose one of five announcer voice files at random and queue its read.
@@ -54,7 +54,7 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy);
  *        place them for the kind of encounter.
  * @param self Battle setup.
  */
-void create_enemies(Battle1E1870Object9* self);
+void create_enemies(BattleSetup* self);
 
 /**
  * @brief Find the battle's formation in the encounter file and list the different enemy kinds that it needs, at

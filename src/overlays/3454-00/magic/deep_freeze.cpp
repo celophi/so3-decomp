@@ -34,26 +34,25 @@ struct Battle390F90Object5
 
 /**
  * @brief Start the attack of Deep Freeze on the ground below the first target, with its sequence.
- * @param self Spell script.
  */
-void create_deep_freeze_attack(BattleMagicScript* self)
+void BattleMagicScript::create_deep_freeze_attack()
 {
     Battle390F90Object5 settings;
     FieldVec4A position;
     settings.unk20 = 0;
-    settings.unk00 = (s32)&self->data;
+    settings.unk00 = (s32)&data;
     settings.unk1c = 0;
     settings.unk08 = 2;
     settings.unk14 = 0;
     settings.unk0c = 1;
     settings.unk18 = 0;
     settings.unk04 = 0;
-    BattleModelObject* target_actor = self->targets[0];
+    BattleModelObject* target_actor = targets[0];
     position = target_actor->position;
     float ground_y = get_ground_height(&position);
     settings.unk10 = (s32)&position;
     position.y = ground_y;
-    settings.unk24 = self->caster;
+    settings.unk24 = caster;
     settings.unk30 = 9;
     settings.unk34 = 45.0f;
     settings.unk28 = target_actor;
@@ -62,49 +61,48 @@ void create_deep_freeze_attack(BattleMagicScript* self)
 
     if (attack != 0)
     {
-        if (self->unkd6_bits.touches_ground != 0)
+        if (state.is_chained != 0)
         {
-            attack->power_rate = from_sixteenths(self->caster->get_chain_bonus());
+            attack->power_rate = from_sixteenths(caster->get_chain_bonus());
         }
 
         attack->releases_at_end = 0;
         add_attack_window((Battle3C8390Object2*)attack, 4, 95.0f, 314.0f);
-        self->effects[0].slot = settings.unk38;
-        self->effects[0].pool = settings.unk3a;
+        effects[0].slot = settings.unk38;
+        effects[0].pool = settings.unk3a;
     }
 
-    self->effects[0].effect = attack;
-    self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 3));
-    BattleSequencer* sequencer = self->sequencer;
+    effects[0].effect = attack;
+    this->sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0 && attack != 0)
     {
-        sequencer->transform = (LibTransform*)attack->sound_emitter;
+        sequencer->transform = attack->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }
 
 /**
  * @brief Run the spell Deep Freeze. It ends when the attack is over; the caster is free after 120 ticks.
- * @param self Spell script.
  */
-void update_deep_freeze_spell(BattleMagicScript* self)
+void BattleMagicScript::update_deep_freeze_spell()
 {
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0)
     {
-        switch (self->step)
+        switch (step)
         {
         case 0:
-            create_magic_start_rings(self, 0, 2.0f);
-            create_deep_freeze_attack(self);
-            self->step = 1;
+            create_magic_start_rings(0, 2.0f);
+            create_deep_freeze_attack();
+            step = 1;
             break;
         case 1:
             if (g_battle->status->phase <= 5)
             {
-                BattleMagicScriptEffect* first_entry = self->effects;
+                BattleMagicScriptEffect* first_entry = effects;
                 BattleEffect* effect = first_entry->effect;
                 BattleMagicScriptEffect* entry = first_entry;
 
@@ -114,41 +112,41 @@ void update_deep_freeze_spell(BattleMagicScript* self)
                     {
                         battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, entry->pool, entry->slot);
                         first_entry->effect = 0;
-                        self->step = 2;
+                        step = 2;
                     }
                 }
                 else
                 {
-                    self->step = 2;
+                    step = 2;
                 }
             }
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
-                self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                state.is_finished = 1;
+                file_index = 0;
+                state.is_running = 0;
             }
 
             break;
         default:
-            self->step = 2;
+            step = 2;
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (state.is_caster_free == 0)
         {
-            float time = self->timer;
+            float time = timer;
             time += g_frame_ticks;
 
             if (!(time < 120.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                state.is_caster_free = 1;
             }
 
-            self->timer = time;
+            timer = time;
         }
     }
 }

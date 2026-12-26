@@ -107,16 +107,6 @@ struct RingShape
     float height;
 };
 
-/** How one edge of a shock wave moves and fades. */
-struct RingEdgeMotion
-{
-    FieldVec4A velocity;
-    FieldVec4A acceleration;
-    FieldVec4A size;
-    float alpha_speed;
-    float alpha_acceleration;
-};
-
 /**
  * @brief Set the two edges of a ring model.
  * @param ring Ring to change.

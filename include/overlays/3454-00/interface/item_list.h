@@ -6,7 +6,7 @@
 struct Battle226C00Object;
 struct Battle226F00Object6;
 struct Battle226F00Object7;
-struct Battle227340Object;
+class LibMovingWidget;
 struct Battle2273A0Object;
 struct Battle227580Object2;
 
@@ -28,7 +28,7 @@ void open_item_list(Battle226C00Object* self, void* parent, s8 starts_at_parent,
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-void snap_list_cursor(Battle227340Object* self, float x, float y);
+void snap_list_cursor(LibMovingWidget* self, float x, float y);
 
 /**
  * @brief Work out where on the screen the cursor of a list is.

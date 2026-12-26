@@ -85,7 +85,7 @@ static inline void link_effect(BattleEffectOwner& effect)
 static inline void set_effect_actors(BattleEffectOwner& effect, void* target, void* attacker)
 {
     effect.target = target;
-    effect.unk338 = attacker;
+    effect.attacker = attacker;
     effect.link_owner();
 }
 

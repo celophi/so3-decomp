@@ -47,7 +47,7 @@ void BattleRangeCircleModel::update()
 
         if (!has_missing_bits(g_battle->status->pause_flags, pause_mask))
         {
-            func_0039B180((Battle39B180Object2*)self);
+            func_0039B180((BattleBufferedModel*)self);
             draw_range_circle((Battle39E3B0Object10*)self);
 
             if (self->unk974 != 0)

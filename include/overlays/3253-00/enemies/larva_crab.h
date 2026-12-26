@@ -11,7 +11,6 @@ class BattleLarvaCrabActor;
 class LibTransform;
 struct Battle320AB0Object4;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle320AB0Object7;
 struct Battle320AB0Object8;
 

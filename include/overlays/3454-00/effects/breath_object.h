@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_emitters.h"
 
+class Battle3ACD10Object2;
+
 class Battle3B6750Object3;
 class BattleBreathGrid;
 class BattleBreathObject;
@@ -43,8 +45,14 @@ public:
 
     virtual void stop();
 
+    /**
+     * @brief Start a sequence at the node the breath comes from.
+     * @param data Sequence data.
+     */
+    void start_breath_sequencer(void* data);
+
     BattleSequencer* sequencer;
-    s32 node;
+    Battle3ACD10Object2* node;
     Battle3B6750Object3* light;
     u8 unk4c[0x11];
     s8 unk5d;
@@ -52,13 +60,6 @@ public:
 };
 
 BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, u8 start_mode, u16 uses_vertical_axis, float distance);
-
-/**
- * @brief Start a sequence at the node the breath comes from.
- * @param self Breath to work on.
- * @param data Sequence data.
- */
-void start_breath_sequencer(BattleBreathObject* self, void* data);
 
 /**
  * @brief Mark the targets that the breath may hit in this frame.

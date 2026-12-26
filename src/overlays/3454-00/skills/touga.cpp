@@ -47,11 +47,11 @@ BattleTougaKunai::~BattleTougaKunai()
         particles = 0;
     }
 
-    if (unk2d4 != 0)
+    if (sound_emitter != 0)
     {
         resident_sound_stop(g_sound, sound, 0);
-        (unk2d4)->func_slot10();
-        unk2d4 = 0;
+        (sound_emitter)->func_slot10();
+        sound_emitter = 0;
     }
 }
 

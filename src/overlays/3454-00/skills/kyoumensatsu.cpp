@@ -19,8 +19,6 @@ class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle2CB4B0Object2;
-struct Battle3C8150Object2;
-
 extern u8 D_3E0490[];
 
 float func_004CCBE0(void* object0, void* object1);
@@ -249,7 +247,7 @@ void update_kyoumensatsu_skill(Battle2CB4B0Object5* self)
             s32 fifth_window = add_attack_window((Battle3C8390Object2*)attack, (s32)8, (float)140.0f, (float)155.0f);
             s32 sixth_window = add_attack_window((Battle3C8390Object2*)attack, (s32)8, (float)160.0f, (float)162.0f);
             s32 seventh_window = add_attack_window((Battle3C8390Object2*)attack, (s32)8, (float)209.0f, (float)215.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)attack, 0x20);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, 22.0f, 28.0f);
             set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, 0xFF);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, fourth_window, 28.0f, 52.0f);

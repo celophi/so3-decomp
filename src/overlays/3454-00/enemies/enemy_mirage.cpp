@@ -37,10 +37,8 @@ struct Obj27E060;
 struct Battle243E00Object2;
 struct Battle243E90Object3;
 class Battle2A0720Object4;
-class Battle2F6F40Object14;
 struct Battle2F6F40Object16;
 class Battle2F6F40Object3;
-struct Battle2F6F40Object4;
 struct Battle2F8070Object2;
 struct Battle2F8B70Object4;
 struct Battle39DE90Object;
@@ -48,7 +46,6 @@ struct Battle3AC3F0Object5;
 struct Battle3AC5F0Object5;
 struct Battle3BCBE0Object2;
 struct Battle3BCBE0Object3;
-struct Battle3C8150Object2;
 struct Battle3C9A30Object;
 struct BattleObjectB84;
 
@@ -191,12 +188,6 @@ public:
     s32 unkd4;
     u8 unkd8[0x105];
     s8 unk1dd;
-};
-
-struct Battle2F6F40Object4
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
 };
 
 struct Battle2F6F40Object12
@@ -349,65 +340,6 @@ struct Battle2F6F40Object13
     s32 unk0c;
 };
 
-class Battle2F6F40Object14
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle2F6F40Object16
 {
     u8 unk00[0x29];
@@ -445,7 +377,7 @@ void BattleEnemyMirageActor::update_skill_4()
     FieldVec4A angles2;
     s32 blow;
     s32 blow2;
-    Battle2F6F40Object14* joint;
+    LibTransform* joint;
 
     switch (action_step)
     {
@@ -557,21 +489,21 @@ void BattleEnemyMirageActor::update_skill_4()
         front_position.z += 150.0f * direction4.z;
         bool has_struck = 0;
 
-        if (battle_actor_is_down(this->target) || is_out_of_battle((const BattleObjectB84*)this->target))
+        if (this->target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
         {
             has_ended = 1;
         }
         else
         {
-            Battle2F6F40Object4* characters = (Battle2F6F40Object4*)g_battle->app->characters;
-            s32 side = battle_get_side(this->target, this) & 0xFF;
+            BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
+            s32 side = this->target->battle_get_side(this) & 0xFF;
             s32 index2 = 0;
 
             while (index2 < 0xB)
             {
-                void* actor = (void*)characters->unk78[index2];
+                void* actor = (void*)(int)characters->actors[index2];
 
-                if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, this) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && (side & 0xFF) == (((BattleActor*)actor)->battle_get_side(this) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&front_position, (BattleActor*)((s32)actor), 120.0f) != 0)
                 {
                     has_ended = 1;
@@ -699,7 +631,7 @@ void BattleEnemyMirageActor::update_skill_4()
             }
             else
             {
-                stop_enemy_mirage_blazing_cannon(this);
+                stop_enemy_mirage_blazing_cannon();
                 battle_actor_set_state((Battle2A0720Object4*)this, (u8)0);
             }
 
@@ -730,7 +662,7 @@ void BattleEnemyMirageActor::update_skill_4()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < blow_data->unk00))
         {
-            battle_actor_turn_to_actor(this, struck_actor.object, (float)blow_data->unk04);
+            battle_actor_turn_to_actor(struck_actor.object, (float)blow_data->unk04);
             action_step++;
             return;
         }
@@ -789,7 +721,7 @@ void BattleEnemyMirageActor::update_skill_4()
             }
 
             const Battle2F6F40Object8* entry = &D_3E37D0[0];
-            battle_actor_turn_to_actor(this, struck_actor.object, (float)entry->unk04);
+            battle_actor_turn_to_actor(struck_actor.object, (float)entry->unk04);
             action_counter3 = 0;
             shot_delay = entry->unk08 - entry->unk00;
             action_counter4 = 0;
@@ -859,21 +791,21 @@ void BattleEnemyMirageActor::update_skill_4()
 
                     if (action_counter3 == 1)
                     {
-                        joint = (Battle2F6F40Object14*)right_hand_joint;
+                        joint = (LibTransform*)right_hand_joint;
                     }
                     else
                     {
-                        joint = (Battle2F6F40Object14*)left_hand_joint;
+                        joint = (LibTransform*)left_hand_joint;
                     }
 
-                    if (joint->unk61 == 0)
+                    if (joint->matrix_ready == 0)
                     {
-                        joint->func_slot60();
+                        joint->update_transform_matrix();
                     }
 
-                    node_position.x = joint->unk9c;
-                    node_position.y = joint->unkac;
-                    node_position.z = joint->unkbc;
+                    node_position.x = joint->transform.m[0][3];
+                    node_position.y = joint->transform.m[1][3];
+                    node_position.z = joint->transform.m[2][3];
                     node_position.w = 1.0f;
                     effect2->unk60 = node_position;
                     func_004CCBE0(&rotation, &direction7);
@@ -956,7 +888,7 @@ void BattleEnemyMirageActor::update_skill_4()
 
                 if (!(strength < cost_value))
                 {
-                    battle_actor_use_fury(this, cost_value);
+                    battle_actor_use_fury(cost_value);
                     battle_set_part_frame((BattlePartSet*)part_set.parts, (float)181.0f);
 
                     if (cannon_attack3 != 0)
@@ -965,7 +897,7 @@ void BattleEnemyMirageActor::update_skill_4()
                     }
 
                     const Battle2F6F40Object8* entry3 = &D_3E37D0[0];
-                    battle_actor_turn_to_actor(this, struck_actor.object, (float)entry3->unk04);
+                    battle_actor_turn_to_actor(struck_actor.object, (float)entry3->unk04);
                     action_counter3 = 0;
                     has_failed3 = 0;
                     shot_delay = entry3->unk08 - entry3->unk00;
@@ -1147,7 +1079,7 @@ void BattleEnemyMirageActor::update_skill_3()
             s32 window8 = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)150.0f, (float)157.0f);
             s32 window9 = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)187.0f, (float)209.0f);
             s32 window10 = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)232.0f, (float)242.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
+            ((BattleGeneralAttack*)attack)->set_all_attack_windows_resistance(0x20);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x17D);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window2, 0x17F);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window3, 0x180);
@@ -1191,7 +1123,7 @@ void BattleEnemyMirageActor::update_skill_3()
             resume_motion((BattlePartSet*)part_set.parts);
             Battle2F8070Object2* skill_effect2 = (Battle2F8070Object2*)this->skill_effect.object;
 
-            if (skill_effect2 == 0 || skill_effect2->unk5f7 == 0 || battle_actor_is_down(this->target) ||
+            if (skill_effect2 == 0 || skill_effect2->unk5f7 == 0 || this->target->battle_actor_is_down() ||
                 is_out_of_battle((const BattleObjectB84*)this->target))
             {
                 has_failed = 0;
@@ -1235,7 +1167,7 @@ void BattleEnemyMirageActor::update_skill_3()
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < blow->unk00))
             {
-                battle_actor_turn_to_actor(this, this->target, blow->unk04);
+                battle_actor_turn_to_actor(this->target, blow->unk04);
                 action_step++;
             }
         }
@@ -1291,7 +1223,7 @@ void BattleEnemyMirageActor::update_skill_3()
 
             break;
         default:
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&this->position, 2, radius);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 2, radius);
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 355.0f))
             {
@@ -1507,103 +1439,6 @@ void BattleEnemyMirageActor::update_skill_1()
     }
 }
 
-class Battle2F8B70Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(s32 value0);
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84(s32 value0);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[851];
-    union
-    {
-    u8 unk543;
-    BattleFlagBits unk543_bits;
-    };
-    u8 unk544[0x1B];
-    s8 unk55f;
-    u8 unk560[0x1];
-    u8 unk561;
-    u8 unk562[0xE];
-    s8 unk570;
-    s8 unk571;
-    s8 unk572;
-    s8 unk573;
-    u8 unk574[0x4BC];
-    FieldVec4A unka30;
-    u8 unka40[0x7C];
-    float unkabc;
-    u8 unkac0[0xC4];
-    LibCharacterRecord* unkb84;
-    BattleActor* unkb88;
-    u8 unkb8c[0x6C];
-    Battle2F8B70Object4* unkbf8[2298];
-    u8 unk2fe0;
-};
-
 struct Battle2F8B70Object4
 {
     u8 unk00[0x21];
@@ -1612,20 +1447,19 @@ struct Battle2F8B70Object4
 
 /**
  * @brief Go on with a follow-up attack when the target is at least 150 above the ground she stands on.
- * @param self Enemy that acts.
  * @return Whether a follow-up attack was started.
  */
-u8 try_enemy_mirage_follow_up_attack(Battle2F8B70Object* self)
+u8 BattleEnemyMirageActor::try_enemy_mirage_follow_up_attack()
 {
     FieldVec4A position;
     FieldVec4A position2;
     u32 next_action;
     bool can_follow_up = 0;
 
-    if (self->unk2fe0 != 0 && battle_part_is_finished((BattlePartSet*)self->unk1f0))
+    if (has_hit_target != 0 && battle_part_is_finished((BattlePartSet*)&part_set))
     {
-        position = self->unk60;
-        position2 = self->unkb88->position;
+        position = this->position;
+        position2 = target->position;
 
         if (!(position.y - position2.y < 150.0f))
         {
@@ -1642,12 +1476,12 @@ u8 try_enemy_mirage_follow_up_attack(Battle2F8B70Object* self)
 
             if (next_action == 3)
             {
-                clear_vector((LibVector4*)&self->unka30);
-                self->unkabc = 8.0f + 3.0f * func_0010C8E0();
-                self->func_slot84(next_action & 0xFF);
-                start_path_to_destination((BattleEnemyActor*)self);
-                battle_actor_set_state((Battle2A0720Object4*)self, 1);
-                self->unk55f = 5;
+                clear_vector((LibVector4*)&destination);
+                unkabc = 8.0f + 3.0f * func_0010C8E0();
+                set_action(next_action & 0xFF);
+                start_path_to_destination();
+                battle_actor_set_state((Battle2A0720Object4*)this, 1);
+                next_state = 5;
                 return 1;
             }
         }
@@ -1655,32 +1489,31 @@ u8 try_enemy_mirage_follow_up_attack(Battle2F8B70Object* self)
 
     if (can_follow_up)
     {
-        float reach = (float)(u32)self->unkbf8[next_action]->unk21;
+        float reach = (float)(u32)((Battle2F8B70Object4*)action_data[next_action])->unk21;
 
-        if (!(0.0625f * self->unkb84->scaled_fury < reach))
+        if (!(0.0625f * record->scaled_fury < reach))
         {
-            self->unk570 = 0;
-            self->unk571 = 0;
-            self->unk572 = 0;
-            self->unk573 = 0;
-            self->unk561 = next_action;
-            battle_actor_set_state((Battle2A0720Object4*)self, 5);
-            u8 flags = self->unk543;
-            self->unk543_bits.slows_in_air = 0;
-            self->func_slot5C(flags);
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, 0.05f);
-            self->func_slot20(self->unk561 * 8 + 40, 0.0f, 0, 0);
-            self->unk55f = 0;
-            battle_actor_use_fury((BattleActor*)self, reach);
-            play_attack_voice((BattleActor*)self, 1);
+            action_step = 0;
+            action_counter2 = 0;
+            action_counter3 = 0;
+            action_counter4 = 0;
+            action = next_action;
+            battle_actor_set_state((Battle2A0720Object4*)this, 5);
+            has_attack_connected = 0;
+            clear_attack_hits();
+            battle_actor_turn_to_actor(target, 0.05f);
+            set_motion(action * 8 + 40, 0.0f, 0, 0);
+            next_state = 0;
+            battle_actor_use_fury(reach);
+            play_attack_voice(1);
 
             if (is_less(next_action, 6) == 0)
             {
-                func_002709E0((BattleEffectBody*)self, 1, 0);
+                func_002709E0(1, 0);
             }
             else
             {
-                func_002709E0((BattleEffectBody*)self, 0, 0);
+                func_002709E0(0, 0);
             }
 
             return 1;
@@ -1693,47 +1526,45 @@ u8 try_enemy_mirage_follow_up_attack(Battle2F8B70Object* self)
 /**
  * @brief Run the light follow-up attack. When the target is low she mostly falls back to the attack for the middle
  *        distance.
- * @param self Enemy that acts.
  */
-void update_enemy_mirage_light_follow_up(BattleEnemyMirageActor* self)
+void BattleEnemyMirageActor::update_enemy_mirage_light_follow_up()
 {
     FieldVec4A position;
     FieldVec4A position2;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        position = self->position;
-        position2 = self->target->position;
+        position = this->position;
+        position2 = target->position;
 
         if (position.y - position2.y < 150.0f && resident_random_fraction() <= 0.8f)
         {
-            self->action = 1;
-            battle_actor_set_state((Battle2A0720Object4*)self, 5);
-            s32 flags = self->unk543;
-            self->unk543_bits.slows_in_air = 0;
-            self->clear_attack_hits();
-            self->set_motion(self->action * 8 + 40, 0.0f, 0, 0);
-            self->next_state = 0;
-            func_002709E0(self, 0, 0);
+            action = 1;
+            battle_actor_set_state((Battle2A0720Object4*)this, 5);
+            has_attack_connected = 0;
+            clear_attack_hits();
+            set_motion(action * 8 + 40, 0.0f, 0, 0);
+            next_state = 0;
+            func_002709E0(0, 0);
             return;
         }
 
-        self->action_step++;
+        action_step++;
         break;
     case 1:
-        BattleActionData* action_data = self->action_data[self->action];
+        BattleActionData* action_data = this->action_data[action];
         action_data->knockback_forward = 0xF;
         action_data->knockback_up = 0x2D;
-        self->action_step++;
+        action_step++;
         break;
     case 2:
-        if (!(battle_get_part_frame(&self->part_set) < 15.0f))
+        if (!(battle_get_part_frame(&part_set) < 15.0f))
         {
-            BattleActionData* action_data2 = self->action_data[self->action];
+            BattleActionData* action_data2 = this->action_data[action];
             action_data2->knockback_forward = 40;
             action_data2->knockback_up = 60;
-            self->action_step++;
+            action_step++;
         }
 
         break;
@@ -1742,42 +1573,39 @@ void update_enemy_mirage_light_follow_up(BattleEnemyMirageActor* self)
 
 /**
  * @brief Run a light attack. When the target is high above her she switches to the follow-up attack.
- * @param self Enemy that acts.
  */
-void update_enemy_mirage_light_attack(BattleEnemyMirageActor* self)
+void BattleEnemyMirageActor::update_enemy_mirage_light_attack()
 {
-    if (self->action_step == 0)
+    if (action_step == 0)
     {
-        FieldVec4A position = self->position;
-        FieldVec4A position2 = self->target->position;
+        FieldVec4A position = this->position;
+        FieldVec4A position2 = target->position;
 
         if (!(position.y - position2.y < 150.0f))
         {
-            self->action = 3;
-            battle_actor_set_state((Battle2A0720Object4*)self, 5);
-            u8 flags = self->unk543;
-            self->unk543_bits.slows_in_air = 0;
-            self->clear_attack_hits();
-            battle_actor_turn_to_actor(self, self->target, 0.0f);
-            self->set_motion(self->action * 8 + 40, 0.0f, 0, 0);
-            self->next_state = 0;
-            func_002709E0(self, 0, 0);
+            action = 3;
+            battle_actor_set_state((Battle2A0720Object4*)this, 5);
+            has_attack_connected = 0;
+            clear_attack_hits();
+            battle_actor_turn_to_actor(target, 0.0f);
+            set_motion(action * 8 + 40, 0.0f, 0, 0);
+            next_state = 0;
+            func_002709E0(0, 0);
             return;
         }
 
-        if (self->action == 3)
+        if (action == 3)
         {
-            self->action = 1;
-            battle_actor_set_state((Battle2A0720Object4*)self, 5);
-            u8 flags2 = self->unk543;
-            self->unk543_bits.slows_in_air = 0;
-            self->clear_attack_hits();
-            self->set_motion(self->action * 8 + 40, 0.0f, 0, 0);
-            self->next_state = 0;
-            func_002709E0(self, 0, 0);
+            action = 1;
+            battle_actor_set_state((Battle2A0720Object4*)this, 5);
+            has_attack_connected = 0;
+            clear_attack_hits();
+            set_motion(action * 8 + 40, 0.0f, 0, 0);
+            next_state = 0;
+            func_002709E0(0, 0);
         }
 
-        self->action_step++;
+        action_step++;
     }
 }
 
@@ -1790,7 +1618,7 @@ void BattleEnemyMirageActor::update_attack()
     {
     case 0:
     case 1:
-        update_enemy_mirage_light_attack(this);
+        update_enemy_mirage_light_attack();
         break;
     case 2:
         switch (action_step)
@@ -1815,10 +1643,10 @@ void BattleEnemyMirageActor::update_attack()
 
         break;
     case 3:
-        update_enemy_mirage_light_follow_up(this);
+        update_enemy_mirage_light_follow_up();
         break;
     case 6:
-        if (try_enemy_mirage_follow_up_attack((Battle2F8B70Object*)this) == 0)
+        if (try_enemy_mirage_follow_up_attack() == 0)
         {
             break;
         }
@@ -1831,77 +1659,75 @@ void BattleEnemyMirageActor::update_attack()
 
 /**
  * @brief Stop Blazing Cannon: release the sequence and let its effect and attack fade.
- * @param self Enemy that acts.
  */
-void stop_enemy_mirage_blazing_cannon(BattleEnemyMirageActor* self)
+void BattleEnemyMirageActor::stop_enemy_mirage_blazing_cannon()
 {
-    BattleSequencer* sequencer = self->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         sequencer->signal6 = 1;
     }
 
-    BattleSequencer* sequencer2 = self->sequencer;
+    BattleSequencer* sequencer2 = this->sequencer;
 
     if (sequencer2 != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* skill_effect = self->skill_effect.object;
+        BattleEffect* skill_effect = this->skill_effect.object;
 
         if (skill_effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = this->skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
                 skill_effect->unk1dd = 1;
             }
 
-            self->skill_effect.clear();
+            this->skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        this->skill_effect.object = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        self->cannon_attack.release(0.035714287f);
+        cannon_attack.release(0.035714287f);
     }
     else
     {
-        self->cannon_attack.object = 0;
+        cannon_attack.object = 0;
     }
 }
 
 /**
  * @brief Stop a skill: release the sequence and let the effect fade.
- * @param self Enemy that acts.
  */
-void stop_enemy_mirage_skill(BattleEnemyMirageActor* self)
+void BattleEnemyMirageActor::stop_enemy_mirage_skill()
 {
-    void* sequencer = (void*)(s32)self->sequencer;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        self->skill_effect.release(0.035714287f);
+        skill_effect.release(0.035714287f);
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -1919,15 +1745,15 @@ void BattleEnemyMirageActor::on_state_change(u8 new_state, u8 previous_state)
         switch (action)
         {
         case 0x15:
-            stop_enemy_mirage_blazing_cannon(this);
+            stop_enemy_mirage_blazing_cannon();
             break;
         default:
-            stop_enemy_mirage_skill(this);
+            stop_enemy_mirage_skill();
             break;
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Create the actor with empty effect handles. */

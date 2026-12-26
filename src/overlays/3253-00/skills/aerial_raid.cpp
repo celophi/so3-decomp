@@ -30,7 +30,7 @@ u32 func_0010DA50();
  */
 void start_aerial_raid_ending(BattleAerialRaidEffect* self, u8 step)
 {
-    self->unk36f = step;
+    self->third_step = step;
 
     if (step == 10)
     {
@@ -44,7 +44,7 @@ void start_aerial_raid_ending(BattleAerialRaidEffect* self, u8 step)
     }
 
     FieldVec4A position;
-    vu0_move_against_xyz(&position, &((BattleActor*)self->unk338)->position, &self->direction, 313.558f);
+    vu0_move_against_xyz(&position, &((BattleActor*)self->attacker)->position, &self->direction, 313.558f);
     position.y = get_ground_height(&position);
     self->position = position;
 }
@@ -52,24 +52,24 @@ void start_aerial_raid_ending(BattleAerialRaidEffect* self, u8 step)
 /** @brief Update the attack. In the held ending it waits for its last frame, then for its particles. */
 void BattleAerialRaidEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C38B0((Battle3C83D0Object6*)this);
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 10:
             if (is_motion_held(&part_set) != 0)
             {
                 advances_motion = 0;
-                stop_effect_emitters(&unk290);
-                unk36f++;
+                stop_effect_emitters(&pool);
+                third_step++;
                 return;
             }
 
             break;
         case 0xB:
-            if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+            if (!has_live_particles((BattleEffectOwner*)&pool))
             {
                 is_finished = 1;
                 static_cast<BattleEffectOwner&>(*this).release();
@@ -176,8 +176,8 @@ void update_cliff_aerial_raid(BattleCliffActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, D_3E3E58);

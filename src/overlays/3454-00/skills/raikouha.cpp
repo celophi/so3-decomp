@@ -23,9 +23,8 @@
 
 /**
  * @brief Let the lightning look for its next target: a random other opponent within 750 units, or else the nearest one.
- * @param self Lightning effect.
  */
-void find_next_raikouha_target(BattleRaikouhaEffect* self)
+void BattleRaikouhaEffect::find_next_raikouha_target()
 {
     FieldVec4A center;
     BattleActor* near_actors[11];
@@ -34,10 +33,10 @@ void find_next_raikouha_target(BattleRaikouhaEffect* self)
     if (g_battle->status->phase <= 5)
     {
         s32 near_count = 0;
-        center = self->position;
+        center = position;
         float nearest_distance = 500000.0f;
-        BattleActor* nearest = (BattleActor*)self->target;
-        s32 side = battle_get_side(nearest, self->unk338) & 0xFF;
+        BattleActor* nearest = (BattleActor*)target;
+        s32 side = nearest->battle_get_side(attacker) & 0xFF;
         BattleCharacterManager* characters = g_battle->app->characters;
         s32 index = 0;
 
@@ -45,7 +44,7 @@ void find_next_raikouha_target(BattleRaikouhaEffect* self)
         {
             BattleActor* actor = characters->actors[index];
 
-            if (actor != 0 && actor != (BattleActor*)self->target && (side & 0xFF) == (battle_get_side(actor, self->unk338) & 0xFF) && !battle_actor_is_down(actor) &&
+            if (actor != 0 && actor != (BattleActor*)target && (side & 0xFF) == (actor->battle_get_side(attacker) & 0xFF) && !actor->battle_actor_is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 actor_center = actor->position;
@@ -70,30 +69,29 @@ void find_next_raikouha_target(BattleRaikouhaEffect* self)
 
         if (near_count > 0)
         {
-            self->target = (near_actors[func_0010CF80() % near_count]);
+            target = (near_actors[func_0010CF80() % near_count]);
             return;
         }
 
-        self->target = nearest;
+        target = nearest;
     }
 }
 
 /**
  * @brief Hit an actor without ending the flight, and go on to the next target if it was the one the lightning was after.
- * @param self Lightning effect.
  * @param origin Point the hit comes from.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_raikouha(BattleRaikouhaEffect* self, s32 origin, void* contact_point, s32 actor)
+void BattleRaikouhaEffect::hit_actor_with_raikouha(s32 origin, void* contact_point, s32 actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->unk290, origin, (s32)contact_point, (s32)((void*)actor));
-    self->is_finished = 0;
-    self->has_ended = 1;
+    hit_actor_with_effect((Battle3B41F0Object2*)&pool, origin, (s32)contact_point, (s32)((void*)actor));
+    is_finished = 0;
+    has_ended = 1;
 
-    if (actor == (s32)self->target)
+    if (actor == (s32)target)
     {
-        find_next_raikouha_target(self);
+        find_next_raikouha_target();
     }
 }
 
@@ -111,7 +109,7 @@ void BattleRaikouhaEffect::update()
     FieldVec4A direction;
     FieldVec4A angles;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C9480((Battle3C9480Object4*)this);
         current_position = position;
@@ -138,9 +136,9 @@ void BattleRaikouhaEffect::update()
         {
             void* target_actor = this->target;
 
-            if (battle_actor_is_down((BattleActor*)target_actor) || is_out_of_battle((const BattleObjectB84*)target_actor))
+            if (((BattleActor*)target_actor)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)target_actor))
             {
-                find_next_raikouha_target((BattleRaikouhaEffect*)this);
+                find_next_raikouha_target();
             }
         }
         else
@@ -162,17 +160,16 @@ void BattleRaikouhaEffect::update()
 
 /**
  * @brief Stop Raikouha if Nel is interrupted before the lightning has left her.
- * @param self Nel.
  */
-void cancel_raikouha(BattleNelActor* self)
+void BattleNelActor::cancel_raikouha()
 {
-    if (g_battle->status->phase <= 5 && self->unk2f40 < 0.0f)
+    if (g_battle->status->phase <= 5 && unk2f40 < 0.0f)
     {
-        BattleEffect* effect = self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -180,17 +177,17 @@ void cancel_raikouha(BattleNelActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
 
-        self->ability_active = 0;
-        self->unkcda = 0;
-        void* sequencer = (void*)(s32)self->sequencer;
+        ability_active = 0;
+        has_placed_object = 0;
+        void* sequencer = (void*)(s32)this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
     }
 }
@@ -462,10 +459,10 @@ void update_raikouha_skill(s32 actor)
     switch (self->unk570)
     {
     case 0:
-        stop_nel_skill_effects((BattleNelActor*)self);
+        ((BattleNelActor*)self)->stop_nel_skill_effects();
         self->unkcd1 = 1;
         self->unkcda = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         self->unk2f40 = -1.0f;
         void* old_sequencer = (void*)self->unkbb8;
@@ -476,7 +473,7 @@ void update_raikouha_skill(s32 actor)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)6));
         settings.unk1c = 0;
         settings.unk18 = 0;
@@ -579,7 +576,7 @@ void update_raikouha_skill(s32 actor)
                 homing.unk08 = 10.0f;
                 homing.unk0c = 0;
                 set_flight_homing((Battle3C9A30Object*)&effect->unk220, 3, (FieldVec4A*)&homing, self->unk2f50);
-                void* flight_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+                void* flight_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
                 s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)1);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)2) - shape_source);
                 bool has_failed = 1;
@@ -598,7 +595,7 @@ void update_raikouha_skill(s32 actor)
                         effect->unk1da = 2;
                         effect->unkd0 = 2;
                         effect->unkd4 = effect_slot;
-                        start_model_effect_sequencer((BattleFireBoltEffect*)effect, (void*)battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)7),
+                        ((BattleFireBoltEffect*)effect)->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)7),
                                                      0);
                         self->unk2ef6 = 2;
                         self->unk2ef4 = effect_slot;

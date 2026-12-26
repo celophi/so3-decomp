@@ -8,7 +8,7 @@
 class BattleGeneralAttack;
 class LibLight;
 struct Battle32CC80Object4;
-struct Battle32CC80Object;
+class BattleBelialActor;
 struct Battle32D070Object8;
 
 /** Battle object with vtable D_15F550 in main data. */
@@ -53,7 +53,7 @@ public:
  * @param position Place of both.
  * TODO: My guess is that this is the flash of a shot.
  */
-void func_0031E1F0(Battle32CC80Object* self, Battle32CC80Object4* position);
+void func_0031E1F0(BattleBelialActor* self, Battle32CC80Object4* position);
 
 /**
  * @brief Shoot a homing shot.

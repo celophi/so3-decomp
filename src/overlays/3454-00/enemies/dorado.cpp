@@ -13,13 +13,6 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 
-struct Battle338840Slots
-{
-    Battle338840Object12* unk00[8];
-    u8 unk20[0x3];
-    u8 unk23;
-};
-
 class Battle338840Object4
 {
 public:
@@ -38,9 +31,9 @@ public:
     virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     u8 unk04[0x54];
-    Battle27C5C0Object* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x194];
-    Battle338840Slots unk1f0;
+    BattlePartSet unk1f0;
     u8 unk214[0x54];
     s32 unk268;
     u8 unk26c[0x2F5];
@@ -61,12 +54,6 @@ public:
     Battle338840Object3* unk2fa0;
 };
 
-struct Battle338840Object12
-{
-    u8 unk00[0x202];
-    s8 unk202;
-};
-
 struct Battle338840Object2
 {
     u8 unk00[0x2];
@@ -83,19 +70,13 @@ struct Battle338840Object8
 struct Battle338840Object3
 {
     u8 unk00[0x58];
-    Battle338840Object13* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x14];
     FieldVec4A unk70;
     u8 unk80[0x2E0];
     s32 unk360;
     u8 unk364[0x45];
     s8 unk3a9;
-};
-
-struct Battle338840Object13
-{
-    u8 unk00[0x208];
-    s32 unk208;
 };
 
 struct Battle338840Object6
@@ -134,8 +115,8 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
     {
     case 0:
         self->func_slot20(40, 0.0f, 0, 0);
-        Battle338840Slots* slots = &self->unk1f0;
-        slots->unk00[slots->unk23]->unk202 = 1;
+        BattlePartSet* slots = &self->unk1f0;
+        ((BattleBodyPart*)slots->parts[slots->index])->is_looping = 1;
         self->unk570++;
         self->unk571 = 0;
         break;
@@ -144,7 +125,7 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
 
         if (!(battle_get_part_frame((BattlePartSet*)&self->unk1f0) < (float)(u32)timing->unk02))
         {
-            get_direction_between_nodes(self, self->unk58, (Battle27C5C0Object2*)self->unkb88->sound_emitter, (FieldVec4A*)&direction);
+            get_direction_between_nodes(self, self->unk58, self->unkb88->sound_emitter, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to((BattleActor*)self, &direction, 0.1f);
             clear_vector((LibVector4*)&position);
@@ -169,8 +150,8 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
                 position.y = 0.57f;
                 position.z = 1.07f;
                 self->unk2fa0->unk70 = position;
-                self->unk2fa0->unk58->unk208 = named48;
-                resident_sound_play_at(g_sound, 0x210, (LibTransform*)self->unk2fa0->unk58, 0, 0, 0x7F, 0x7D0);
+                self->unk2fa0->unk58->parent_transform = (LibTransform*)named48;
+                resident_sound_play_at(g_sound, 0x210, self->unk2fa0->unk58, 0, 0, 0x7F, 0x7D0);
             }
 
             self->unk570++;
@@ -209,7 +190,7 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
             else
             {
                 void* world = g_battle->app->characters;
-                find_nearest_actor((BattleCharacterManager*)world, (Battle273110Object4*)self, (Battle273110Object5*)&self->unkb88,
+                find_nearest_actor((BattleCharacterManager*)world, (BattleActor*)self, (BattleActor**)&self->unkb88,
                                    (character_flags(self->unkb84) & 0x10) != 0);
                 BattleActor* opponent = self->unkb88;
 
@@ -220,7 +201,7 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
                 }
                 else
                 {
-                    get_direction_between_nodes(self, self->unk58, (Battle27C5C0Object2*)opponent->sound_emitter, (FieldVec4A*)&direction2);
+                    get_direction_between_nodes(self, self->unk58, opponent->sound_emitter, (FieldVec4A*)&direction2);
                     direction2.unk04 = 0;
                     battle_actor_turn_to((BattleActor*)self, &direction2, 0.5f);
                     self->unk600 = 0;

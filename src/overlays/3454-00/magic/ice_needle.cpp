@@ -237,65 +237,6 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle387B00Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle387B00Object10
 {
     u8 unk00[0x8];
@@ -413,16 +354,16 @@ void create_ice_needle(Battle387B00Object9* self)
             ((Battle387B00Object6*)needle->unkd0)->func_slot2C();
             needle->unk198 = 0;
             needle->unk19c = 5;
-            Battle387B00Object7* hand = (Battle387B00Object7*)self->unk54->control_joint2;
+            LibTransform* hand = (LibTransform*)self->unk54->control_joint2;
 
-            if (hand->unk61 == 0)
+            if (hand->matrix_ready == 0)
             {
-                hand->func_slot60();
+                hand->update_transform_matrix();
             }
 
-            position.x = hand->unk9c;
-            position.y = hand->unkac;
-            position.z = hand->unkbc;
+            position.x = hand->transform.m[0][3];
+            position.y = hand->transform.m[1][3];
+            position.z = hand->transform.m[2][3];
             position.w = 1.0f;
             clear_vector((LibVector4*)&angles);
 

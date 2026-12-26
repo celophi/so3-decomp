@@ -4,8 +4,6 @@
 #include "types.h"
 
 class BattleBufferedModel;
-struct Battle39B100Object;
-
 /**
  * @brief Use a part of the texture that the ring and sphere effects share.
  * @param self Effect that draws the texture.
@@ -22,6 +20,6 @@ void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setti
  * @param last_texcoord Texture coordinate of the last corner.
  * @param texture_setting Setting drawn with the texture.
  */
-void set_effect_texture(Battle39B100Object* self, s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting);
+void set_effect_texture(BattleBufferedModel* self, s32 texture, s32 first_texcoord, s32 last_texcoord, s8 texture_setting);
 
 #endif

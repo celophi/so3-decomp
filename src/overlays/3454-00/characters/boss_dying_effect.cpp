@@ -599,8 +599,6 @@ public:
     virtual float func_slot0C(s32 value0);
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 void* func_00100AC0(s32 value0, s32 value1);
 
 /**
@@ -677,7 +675,7 @@ void BattleBossDyingEffect::update()
         return;
     }
 
-    update_item_effect((BattleItemEffect*)self);
+    ((BattleItemEffect*)self)->update_item_effect();
 
     if (g_battle->status->pause_flags == 0 && self->unk3a9 == 0)
     {
@@ -697,9 +695,9 @@ void BattleBossDyingEffect::update()
             }
 
             self->unk4a1 = 1;
-            set_model_render_mode((BattleModelObject*)self->unk480, 2);
+            self->unk480->set_model_render_mode(2);
 
-            if (get_dying_effect_kind(self->unk480) == 4)
+            if (self->unk480->get_dying_effect_kind() == 4)
             {
                 tint_scene(g_battle->app->camera, 5.0f, 40.0f, 15.0f);
                 Battle26E5D0Object2* noise_filter = self->unk49c;
@@ -776,8 +774,8 @@ void BattleBossDyingEffect::update()
             normal_scale.z = 1.0f;
             normal_scale.w = 1.0f;
             scale_dying_model((Battle26E1D0Object2*)self->unk484, (FieldVec4A*)&normal_scale);
-            set_model_render_mode((BattleModelObject*)self->unk480, 0);
-            battle_effect_body_set_visible(self->unk480, 0);
+            self->unk480->set_model_render_mode(0);
+            self->unk480->battle_effect_body_set_visible(0);
         }
     }
 }
@@ -920,14 +918,14 @@ struct Battle26E960ObjectLayoutMade : Battle26E960ObjectLayoutInit
  * @return 1 on success, otherwise 0.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 set_up_boss_dying_effect(BattleBossDyingEffect* self, BattleActor* boss, void* file)
+s32 BattleBossDyingEffect::set_up_boss_dying_effect(BattleActor* boss, void* file)
 {
     void* model;
     s32 motion;
-    self->boss = boss;
-    self->file = (s32)file;
-    self->scales_to_actor = 0;
-    self->has_light = 0;
+    this->boss = boss;
+    this->file = (s32)file;
+    scales_to_actor = 0;
+    has_light = 0;
     void* archive = operator new(8, 0);
 
     if (!!archive)
@@ -945,52 +943,52 @@ s32 set_up_boss_dying_effect(BattleBossDyingEffect* self, BattleActor* boss, voi
     s32 noise_file = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
     operator delete(archive);
 
-    if (start_item_effect_on_actor((Battle377190Object*)self, model, motion, boss) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)this, model, motion, boss) == 0)
     {
         return 0;
     }
 
-    if (prepare_dying_model((Battle26E450Object6*)&self->model_owner, boss) == 0)
+    if (prepare_dying_model((Battle26E450Object6*)&model_owner, boss) == 0)
     {
         return 0;
     }
 
     FieldVec4A position = boss->position;
     position.y = get_ground_height(&position);
-    self->position = position;
-    self->follows_owner_position = 0;
-    self->follows_owner_rotation = 0;
-    self->follows_owner_direction = 0;
+    this->position = position;
+    follows_owner_position = 0;
+    follows_owner_rotation = 0;
+    follows_owner_direction = 0;
     archive = g_battle->status->common_models;
 
-    if (get_dying_effect_kind((BattleActor*)self->boss) == 4)
+    if (this->boss->get_dying_effect_kind() == 4)
     {
         Battle26E960Object* new_filter = (Battle26E960Object*)new (0) Battle26E960ObjectLayoutMade;
 
-        self->noise = new_filter;
-        Battle26E960Object* filter = (Battle26E960Object*)self->noise;
+        noise = new_filter;
+        Battle26E960Object* filter = noise;
 
         if (filter != 0 && filter->func_slotA0((s32)g_battle->app->display, noise_file) == 0)
         {
-            Battle26E960Object* failed_filter = (Battle26E960Object*)self->noise;
+            Battle26E960Object* failed_filter = noise;
 
             if (failed_filter != 0)
             {
                 failed_filter->func_slot08(1);
             }
 
-            self->noise = 0;
+            noise = 0;
         }
 
-        self->sequencer_data = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
+        sequencer_data = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
     }
     else
     {
-        self->sequencer_data = battle_get_indexed_entry((BattleIndexedData*)archive, 1);
+        sequencer_data = battle_get_indexed_entry((BattleIndexedData*)archive, 1);
     }
 
-    loop_motion_section((BattleActor*)self, 0x270F, 1, 1, 0);
-    self->loops_endlessly = 1;
+    ((BattleActor*)this)->loop_motion_section(0x270F, 1, 1, 0);
+    loops_endlessly = 1;
     return 1;
 }
 
@@ -1030,16 +1028,15 @@ void* destroy_dying_noise(Battle26EBB0Object* self, s16 should_free)
 
 /**
  * @brief Choose the dying effect for a boss by its enemy kind, or by its radius.
- * @param self Dying boss.
  * @return Number of the effect file, 0 for the largest boss to 3 for the smallest, or 4 for the effect with noise.
  */
-s32 get_dying_effect_kind(BattleActor* self)
+s32 BattleActor::get_dying_effect_kind()
 {
     s32 enemy_kind;
     float radius;
     s32 size_kind;
-    enemy_kind = self->record->character_id;
-    radius = self->radius;
+    enemy_kind = record->character_id;
+    radius = this->radius;
 
     switch (enemy_kind)
     {

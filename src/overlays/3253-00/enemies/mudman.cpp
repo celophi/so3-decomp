@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -198,7 +199,6 @@ class Battle315370Object;
 class Battle315370Object3;
 class Battle315670Object10;
 struct Battle315670Object3;
-struct Battle315670Object4;
 struct Battle315670Object5;
 struct Battle315670Object6;
 class Battle315DD0Object2;
@@ -208,7 +208,6 @@ class Battle316560Object4;
 struct Battle317090Object2;
 struct Battle317090Object3;
 struct Battle3A4380Object;
-struct Battle3B5CC0Object7;
 extern u8 D_15DAA0[];
 extern s32 D_1B6690;
 extern s32 D_3E6BF0[];
@@ -526,30 +525,6 @@ public:
     virtual float func_slot38(s32 value0, s32 value1);
 };
 
-struct Battle314CB0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle314CB0Particles
-{
-    Battle314CB0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Run the current attack. Most of them pound the ground, which sends waves out and shakes the camera. The close
  *        heavy one is a plain attack.
@@ -593,32 +568,32 @@ void BattleMudmanActor::update_attack()
                     FieldVec4A end_size;
                     clear_vector((LibVector4*)&size);
                     clear_vector((LibVector4*)&end_size);
-                    Battle314CB0Particles particles;
-                    Battle314CB0Layer* layers = particles.layers;
-                    layers[0].unk30 = -200.0f;
-                    layers[0].unk34 = -120.0f;
-                    layers[0].unk3c = 0;
+                    BattleMultiWaveSettings particles;
+                    BattleWaveRing* layers = particles.rings;
+                    layers[0].alpha_speed = -200.0f;
+                    layers[0].alpha_acceleration = -120.0f;
+                    layers[0].height = 0;
                     layers[0].color = 0xA0FFFFFF;
 
                     if (this->action == 0)
                     {
-                        layers[0].unk38 = 30.0f;
+                        layers[0].radius = 30.0f;
                         size.x = size.y = 800.0f;
                         end_size.x = end_size.y = 800.0f;
                     }
                     else
                     {
-                        layers[0].unk38 = 20.0f;
+                        layers[0].radius = 20.0f;
                         size.x = size.y = 500.0f;
                         end_size.x = end_size.y = 500.0f;
                     }
 
-                    layers[0].size = size;
-                    layers[0].end_size = end_size;
-                    layers[1].unk30 = -200.0f;
-                    layers[1].unk34 = -120.0f;
-                    layers[1].unk38 = 0.0f;
-                    layers[1].unk3c = 0;
+                    layers[0].velocity = size;
+                    layers[0].acceleration = end_size;
+                    layers[1].alpha_speed = -200.0f;
+                    layers[1].alpha_acceleration = -120.0f;
+                    layers[1].radius = 0.0f;
+                    layers[1].height = 0;
                     layers[1].color = 0x10FFFFFF;
 
                     if (this->action == 0)
@@ -632,14 +607,14 @@ void BattleMudmanActor::update_attack()
                         end_size.x = end_size.y = 300.0f;
                     }
 
-                    layers[1].size = size;
-                    layers[1].end_size = end_size;
+                    layers[1].velocity = size;
+                    layers[1].acceleration = end_size;
                     particles.position = node_position;
-                    particles.unkb0 = 0x24;
-                    particles.unkb4 = -1;
-                    particles.unkb8 = 0;
-                    particles.unkbc = 0;
-                    LibTransform* wave = (LibTransform*)battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+                    particles.segment_count = 0x24;
+                    particles.texture_region = -1;
+                    particles.end_mode = 0;
+                    particles.end_limit = 0;
+                    BattleMultiWaveModel* wave = battle_create_multi_wave(&particles, 1, 0);
 
                     if (this->action == 1)
                     {
@@ -812,7 +787,7 @@ void BattleMudmanActor::update()
     FieldVec4A color;
     s32 hp;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

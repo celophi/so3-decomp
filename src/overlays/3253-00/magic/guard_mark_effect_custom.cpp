@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
@@ -13,7 +14,6 @@ class BattleActor;
 struct Battle37CB90Object5;
 class Battle37CE00Object;
 struct Battle37CE00Object3;
-class Battle37CFD0Object4;
 struct Battle37CFD0Object6;
 struct Battle37D290Object3;
 class Battle37D400Object4;
@@ -204,28 +204,6 @@ struct Battle37CE00Object3
     s32 unk110;
 };
 
-struct Battle37CE00Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    float unk88;
-    u8 unk8c[0x8];
-    s32 unk94;
-};
-
 /**
  * @brief Move the light to one of the six points and start the wave there. Later points are weaker.
  * @param self Effect to work on.
@@ -252,38 +230,38 @@ void start_protection_wave(Battle37CE00Object3* self, s32 index)
 
     if (ring != 0)
     {
-        s32 wave_index = find_free_wave((Battle39FF00Object2*)ring);
+        s32 wave_index = find_free_wave((BattleMultiWaveModel*)ring);
 
         if (wave_index >= 0)
         {
-            reset_wave((Battle39FE30Object2*)ring, wave_index);
-            Battle37CE00Object2* wave = (Battle37CE00Object2*)reset_wave_ring((Battle39FE80Object2*)ring, wave_index);
+            reset_wave((BattleMultiWaveModel*)ring, wave_index);
+            BattleWaveRing* wave = reset_wave_ring((BattleMultiWaveModel*)ring, wave_index);
             outer_size.x = 400.0f;
             outer_size.y = 400.0f;
             outer_size.z = 400.0f;
             outer_growth.x = 200.0f;
             outer_growth.y = 200.0f;
             outer_growth.z = 300.0f;
-            wave->unk00 = outer_size;
-            wave->unk10 = outer_growth;
-            wave->unk30 = -150.0f;
-            wave->unk34 = -2000.0f;
-            wave->unk38 = 120.0f;
-            wave->unk3c = 10.0f;
-            wave->unk44 = color;
+            wave->velocity = outer_size;
+            wave->acceleration = outer_growth;
+            wave->alpha_speed = -150.0f;
+            wave->alpha_acceleration = -2000.0f;
+            wave->radius = 120.0f;
+            wave->height = 10.0f;
+            wave->color = color;
             inner_size.x = 400.0f;
             inner_size.y = 400.0f;
             inner_size.z = 40.0f;
             inner_growth.x = 200.0f;
             inner_growth.y = 200.0f;
             inner_growth.z = 100.0f;
-            wave->unk50 = inner_size;
-            wave->unk60 = inner_growth;
-            wave->unk80 = -150.0f;
-            wave->unk84 = -2000.0f;
-            wave->unk88 = 10.0f;
-            wave->unk94 = color;
-            start_wave((Battle39FF50Object3*)ring, wave_index);
+            wave[1].velocity = inner_size;
+            wave[1].acceleration = inner_growth;
+            wave[1].alpha_speed = -150.0f;
+            wave[1].alpha_acceleration = -2000.0f;
+            wave[1].radius = 10.0f;
+            wave[1].color = color;
+            start_wave((BattleMultiWaveModel*)ring, wave_index);
         }
     }
 }
@@ -297,7 +275,7 @@ struct Battle37CFD0Object6
 {
     Battle37CFD0Object7 unk00[15];
     u8 unkf0[0x4];
-    Battle37CFD0Object4* unkf4[17];
+    BattleMultiWaveModel* unkf4[17];
     float unk138;
     float unk13c;
     FieldVec4A unk140;
@@ -311,148 +289,6 @@ struct Battle37CFD0Object
     FieldVec4A unk90;
 };
 
-class Battle37CFD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0xE0];
-    FieldVec4A unk910;
-    u8 unk920[0x18];
-    s32 unk938;
-    u8 unk93c[0x114];
-    s8 unka54;
-};
-
 /**
  * @brief Pick a random point around the actor and make the wave model that will be shown there.
  * @param self Effect to work on.
@@ -461,7 +297,7 @@ public:
  */
 bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
 {
-    Battle37CFD0Object4* ring;
+    BattleMultiWaveModel* ring;
     FieldVec4A* position;
     bool was_added;
     FieldVec4A* direction;
@@ -484,35 +320,35 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
     direction->y = -direction->y;
     direction->z = -direction->z;
     self->unk13c += 1.5707964f + 3.1415927f * func_0010D3B0();
-    ring = (Battle37CFD0Object4*)operator new(0xA60, 116, D_3E8210);
+    ring = (BattleMultiWaveModel*)operator new(0xA60, 116, D_3E8210);
 
     if (ring != 0)
     {
-        ring = (Battle37CFD0Object4*)(s32)func_0039B6A0((BattleEffectBody*)ring);
+        ring = (BattleMultiWaveModel*)(s32)func_0039B6A0((BattleEffectBody*)ring);
     }
 
     if (ring != 0)
     {
-        ring->unka54 = 0x10;
+        ring->segment_count = 0x10;
         was_added = 0;
 
-        if (allocate_waves((Battle3A16D0Object3*)ring, 1) != 0)
+        if (allocate_waves((BattleMultiWaveModel*)ring, 1) != 0)
         {
-            ring->func_slot20((s32)&point->unk30);
-            ring->unk910 = *direction;
-            ring->unk938 = 1;
-            ring->unk828 = 1;
-            ring->unk82c = 0x3E4CCCCD;
-            set_shared_texture((BattleBufferedModel*)ring, 0x1B, -1);
+            ring->set_translation_vector((const LibVector4*)((s32)&point->unk30));
+            ring->facing = *direction;
+            ring->blend_mode = 1;
+            ring->end_mode = 1;
+            ring->end_limit = 0.2f;
+            set_shared_texture(ring, 0x1B, -1);
 
-            if (ring->func_slot108() != 0)
+            if (ring->owner_slot08() != 0)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, ring, 0, 2);
 
                 if (slot >= 0)
                 {
-                    ring->unk820 = 2;
-                    ring->unk824 = slot;
+                    ring->pool = 2;
+                    ring->slot = slot;
                     was_added = 1;
                     self->unkf4[index] = ring;
                 }
@@ -521,7 +357,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
 
         if (!was_added)
         {
-            ring->func_slot10();
+            ring->destroy();
             ring = 0;
             func_0013DAA0(0);
         }

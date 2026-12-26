@@ -34,12 +34,12 @@ public:
 
             if (!!(timer <= D_3E1ED0[row]))
             {
-                unk36d = i;
+                second_step = i;
                 return;
             }
         }
 
-        unk36d = 100;
+        second_step = 100;
     }
 
     virtual ~BattleFairyArtsEffect();

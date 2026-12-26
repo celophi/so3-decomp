@@ -9,7 +9,7 @@
 class Battle35BF10Object2;
 class BattleBrassDragonActor;
 class BattleBreathObject;
-struct Battle35B4B0Object4;
+class BattleBrassDragonActor;
 class FieldVec4A;
 struct Battle35B6D0Object3;
 class FieldVec4A;
@@ -45,7 +45,8 @@ public:
     BattleObjectRef<Battle35C220Object3> aura;
     BattleBreathObject* breath;
     Battle35BF10Object2* second_breath;
-    u8 unk2fac[0x2C];
+    float unk2fac[1];
+    u8 pad2fb0[0x28];
     u8 wants_idle_skill;
     u8 unk2fd9[0x3];
     float idle_skill_delay;
@@ -57,7 +58,7 @@ public:
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_brass_dragon(Battle35B4B0Object4* self, FieldVec4A* position, float radius);
+void hit_actors_near_brass_dragon(BattleBrassDragonActor* self, FieldVec4A* position, float radius);
 
 /**
  * @brief Create an effect for the dragon and place it.

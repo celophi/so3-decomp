@@ -964,7 +964,7 @@ u8 get_player_active_ability(const BattlePlayerActor* self)
  */
 u8 func_002B6360(const BattlePlayerActor* self)
 {
-    return self->unkcda;
+    return self->has_placed_object;
 }
 
 /**

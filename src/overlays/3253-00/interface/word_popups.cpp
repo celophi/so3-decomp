@@ -194,7 +194,7 @@ public:
 #pragma push
 #pragma optimization_level 4
 /** @brief Move and fade every word, then draw them. The words end with the battle. */
-void BattleClass15E690::update()
+void BattleWordPopups::update()
 {
     Battle23F670Object3* self = (Battle23F670Object3*)this;
     float ticks = g_battle->frame_ticks;

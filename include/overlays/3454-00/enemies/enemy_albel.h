@@ -13,8 +13,7 @@ class BattleEffect;
 class BattleEnemyAlbelActor;
 class BattleGeneralAttack;
 struct Battle36DCC0Object3;
-struct Battle36DF70Object;
-
+class BattleDashEffect;
 /** Battle object with vtable D_16B910 in main data. */
 class BattleEnemyAlbelActor : public BattleEnemyActor
 {
@@ -43,7 +42,7 @@ public:
     BattleEffectHandle<BattleEffect> unk2f9c;
     BattleEffectHandle<BattleEffect> unk2fa8;
     BattleEffectHandle<BattleEffect> unk2fb4;
-    BattleEffectHandle<Battle36DF70Object> dash_effect;
+    BattleEffectHandle<BattleDashEffect> dash_effect;
     BattleEffectHandle<BattleGeneralAttack> attack;
     u8 unk2fd8[0x18];
     s32 last_hit_actor;

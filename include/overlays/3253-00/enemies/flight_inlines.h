@@ -69,7 +69,7 @@ static inline void init_flight_homing(FlightHoming* self, s32 mode, const FieldV
  */
 static inline void end_flight_at(BattleGeneralFlight* flight, const void* position)
 {
-    show_hit_flash((Battle3B3DF0Object*)&flight->unk290, (const FieldVec4A*)position);
+    show_hit_flash((BattleEffectOwner*)&flight->pool, (const FieldVec4A*)position);
     finish_flight((Battle3C8A10Object6*)flight);
     count_flight_miss(flight);
 }
@@ -81,7 +81,7 @@ static inline void end_flight_at(BattleGeneralFlight* flight, const void* positi
  */
 static inline void end_model_flight_at(BattleGeneralFlightModel* flight, const void* position)
 {
-    show_hit_flash((Battle3B3DF0Object*)&flight->unk290, (const FieldVec4A*)position);
+    show_hit_flash((BattleEffectOwner*)&flight->pool, (const FieldVec4A*)position);
     finish_model_flight((Battle3C9360Object6*)flight);
     count_model_flight_miss(flight);
 }

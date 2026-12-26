@@ -8,6 +8,7 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -21,8 +22,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 class Battle3580E0Object;
-class Battle358250Object;
-
 extern u8 D_3E5220[];
 extern const char D_3E7CE0[];
 extern const char D_3E7CC0[];
@@ -100,38 +99,6 @@ public:
     float unkbc;
 };
 
-struct Battle3580E0Object4
-{
-    Battle3580E0Object3* unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-};
-
-struct Battle3580E0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle3580E0Particles
-{
-    Battle3580E0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Make a shock wave on the ground below a joint that also hits the characters.
  * @param self Enemy that acts.
@@ -142,8 +109,8 @@ void create_machine03_shock_wave(Battle3580E0Object3* self, s32 joint)
     FieldVec4A position;
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle3580E0Particles particles;
-    Battle3580E0Object4 hit_settings;
+    BattleMultiWaveSettings particles;
+    BattleWaveHitSettings hit_settings;
     Battle3580E0Object* node = self->unk214[joint];
 
     if (node->unk61 == 0)
@@ -159,100 +126,39 @@ void create_machine03_shock_wave(Battle3580E0Object3* self, s32 joint)
     clear_vector((LibVector4*)&end_size);
     size.x = size.y = 500.0f;
     end_size.x = end_size.y = 1000.0f;
-    particles.layers[0].unk30 = -400.0f;
-    particles.layers[0].unk34 = -250.0f;
-    particles.layers[0].unk38 = 50.0f;
-    particles.layers[0].unk3c = 0;
-    particles.layers[0].color = 0x6040FFFF;
-    particles.layers[1].unk30 = -400.0f;
-    particles.layers[1].unk34 = -250.0f;
-    particles.layers[1].unk38 = 0.0f;
-    particles.layers[1].unk3c = 0;
-    particles.layers[1].color = 0x0040FFFF;
-    particles.layers[0].size = size;
-    particles.layers[0].end_size = end_size;
+    particles.rings[0].alpha_speed = -400.0f;
+    particles.rings[0].alpha_acceleration = -250.0f;
+    particles.rings[0].radius = 50.0f;
+    particles.rings[0].height = 0;
+    particles.rings[0].color = 0x6040FFFF;
+    particles.rings[1].alpha_speed = -400.0f;
+    particles.rings[1].alpha_acceleration = -250.0f;
+    particles.rings[1].radius = 0.0f;
+    particles.rings[1].height = 0;
+    particles.rings[1].color = 0x0040FFFF;
+    particles.rings[0].velocity = size;
+    particles.rings[0].acceleration = end_size;
     size.x = size.y = 500.0f;
     end_size.x = end_size.y = 1000.0f;
-    particles.layers[1].size = size;
-    particles.layers[1].end_size = end_size;
+    particles.rings[1].velocity = size;
+    particles.rings[1].acceleration = end_size;
     particles.position = position;
     particles.position.y = -15.0f;
-    particles.unkb0 = 0x24;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    hit_settings.unk00 = self;
-    hit_settings.unk04 = 1;
-    hit_settings.unk08 = self->unk561;
-    hit_settings.unk0c = 1000.0f;
-    Battle32F3B0Object5* wave = (Battle32F3B0Object5*)(s32)battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, (Battle39FAD0Object7*)&hit_settings);
+    particles.segment_count = 0x24;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    hit_settings.attacker = (BattleActor*)self;
+    hit_settings.attack_kind = 1;
+    hit_settings.attack_index = self->unk561;
+    hit_settings.interval = 1000.0f;
+    BattleMultiWaveModel* wave = battle_create_multi_wave(&particles, 1, &hit_settings);
 
     if (wave != 0)
     {
-        wave->unk938 = 1;
+        wave->blend_mode = 1;
     }
 }
-
-class Battle358250Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual s32 func_slot64();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 struct Battle358250Object3
 {
@@ -272,25 +178,25 @@ void shoot_machine03_bullet(BattleMachine03Actor* self)
 
     if (g_battle->status->phase <= 4)
     {
-        Battle358250Object* node = (Battle358250Object*)self->control_joint3;
+        LibTransform* node = self->control_joint3;
 
         if (node == 0)
         {
             func_115C20(309, D_3E7CA8, 0x18A89, 0, 0, 0, 0);
         }
 
-        if (node->unk61 == 0)
+        if (node->matrix_ready == 0)
         {
-            node->func_slot60();
+            node->update_transform_matrix();
         }
 
-        start.x = node->unk9c;
-        start.y = node->unkac;
-        start.z = node->unkbc;
+        start.x = node->transform.m[0][3];
+        start.y = node->transform.m[1][3];
+        start.z = node->transform.m[2][3];
         start.w = 1.0f;
         clear_vector((LibVector4*)&local_vector);
         local_vector.y = -1.0f;
-        vu0_dot_matrix_rows((void*)node->func_slot64(), &local_vector, &direction);
+        vu0_dot_matrix_rows((void*)node->get_transform_matrix(), &local_vector, &direction);
         func_004EA000(&direction);
         clear_vector((LibVector4*)&local_vector);
         func_004E9850(&local_vector, &direction, 0.0f);
@@ -298,7 +204,7 @@ void shoot_machine03_bullet(BattleMachine03Actor* self)
 
         if (shoot_enemy_projectile(self, 0x1B, (Battle27B1F0Object3*)D_3E5260, &start, (FieldVec4A*)&rotation, 0x11, 0) != 0)
         {
-            resident_sound_play_at(g_sound, 0x16D, (LibTransform*)node, 0, 0, 0x7F, 0x3E8);
+            resident_sound_play_at(g_sound, 0x16D, node, 0, 0, 0x7F, 0x3E8);
         }
     }
 }

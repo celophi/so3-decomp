@@ -489,7 +489,7 @@ void BattleCampItemList::update_state()
                 self->unk414 = offset_x;
                 offset_y = cursor_point.unk04 - origin->unk04;
                 self->unk418 = offset_y;
-                snap_list_cursor((Battle227340Object*)self->unk280, offset_x, offset_y);
+                snap_list_cursor((LibMovingWidget*)self->unk280, offset_x, offset_y);
                 set_frame(self, 0);
                 func_00227330(self->unk280, 1);
             }
@@ -618,26 +618,17 @@ void func_00227330(void* widget, u8 is_enabled)
     receiver->unk3d = is_enabled;
 }
 
-struct Battle227340Object
-{
-    u8 unk00[0x50];
-    float unk50;
-    float unk54;
-    u8 unk58[0x1D];
-    s8 unk75;
-};
-
 /**
  * @brief Put a cursor at a position at once, without letting it move there.
  * @param self Cursor of a list.
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-void snap_list_cursor(Battle227340Object* self, float x, float y)
+void snap_list_cursor(LibMovingWidget* self, float x, float y)
 {
-    self->unk50 = x;
-    self->unk54 = y;
-    self->unk75 = 1;
+    self->position.x = x;
+    self->position.y = y;
+    self->arrived = 1;
 }
 
 /**

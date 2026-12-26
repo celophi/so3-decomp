@@ -78,7 +78,7 @@ void BattleBerserkerActor::update_skill_2()
         if (!(frame2 < end_time))
         {
             action_step++;
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&this->position, 0, 100.0f);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 0, 100.0f);
             resident_sound_play_at(g_sound, 0x15F, sound_emitter, 0, 0, 0x7F, -0x5DC);
         }
 
@@ -147,8 +147,8 @@ void BattleBerserkerActor::on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 0xD)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     BattleGeneralAttack* attack = this->attack.get();

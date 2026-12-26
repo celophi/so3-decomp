@@ -4,7 +4,6 @@
 #include "overlays/3454-00/battle_voice_queue.h"
 
 struct Battle2179E0Object;
-struct Battle217D70Object;
 struct Battle219210Object;
 class Battle219400Object;
 struct Battle21C150Object3;
@@ -505,12 +504,12 @@ void BattleScreenPass::end_packet(ResidentPacket* packet)
 }
 
 /** @brief Destroy the part of the battle screen. */
-BattleClass15C230::~BattleClass15C230()
+BattleHitCounter::~BattleHitCounter()
 {
 }
 
 /** @brief Draw in bucket 6 by default. */
-void BattleClass15C230::set_default_draw_bucket()
+void BattleHitCounter::set_default_draw_bucket()
 {
     draw_bucket = 6;
 }
@@ -527,29 +526,29 @@ void BattleCooldownIcons::set_default_draw_bucket()
 }
 
 /** @brief Draw in bucket 9 by default. */
-void BattleClass15C500::set_default_draw_bucket()
+void BattleMemberPanels::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
 
 /** @brief Destroy the part of the battle screen. */
-BattleClass15C5A0::~BattleClass15C5A0()
+BattleRadar::~BattleRadar()
 {
 }
 
 /** @brief Draw in bucket 9 by default. */
-void BattleClass15C5A0::set_default_draw_bucket()
+void BattleRadar::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
 
 /** @brief Destroy the part of the battle screen. */
-BattleClass15C630::~BattleClass15C630()
+BattleDistancePanel::~BattleDistancePanel()
 {
 }
 
 /** @brief Draw in bucket 9 by default. */
-void BattleClass15C630::set_default_draw_bucket()
+void BattleDistancePanel::set_default_draw_bucket()
 {
     draw_bucket = 9;
 }
@@ -1482,7 +1481,7 @@ struct ResetVectorB0_0020D730
 void FieldHermiteVectorTrack::reset()
 {
     ((ResetVectorB0_0020D730*)this)->value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    ((FieldHermiteVectorTrackBase*)((Battle217D70Object*)this))->FieldHermiteVectorTrackBase::reset();
+    ((FieldHermiteVectorTrackBase*)this)->FieldHermiteVectorTrackBase::reset();
 }
 
 /**
@@ -3119,45 +3118,21 @@ struct Battle217D70ObjectBits53
     u8 bit2 : 6;
 };
 
-struct Battle217D70Object
-{
-    u8 unk00[0x4];
-    s32 unk04;
-    u8 unk08[0x38];
-    s32 unk40;
-    u8 unk44[0x4];
-    s16 unk48;
-    s16 unk4a;
-    s16 unk4c;
-    s16 unk4e;
-    s16 unk50;
-    union
-    {
-        u8 unk52;
-        Battle217D70ObjectBits52 unk52_bits;
-    };
-    union
-    {
-        u8 unk53;
-        Battle217D70ObjectBits53 unk53_bits;
-    };
-};
-
 /** @brief Forget the keys of the vector curve track and set its modes and search positions to their defaults. */
 void FieldHermiteVectorTrackBase::reset()
 {
-    Battle217D70Object* self = (Battle217D70Object*)this;
-    self->unk04 = 0;
-    self->unk52_bits.bit0 = 1;
-    self->unk52_bits.bit4 = 1;
-    self->unk4a = 0;
-    self->unk48 = 0;
-    self->unk4c = -1;
-    self->unk40 = 0;
-    self->unk4e = -1;
-    self->unk50 = -1;
-    self->unk53_bits.bit0 = 0;
-    self->unk53_bits.bit1 = 0;
+    FieldHermiteVectorTrackBase* self = this;
+    self->keys = 0;
+    self->state.before_mode = 1;
+    self->state.after_mode = 1;
+    self->state.key_capacity = 0;
+    self->state.key_count = 0;
+    self->state.search_index = -1;
+    self->state.cycle_count = 0;
+    self->state.segment_lower = -1;
+    self->state.segment_upper = -1;
+    self->state.extends_segment = 0;
+    self->state.external_keys = 0;
 }
 
 /**

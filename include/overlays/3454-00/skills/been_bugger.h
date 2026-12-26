@@ -9,6 +9,8 @@
 class Battle2E0CF0Object5;
 class BattleCliffActor;
 
+struct Battle2E0910Object3;
+
 /** Battle object with vtable D_1611F0 in main data. */
 class BattleBeenBuggerEffect : public BattleGeneralAttack
 {
@@ -23,6 +25,14 @@ public:
     virtual void on_hit_actor();
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
+
+    /**
+     * @brief Hit an actor with the current uppercut. The upward push varies a little.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param hit_actor Actor that was hit.
+     */
+    void hit_actor_with_been_bugger(void* origin, Battle2E0910Object3* point, void* hit_actor);
 };
 
 /**
@@ -30,11 +40,5 @@ public:
  * @param self Actor to work on.
  */
 void update_cliff_been_bugger(Battle2E0CF0Object5* self);
-
-/**
- * @brief Stop Been Bugger early and fade out its attack.
- * @param self Actor to work on.
- */
-void stop_cliff_been_bugger(BattleCliffActor* self);
 
 #endif

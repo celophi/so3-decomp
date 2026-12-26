@@ -3,6 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/magic/magic_common.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -75,16 +76,6 @@ public:
     virtual void func_slot10(Battle382610Object9* params);
 };
 
-struct Battle382610Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    u8 unk38[0x8];
-};
-
 /**
  * @brief Burst the bullet in sparks and a shock wave.
  * @param self Bullet to work on.
@@ -153,32 +144,24 @@ void create_ray_bullet_burst(BattleRayBullet* self)
 
     if (wave != 0)
     {
-        set_shared_texture((BattleBufferedModel*)wave, 0x1C, -1);
+        set_shared_texture(wave, 0x1C, -1);
         FieldVec4A wave_position = self->position;
         wave->set_translation_vector((LibVector4*)&wave_position);
         set_ring_shape((Battle3AE210Object*)wave, 0x804060FF, 0x804060FF, 120.0f, 20.0f, 0.0f);
-        wave->unk298 = 0;
-        wave->unk29c = 0;
+        wave->end_mode = 0;
+        wave->end_limit = 0;
         FieldVec4A size;
         FieldVec4A growth;
         clear_vector((LibVector4*)&size);
         size.x = size.y = 1200.0f;
         clear_vector((LibVector4*)&growth);
         growth.x = growth.y = -800.0f;
-        Battle382610Object5* outer = (Battle382610Object5*)&wave->outer_velocity;
-        wave->outer_velocity = size;
-        vu0_scale_xyz(&outer->unk10, &growth, 0.5f);
-        outer->unk30 = -200.0f;
-        outer->unk34 = -350.0f;
-        outer->unk34 *= 0.5f;
+        BattleWaveMotion* outer = &wave->outer;
+        outer->set(size, growth, -200.0f, -350.0f);
         size.x = size.y = 900.0f;
         growth.x = growth.y = -600.0f;
-        Battle382610Object5* inner = (Battle382610Object5*)&wave->inner_velocity;
-        inner->unk00 = size;
-        vu0_scale_xyz(&inner->unk10, &growth, 0.5f);
-        inner->unk30 = -200.0f;
-        inner->unk34 = -350.0f;
-        inner->unk34 *= 0.5f;
+        BattleWaveMotion* inner = &wave->inner;
+        inner->set(size, growth, -200.0f, -350.0f);
         wave->segment_count = 0xC;
         bool was_added = false;
 
@@ -189,8 +172,8 @@ void create_ray_bullet_burst(BattleRayBullet* self)
             if (slot >= 0)
             {
                 was_added = true;
-                wave->unk290 = 2;
-                wave->unk294 = slot;
+                wave->pool = 2;
+                wave->slot = slot;
             }
         }
 
@@ -226,13 +209,13 @@ void BattleRayBullet::update()
     FieldVec4A position;
     FieldVec4A direction;
 
-    if (!!has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (!!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    func_003AD2A0((BattleEffect*)this);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     position = this->position;
     direction = this->direction;
 
@@ -313,7 +296,7 @@ void hit_actor_with_ray(BattleRaySkyCircle* self, void* origin, s32 emitter, Bat
     FieldVec4A hit_position = target->position;
     hit_position.y -= 0.75f * target->height;
 
-    if (self->unk338 == 0)
+    if (self->attacker == 0)
     {
         func_115C20(568, D_3E85C8, 0x18A97, 0, 0, 0, 0);
     }
@@ -328,7 +311,7 @@ void hit_actor_with_ray(BattleRaySkyCircle* self, void* origin, s32 emitter, Bat
         func_115C20(570, D_3E85C8, 0x18A98, 0, 0, 0, 0);
     }
 
-    battle_apply_attack_hit(self->unk338, target, &hit_position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    battle_apply_attack_hit(self->attacker, target, &hit_position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
 }
 
 /** @brief Find the light in the model of the effect. */
@@ -360,21 +343,6 @@ public:
     virtual s32 func_slot0C(void* value0);
 
     virtual void func_slot10(void* value0);
-};
-
-/** One circle of a wave: how it moves, how it fades and what it looks like. */
-struct BattleRayWaveRing
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3c;
-    u8 unk40[0x4];
-    u32 unk44;
-    u8 unk48[0x8];
 };
 
 /** Place and settings of one wave. */
@@ -426,8 +394,8 @@ void start_ray_explosions(BattleRaySkyCircle* self)
             if (sphere != 0)
             {
                 sphere->set_translation_vector((LibVector4*)&place);
-                sphere->unk938 = 1;
-                *(float*)&sphere->radius = 70.0f;
+                sphere->blend_mode = 1;
+                sphere->radius = 70.0f;
                 sphere->color = 0x805050FF;
                 sphere->side_count = 8;
                 sphere->unk961 = 7;
@@ -440,8 +408,8 @@ void start_ray_explosions(BattleRaySkyCircle* self)
 
                     if (slot >= 0)
                     {
-                        sphere->unk290 = 2;
-                        sphere->unk294 = slot;
+                        sphere->pool = 2;
+                        sphere->slot = slot;
                         was_added = true;
                         self->spheres[free_index] = sphere;
                     }
@@ -475,33 +443,33 @@ void start_ray_explosions(BattleRaySkyCircle* self)
             speed.x = speed.y = 1750.0f;
             clear_vector((LibVector4*)&acceleration);
             acceleration.x = acceleration.y = 2800.0f;
-            s32 wave_index = find_free_wave((Battle39FF00Object2*)waves);
+            s32 wave_index = find_free_wave((BattleMultiWaveModel*)waves);
 
             if (wave_index >= 0)
             {
-                BattleRayWave* wave = (BattleRayWave*)reset_wave((Battle39FE30Object2*)waves, wave_index);
+                BattleRayWave* wave = (BattleRayWave*)reset_wave((BattleMultiWaveModel*)waves, wave_index);
                 wave->unk00 = place;
                 wave->unk15 = 0;
-                BattleRayWaveRing* inner = (BattleRayWaveRing*)reset_wave_ring((Battle39FE80Object2*)waves, wave_index);
-                BattleRayWaveRing* outer = inner;
+                BattleWaveRing* inner = reset_wave_ring((BattleMultiWaveModel*)waves, wave_index);
+                BattleWaveRing* outer = inner;
                 outer++;
-                inner->unk30 = -730.0f;
-                inner->unk34 = -450.0f;
-                inner->unk38 = 120.0f;
-                inner->unk3c = 100.0f;
-                inner->unk44 = 0x804040A0;
-                outer->unk30 = -730.0f;
-                outer->unk34 = -450.0f;
-                outer->unk38 = 30.0f;
-                outer->unk3c = -100.0f;
-                outer->unk44 = 0;
-                outer->unk00 = speed;
-                outer->unk10 = acceleration;
+                inner->alpha_speed = -730.0f;
+                inner->alpha_acceleration = -450.0f;
+                inner->radius = 120.0f;
+                inner->height = 100.0f;
+                inner->color = 0x804040A0;
+                outer->alpha_speed = -730.0f;
+                outer->alpha_acceleration = -450.0f;
+                outer->radius = 30.0f;
+                outer->height = -100.0f;
+                outer->color = 0;
+                outer->velocity = speed;
+                outer->acceleration = acceleration;
                 speed.x = speed.y = 2200.0f;
                 speed.z = -340.0f;
-                inner->unk00 = speed;
-                inner->unk10 = acceleration;
-                start_wave((Battle39FF50Object3*)waves, wave_index);
+                inner->velocity = speed;
+                inner->acceleration = acceleration;
+                start_wave((BattleMultiWaveModel*)waves, wave_index);
             }
         }
     }
@@ -512,7 +480,7 @@ void start_ray_explosions(BattleRaySkyCircle* self)
  */
 void BattleRaySkyCircle::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         if (g_battle->status->phase >= 6 && waves != 0)
         {
@@ -521,7 +489,7 @@ void BattleRaySkyCircle::update()
         }
 
         BattleEffect::update();
-        update_effect_shape_lines((BattleEffectOwner*)&unk290);
+        update_effect_shape_lines((BattleEffectOwner*)&pool);
         float time = timer;
 
         switch (state)
@@ -540,7 +508,7 @@ void BattleRaySkyCircle::update()
         {
             FieldVec4A ground_position = position;
             ground_position.y = 0.0f;
-            test_effect_hit((Battle3B5870Object*)&unk290, &ground_position, 0xF, 4);
+            test_effect_hit((Battle3B5870Object*)&pool, &ground_position, 0xF, 4);
 
             if (lasers != 0)
             {
@@ -764,15 +732,15 @@ s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animatio
         waves->segment_count = 10;
         bool was_added = false;
 
-        if (allocate_waves((Battle3A16D0Object3*)waves, 6) != 0)
+        if (allocate_waves((BattleMultiWaveModel*)waves, 6) != 0)
         {
-            waves->unk938 = 1;
+            waves->blend_mode = 1;
             set_shared_texture((BattleBufferedModel*)waves, 0x29, 0);
             FieldVec4A place = self->position;
             place.y = -15.0f;
             waves->set_translation_vector((LibVector4*)&place);
-            waves->unk298 = 0;
-            waves->unk29c = 24.0f;
+            waves->end_mode = 0;
+            waves->end_limit = 24.0f;
 
             if (waves->owner_slot08() != 0)
             {
@@ -781,8 +749,8 @@ s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animatio
                 if (slot >= 0)
                 {
                     was_added = true;
-                    waves->unk290 = 2;
-                    waves->unk294 = slot;
+                    waves->pool = 2;
+                    waves->slot = slot;
                 }
             }
         }

@@ -36,6 +36,4 @@ void update_blocked_commands(Battle2212A0Object* self);
  */
 void create_menu_windows(Battle221250Object2* self, s32 text_slot);
 
-void* construct_menu_control(Battle221920Object2* self);
-
 #endif

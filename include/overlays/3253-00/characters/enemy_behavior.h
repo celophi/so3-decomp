@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-class Battle27E420Object7;
+class BattleEnemyActor;
 class Battle27E740Object2;
 struct Battle27EF40Object2;
 class Battle27F800Object4;
@@ -15,7 +15,7 @@ class BattleActor;
  * @return 1 if an attack started.
  * TODO: My guess is that this is for attackers behind the enemy, because the direction is turned around before the test.
  */
-s32 start_enemy_special_in_reach(Battle27E420Object7* self);
+s32 start_enemy_special_in_reach(BattleEnemyActor* self);
 
 /**
  * @brief Start a skill of an enemy, or walk up to the target first when it is out of reach.

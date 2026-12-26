@@ -10,7 +10,6 @@ class BattleGeneralAttack;
 class BattleShadowSavantActor;
 struct Battle321C90Object3;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle321C90Object6;
 struct Battle321F10Object4;
 struct Battle323560Object2;
@@ -35,6 +34,18 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create an effect from the enemy's records.
+     * @param files Record numbers of the model and the shape, and flags.
+     * @param position Position, or null.
+     * @param rotation Rotation, or null.
+     * @param parent Model to follow, or zero.
+     * @param handle Receives slot and serial of the effect, or null.
+     * @param duration Life time in ticks. Zero and negative values select other end rules.
+     * @return The effect, or null if it could not be made.
+     */
+    void* create_shadow_savant_effect(Battle321C90Object3* files, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle321C90Object6* handle, float duration);
+
     s32 variant;
     float orbit_angle;
     float orbit_scale;
@@ -46,22 +57,9 @@ public:
     s32 sound_handle;
     u8 is_orbiting;
     u8 unk302d[0x3];
-    s32 unk3030;
+    s32 sequencer;
     u8 unk3034[0xC];
 };
-
-/**
- * @brief Create an effect from the enemy's records.
- * @param self Enemy.
- * @param files Record numbers of the model and the shape, and flags.
- * @param position Position, or null.
- * @param rotation Rotation, or null.
- * @param parent Model to follow, or zero.
- * @param handle Receives slot and serial of the effect, or null.
- * @param duration Life time in ticks. Zero and negative values select other end rules.
- * @return The effect, or null if it could not be made.
- */
-void* create_shadow_savant_effect(BattleShadowSavantActor* self, Battle321C90Object3* files, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle321C90Object6* handle, float duration);
 
 /**
  * @brief Hit every opponent near the enemy.

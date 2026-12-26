@@ -32,29 +32,6 @@ struct Battle333280Object6
     u16 unk50;
 };
 
-struct Battle333280Object2
-{
-    u8 unk00[0x78];
-    Battle333280Object3* unk78[1];
-};
-
-struct Battle333280Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-
-    float get_unk698() const
-    {
-    return unk698;
-    }
-};
-
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Hit every opponent near a point.
  *
@@ -77,14 +54,14 @@ void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* cen
         hit_delay = 3.4028235e38f;
     }
 
-    Battle333280Object2* characters = (Battle333280Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
     s32 i = 0;
 
     while (i < 0xB)
     {
-        Battle333280Object3* member = characters->unk78[i];
+        BattleActor* member = (BattleActor*)characters->actors[i];
 
-        if (member != 0 && battle_get_side((BattleActor*)member, 0) == 0 && !battle_actor_is_down((BattleActor*)member) &&
+        if (member != 0 && member->battle_get_side(0) == 0 && !member->battle_actor_is_down() &&
             !is_out_of_battle((const BattleObjectB84*)member))
         {
             float hit_delay2 = self->unk2fc0[i];
@@ -93,16 +70,16 @@ void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* cen
             {
                 if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
-                    other_position = member->unk60;
-                    other_position.y -= 0.5f * member->get_unk698();
+                    other_position = member->position;
+                    other_position.y -= 0.5f * member->get_height();
                     direction = other_position;
                     direction.x = center_position.x - direction.x;
                     direction.y = center_position.y - direction.y;
                     direction.z = center_position.z - direction.z;
                     direction.w = center_position.w;
                     func_004CF5E0(&direction);
-                    vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->unk520);
-                    battle_apply_attack_hit(self, member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
+                    vu0_scale_and_add_xyz(&direction, &direction, &other_position, member->radius);
+                    ((BattleActor*)self)->battle_apply_attack_hit(member, &direction, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fc0[i] = hit_delay;
                 }
             }
@@ -116,28 +93,16 @@ void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* cen
     }
 }
 
-struct Battle3334A0Object5
-{
-    u8 unk00[0x90];
-    u8 unk90[12];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Keep both flames at their joints.
- * @param self Enemy.
  * @param can_hit Nonzero to let the flames hit.
  */
-void update_attack_bot_flames(BattleAttackBotActor* self, s32 can_hit)
+void BattleAttackBotActor::update_attack_bot_flames(s32 can_hit)
 {
     FieldVec4A joint_position;
     FieldVec4A forward;
     FieldVec4A rotation;
-    LibTransform* joint = (LibTransform*)self->control_joint3;
+    LibTransform* joint = control_joint3;
 
     if (!joint->matrix_ready)
     {
@@ -152,15 +117,15 @@ void update_attack_bot_flames(BattleAttackBotActor* self, s32 can_hit)
     lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)joint_matrix);
     func_004CCBE0(&rotation, &forward);
 
-    BattleEffect* effect = self->right_flame.get();
+    BattleEffect* effect = right_flame.get();
 
     if (is_other_object(effect, 0) != 0)
     {
         effect->position = joint_position;
-        self->right_flame.object->rotation = rotation;
+        right_flame.object->rotation = rotation;
     }
 
-    LibTransform* control_joint4 = self->control_joint4;
+    LibTransform* control_joint4 = this->control_joint4;
 
     if (!control_joint4->matrix_ready)
     {
@@ -175,26 +140,26 @@ void update_attack_bot_flames(BattleAttackBotActor* self, s32 can_hit)
     lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)joint_matrix2);
     func_004CCBE0(&rotation, &forward);
 
-    BattleEffect* effect2 = self->left_flame.get();
+    BattleEffect* effect2 = left_flame.get();
 
     if (is_other_object(effect2, 0) != 0)
     {
         effect2->position = joint_position;
-        self->left_flame.object->rotation = rotation;
+        left_flame.object->rotation = rotation;
     }
 
-    lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((Battle3334A0Object5*)self->sound_emitter)->unk90);
+    lib_matrix_to_quaternion((FieldVec4B*)&rotation, &sound_emitter->transform);
     func_004CCBE0(&rotation, &forward);
-    Battle3334A0Object5* emitter = (Battle3334A0Object5*)self->sound_emitter;
-    joint_position.x = emitter->unk9c;
-    joint_position.y = emitter->unkac;
-    joint_position.z = emitter->unkbc;
+    LibTransform* emitter = sound_emitter;
+    joint_position.x = emitter->transform.m[0][3];
+    joint_position.y = emitter->transform.m[1][3];
+    joint_position.z = emitter->transform.m[2][3];
     joint_position.w = 1.0f;
 
     if (can_hit != 0)
     {
         vu0_move_along_xyz(&joint_position, &joint_position, &forward, 400.0f);
-        hit_actors_near_attack_bot_point((Battle333280Object4*)self, &joint_position, 500.0f);
+        hit_actors_near_attack_bot_point((Battle333280Object4*)this, &joint_position, 500.0f);
     }
 }
 
@@ -227,15 +192,15 @@ void BattleAttackBotActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        unk541_bits.touches_ground = 1;
-        unk542_bits.ignores_invincibility = 1;
-        unk542_bits.overrides_silent_hit = 1;
-        unk542_bits.silent_hit = 1;
+        overrides_knockback = 1;
+        overrides_knockback_power = 1;
+        overrides_knockback_resistance = 1;
+        overrides_down_chance = 1;
         knockback_forward = 0.0f;
         knockback_up = 70.0f;
         knockback_power = (void*)0x20;
         knockback_resistance = 0;
-        unk5c8 = 0xFF;
+        down_chance = 0xFF;
         action_step++;
         break;
     case 1:
@@ -243,10 +208,10 @@ void BattleAttackBotActor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->end_frame))
         {
-            unk541_bits.touches_ground = 0;
-            unk542_bits.ignores_invincibility = 0;
-            unk542_bits.overrides_silent_hit = 0;
-            unk542_bits.silent_hit = 0;
+            overrides_knockback = 0;
+            overrides_knockback_power = 0;
+            overrides_knockback_resistance = 0;
+            overrides_down_chance = 0;
             action_step++;
         }
 
@@ -261,9 +226,9 @@ void BattleAttackBotActor::update_skill_2()
 
         action_step++;
         right_flame.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
         left_flame.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
         this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, sound_emitter, 0, 0, 100, 0x7D0);
         memset(hit_delays, 0, 0x2C);
     case 3:
@@ -300,12 +265,12 @@ void BattleAttackBotActor::update_skill_2()
             }
         }
 
-        update_attack_bot_flames(this, 1);
+        update_attack_bot_flames(1);
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 struct Battle333C10Object5
@@ -314,8 +279,8 @@ struct Battle333C10Object5
     s32 unk58;
     u8 unk5c[0x194];
     u8 unk1f0[120];
-    Battle333C10Object3* unk268;
-    Battle333C10Object4* unk26c;
+    LibTransform* unk268;
+    LibTransform* unk26c;
     u8 unk270[0x2F1];
     u8 unk561;
     u8 unk562[0xE];
@@ -328,124 +293,6 @@ struct Battle333C10Object2
 {
     u8 unk00[0x20];
     Battle328270Entry unk20[1];
-};
-
-class Battle333C10Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-class Battle333C10Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 struct Battle333C10Object6
@@ -494,37 +341,37 @@ void BattleAttackBotActor::update_skill_1()
         {
             self->unk570++;
             func_004CBAC0(&rotation, (void*)(self->unk58 + 0x90));
-            Battle333C10Object3* joint = self->unk268;
+            LibTransform* joint = self->unk268;
 
-            if (joint->unk61 == 0)
+            if (joint->matrix_ready == 0)
             {
-                joint->func_slot60();
+                joint->update_transform_matrix();
             }
 
-            joint_position.x = joint->unk9c;
-            joint_position.y = joint->unkac;
-            joint_position.z = joint->unkbc;
+            joint_position.x = joint->transform.m[0][3];
+            joint_position.y = joint->transform.m[1][3];
+            joint_position.z = joint->transform.m[2][3];
             joint_position.w = 1.0f;
-            shoot_enemy_projectile((BattleEnemyActor*)self, 0x12, (Battle27B1F0Object3*)D_3E2550, &joint_position, (FieldVec4A*)&rotation, 20, 0);
-            Battle333C10Object4* control_joint4 = self->unk26c;
+            ((BattleEnemyActor*)self)->shoot_enemy_projectile(0x12, (Battle27B1F0Object3*)D_3E2550, &joint_position, (FieldVec4A*)&rotation, 20, 0);
+            LibTransform* control_joint4 = self->unk26c;
 
-            if (control_joint4->unk61 == 0)
+            if (control_joint4->matrix_ready == 0)
             {
-                control_joint4->func_slot60();
+                control_joint4->update_transform_matrix();
             }
 
-            joint_position.x = control_joint4->unk9c;
-            joint_position.y = control_joint4->unkac;
-            joint_position.z = control_joint4->unkbc;
+            joint_position.x = control_joint4->transform.m[0][3];
+            joint_position.y = control_joint4->transform.m[1][3];
+            joint_position.z = control_joint4->transform.m[2][3];
             joint_position.w = 1.0f;
-            shoot_enemy_projectile((BattleEnemyActor*)self, 0x12, (Battle27B1F0Object3*)D_3E2550, &joint_position, (FieldVec4A*)&rotation, 20, 0);
+            ((BattleEnemyActor*)self)->shoot_enemy_projectile(0x12, (Battle27B1F0Object3*)D_3E2550, &joint_position, (FieldVec4A*)&rotation, 20, 0);
             resident_sound_play_at(g_sound, 0x1A7, (LibTransform*)self->unk58, 0, 0, 0x7F, 0);
         }
 
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 /** @brief Run the attacks: shots or flames. */
@@ -569,9 +416,9 @@ void BattleAttackBotActor::update_attack()
 
             action_step++;
             right_flame.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
             left_flame.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E2540, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
             this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, sound_emitter, 0, 0, 100, 0x7D0);
             memset(hit_delays, 0, 0x2C);
         case 1:
@@ -608,13 +455,13 @@ void BattleAttackBotActor::update_attack()
                 }
             }
 
-            update_attack_bot_flames(this, 1);
+            update_attack_bot_flames(1);
 
             break;
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -644,10 +491,10 @@ void BattleAttackBotActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 0xC)
     {
-        unk541_bits.touches_ground = 0;
-        unk542_bits.ignores_invincibility = 0;
-        unk542_bits.overrides_silent_hit = 0;
-        unk542_bits.silent_hit = 0;
+        overrides_knockback = 0;
+        overrides_knockback_power = 0;
+        overrides_knockback_resistance = 0;
+        overrides_down_chance = 0;
     }
 
     s32 sound_handle = this->sound_handle;
@@ -658,7 +505,7 @@ void BattleAttackBotActor::on_state_change(u8 new_state, u8 previous_state)
         this->sound_handle = -1;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 class Battle3343C0Object
@@ -741,7 +588,7 @@ void BattleAttackBotActor::update()
 {
     FieldVec4A node_color;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

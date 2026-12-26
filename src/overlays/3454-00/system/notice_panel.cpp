@@ -12,7 +12,6 @@ class BattleActor;
 
 class BattleEnemyActor;
 
-struct Battle1F9740Object;
 struct Battle1F9740Object6;
 struct Battle1F9DE0Object5;
 class Battle1F9DE0Object6;
@@ -219,7 +218,7 @@ struct Battle1F9740Object5
     s16 unkf4[13];
     s16 unk10e;
     u8 unk110[0x158];
-    Battle1F9740Object* unk268;
+    BattleActor* unk268;
     Battle1F9740Object6* unk26c;
     u8 unk270[0x20];
     float unk290;
@@ -245,14 +244,6 @@ struct Battle1F9740Object6
     u8 unk8c[0x8];
     s32 unk94;
     s32 unk98;
-};
-
-struct Battle1F9740Object
-{
-    u8 unk00[0x6B8];
-    float unk6b8;
-    u8 unk6bc[0x4C8];
-    LibCharacterRecord* unkb84;
 };
 
 struct Battle1F9740Object4
@@ -286,12 +277,12 @@ void set_notice_line(Battle1F9740Object5* self)
     {
         text->unk3d = 1;
         tint = 0x808080;
-        Battle1F9740Object* actor = self->unk268;
+        BattleActor* actor = self->unk268;
         draw_color = 0x20202;
 
         if (actor != 0)
         {
-            record = actor->unkb84;
+            record = actor->record;
         }
         else
         {
@@ -317,7 +308,7 @@ void set_notice_line(Battle1F9740Object5* self)
         case 1:
             text_resource = g_battle->status->battle_messages;
 
-            if (is_status_immune((const BattleObjectB84*)actor) || !(self->unk268->unk6b8 < 672183.9f))
+            if (is_status_immune((const BattleObjectB84*)actor) || !(self->unk268->invincibility_timer < 672183.9f))
             {
                 message = 9;
             }
@@ -333,7 +324,7 @@ void set_notice_line(Battle1F9740Object5* self)
         case 2:
             text_resource = g_battle->status->battle_messages;
 
-            if (is_status_immune((const BattleObjectB84*)actor) || !(self->unk268->unk6b8 < 673965.8f))
+            if (is_status_immune((const BattleObjectB84*)actor) || !(self->unk268->invincibility_timer < 673965.8f))
             {
                 message = 10;
             }

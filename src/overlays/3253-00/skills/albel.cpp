@@ -219,7 +219,7 @@ void update_albel_dash_attack(BattleAlbelActor* self)
                 velocity.y *= 50.0f;
                 velocity.z *= 50.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
                 self->dash_velocity = velocity;
                 direction = velocity;
                 func_004EA000(&direction);
@@ -227,7 +227,7 @@ void update_albel_dash_attack(BattleAlbelActor* self)
                 effect_velocity.x *= 32.0f;
                 effect_velocity.y *= 32.0f;
                 effect_velocity.z *= 32.0f;
-                create_dash_effect((Battle275090Object4*)self, (FieldVec4A*)&effect_velocity);
+                create_dash_effect((Battle275090Object4*)self, &effect_velocity);
 
                 if (self->dash_effect.object == 0)
                 {
@@ -267,10 +267,10 @@ void update_albel_dash_attack(BattleAlbelActor* self)
                 return;
             }
 
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&self->dash_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &self->dash_velocity, 0, 1);
             break;
         case 2:
-            if (self->is_on_ground != 0 || self->is_blocked != 0 || self->flag547 != 0)
+            if (self->is_on_ground != 0 || self->is_blocked != 0 || self->touches_ground != 0)
             {
                 skip_motion_movement(&self->part_set);
                 battle_set_part_frame(&self->part_set, 34.0f);
@@ -327,7 +327,7 @@ u8 update_albel_zigzag_attack(BattleAlbelActor* self)
         if (is_motion_held(&self->part_set) != 0)
         {
             left_position = self->position;
-            float left_distance = vector_distance(&left_position, &self->unk2f20);
+            float left_distance = vector_distance(&left_position, &self->last_position);
             bool ends_left = 1;
             skip_motion_movement(&self->part_set);
             resume_motion(&self->part_set);
@@ -360,7 +360,7 @@ u8 update_albel_zigzag_attack(BattleAlbelActor* self)
                 self->action_step = 100;
             }
 
-            self->unk2f20 = self->position;
+            self->last_position = self->position;
         }
 
         break;
@@ -369,7 +369,7 @@ u8 update_albel_zigzag_attack(BattleAlbelActor* self)
         {
             const FieldVec4A* position = &self->position;
             right_position = *position;
-            float right_distance = vector_distance(&right_position, &self->unk2f20);
+            float right_distance = vector_distance(&right_position, &self->last_position);
             bool ends_right = 1;
             skip_motion_movement(&self->part_set);
             resume_motion(&self->part_set);
@@ -401,7 +401,7 @@ u8 update_albel_zigzag_attack(BattleAlbelActor* self)
                 self->action_step = 3;
             }
 
-            self->unk2f20 = self->position;
+            self->last_position = self->position;
         }
 
         break;
@@ -495,7 +495,7 @@ u8 update_albel_sidestep_attack(BattleAlbelActor* self)
 
             if (self->player_controlled != 0)
             {
-                set_camera_mode((Battle2492C0Object6*)g_battle->app->camera, 4, 0);
+                set_camera_mode((BattleCamera*)g_battle->app->camera, 4, 0);
             }
 
             play_attack_voice(self, 0);
@@ -544,8 +544,8 @@ u8 update_albel_two_step_attack(BattleAlbelActor* self)
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     attack->hit_interval = 30.0f;
                     has_failed = 0;
                     add_attack_window(attack, 4, 24.0f, 48.0f);
@@ -597,7 +597,7 @@ u8 update_albel_two_step_attack(BattleAlbelActor* self)
                 velocity.x *= 10.0f;
                 velocity.y = -5.0f;
                 velocity.z *= 10.0f;
-                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
                 return 1;
             }
 
@@ -849,14 +849,14 @@ void change_albel_state(BattleAlbelActor* self, u8 new_state, s32 old_state)
 /** @brief Update Albel. Aura Wall counts as finished once its motion has reached a certain frame. */
 void BattleAlbelActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         this->BattlePlayerActor::update();
 
         if (!(g_battle->status->pause_flags & 0x13) && ability_active != 0 && ability == 80 && !(battle_get_part_frame(&part_set) < 300.0f))
         {
             ability_active = 0;
-            unkcda = 0;
+            has_placed_object = 0;
             void* sequencer = (void*)(s32)this->sequencer;
 
             if (sequencer != 0)

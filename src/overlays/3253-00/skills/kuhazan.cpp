@@ -123,8 +123,8 @@ void update_albel_kuhazan(BattleAlbelActor* self)
                         start_effect_sequencer((BattleGeneralAttack*)smoke, (void*)battle_get_indexed_entry(data, 7), 0);
                         smoke->ends_itself = 1;
                         smoke->set_range(3, 0);
-                        smoke->unk290 = 2;
-                        smoke->unk294 = slot;
+                        smoke->pool = 2;
+                        smoke->slot = slot;
                         smoke->waits_for_particles = 1;
                     }
                     else
@@ -175,8 +175,8 @@ void update_albel_kuhazan(BattleAlbelActor* self)
                     {
                         start_model_effect_sequencer((BattleFireBoltEffect*)wave, (void*)battle_get_indexed_entry(data, 8), 0);
                         has_failed = 0;
-                        wave->unk290 = 2;
-                        wave->unk294 = slot;
+                        wave->pool = 2;
+                        wave->slot = slot;
                     }
                 }
 

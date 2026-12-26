@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/laser_emission.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -16,21 +19,6 @@
 #include "overlays/3454-00/skills/maria.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2D8420Object
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x278];
-    float unk364;
-    u8 unk368[0x4];
-    s8 unk36c;
-    u8 unk36d[0x30];
-    u8 unk39d;
-    u8 unk39e;
-    u8 unk39f[0xC9];
-    Battle2D8420Object2* unk468[1];
-};
-
 struct Battle2D8420Object2
 {
     u8 unk00[0x22C];
@@ -39,50 +27,48 @@ struct Battle2D8420Object2
 
 /**
  * @brief Fade out the beam and its three extra nodes.
- * @param self Beam effect.
  */
-void fade_out_laser_emission(Battle2D8420Object* self)
+void BattleLaserEmissionEffect::fade_out_laser_emission()
 {
     s32 index;
     Battle2D8420Object2* node;
     float opacity;
     float new_opacity;
-    fade_out_effect((Battle3B24E0Object6*)self);
+    fade_out_effect((Battle3B24E0Object6*)this);
 
-    if (self->unk39e != 0)
+    if (has_started_fading != 0)
     {
-        self->unk36c = 4;
+        state = 4;
     }
 
     index = 0;
 
     while (index < 3)
     {
-        node = self->unk468[index];
-        opacity = 1.0f - 0.035714287f * self->unk364;
+        node = (Battle2D8420Object2*)fade_nodes[index];
+        opacity = 1.0f - 0.035714287f * fade_timer;
         opacity = ee_max(opacity, 0.0f);
         new_opacity = ee_min(node->unk22c, opacity);
         index++;
         node->unk22c = new_opacity;
     }
 
-    if (self->unk39d != 0)
+    if (is_finished != 0)
     {
-        self->unkeb = 0;
-        self->unk36c = 5;
+        advances_motion = 0;
+        state = 5;
     }
 }
 
 /**
  * @brief Hit an actor with four times the normal power.
- * @param self Beam effect.
  * @param origin Point the hit comes from.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_laser_emission(BattleLaserEmissionEffect* self, void* origin, void* contact_point, void* actor)
+void BattleLaserEmissionEffect::hit_actor_with_laser_emission(void* origin, void* contact_point, void* actor)
 {
-    battle_apply_attack_hit(self->unk338, actor, contact_point, self->attack_kind, self->attack_index, origin, 256.0f * self->power_rate, 0, 0);
+    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)actor, (const FieldVec4A*)contact_point, attack_kind, attack_index, (const FieldVec4A*)origin, 256.0f * power_rate, 0, 0);
 }
 
 struct Battle2D8520Object2
@@ -141,7 +127,7 @@ void BattleLaserEmissionEffect::update()
     FieldVec4A beam_end;
     FieldVec4A blast_center;
 
-    if (!!has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (!!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
@@ -183,7 +169,7 @@ void BattleLaserEmissionEffect::update()
         beam_end.y = end_node->unkac;
         beam_end.z = end_node->unkbc;
         beam_end.w = 1.0f;
-        test_effect_line_hit((Battle3B4C50Object*)&unk290, &beam_start, &beam_start, &beam_end, 3, 12.0f);
+        ((BattleEffectOwner*)(&pool))->test_effect_line_hit(&beam_start, &beam_start, &beam_end, 3, 12.0f);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 35.0f))
         {
@@ -204,7 +190,7 @@ void BattleLaserEmissionEffect::update()
     case 3:
         blast_center = position;
         blast_center.y -= 80.0f;
-        test_effect_hit((Battle3B5870Object*)&unk290, &blast_center, 0xF, 8);
+        ((BattleEffectOwner*)(&pool))->test_effect_hit(&blast_center, 0xF, 8);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 84.0f))
         {
@@ -222,7 +208,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 5:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
             return;
@@ -230,7 +216,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 6:
-        stop_effect_emitters(&unk290);
+        stop_effect_emitters(&pool);
         float time = timer + g_frame_ticks;
         timer = time;
 
@@ -290,26 +276,25 @@ void* func_002D89B0(Battle2D89B0Object* self)
 
 /**
  * @brief Stop Laser Emission: release its sounds and end the beam quickly if it has just started.
- * @param self Maria.
  */
-void stop_laser_emission(BattleMariaActor* self)
+void BattleMariaActor::stop_laser_emission()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->ability_effect.object;
+        BattleEffect* effect = ability_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->ability_effect.is_registered();
+            bool is_loaded = ability_effect.is_registered();
 
             if (is_loaded && effect->state <= 1)
             {
@@ -317,12 +302,12 @@ void stop_laser_emission(BattleMariaActor* self)
                 effect->timer = 0.0f;
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -433,7 +418,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -540,9 +525,9 @@ void update_laser_emission_skill(Battle2D8AD0Object4* self)
     switch (self->unk570)
     {
     case 0:
-        stop_maria_skill_effects((BattleMariaActor*)self);
+        ((BattleMariaActor*)self)->stop_maria_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
@@ -553,7 +538,7 @@ void update_laser_emission_skill(Battle2D8AD0Object4* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5));
         Battle2D8AD0Object2* made = (Battle2D8AD0Object2*)new (0) BattleLaserEmissionEffect;
         Battle2D8AD0Object2* effect = made;
@@ -567,7 +552,7 @@ void update_laser_emission_skill(Battle2D8AD0Object4* self)
             effect->unk358 = 2;
             effect->unk35c = ability;
             effect->unk458 = 0;
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
             effect->unk60 = start_position = self->unk60;
             effect->unk90 = start_rotation = self->unk90;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, 2);

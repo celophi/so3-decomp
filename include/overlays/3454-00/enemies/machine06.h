@@ -11,7 +11,6 @@ struct Battle330370Object5;
 class FieldVec4A;
 struct Battle330370Object7;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle330610Object4;
 class FieldVec4A;
 struct Battle330830Object5;
@@ -38,6 +37,8 @@ public:
 
     virtual void update_special_attack_1();
 
+    void drop_machine06_bomb(Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation, FieldVec4A* direction, FieldVec4A* velocity);
+
     s32 variant;
     BattleObjectRef<BattleEffect> flame_effect;
     u8 hit_delays[0x2C];
@@ -50,8 +51,6 @@ public:
     s32 sound_handle;
     u8 unk2fec[0x4];
 };
-
-void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation, FieldVec4A* direction, FieldVec4A* velocity);
 
 /**
  * @brief Hit every opponent near a point.

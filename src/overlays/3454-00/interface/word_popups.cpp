@@ -1,15 +1,6 @@
 #include "overlays/3454-00/interface/word_popups.h"
 #include "overlays/3454-00/outside_functions.h"
 
-struct Battle23E7B0Image
-{
-    u32 unk00;
-    u32 unk04;
-    u16 unk08;
-    u16 unk0a;
-    u8 unk0c;
-};
-
 struct Battle23E7B0Buffer
 {
     s32 unk00;
@@ -88,9 +79,9 @@ static inline u32 scale_alpha_23E7B0(u32 color, float factor)
  * @param index Image index.
  * @return Image record.
  */
-static inline Battle23E7B0Image* get_image_23E7B0(BattleState* manager, s32 index)
+static inline BattleImageRegion* get_image_23E7B0(BattleState* manager, s32 index)
 {
-    return &((Battle23E7B0Image*)manager->status->image_table->unk04)[index];
+    return &((BattleImageRegion*)manager->status->image_table->unk04)[index];
 }
 
 /**
@@ -167,16 +158,16 @@ void draw_word_popups(Battle23E7B0Drawer* self)
         color = scale_color_23E7B0(scale_alpha_23E7B0(color, alpha), factor);
         *packet++ = 0x256;
         set_color((u32*)packet++, color);
-        Battle23E7B0Image* image = get_image_23E7B0(g_battle, entry->unk04);
-        width = 1.2f * ((float)(u32)image->unk08 * self->unka8);
-        height = 1.1f * (0.5f * (float)(u32)image->unk0a * self->unkac);
+        BattleImageRegion* image = get_image_23E7B0(g_battle, entry->unk04);
+        width = 1.2f * ((float)(u32)image->width * self->unka8);
+        height = 1.1f * (0.5f * (float)(u32)image->height * self->unkac);
         x = screen.x;
         x -= 0.5f * width;
         y = screen.y;
         y -= 0.5f * height;
-        set_uv((float*)packet++, image->unk00);
+        set_uv((float*)packet++, image->uv_start);
         *packet++ = pack_position(x, y, 0xFFF285);
-        set_uv((float*)packet++, image->unk04);
+        set_uv((float*)packet++, image->uv_end);
         *packet++ = pack_position((s32)(x + width), (s32)(y + height), 0xFFF285);
 
         if (entry->unk08 == 4)
@@ -184,15 +175,15 @@ void draw_word_popups(Battle23E7B0Drawer* self)
             s8 text[8];
             func_0010D710(text, entry->unk0c * 100 / 16, 0, 32);
             s32 count = func_0013CA60(text);
-            Battle23E7B0Image* glyph;
+            BattleImageRegion* glyph;
             float glyph_width;
             float glyph_height;
-            glyph_width = 1.25f * ((float)(u32)((Battle23E7B0Image*)g_battle->status->image_table->unk04)[30].unk08 * self->unka8) - 3.0f;
+            glyph_width = 1.25f * ((float)(u32)((BattleImageRegion*)g_battle->status->image_table->unk04)[30].width * self->unka8) - 3.0f;
 
             for (s32 j = 0; j < count; j++)
             {
                 glyph = get_image_23E7B0(g_battle, text[j] - 28);
-                glyph_width += 1.25f * ((float)(u32)glyph->unk08 * self->unka8);
+                glyph_width += 1.25f * ((float)(u32)glyph->width * self->unka8);
                 glyph_width -= 3.0f;
             }
 
@@ -206,12 +197,12 @@ void draw_word_popups(Battle23E7B0Drawer* self)
                 *packet++ = 0x256;
                 set_color((u32*)packet++, color);
                 glyph = get_image_23E7B0(g_battle, text[j] - 28);
-                glyph_width = 1.25f * ((float)(u32)glyph->unk08 * self->unka8);
-                glyph_height = 1.25f * (0.5f * (float)(u32)glyph->unk0a * self->unkac);
+                glyph_width = 1.25f * ((float)(u32)glyph->width * self->unka8);
+                glyph_height = 1.25f * (0.5f * (float)(u32)glyph->height * self->unkac);
                 float top = bottom - glyph_height;
-                set_uv((float*)packet++, glyph->unk00);
+                set_uv((float*)packet++, glyph->uv_start);
                 *packet++ = pack_position(left, top, 0xFFF285);
-                set_uv((float*)packet++, glyph->unk04);
+                set_uv((float*)packet++, glyph->uv_end);
                 *packet++ = pack_position((s32)(left + glyph_width), (s32)(top + glyph_height), 0xFFF285);
                 left += glyph_width - 3.0f;
             }
@@ -221,12 +212,12 @@ void draw_word_popups(Battle23E7B0Drawer* self)
             *packet++ = 0x256;
             set_color((u32*)packet++, color);
             glyph = get_image_23E7B0(g_battle, 30);
-            glyph_width = 1.25f * ((float)(u32)glyph->unk08 * self->unka8);
-            glyph_height = 1.25f * (0.5f * (float)(u32)glyph->unk0a * self->unkac);
+            glyph_width = 1.25f * ((float)(u32)glyph->width * self->unka8);
+            glyph_height = 1.25f * (0.5f * (float)(u32)glyph->height * self->unkac);
             bottom -= glyph_height;
-            set_uv((float*)packet++, glyph->unk00);
+            set_uv((float*)packet++, glyph->uv_start);
             *packet++ = pack_position(left, bottom, 0xFFF285);
-            set_uv((float*)packet++, glyph->unk04);
+            set_uv((float*)packet++, glyph->uv_end);
             *packet++ = pack_position((s32)(left + glyph_width), (s32)(bottom + glyph_height), 0xFFF285);
         }
 
@@ -274,7 +265,7 @@ public:
 #pragma push
 #pragma optimization_level 4
 /** @brief Move and fade every word, then draw them. The words end with the battle. */
-void BattleClass15E690::update()
+void BattleWordPopups::update()
 {
     Battle23F670Object3* self = (Battle23F670Object3*)this;
     float ticks = g_battle->frame_ticks;

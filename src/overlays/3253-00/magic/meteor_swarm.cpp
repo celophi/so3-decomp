@@ -22,7 +22,6 @@ struct BattleIndexedData;
 class LibTransform;
 
 struct Battle3B41F0Object2;
-struct Battle3B5AC0Object2;
 struct Battle3C9A30Object;
 
 struct Battle3857B0Object7Bitsd6
@@ -150,7 +149,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
                 if (meteor != 0)
                 {
                     meteor->target = (void*)self->unk58;
-                    meteor->unk338 = self->unk54;
+                    meteor->attacker = self->unk54;
                     static_cast<BattleEffectOwner&>(*meteor).link_owner();
                     meteor->attack_kind = 0;
                     meteor->attack_index = 17;
@@ -174,10 +173,10 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
                     meteor->takes_rotation_direction = 0;
                     vu0_load_vf2(&direction);
                     BattleStage* stage = g_battle->app->stage_holder->stage;
-                    float left = stage->unk1b4;
-                    float right = stage->unk1b8;
-                    float top = stage->unk1bc;
-                    float bottom = stage->unk1c0;
+                    float left = stage->min_x;
+                    float right = stage->max_x;
+                    float top = stage->min_z;
+                    float bottom = stage->max_z;
                     float field_width = 0.85f * (right - left);
                     float field_depth = 0.85f * (bottom - top);
                     float width = 0.5f * field_width;
@@ -224,7 +223,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
 
                     vu0_move_back_along_vf2(&landing_position, 3000.0f, &meteor->position);
                     void* file_index = self->unkd8;
-                    meteor->file_index = (s32)file_index;
+                    meteor->file_index = (BattleIndexedData*)file_index;
                     s32 shape_entry = battle_get_indexed_entry((BattleIndexedData*)file_index, 1);
                     s32 shape_data = battle_copy_aligned(shape_entry, battle_get_indexed_entry((BattleIndexedData*)file_index, 2) - shape_entry);
                     bool has_failed = true;
@@ -238,10 +237,10 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
                             meteor->hit_interval = 20.0f;
                             meteor->hit_mode = 2;
                             has_failed = false;
-                            meteor->unk290 = 2;
-                            meteor->unk294 = slot;
+                            meteor->pool = 2;
+                            meteor->slot = slot;
 
-                            if (allocate_sound_slots((Battle3B5AC0Object2*)&meteor->unk290, 1) != 0)
+                            if (allocate_sound_slots((BattleEffectOwner*)&meteor->pool, 1) != 0)
                             {
                                 LibTransform* emitter = meteor->sound_emitter;
                                 s32 sound = resident_sound_play_at(g_sound, 0x1A1, emitter, 0, 0, 0x7F, 0);
@@ -352,7 +351,7 @@ void BattleMeteorSwarmMeteor::update()
     FieldVec4A position;
     FieldVec4A shake;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C4A60((Battle3C9480Object4*)this);
 
@@ -375,11 +374,11 @@ void BattleMeteorSwarmMeteor::update()
                 if (explosion != 0)
                 {
                     explosion->target = this->target;
-                    explosion->unk338 = unk338;
+                    explosion->attacker = attacker;
                     static_cast<BattleEffectOwner&>(*explosion).link_owner();
                     set_attack(explosion, attack_kind, attack_index);
                     explosion->position = position;
-                    BattleIndexedData* files = (BattleIndexedData*)file_index;
+                    BattleIndexedData* files = file_index;
                     s32 shape_entry = battle_get_indexed_entry(files, 3);
                     s32 shape_data = battle_copy_aligned(shape_entry, battle_get_indexed_entry(files, 4) - shape_entry);
                     bool has_failed = true;
@@ -394,13 +393,13 @@ void BattleMeteorSwarmMeteor::update()
 
                             if (slot >= 0)
                             {
-                                explosion->unk290 = 2;
-                                explosion->unk294 = slot;
+                                explosion->pool = 2;
+                                explosion->slot = slot;
                                 has_failed = false;
                                 explosion->hit_interval = 20.0f;
                                 add_attack_window((Battle3C8390Object2*)explosion, 4, 0.0f, 50.0f);
 
-                                if (allocate_sound_slots((Battle3B5AC0Object2*)&explosion->unk290, 1) != 0)
+                                if (allocate_sound_slots((BattleEffectOwner*)&explosion->pool, 1) != 0)
                                 {
                                     s32 sound = resident_sound_play_at(g_sound, 0x184, explosion->sound_emitter, 0, 0, 0x7F, 0);
                                     set_magic_sound(*explosion, 0, sound);

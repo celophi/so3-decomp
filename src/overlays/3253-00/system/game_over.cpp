@@ -572,7 +572,7 @@ s32 set_up_game_over_screen(Battle209260Object6* self)
     self->unk12d = 0;
     self->unk11c = 0;
     self->unk120 = 0;
-    ((BattleCamera*)g_battle->app->camera)->display_scale = 0.16f;
+    g_battle->app->camera->display_scale = 0.16f;
     self->unk10c = 0x3E23D70A;
     s32 victory_motion = g_battle->unk2f;
 

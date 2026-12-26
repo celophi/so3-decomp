@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class Battle38E0A0Object2;
-class Battle38E0A0Object4;
+class LibLight;
 class BattleMagicScript;
 struct Battle38EF70Object3;
 
@@ -27,10 +27,10 @@ public:
     FieldVec4A middle_point;
     FieldVec4A goal;
     FieldVec4A next_position;
-    void* unk490;
+    void* sequencer;
     void* curve;
     void* glow;
-    Battle38E0A0Object4* light;
+    LibLight* light;
     Battle38EF70Object3* unk4a0;
     BattleModelEffect* hit_effect;
     s32 hit_effect_data;

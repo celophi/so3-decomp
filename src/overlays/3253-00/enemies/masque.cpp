@@ -124,7 +124,7 @@ void BattleMasqueActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        unk542_bits.has_experience_bonus = 1;
+        suppresses_hits = 1;
         loop_motion_section(this, 0x270F, 1, 1, 0);
         action_step++;
         break;
@@ -135,7 +135,7 @@ void BattleMasqueActor::update_skill_4()
         if (distance_squared.unk00 <= 52900.0f)
         {
             set_motion(0xCB, 0.0f, 0, 0);
-            unk542_bits.has_experience_bonus = 0;
+            suppresses_hits = 0;
             action_step++;
         }
         else
@@ -496,7 +496,7 @@ void BattleMasqueActor::update()
     FieldVec4A color2;
     FieldVec4A distance_squared;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleState* battle = g_battle;
         BattleStatus* status = battle->status;
@@ -639,8 +639,8 @@ void BattleMasqueActor::on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 13)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     reset_enemy_plan_on_state_change(this, new_state, previous_state);

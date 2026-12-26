@@ -24,26 +24,25 @@ float func_004CCBE0(void* object0, void* object1);
 
 /**
  * @brief Stop Current Knuckle early. The attack only fades if its last punch has not come yet.
- * @param self Actor to work on.
  */
-void stop_cliff_current_knuckle(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_current_knuckle()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
-    BattleEffect* effect = self->skill_effect.object;
+    BattleEffect* effect = skill_effect.object;
 
     if (effect != 0)
     {
-        if (battle_get_part_frame(&self->part_set) < 77.0f)
+        if (battle_get_part_frame(&part_set) < 77.0f)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -51,11 +50,11 @@ void stop_cliff_current_knuckle(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
             return;
         }
 
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -228,7 +227,7 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         self->unk2ec0 = 0;
         void* old_sequencer = (void*)self->unkbb8;
@@ -240,7 +239,7 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
         }
 
         self->unkbb8 = (int)battle_start_sequencer(
-            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]),
+            self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]),
                                                   (s32)5));
         break;
     case 1:
@@ -249,7 +248,7 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
         settings.unk1c = 0;
         settings.unk14 = 0;
         settings.unk18 = 0;
-        s32 skill_data = (s32)&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        s32 skill_data = (s32)&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         settings.unk04 = 0;
         settings.unk08 = 1;
         settings.unk0c = 2;
@@ -289,7 +288,7 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
     case 2:
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 33.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.050000004f);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.050000004f);
             self->unk570++;
         }
 
@@ -323,7 +322,7 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
     case 4:
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 68.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.083333336f);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.083333336f);
             self->unk570++;
             return;
         }

@@ -10,9 +10,6 @@ class BattleActor;
 
 class BattlePlayerActor;
 
-class Battle230880Object2;
-struct Battle230880Object5;
-
 extern ItemCreationAllocationRecord* D_1B6578;
 
 s32 func_0046B6D0(void* object0, s32 value1);
@@ -21,94 +18,6 @@ struct Battle230880ObjectBits2c
 {
     u8 bit0 : 7;
     u8 bit7 : 1;
-};
-
-struct Battle230880Object5
-{
-    u8 unk00[0x78];
-    Battle230880Object2* unk78[11];
-};
-
-class Battle230880Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual LibCharacterEquipment* func_slotA0();
 };
 
 struct Battle230880Item
@@ -211,18 +120,18 @@ void refresh_party_item_effects(void* self)
     u16 money = 0;
     ((BattleState*)g_battle)->status->party_effects = 0;
     s32 i;
-    Battle230880Object5* party = (Battle230880Object5*)((BattleState*)g_battle)->app->characters;
+    BattleCharacterManager* party = (BattleCharacterManager*)((BattleState*)g_battle)->app->characters;
 
     for (i = 0; i < 0xB; i++)
     {
-        Battle230880Object2* member = party->unk78[i];
+        BattleActor* member = (BattleActor*)party->actors[i];
 
         if (member == 0 || ((BattleActor*)member)->is_enemy == 1)
         {
             continue;
         }
 
-        LibCharacterEquipment* equipment = member->func_slotA0();
+        LibCharacterEquipment* equipment = (LibCharacterEquipment*)member->get_equipment();
 
         if (equipment == 0)
         {
@@ -1503,7 +1412,7 @@ void BattlePlayerActor::refresh_equipment()
     defense_bonus = stat_bonus((const Battle232D70Stat*)&record->encoded_base_defense, record->defense_checksum, record->checksum_salt);
     agility_bonus = stat_bonus((const Battle232D70Stat*)&record->encoded_base_agility, record->agility_checksum, record->checksum_salt);
     hit_bonus = stat_bonus((const Battle232D70Stat*)&record->encoded_base_hit, record->hit_checksum, record->checksum_salt);
-    unk5e0 = intelligence_bonus(record);
+    intelligence_factors = intelligence_bonus(record);
     stamina_bonus =
         half_stat_bonus((const LibCharacterEquipment*)&equipment->encoded_base_stamina, (const s32&)equipment->stamina_checksum, equipment->checksum_salt);
     luck_bonus = half_stat_bonus((const LibCharacterEquipment*)&equipment->encoded_base_luck, (const s32&)equipment->luck_checksum, equipment->checksum_salt);
@@ -1735,7 +1644,7 @@ void count_received_items(BattleTrophies* self, s32 item_count)
             const u8* end = (const u8*)&record->checksum;
             count = record->checksum != (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, end - (const u8*)record) & 0xFFFF)
                         ? 0
-                        : record->unk40 ^ LIB_RECORD_XOR_WORD;
+                        : record->encoded_item_streak ^ LIB_RECORD_XOR_WORD;
             count++;
 
             if (count > BATTLE_COUNT_LIMIT)
@@ -1748,7 +1657,7 @@ void count_received_items(BattleTrophies* self, s32 item_count)
 
             if (record->checksum == (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size) & 0xFFFF))
             {
-                record->unk40 = count ^ LIB_RECORD_XOR_WORD;
+                record->encoded_item_streak = count ^ LIB_RECORD_XOR_WORD;
                 record->key = resident_next_random_word();
                 record->checksum = lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size);
             }
@@ -1765,7 +1674,7 @@ void count_received_items(BattleTrophies* self, s32 item_count)
 
             if (record->checksum == (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size) & 0xFFFF))
             {
-                record->unk40 = LIB_RECORD_XOR_WORD;
+                record->encoded_item_streak = LIB_RECORD_XOR_WORD;
                 record->key = resident_next_random_word();
                 record->checksum = lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size);
             }
@@ -2107,7 +2016,7 @@ void check_damage_trophies(BattleTrophies* self, s32 hp_damage, s32 mp_damage, s
 
     if (is_unhurt != 0)
     {
-        s32 count = checked_count(record, record->unk44);
+        s32 count = checked_count(record, record->encoded_single_blow_streak);
         count++;
 
         if (count > BATTLE_COUNT_LIMIT)
@@ -2115,7 +2024,7 @@ void check_damage_trophies(BattleTrophies* self, s32 hp_damage, s32 mp_damage, s
             count = BATTLE_COUNT_LIMIT;
         }
 
-        set_checked_count(record, record->unk44, count);
+        set_checked_count(record, record->encoded_single_blow_streak, count);
 
         if (!IS_TROPHY_DONE(self, 0x3CE0) && count + 0x7A9 >= 0x7B3)
         {
@@ -2134,7 +2043,7 @@ void check_damage_trophies(BattleTrophies* self, s32 hp_damage, s32 mp_damage, s
     }
     else
     {
-        set_checked_count(record, record->unk44, 0);
+        set_checked_count(record, record->encoded_single_blow_streak, 0);
     }
 }
 
@@ -2165,7 +2074,7 @@ void count_anger(BattleTrophies* self, BattleActor* actor)
 
         count = checksum != (lib_compute_checksum((settings->sealed_record.key * 0x25) & 0xFFFF, record, end - (const u8*)record) & 0xFFFF)
                     ? 0
-                    : record->unk20 ^ LIB_RECORD_XOR_WORD;
+                    : record->encoded_angers ^ LIB_RECORD_XOR_WORD;
         count++;
 
         if (count > BATTLE_COUNT_LIMIT)
@@ -2178,7 +2087,7 @@ void count_anger(BattleTrophies* self, BattleActor* actor)
 
         if (record->checksum == (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size) & 0xFFFF))
         {
-            record->unk20 = count ^ LIB_RECORD_XOR_WORD;
+            record->encoded_angers = count ^ LIB_RECORD_XOR_WORD;
             record->key = resident_next_random_word();
             record->checksum = lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size);
         }
@@ -2357,7 +2266,7 @@ void count_incapacitation(BattleTrophies* self, BattleActor* actor)
 
         count = checksum != (lib_compute_checksum((settings->sealed_record.key * 0x25) & 0xFFFF, record, end - (const u8*)record) & 0xFFFF)
                     ? 0
-                    : record->unk10 ^ LIB_RECORD_XOR_WORD;
+                    : record->encoded_incapacitations ^ LIB_RECORD_XOR_WORD;
 
         count++;
 
@@ -2371,7 +2280,7 @@ void count_incapacitation(BattleTrophies* self, BattleActor* actor)
 
         if (record->checksum == (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size) & 0xFFFF))
         {
-            record->unk10 = count ^ LIB_RECORD_XOR_WORD;
+            record->encoded_incapacitations = count ^ LIB_RECORD_XOR_WORD;
             record->key = resident_next_random_word();
             record->checksum = lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size);
         }
@@ -2442,7 +2351,7 @@ void count_escape(BattleTrophies* self)
         }
 
         s32 streak;
-        streak = record->checksum != (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size) & 0xFFFF) ? 0 : record->unk48 ^ LIB_RECORD_XOR_WORD;
+        streak = record->checksum != (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size) & 0xFFFF) ? 0 : record->encoded_escape_streak ^ LIB_RECORD_XOR_WORD;
         streak++;
 
         if (streak > BATTLE_COUNT_LIMIT)
@@ -2452,7 +2361,7 @@ void count_escape(BattleTrophies* self)
 
         if (record->checksum == (lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size2) & 0xFFFF))
         {
-            record->unk48 = streak ^ LIB_RECORD_XOR_WORD;
+            record->encoded_escape_streak = streak ^ LIB_RECORD_XOR_WORD;
             record->key = resident_next_random_word();
             record->checksum = lib_compute_checksum((record->key * 0x25) & 0xFFFF, record, size2);
         }
@@ -2500,7 +2409,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
 
     if (actor->is_player_controlled() != 0)
     {
-        s32 wins = checked_count(record, record->unk18);
+        s32 wins = checked_count(record, record->encoded_killing_blows);
         wins++;
 
         if (wins > BATTLE_COUNT_LIMIT)
@@ -2508,7 +2417,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
             wins = BATTLE_COUNT_LIMIT;
         }
 
-        set_checked_count(record, record->unk18, wins);
+        set_checked_count(record, record->encoded_killing_blows, wins);
 
         if (!IS_TROPHY_DONE(self, 0x3C0B) && wins + 0x3344 >= 0x334E)
         {
@@ -2535,7 +2444,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
             award_trophy_at(self, 0x3C0F, &actor->position, 0xC0, 0xEA, 5);
         }
 
-        s32 streak = checked_count(record, record->unk30);
+        s32 streak = checked_count(record, record->encoded_killing_blow_streak);
         streak++;
 
         if (streak > BATTLE_COUNT_LIMIT)
@@ -2543,7 +2452,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
             streak = BATTLE_COUNT_LIMIT;
         }
 
-        set_checked_count(record, record->unk30, streak);
+        set_checked_count(record, record->encoded_killing_blow_streak, streak);
 
         if (!IS_TROPHY_DONE(self, 0x3CD0) && streak + 0x2C8 >= 0x2D2)
         {
@@ -2562,7 +2471,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
     }
     else
     {
-        set_checked_count(record, record->unk30, 0);
+        set_checked_count(record, record->encoded_killing_blow_streak, 0);
     }
 
     if (self->hp_damage_taken == 0 && self->mp_damage_taken == 0 && !IS_TROPHY_DONE(self, 0x3C24))
@@ -2572,7 +2481,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
 
     if (self->hp_damage_taken == 0 && self->mp_damage_taken == 0)
     {
-        s32 untouched_count = checked_count(record, record->unk24);
+        s32 untouched_count = checked_count(record, record->encoded_no_damage_win_streak);
         untouched_count++;
 
         if (untouched_count > BATTLE_COUNT_LIMIT)
@@ -2580,7 +2489,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
             untouched_count = BATTLE_COUNT_LIMIT;
         }
 
-        set_checked_count(record, record->unk24, untouched_count);
+        set_checked_count(record, record->encoded_no_damage_win_streak, untouched_count);
 
         if (!IS_TROPHY_DONE(self, 0x3CC8) && untouched_count + 0x144 >= 0x14E)
         {
@@ -2599,7 +2508,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
     }
     else
     {
-        set_checked_count(record, record->unk24, 0);
+        set_checked_count(record, record->encoded_no_damage_win_streak, 0);
     }
 
     switch (self->battle_id)
@@ -3007,7 +2916,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
             break;
         }
 
-        s32 solo_count = checked_count(record, record->unk28);
+        s32 solo_count = checked_count(record, record->encoded_solo_win_streak);
         solo_count++;
 
         if (solo_count > BATTLE_COUNT_LIMIT)
@@ -3015,7 +2924,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
             solo_count = BATTLE_COUNT_LIMIT;
         }
 
-        set_checked_count(record, record->unk28, solo_count);
+        set_checked_count(record, record->encoded_solo_win_streak, solo_count);
 
         if (!IS_TROPHY_DONE(self, 0x3CCB) && solo_count + 0x22C >= 0x25E)
         {
@@ -3038,7 +2947,7 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
         award_trophy_at(self, 0x3CFA, &actor->position, 0x100, 0x138, 5);
     }
 
-    set_checked_count(record, record->unk48, 0);
+    set_checked_count(record, record->encoded_escape_streak, 0);
 }
 
 /**
@@ -3080,7 +2989,7 @@ void count_defeated_enemy(BattleTrophies* self, BattleActor* enemy)
 
     count = checksum != (lib_compute_checksum((settings->sealed_record.key * 0x25) & 0xFFFF, record, end - (const u8*)record) & 0xFFFF)
                 ? 0
-                : record->unk08 ^ LIB_RECORD_XOR_WORD;
+                : record->encoded_enemies_defeated ^ LIB_RECORD_XOR_WORD;
     count++;
 
     if (count > BATTLE_COUNT_LIMIT)
@@ -3088,7 +2997,7 @@ void count_defeated_enemy(BattleTrophies* self, BattleActor* enemy)
         count = BATTLE_COUNT_LIMIT;
     }
 
-    set_checked_count(record, record->unk08, count);
+    set_checked_count(record, record->encoded_enemies_defeated, count);
 
     s32 party_level = 0;
     s32 man_count = 0;

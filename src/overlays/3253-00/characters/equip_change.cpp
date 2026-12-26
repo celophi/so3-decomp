@@ -131,9 +131,9 @@ void set_model_render_mode(BattleModelObject* self, u8 value);
  *
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void BattleClass15EF30::update()
+void BattleWeaponChanger::update()
 {
-    BattleClass15EF30* self = (BattleClass15EF30*)this;
+    BattleWeaponChanger* self = (BattleWeaponChanger*)this;
     Battle263530Object7* actor;
     Battle263530Object8* motions;
     s32 motion_count;
@@ -144,7 +144,7 @@ void BattleClass15EF30::update()
     {
         actor = self->unk1c;
         release_motion_set((BattlePartSet*)actor->unk1f0);
-        free_tint_palettes((Battle2817A0Object2*)actor);
+        free_tint_palettes((BattleActor*)actor);
         resident_decode_resource_block(g_resident_resource_decoder, self->unk20, (void*)self->unk24, 0);
         Battle263530Object* joint = (Battle263530Object*)actor->unk214;
         s32 joint_index = 0;
@@ -384,11 +384,14 @@ public:
     u8 unk294[0x294];
     void* unk528;
     u8 unk52c[0x16];
-    union
-    {
-        u8 unk542;
-        BattleFlagBits unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x641];
     LibCharacterRecord* unkb84;
     u8 unkb88[0x34];
@@ -550,7 +553,7 @@ void update_equipment_change(Battle2639A0Object4* self)
 
         if (self->unk2a >= 4)
         {
-            create_tint_palettes((Battle281180Object14*)self->unk14);
+            create_tint_palettes((BattleActor*)self->unk14);
             self->unk14->func_slot64();
             self->unk2a = 0;
             self->unk28++;
@@ -593,7 +596,7 @@ void update_equipment_change(Battle2639A0Object4* self)
         self->unk1c->func_slot10();
         g_battle->status->unk08_bits.is_changing_equipment = 0;
         self->unk14->func_slot100();
-        self->unk14->unk542_bits.is_countered = 0;
+        self->unk14->is_changing_equipment = 0;
         lib_object_detach_owner(self);
         self->func_slot10();
         return;
@@ -744,11 +747,14 @@ public:
     virtual void func_slotC8();
 
     u8 unk04[0x53E];
-    union
-    {
-        u8 unk542;
-        BattleFlagBits unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x641];
     LibCharacterRecord* unkb84;
     u8 unkb88[0x171];
@@ -967,17 +973,17 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
 
     s16 type = actor->unkb84->character_id;
 
-    if (type == 1 && g_battle->status->unk09_bits.bit4)
+    if (type == 1 && g_battle->status->unk09_bits.has_alternate_fayt_steps)
     {
         return 0;
     }
 
-    if (type == 2 && g_battle->status->unk09_bits.bit2)
+    if (type == 2 && g_battle->status->unk09_bits.has_alternate_fayt_weapon)
     {
         return 0;
     }
 
-    self->unk1c = (Battle263ED0Object10*)new (113, D_3E1400) BattleClass15EF30;
+    self->unk1c = (Battle263ED0Object10*)new (113, D_3E1400) BattleWeaponChanger;
 
     if (self->unk1c == 0)
     {
@@ -987,7 +993,7 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
     g_update_list->append_node(self->unk1c, -1);
     self->unk14 = actor;
     actor->unkcf9 = kind;
-    actor->unk542_bits.is_countered = 1;
+    actor->is_changing_equipment = 1;
     g_battle->status->unk08_bits.is_changing_equipment = 1;
     self->unk20 = g_battle->app->menu->texture_buffer;
     start(self->unk1c, actor, self->unk20);

@@ -28,10 +28,7 @@ struct Battle210530Object3;
 struct Battle210530Object4;
 struct Battle210530Object5;
 struct Battle210530Object7;
-struct Battle210CF0Object;
 class Battle211090Object7;
-struct Battle273110Object4;
-struct Battle273110Object5;
 struct Battle39EF50Object2;
 struct Battle39EF80Object2;
 struct Battle39EFE0Object3;
@@ -918,36 +915,15 @@ static inline void set_target(BattleState* state, Battle20EFD0Object3* target)
 }
 
 /**
- * @brief Move the selection to the nearest actor in the direction of the pressed button. A selection that is down
- * moves to the nearest other actor.
- * @param self Target selector.
+ * @brief Choose the nearest actor in the direction of the pressed button, or the nearest other actor when the selected one is down.
+ * @param self Target selector; receives the new selection.
+ * @param positions Screen position of every actor.
+ * @param current Index of the selected actor.
+ * @param pressed Newly pressed buttons.
+ * @param moved Set when the selection has changed.
  */
-void move_target_selection(Battle20EFD0Object2* self)
+static inline void select_nearest_target(Battle20EFD0Object2* self, const FieldVec4A* positions, s32 current, s32 pressed, bool& moved)
 {
-    FieldVec4A positions[11];
-    vu0_load_matrix(g_battle->app->screen_matrix);
-
-    for (s32 i = 0; i < self->unk1ac; i++)
-    {
-        Battle20EFD0Object3* character = self->unk130[i];
-        FieldVec4A position = character->position();
-        FieldVec4A screen;
-        float height = character->unk6a0;
-        position.y -= 10.0f + height;
-        vu0_start_microprogram_vf5(&position);
-        vu0_wait_microprogram();
-        vu0_read_vf6(&screen);
-        screen.x -= 2048.0f;
-        screen.y -= 2048.0f;
-        screen.z = 1.0f;
-        screen.w = 1.0f;
-        positions[i] = screen;
-    }
-
-    s32 current = self->unk1b0;
-    s32 pressed = repeated_buttons(g_battle->pads);
-    bool moved = false;
-
     if ((pressed & 0xF0) || self->unk1e1 != 0)
     {
         s32 direction;
@@ -1046,7 +1022,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
             if (found == false)
             {
-                goto done;
+                return;
             }
 
             count = 0;
@@ -1143,8 +1119,41 @@ void move_target_selection(Battle20EFD0Object2* self)
             moved = true;
         }
     }
+}
 
-done:
+/**
+ * @brief Move the selection to the nearest actor in the direction of the pressed button. A selection that is down
+ * moves to the nearest other actor.
+ * @param self Target selector.
+ */
+void move_target_selection(Battle20EFD0Object2* self)
+{
+    FieldVec4A positions[11];
+    vu0_load_matrix(g_battle->app->screen_matrix);
+
+    for (s32 i = 0; i < self->unk1ac; i++)
+    {
+        Battle20EFD0Object3* character = self->unk130[i];
+        FieldVec4A position = character->position();
+        FieldVec4A screen;
+        float height = character->unk6a0;
+        position.y -= 10.0f + height;
+        vu0_start_microprogram_vf5(&position);
+        vu0_wait_microprogram();
+        vu0_read_vf6(&screen);
+        screen.x -= 2048.0f;
+        screen.y -= 2048.0f;
+        screen.z = 1.0f;
+        screen.w = 1.0f;
+        positions[i] = screen;
+    }
+
+    s32 current = self->unk1b0;
+    s32 pressed = repeated_buttons(g_battle->pads);
+    bool moved = false;
+
+    select_nearest_target(self, positions, current, pressed, moved);
+
     if (current != self->unk1b0)
     {
         s32 message = self->unk130[self->unk1b0]->unkb84->character_id;
@@ -1224,7 +1233,7 @@ void finish_target_selection(BattleTargetSelector* self)
 
         self->unk1c0 = 56.0f;
         self->is_active = 0;
-        BattleData_18_80* radar = g_battle->app->radar;
+        BattleRadar* radar = g_battle->app->radar;
 
         if (radar != 0)
         {
@@ -1454,7 +1463,7 @@ void BattleTargetSelector::update()
                             set_range_display_radius((Battle39EFE0Object3*)self->unk168, 0.0f);
                         }
 
-                        BattleData_18_80* radar = g_battle->app->radar;
+                        BattleRadar* radar = g_battle->app->radar;
 
                         if (radar != 0)
                         {
@@ -2016,7 +2025,7 @@ void list_selectable_targets(Battle210530Object2* self)
             {
                 found = true;
             }
-            else if ((flags & 2) && candidate->side == 1 && !(character_flags((LibCharacterRecord*)candidate->unkb84) & 1))
+            else if ((flags & 2) && candidate->side == 1 && !(character_flags(candidate->unkb84) & 1))
             {
                 found = true;
             }
@@ -2049,7 +2058,7 @@ void list_selectable_targets(Battle210530Object2* self)
 
         if ((flags & 3) == 2)
         {
-            find_nearest_actor((BattleCharacterManager*)self->unk12c, (Battle273110Object4*)member, (Battle273110Object5*)&selected, 2);
+            find_nearest_actor((BattleCharacterManager*)self->unk12c, (BattleActor*)member, (BattleActor**)&selected, 2);
         }
         else
         {
@@ -2138,7 +2147,7 @@ void list_selectable_targets(Battle210530Object2* self)
                 radius = 75.0f;
             }
 
-            move_range_display((Battle39F140Object3*)range_marker, (FieldVec4A*)self->unk210);
+            move_range_display((Battle39F140Object3*)range_marker, self->unk210);
             set_range_display_radius((Battle39EFE0Object3*)range_marker, radius);
             set_range_display_speed((Battle39EF80Object2*)range_marker, 0.3f);
             range_marker->unk58 = 0;
@@ -2285,7 +2294,7 @@ void step_target_mode(BattleTargetSelector* self)
 struct Battle210CF0Object2
 {
     u8 unk00[0x164];
-    Battle210CF0Object* unk164;
+    LibWidget* unk164;
     u8 unk168[0x4];
     s32 unk16c[11];
     s32 unk198;
@@ -2306,16 +2315,6 @@ struct Battle210CF0Object2
     s8 unk1e7;
     s8 unk1e8;
     u8 unk1e7_old[0x5];
-};
-
-struct Battle210CF0Object
-{
-    u8 unk00[0x1C];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x1C];
-    s8 unk3c;
-    s8 unk3d;
 };
 
 /**
@@ -2464,14 +2463,14 @@ void start_target_selection(Battle210CF0Object2* self, s8 kind, s32 allowed, s32
 
     self->unk1a8 = mode_count;
     self->unk1c8 = -240.0f;
-    Battle210CF0Object* hint_text = self->unk164;
+    LibWidget* hint_text = self->unk164;
 
     if (hint_text != 0)
     {
-        hint_text->unk18 = -300.0f + self->unk1c8;
-        hint_text->unk1c = 68.0f;
-        hint_text->unk3c = 1;
-        hint_text->unk3d = 1;
+        hint_text->rect.x = -300.0f + self->unk1c8;
+        hint_text->rect.y = 68.0f;
+        hint_text->needs_redraw = 1;
+        hint_text->enabled = 1;
     }
 
     self->unk198 = 0;
@@ -2670,10 +2669,10 @@ BattleTargetSelector::BattleTargetSelector() : BattleScreenCallbackPass(1)
     init_shaded_quad_tag((GsGifTag*)self->unke8);
     init_flat_quad_tag((GsGifTag*)self->unkf8);
     init_sprite_tag((GsGifTag*)self->unk108);
-    BattleData_4* settings = g_battle->settings;
-    self->unk1d8 = settings->unk00;
-    self->unk1da = settings->unk02;
-    self->unk1dc = settings->unk06;
+    LibSystemSettings* settings = g_battle->settings;
+    self->unk1d8 = settings->confirm_buttons;
+    self->unk1da = settings->cancel_buttons;
+    self->unk1dc = settings->extra_buttons;
     LibTextWidget* name_text;
     LibCharacterRecord** records = g_battle->app->enemy_records;
     self->unk160 = 0;

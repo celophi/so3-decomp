@@ -134,65 +134,6 @@ public:
     virtual void func_slot2C();
 };
 
-class Battle33EAB0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle33EAB0Object4
 {
     s32 unk00;
@@ -231,22 +172,22 @@ s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* ha
         shot2->unk298 = 1;
         shot2->unk29c = 0x44BB8000;
         set_hit_flash((Battle3B4160Object*)&shot2->unk290, 0x21, 0);
-        Battle33EAB0Object3* body_joint = (Battle33EAB0Object3*)self->body_joint;
+        LibTransform* body_joint = self->body_joint;
 
         if (body_joint == 0)
         {
             func_115C20(378, D_3E7708, 0x18A9A, 0, 0, 0, 0);
         }
 
-        if (body_joint->unk61 == 0)
+        if (body_joint->matrix_ready == 0)
         {
-            body_joint->func_slot60();
+            body_joint->update_transform_matrix();
         }
 
         void* records = &((BattleEnemyActor*)self)->effect_records;
-        joint_position.x = body_joint->unk9c;
-        joint_position.y = body_joint->unkac;
-        joint_position.z = body_joint->unkbc;
+        joint_position.x = body_joint->transform.m[0][3];
+        joint_position.y = body_joint->transform.m[1][3];
+        joint_position.z = body_joint->transform.m[2][3];
         joint_position.w = 1.0f;
         joint_position.y -= 80.0f;
         shot2->unk60 = joint_position;
@@ -272,7 +213,7 @@ s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* ha
                 shot2->unk510 = self;
                 shot2->unk4f8 = 0;
                 has_failed = 0;
-                resident_sound_play_at(g_sound, 352, (LibTransform*)body_joint, 0, 0, 0x7F, -0x3E8);
+                resident_sound_play_at(g_sound, 352, body_joint, 0, 0, 0x7F, -0x3E8);
             }
         }
     }
@@ -422,7 +363,7 @@ void BattleNovasBlazeActor::update_skill_1()
                 func_115C20(305, D_3E7708, 0x18A9A, 0, 0, 0, 0);
             }
 
-            get_direction_between_nodes(this, (Battle27C5C0Object*)node, (Battle27C5C0Object2*)this->target->sound_emitter, &direction);
+            get_direction_between_nodes(this, (LibTransform*)node, (LibTransform*)this->target->sound_emitter, &direction);
 
             Battle33F000Object2* shot = this->shot.get();
 

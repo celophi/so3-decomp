@@ -1,6 +1,7 @@
 #include "overlays/3253-00/magic/press_object.h"
 #include "overlays/3253-00/magic/magic_common.h"
 #include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3253-00/interface/effect_manager.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -22,39 +23,9 @@ class BattleActor;
 struct BattlePartSet;
 
 struct Battle265660Object3;
-struct Battle39FAD0Object6;
 struct Battle3ACC50Object;
 struct Battle3B1520Object;
-class Battle3B1590Object;
 struct Battle3B1590Object2;
-
-struct Battle384190Layer
-{
-    Battle384190Layer()
-    {
-    }
-
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle384190Particles
-{
-    Battle384190Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
 
 struct Battle384190Object5
 {
@@ -126,13 +97,13 @@ struct Battle384190Object7Made : Battle384190Object7Init
  */
 void BattlePressEffect::update()
 {
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     float time = this->timer;
     this->timer = time + D_1B66B4;
 
@@ -191,11 +162,11 @@ void BattlePressEffect::update()
                         if (slot >= 0)
                         {
                             smoke->ends_itself = 1;
-                            smoke->unk298 = 3;
-                            smoke->unk29c = 0;
+                            smoke->end_mode = 3;
+                            smoke->end_limit = 0;
                             smoke->waits_for_particles = 1;
-                            smoke->unk290 = 2;
-                            smoke->unk294 = slot;
+                            smoke->pool = 2;
+                            smoke->slot = slot;
                             has_failed = false;
                         }
                     }
@@ -221,32 +192,32 @@ void BattlePressEffect::update()
                 size.x = 1500.0f;
                 end_size.y = 2000.0f;
                 end_size.x = 2000.0f;
-                Battle384190Particles wave_settings;
-                Battle384190Layer* wave_layer = wave_settings.layers;
-                wave_layer->unk30 = -400.0f;
-                wave_layer->unk34 = -250.0f;
-                wave_layer->unk38 = 200.0f;
-                wave_layer->unk3c = 0;
+                BattleMultiWaveSettings wave_settings;
+                BattleWaveRing* wave_layer = wave_settings.rings;
+                wave_layer->alpha_speed = -400.0f;
+                wave_layer->alpha_acceleration = -250.0f;
+                wave_layer->radius = 200.0f;
+                wave_layer->height = 0;
                 wave_layer->color = 0x70FFFFFF;
-                wave_layer->size = size;
-                wave_layer->end_size = end_size;
+                wave_layer->velocity = size;
+                wave_layer->acceleration = end_size;
                 wave_layer++;
-                wave_layer->unk30 = -400.0f;
-                wave_layer->unk34 = -250.0f;
-                wave_layer->unk38 = 0.0f;
-                wave_layer->unk3c = 0;
+                wave_layer->alpha_speed = -400.0f;
+                wave_layer->alpha_acceleration = -250.0f;
+                wave_layer->radius = 0.0f;
+                wave_layer->height = 0;
                 wave_layer->color = 0;
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 1000.0f;
-                wave_layer->size = size;
-                wave_layer->end_size = end_size;
+                wave_layer->velocity = size;
+                wave_layer->acceleration = end_size;
                 wave_settings.position = position;
                 wave_settings.position.y = -15.0f;
-                wave_settings.unkb0 = 0x24;
-                wave_settings.unkb4 = -1;
-                wave_settings.unkb8 = 0;
-                wave_settings.unkbc = 0;
-                (s32) battle_create_multi_wave((Battle39FAD0Object6*)&wave_settings, 1, 0);
+                wave_settings.segment_count = 0x24;
+                wave_settings.texture_region = -1;
+                wave_settings.end_mode = 0;
+                wave_settings.end_limit = 0;
+                (s32) battle_create_multi_wave(&wave_settings, 1, 0);
                 u8 side = ((BattleActor*)this->target)->is_enemy;
                 BattleCharacterManager* targets = g_battle->app->characters;
 
@@ -279,13 +250,13 @@ void BattlePressEffect::update()
                                 float reach = 1.15f * target->get_unk520();
                                 point.x += x * reach;
                                 point.z += z * reach;
-                                battle_apply_attack_hit((BattleActor*)unk338, target, &point, attack_kind, attack_index, &position, 0xC0, 0, 0);
+                                battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, 0xC0, 0, 0);
                             }
                         }
                     }
                 }
 
-                void* field_modifiers = (void*)g_battle->app->stage_holder->stage->unk178;
+                void* field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
                 Battle384190Object7* modifier = new (300, D_3E8740) Battle384190Object7Made;
 
                 if (modifier != 0)
@@ -301,7 +272,7 @@ void BattlePressEffect::update()
                     modifier->unk64 = 28.0f;
                     modifier->unk68 = 0.62831855f;
                     modifier->unk6c = 30.0f;
-                    add_field_modifier((Battle3B1590Object2*)field_modifiers, (Battle3B1590Object*)modifier);
+                    add_field_modifier((Battle3B1590Object2*)field_modifiers, (BattleFieldModifier*)modifier);
                 }
 
                 if (modifier == 0)
@@ -341,7 +312,7 @@ void BattlePressEffect::update()
                     float reach = 1.15f * target->get_unk520();
                     point.x += x * reach;
                     point.z += z * reach;
-                    battle_apply_attack_hit((BattleActor*)unk338, target, &point, attack_kind, attack_index, &position, 0x100, 0, 0);
+                    battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, 0x100, 0, 0);
                     *timer = 100000.0f;
                 }
             }
@@ -418,12 +389,12 @@ void BattlePressBunny::update()
     FieldVec4A position;
     FieldVec4A color;
 
-    if (!!has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (!!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
+    func_003AD2A0((BattleEffect*)this);
     advance_body_motion(this, 0, 0, 1.5f);
     void* parts = part_set.parts;
     float frame = battle_get_part_frame((BattlePartSet*)parts);
@@ -473,11 +444,11 @@ void BattlePressBunny::update()
 
     timer += g_frame_ticks;
 
-    if (unk47a == 0)
+    if (is_fading == 0)
     {
         if (!(timer < 148.0f))
         {
-            unk47a = 1;
+            is_fading = 1;
             timer = 0.0f;
             set_model_render_mode((BattleModelObject*)this, 2);
         }

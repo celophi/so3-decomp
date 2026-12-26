@@ -1,5 +1,6 @@
 #include "overlays/3454-00/skills/burst_tackle.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -478,21 +479,17 @@ void end_cliff_burst_tackle(Battle2DF310Object7* self)
             start_size.z = 0.0f;
             start_size.y = 500.0f;
             end_size.x = 300.0f;
-            Battle2D5D20Object7* first_growth = (Battle2D5D20Object7*)&ring->unk970;
+            BattleWaveMotion* first_growth = (BattleWaveMotion*)&ring->unk970;
             end_size.y = 300.0f;
             end_size.z = 0.0f;
             ring->unk970 = start_size;
-            vu0_scale_xyz(first_growth->unk10, &end_size, 0.5f);
+            vu0_scale_xyz(&first_growth->acceleration, &end_size, 0.5f);
 
-            first_growth->unk30 = -400.0f;
-            first_growth->unk34 = -100.0f;
-            first_growth->unk34 *= 0.5f;
-            Battle2B8E30Object3* second_growth = (Battle2B8E30Object3*)&ring->unk9b0;
-            second_growth->unk00 = start_size;
-            vu0_scale_xyz(second_growth->unk10, &end_size, 0.5f);
-            second_growth->unk30 = -400.0f;
-            second_growth->unk34 = -100.0f;
-            second_growth->unk34 *= 0.5f;
+            first_growth->alpha_speed = -400.0f;
+            first_growth->alpha_acceleration = -100.0f;
+            first_growth->alpha_acceleration *= 0.5f;
+            BattleWaveMotion* second_growth = (BattleWaveMotion*)&ring->unk9b0;
+            second_growth->set(start_size, end_size, -400.0f, -100.0f);
             bool is_added = 0;
 
             if (ring->func_slot108((s32)second_growth, (s32)first_growth) != 0)
@@ -516,25 +513,12 @@ void end_cliff_burst_tackle(Battle2DF310Object7* self)
     }
 }
 
-struct Battle2DF5C0Object2
-{
-    u8 unk00[0x78];
-    Battle2DF5C0Object3* unk78[1];
-};
-
-struct Battle2DF5C0Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Hit every opponent near a point with Burst Tackle.
- * @param self Actor to work on.
  * @param point Position in front of the actor.
  * @return Whether an actor was hit, or the battle is already over.
  */
-u8 hit_actors_with_cliff_burst_tackle(BattleCliffActor* self, FieldVec4A* point)
+u8 BattleCliffActor::hit_actors_with_cliff_burst_tackle(FieldVec4A* point)
 {
     FieldVec4A position;
     FieldVec4A direction;
@@ -543,29 +527,29 @@ u8 hit_actors_with_cliff_burst_tackle(BattleCliffActor* self, FieldVec4A* point)
 
     if (g_battle->status->phase <= 4)
     {
-        Battle2DF5C0Object2* characters = (Battle2DF5C0Object2*)g_battle->app->characters;
-        s32 side = battle_get_side(self->target, self) & 0xFF;
+        BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
+        s32 side = target->battle_get_side(this) & 0xFF;
         s32 index = 0;
 
         while (index < 0xB)
         {
-            Battle2DF5C0Object3* actor = characters->unk78[index];
+            BattleActor* actor = (BattleActor*)characters->actors[index];
 
-            if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, self) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
+            if (actor != 0 && (side & 0xFF) == (actor->battle_get_side(this) & 0xFF) && !actor->battle_actor_is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, 120.0f) != 0)
             {
-                position = actor->unk60;
+                position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
                 direction.y = 0.0f;
                 func_004CF5E0(&direction);
                 hit_position.x = point->x + 150.0f * direction.x;
-                hit_position.y = self->position.y - 100.0f;
+                hit_position.y = this->position.y - 100.0f;
                 hit_position.z = point->z + 150.0f * direction.z;
-                self->unk2ef0 = hit_position;
-                float chain_rate = self->get_chain_bonus();
+                last_position = hit_position;
+                float chain_rate = get_chain_bonus();
                 chain_rate *= 0.0625f;
-                battle_apply_attack_hit(self, actor, &hit_position, 2, self->ability, 0, (s32)(256.0f * chain_rate), 0, 0);
+                battle_apply_attack_hit(actor, &hit_position, 2, ability, 0, (s32)(256.0f * chain_rate), 0, 0);
                 has_hit = 1;
             }
 
@@ -611,7 +595,7 @@ public:
     virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     u8 unk04[0x54];
-    Battle2DF7D0Object5* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -709,12 +693,6 @@ public:
     s8 unk458;
 };
 
-struct Battle2DF7D0Object5
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-};
-
 /**
  * @brief Run Cliff's Burst Tackle. He rushes at the target, turning toward it, until he hits, is blocked or the time runs out.
  * @param self Actor to work on.
@@ -741,7 +719,7 @@ void update_cliff_burst_tackle(Battle2DF7D0Object4* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -751,7 +729,7 @@ void update_cliff_burst_tackle(Battle2DF7D0Object4* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)4));
         self->unkcc0 = 0;
         Battle2DF7D0Object2* new_effect = (Battle2DF7D0Object2*)new (0) BattleBurstTackleEffect;
@@ -761,7 +739,7 @@ void update_cliff_burst_tackle(Battle2DF7D0Object4* self)
         {
             start_position = self->unk60;
             effect->unk60 = start_position;
-            start_rotation = self->unk58->unk30;
+            start_rotation = *(FieldVec4A*)&self->unk58->orientation;
             effect->unk90 = start_rotation;
             effect->unk334 = self;
             effect->unk338 = self;
@@ -810,7 +788,7 @@ void update_cliff_burst_tackle(Battle2DF7D0Object4* self)
             raised_position.y -= 120.0f;
             func_004CCBE0(self->unk90, &direction);
             vu0_move_along_xyz(&first_point, &raised_position, &direction, 200.0f);
-            u8 has_hit_early = hit_actors_with_cliff_burst_tackle((BattleCliffActor*)self, &first_point);
+            u8 has_hit_early = ((BattleCliffActor*)self)->hit_actors_with_cliff_burst_tackle(&first_point);
 
             if (has_hit_early)
             {
@@ -895,12 +873,12 @@ void update_cliff_burst_tackle(Battle2DF7D0Object4* self)
         func_004CEE30(&angles, &rush_direction, 0.0f);
         func_004CE4C0(self->unk90, &angles);
         vu0_move_along_xyz(&hit_point, &center, &rush_direction, 200.0f);
-        u8 has_hit = hit_actors_with_cliff_burst_tackle((BattleCliffActor*)self, &hit_point);
+        u8 has_hit = ((BattleCliffActor*)self)->hit_actors_with_cliff_burst_tackle(&hit_point);
         bool is_blocked = 0;
 
         if (has_hit == 0)
         {
-            if (!battle_actor_is_down((BattleActor*)self->unkb88) && !is_out_of_battle((const BattleObjectB84*)self->unkb88))
+            if (!((BattleActor*)self->unkb88)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)self->unkb88))
             {
                 if (vector_distance(&center, &last_center) < 30.0f)
                 {

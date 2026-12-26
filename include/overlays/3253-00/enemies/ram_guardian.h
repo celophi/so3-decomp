@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
+class LibTransform;
+
 struct Battle325660Object3;
 class FieldVec4A;
 struct Battle325660Object5;
@@ -33,7 +35,7 @@ public:
     virtual void update_special_attack_1();
 
     s32 variant;
-    void* blast_node;
+    LibTransform* blast_node;
     float hit_delays[11];
     BattleObjectRef<BattleEffect> skill_effect;
     BattleObjectRef<BattleGeneralAttack> attack;

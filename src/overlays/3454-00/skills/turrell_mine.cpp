@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/turrell_mine.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -26,14 +29,12 @@ class Battle2C3D50Object;
 class Battle2C40C0Object3;
 class Battle2C4690Object3;
 struct Battle2C4690Object5;
-struct Battle3B4C50Object;
-
 extern u8 D_3E0920[];
 
 /** @brief Keep the effect at its target and finish it at the frame 150. */
 void BattleTurrellMineSetup::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -60,7 +61,7 @@ void BattleTurrellMineSetup::update()
 void stop_turrell_mine(BattleRogerActor* self)
 {
     self->ability_active = 0;
-    self->unkcda = 0;
+    self->has_placed_object = 0;
     void* sequencer = (void*)(s32)self->sequencer;
 
     if (sequencer != 0)
@@ -191,7 +192,7 @@ void drop_turrell_mines(Battle2C3D50Object3* self)
     if (g_battle->status->phase >= 6)
     {
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -292,7 +293,7 @@ void drop_turrell_mines(Battle2C3D50Object3* self)
         if (!(wait_timer < 180.0f))
         {
             self->ability_active = 0;
-            self->unkcda = 0;
+            self->has_placed_object = 0;
         }
 
         break;
@@ -406,7 +407,7 @@ public:
     virtual s32 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0x19C];
     u8 unk1f0[896];
     u8 unk570;
@@ -592,7 +593,7 @@ void update_turrell_mine_skill(Battle2C40C0Object5* self)
             effect->unk338 = self;
             ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
             set_origin(effect, 2, self->unkcdf);
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
             effect->unk458 = 0;
             bool has_failed = 1;
             effect->unk39f = 1;

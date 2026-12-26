@@ -46,12 +46,6 @@ public:
 void shoot_radiation_bit_laser(void* bit, s32 target_actor);
 
 /**
- * @brief Stop Radiation Device if Maria is interrupted before the bits are out.
- * @param self Maria.
- */
-void cancel_radiation_device(BattleMariaActor* self);
-
-/**
  * @brief Update Radiation Device: release four bits in front of Maria at frame 29. They stay 300, 480 or 720 frames by the level of the ability.
  * @param self Maria.
  */

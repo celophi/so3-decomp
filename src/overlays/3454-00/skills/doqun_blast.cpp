@@ -230,7 +230,7 @@ void hit_actor_with_doqun_blast(Battle2B9CC0Object3* self, BattleActor* target, 
         effect->unk298 = 1;
         effect->unk29c = 1.0f;
 
-        if (is_main_target && allocate_sound_slots((Battle3B5AC0Object2*)effect->unk290, 2) != 0)
+        if (is_main_target && allocate_sound_slots((BattleEffectOwner*)effect->unk290, 2) != 0)
         {
             s32 sound = play_emitter_sound((LibTransform*)effect->unk58, 0x1B7, 100, 0);
             Battle2B9CC0Object2* sounds = effect->unk344;

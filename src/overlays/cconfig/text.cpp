@@ -47,9 +47,9 @@ struct ConfigSettings
     u16 bindings[8];
     LibPanelColors window_colors;
     u8 unk20[4];
-    u8 unk24_low : 2;
+    u8 battle_camera_mode : 2;
     u8 unk24 : 2;
-    u8 unk24_bit4 : 1;
+    u8 battle_voices : 1;
     u8 unk24_bit5 : 1;
     u8 unk24_bit6 : 1;
     u8 unk24_bit7 : 1;
@@ -738,7 +738,7 @@ static inline s32 battle_camera_key(ConfigSettings* settings)
 {
     s32 key = -1;
 
-    switch (settings->unk24_low)
+    switch (settings->battle_camera_mode)
     {
     case 0:
         key = 0x1fac;
@@ -2871,7 +2871,7 @@ void func_0034C900(ConfigOptions* object, u16 input)
     LibTextWidget* first = static_cast<LibTextWidget*>(func_00352C00(reinterpret_cast<ConfigListOwner*>(&object->list6_first), 0)->value);
     LibTextWidget* second = static_cast<LibTextWidget*>(func_00352C00(reinterpret_cast<ConfigListOwner*>(&object->list6_first), 1)->value);
     ConfigSettings* settings = g_menu_runtime->settings;
-    s32 key = settings->unk24_bit4 ? 0x1fb0 : 0x1fb1;
+    s32 key = settings->battle_voices ? 0x1fb0 : 0x1fb1;
     bool selected = false;
 
     if (input == 0x80)
@@ -2900,13 +2900,13 @@ void func_0034C900(ConfigOptions* object, u16 input)
 
     if (selected)
     {
-        settings->unk24_bit4 = 1;
+        settings->battle_voices = 1;
         first->set_tint(0x808080);
         second->set_tint(0x505050);
     }
     else
     {
-        settings->unk24_bit4 = 0;
+        settings->battle_voices = 0;
         first->set_tint(0x505050);
         second->set_tint(0x808080);
     }
@@ -2920,7 +2920,7 @@ void func_0034CA40(ConfigOptions* object, u16 input)
     bool selected;
     s32 key = -1;
 
-    switch (settings->unk24_low)
+    switch (settings->battle_camera_mode)
     {
     case 0:
         key = 0x1fac;
@@ -2958,13 +2958,13 @@ void func_0034CA40(ConfigOptions* object, u16 input)
 
     if (selected)
     {
-        settings->unk24_low = 0;
+        settings->battle_camera_mode = 0;
         first->set_tint(0x808080);
         second->set_tint(0x505050);
     }
     else
     {
-        settings->unk24_low = 1;
+        settings->battle_camera_mode = 1;
         first->set_tint(0x505050);
         second->set_tint(0x808080);
     }
@@ -4455,7 +4455,7 @@ s32 func_00350270(ConfigOptions* object, u16 selected)
         key = battle_camera_key(g_menu_runtime->settings);
         break;
     case 5:
-        key = g_menu_runtime->settings->unk24_bit4 ? 0x1fb0 : 0x1fb1;
+        key = g_menu_runtime->settings->battle_voices ? 0x1fb0 : 0x1fb1;
         break;
     case 6:
         key = g_menu_runtime->settings->unk25_bit1 ? 0x1fb3 : 0x1fb2;

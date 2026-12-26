@@ -1,6 +1,7 @@
 #include "overlays/3454-00/characters/character_condition.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
+#include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -59,7 +60,7 @@ static inline u8 is_enemy_defeat_blocked()
 {
     BattleState* battle = g_battle;
 
-    if (battle->status->tutorial_id > 0 && battle->unk2c_bits.is_tutorial != 0 && battle->status->unk08_bits.bit1 != 0)
+    if (battle->status->tutorial_id > 0 && battle->unk2c_bits.is_tutorial != 0 && battle->status->unk08_bits.are_enemies_undefeatable != 0)
     {
         return 1;
     }
@@ -75,7 +76,7 @@ static inline u8 is_member_defeat_blocked()
 {
     BattleState* battle = g_battle;
 
-    if (battle->status->tutorial_id > 0 && battle->unk2c_bits.is_tutorial != 0 && battle->status->unk08_bits.bit4 != 0)
+    if (battle->status->tutorial_id > 0 && battle->unk2c_bits.is_tutorial != 0 && battle->status->unk08_bits.are_members_undefeatable != 0)
     {
         return 1;
     }
@@ -111,19 +112,18 @@ static inline void recover_mp(LibCharacterRecord* record, s32 amount)
  * An accessory that revives is used up for it. Otherwise luck, fury and the equipment decide, and 1 HP and MP are
  * left.
  *
- * @param self Actor to test.
  * @return 1 if it survived, otherwise 0.
  */
-s32 try_survive_defeat(BattleActor* self)
+s32 BattleActor::try_survive_defeat()
 {
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
     if (character_hp(record) > 0 && character_mp(record) > 0)
     {
         return 0;
     }
 
-    if (self->unk542_bits.ignores_gravity != 0)
+    if (is_updating_conditions != 0)
     {
         return 0;
     }
@@ -162,7 +162,7 @@ s32 try_survive_defeat(BattleActor* self)
     }
 
     bool revives = false;
-    s32 effects = self->factor_flags3;
+    s32 effects = factor_flags3;
 
     if (effects & 0x78000)
     {
@@ -175,27 +175,27 @@ s32 try_survive_defeat(BattleActor* self)
 
         if (effects & 0x8000)
         {
-            consumed = try_break_factor_item((Battle2AC310Object6*)self, 0x83, 0, 0);
+            consumed = try_break_factor_item((Battle2AC310Object6*)this, 0x83, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x10000)
         {
-            consumed = try_break_factor_item((Battle2AC310Object6*)self, 0x84, 0, 0);
+            consumed = try_break_factor_item((Battle2AC310Object6*)this, 0x84, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x20000)
         {
-            consumed = try_break_factor_item((Battle2AC310Object6*)self, 0x85, 0, 0);
+            consumed = try_break_factor_item((Battle2AC310Object6*)this, 0x85, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x40000)
         {
-            try_break_factor_item((Battle2AC310Object6*)self, 0x86, 0, 0);
+            try_break_factor_item((Battle2AC310Object6*)this, 0x86, 0, 0);
         }
     }
     else
     {
-        LibCharacterEquipment* equipment = (LibCharacterEquipment*)self->get_equipment();
+        LibCharacterEquipment* equipment = (LibCharacterEquipment*)get_equipment();
         float bonus;
 
         if (equipment != 0)
@@ -207,7 +207,7 @@ s32 try_survive_defeat(BattleActor* self)
             bonus = 0.0f;
         }
 
-        bonus += self->survive_chance;
+        bonus += survive_chance;
         float chance = bonus + (0.0625f * record->scaled_fury - 35.0f);
 
         if (g_battle->unk2c_bits.is_versus != 0)
@@ -228,7 +228,7 @@ s32 try_survive_defeat(BattleActor* self)
 
     if (revives)
     {
-        LibCharacterRecord* current_record = self->record;
+        LibCharacterRecord* current_record = this->record;
         s32 hp = 0.2f * character_max_hp(current_record);
 
         if (hp <= 0)
@@ -260,15 +260,15 @@ s32 try_survive_defeat(BattleActor* self)
         }
 
         func_00112400(D_1B65F8, 0x1A1, 0, 0, 0x7F, 0x40, 0);
-        add_word_popup((s32)g_battle->app->word_popups, self, 0, 0, 0);
+        add_word_popup((s32)g_battle->app->word_popups, this, 0, 0, 0);
 
-        if (self->get_equipment() != 0)
+        if (get_equipment() != 0)
         {
             BattleTrophies* trophies = g_battle->status->trophies;
 
             if (trophies != 0)
             {
-                count_fury_survival(trophies, self);
+                count_fury_survival(trophies, this);
             }
         }
     }
@@ -346,22 +346,22 @@ public:
  * @param self Actor to update.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void recover_fury(BattleActor* self)
+void BattleActor::recover_fury()
 {
     s32 level;
 
-    if (!(self->fury_recovery_delay <= 0.0f) || !(self->aura_timer <= 0.0f))
+    if (!(fury_recovery_delay <= 0.0f) || !(aura_timer <= 0.0f))
     {
         return;
     }
 
-    LibCharacterRecord* record = self->record;
+    LibCharacterRecord* record = this->record;
 
     if (!(character_status_flags(record) & 0x27))
     {
         float fury = character_fury(record);
         float new_fury = fury;
-        float step = (float)(u32)self->fury_recovery_rate / 256.0f;
+        float step = (float)(u32)fury_recovery_rate / 256.0f;
         float ticks = g_battle->frame_step;
         float limit = 90.0f;
 
@@ -377,23 +377,23 @@ void recover_fury(BattleActor* self)
             }
         }
 
-        if (self->state == 0 && fury <= 99.0f && self->get_ability_level(0x98) != 0)
+        if (state == 0 && fury <= 99.0f && get_ability_level(0x98) != 0)
         {
-            if (self->get_ability_level(0x98) >= 0)
+            if (get_ability_level(0x98) >= 0)
             {
-                level = self->get_ability_level(0x98);
+                level = get_ability_level(0x98);
             }
             else
             {
-                level = -self->get_ability_level(0x98);
+                level = -get_ability_level(0x98);
             }
 
             if ((resident_next_random_word() & 0xFF) < level + 5)
             {
                 new_fury = 100.0f;
-                self->add_ability_use(0x98);
+                add_ability_use(0x98);
 
-                if (self->is_player_controlled() != 0)
+                if (is_player_controlled() != 0)
                 {
                     resident_sound_play(g_sound, 0xC, 0, 0, 0x7F, 0x40, 0);
                 }
@@ -402,8 +402,8 @@ void recover_fury(BattleActor* self)
 
                 if (effect != 0)
                 {
-                    FieldVec4A position = self->position;
-                    float height = self->height;
+                    FieldVec4A position = this->position;
+                    float height = this->height;
                     position.y -= 0.5f * height;
 
                     if (effect->func_slot68(&position, 0x21) == 0 && effect != 0)
@@ -414,7 +414,7 @@ void recover_fury(BattleActor* self)
             }
         }
 
-        switch (self->state)
+        switch (state)
         {
         case 0:
             set_character_fury(record, new_fury);
@@ -442,11 +442,14 @@ struct Battle2A4430Object8
     u8 unk00[0x524];
     s8 unk524;
     u8 unk525[0x1B];
-    union
-    {
-    u8 unk540;
-    Battle2A4430Object8Bits540 unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
     u8 unk541[0x65B];
     Battle2A4430Object7* unkb9c;
     u8 unkba0[0x4];
@@ -567,7 +570,7 @@ void release_actor_effects(void* actor)
 {
     Battle2A4430Object8* self = (Battle2A4430Object8*)actor;
 
-    if (!battle_actor_is_down((BattleActor*)self) && !is_out_of_battle((const BattleObjectB84*)self))
+    if (!((BattleActor*)self)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)self))
     {
         self->unk524 = 0;
     }
@@ -621,7 +624,7 @@ void release_actor_effects(void* actor)
         self->unkb9c = 0;
     }
 
-    self->unk540_bits.bit4 = 1;
+    self->are_effects_released = 1;
 }
 
 class Battle2A4580Object
@@ -782,37 +785,55 @@ public:
     u8 unk5c[0x4C8];
     s8 unk524;
     u8 unk525[0x1B];
-    union
-    {
-    u8 unk540;
-    BattleFlagBits unk540_bits;
-    };
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
-    union
-    {
-    u8 unk542;
-    BattleFlagBits unk542_bits;
-    };
-    union
-    {
-    u8 unk543;
-    BattleFlagBits unk543_bits;
-    };
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x1];
-    union
-    {
-    u8 unk546;
-    BattleFlagBits unk546_bits;
-    };
+    u8 ignores_invincibility : 1;
+    u8 has_dodge_invincibility : 1;
+    u8 unk546_2 : 1;
+    u8 unk546_3 : 1;
+    u8 unk546_4 : 1;
+    u8 unk546_5 : 1;
+    u8 unk546_6 : 1;
+    u8 unk546_7 : 1;
     u8 unk547[0x11];
     u8 unk558;
     u8 unk559;
@@ -917,7 +938,7 @@ static inline bool mark_downed_target(Battle2A4660Object3* self, BattleActor* ta
 {
     if (self->func_slot70(4) != 0 && (character_status_flags(target->record) & 1))
     {
-        target->unk541_bits.has_experience_bonus = 1;
+        target->has_experience_bonus = 1;
         return true;
     }
 
@@ -1166,7 +1187,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
     if (g_battle->status->phase == 4)
     {
-        self->unk542_bits.ignores_gravity = 1;
+        self->is_updating_conditions = 1;
 
         if (!is_down && !(character_status_flags(record) & 4))
         {
@@ -1228,7 +1249,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points *= 2;
                     }
 
-                    lose_hp((BattleActor*)self, -points, 1, 0, 0);
+                    ((BattleActor*)self)->lose_hp(-points, 1, 0, 0);
                     timer = 0.0f;
                 }
 
@@ -1253,21 +1274,21 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points = 1;
                     }
 
-                    lose_hp((BattleActor*)self, points, 1, 0, 1);
+                    ((BattleActor*)self)->lose_hp(points, 1, 0, 1);
                     timer = 0.0f;
                 }
 
                 self->unk6e8 = timer;
             }
 
-            if (battle_get_side((BattleActor*)self, 0) == 0 && !(g_battle->status->hp_loss_timer < 30.0f))
+            if (((BattleActor*)self)->battle_get_side(0) == 0 && !(g_battle->status->hp_loss_timer < 30.0f))
             {
-                lose_hp((BattleActor*)self, 1, 0, 0, 1);
+                ((BattleActor*)self)->lose_hp(1, 0, 0, 1);
             }
 
             if ((self->unk5f0 & 8) && !(g_battle->status->mp_loss_timer < 30.0f))
             {
-                lose_mp((BattleActor*)self, 1, 0, 0, 1);
+                ((BattleActor*)self)->lose_mp(1, 0, 0, 1);
             }
 
             if (!(g_battle->status->mp_recovery_timer < 300.0f) && (self->unk5f0 & 0x200))
@@ -1279,7 +1300,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                     points = 1;
                 }
 
-                lose_mp((BattleActor*)self, -points, 0, 0, 0);
+                ((BattleActor*)self)->lose_mp(-points, 0, 0, 0);
             }
 
             s32 index = self->unk774;
@@ -1289,12 +1310,12 @@ void update_actor_conditions(Battle2A4660Object3* self)
             {
                 if (self->unk778[index].unk04 != 0)
                 {
-                    lose_hp(delayed_target, self->unk778[index].unk04, 1, 0, 0);
+                    delayed_target->lose_hp(self->unk778[index].unk04, 1, 0, 0);
                 }
 
                 if (self->unk778[index].unk08 != 0)
                 {
-                    lose_mp(delayed_target, self->unk778[index].unk08, 1, 0, 0);
+                    delayed_target->lose_mp(self->unk778[index].unk08, 1, 0, 0);
                 }
 
                 if (self->func_slotAC() != 0)
@@ -1319,7 +1340,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                     resident_sound_play(g_sound, 0xC, 0, 0, 0x7F, 0x40, 0);
                 }
 
-                add_hits(g_battle->app->hit_counter, 1);
+                g_battle->app->hit_counter->add_hits(1);
 
                 if (g_battle->status->trophies != 0)
                 {
@@ -1351,14 +1372,14 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 attack *= 3;
                 agility += agility / 3;
                 hit += 300;
-                self->unk543_bits.ignores_gravity = 1;
+                self->is_strengthened = 1;
             }
             else
             {
-                self->unk543_bits.ignores_gravity = 0;
+                self->is_strengthened = 0;
             }
 
-            if (self->unk544_bits.ignores_invincibility != self->unk543_bits.ignores_gravity)
+            if (self->was_strengthened != self->is_strengthened)
             {
                 s32 max_hp = character_max_hp(record);
 
@@ -1369,7 +1390,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 float ratio = (float)character_hp(record) / (float)max_hp;
 
-                if (self->unk543_bits.ignores_gravity)
+                if (self->is_strengthened)
                 {
                     max_hp = character_base_hp(record) * 2 + 1000;
                 }
@@ -1384,7 +1405,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 s32 max_mp = character_max_mp(record);
                 ratio = (float)character_mp(record) / (float)max_mp;
 
-                if (self->unk543_bits.ignores_gravity)
+                if (self->is_strengthened)
                 {
                     max_mp = character_base_mp(record) * 2 + 100;
                 }
@@ -1398,7 +1419,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 lower_mp(record, (s32)((float)max_mp * ratio));
             }
 
-            self->unk544_bits.ignores_invincibility = self->unk543_bits.ignores_gravity;
+            self->was_strengthened = self->is_strengthened;
         }
 
         count_down(self->unk6fc, step);
@@ -1540,7 +1561,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (timer <= 0.0f)
                 {
-                    cure_paralysis((BattleActor*)self, 0);
+                    ((BattleActor*)self)->cure_paralysis(0);
                 }
             }
 
@@ -1560,7 +1581,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points = 1;
                     }
 
-                    lose_hp((BattleActor*)self, points, 1, 0, 1);
+                    ((BattleActor*)self)->lose_hp(points, 1, 0, 1);
                     points = character_max_mp(self->unkb84) / 90;
 
                     if (points <= 0)
@@ -1568,7 +1589,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                         points = 1;
                     }
 
-                    lose_mp((BattleActor*)self, points, 1, 0, 1);
+                    ((BattleActor*)self)->lose_mp(points, 1, 0, 1);
                     damage_timer = 0.0f;
                 }
 
@@ -1577,7 +1598,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (timer <= 0.0f)
                 {
-                    cure_confusion((BattleActor*)self, 0);
+                    ((BattleActor*)self)->cure_confusion(0);
                 }
             }
 
@@ -1590,7 +1611,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (timer <= 0.0f)
                 {
-                    end_freeze((BattleActor*)self, 0, 0);
+                    ((BattleActor*)self)->end_freeze(0, 0);
                 }
             }
 
@@ -1641,7 +1662,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
         }
         else
         {
-            self->unk546_bits.overrides_silent_hit = 0;
+            self->has_dodge_invincibility = 0;
         }
 
         self->unk6b4 = timer;
@@ -1735,7 +1756,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
             if (timer <= 0.0f && !is_status_immune((BattleObjectB84*)self))
             {
-                try_instant_defeat((BattleActor*)self, 1, 1.0f);
+                ((BattleActor*)self)->try_instant_defeat(1, 1.0f);
             }
         }
 
@@ -1781,18 +1802,18 @@ void update_actor_conditions(Battle2A4660Object3* self)
         {
             s32 flags = self->unk5cc;
 
-            if (self->unk542_bits.slows_in_air)
+            if (self->renews_disable_2)
             {
-                self->unk542_bits.slows_in_air = 0;
+                self->renews_disable_2 = 0;
             }
             else
             {
                 flags &= ~2;
             }
 
-            if (self->unk542_bits.touches_ground)
+            if (self->renews_disable_4)
             {
-                self->unk542_bits.touches_ground = 0;
+                self->renews_disable_4 = 0;
             }
             else
             {
@@ -1806,12 +1827,12 @@ void update_actor_conditions(Battle2A4660Object3* self)
             self->unk5cc &= ~6;
         }
 
-        self->unk542_bits.ignores_gravity = 0;
+        self->is_updating_conditions = 0;
     }
 
-    if (!self->unk541_bits.overrides_silent_hit && (character_status_flags(record) & 1))
+    if (!self->is_defeat_handled && (character_status_flags(record) & 1))
     {
-        self->unk541_bits.overrides_silent_hit = 1;
+        self->is_defeat_handled = 1;
         self->unk524 = 0;
         self->unk72c = 0.0f;
         self->unk730 = 0.0f;
@@ -1828,7 +1849,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
         self->unk6b4 = 0.0f;
         self->unk6b8 = 0.0f;
         self->unk6e0 = 0.0f;
-        self->unk546_bits.overrides_silent_hit = 0;
+        self->has_dodge_invincibility = 0;
 
         if (self->unk6b0 > 0.0f)
         {
@@ -1838,13 +1859,13 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
         if (record->stat_limit_type == 1)
         {
-            if (!self->unk540_bits.is_countered)
+            if (!self->has_left_battle)
             {
-                cure_poison((BattleActor*)self, 1);
+                ((BattleActor*)self)->cure_poison(1);
                 finish_silence(self);
-                cure_paralysis((BattleActor*)self, 1);
-                cure_confusion((BattleActor*)self, 1);
-                end_freeze((BattleActor*)self, 0, 1);
+                ((BattleActor*)self)->cure_paralysis(1);
+                ((BattleActor*)self)->cure_confusion(1);
+                ((BattleActor*)self)->end_freeze(0, 1);
                 self->unk5cc = 0;
                 battle_actor_set_state((Battle2A0720Object4*)self, 6);
                 battle_actor_set_state((Battle2A0720Object4*)self, 8);
@@ -1866,7 +1887,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                     s32 rate = g_battle->status->experience_rate;
 
-                    if (self->unk541_bits.has_experience_bonus)
+                    if (self->has_experience_bonus)
                     {
                         rate += 0xCCD;
                     }
@@ -1908,7 +1929,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
         }
         else
         {
-            play_defeat_voice((BattleEnemyActor*)self, 0);
+            ((BattleEnemyActor*)self)->play_defeat_voice(0);
             self->unk5cc &= ~0x10;
             set_down_count(g_battle, g_battle->status->down_count + 1);
 

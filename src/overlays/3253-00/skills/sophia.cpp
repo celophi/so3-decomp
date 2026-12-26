@@ -231,8 +231,8 @@ void update_sophia_strong_short_attack(BattleSophiaActor* self)
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    attack->unk290 = 4;
-                    attack->unk294 = slot;
+                    attack->pool = 4;
+                    attack->slot = slot;
                     attack->shape_follows_node = 1;
                     attack->shape_node = (void*)func_4A0B70((u32)attack->model, D_3E3390);
                     attack->hit_interval = 15.0f;
@@ -332,8 +332,8 @@ void update_sophia_shot_attack(BattleSophiaActor* self)
                         charge->waits_for_particles = 1;
                         charge->set_range(3, 0);
                         has_failed = 0;
-                        charge->unk290 = 2;
-                        charge->unk294 = slot;
+                        charge->pool = 2;
+                        charge->slot = slot;
                         self->charge_effect.pool = 2;
                         self->charge_effect.slot = slot;
                         self->charge_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
@@ -538,7 +538,7 @@ void change_sophia_state(BattleSophiaActor* self, u8 new_state, s32 old_state)
 /** @brief Update the actor, unless the battle is paused. */
 void BattleSophiaActor::update()
 {
-    if (flag546 != 0 && (g_battle->status->pause_flags & 0x13) == 0)
+    if (is_ready != 0 && (g_battle->status->pause_flags & 0x13) == 0)
     {
         BattlePlayerActor::update();
     }
@@ -671,8 +671,8 @@ void update_sophia_lightning_blast(BattleSophiaActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     has_failed = 0;
                     effect->set_range(3, 0);
                     self->skill_effect[0].pool = 4;

@@ -260,9 +260,9 @@ struct Battle269040Registers
 /** @brief Take the effect out of the effect manager, or delete it if it was never added. */
 void BattleModelSettings::release()
 {
-    if (unk294 >= 0)
+    if (slot >= 0)
     {
-        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, unk290, unk294);
+        battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, pool, slot);
     }
     else
     {

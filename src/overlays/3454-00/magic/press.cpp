@@ -21,73 +21,6 @@ struct Battle385070Object4;
 extern u8 D_16C2C0[];
 extern u8 D_16C2E4[];
 
-class Battle385070Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x54];
-    LibTransform* unk58;
-    u8 unk5c[0x234];
-    u8 unk290[24];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    BattleActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-    u8 unk39b[0xBD];
-    s8 unk458;
-    u8 unk459[0x7];
-    s32 unk460;
-    s32 unk464;
-};
-
 struct Battle385070Object4Bitsd6
 {
     u8 bit0 : 6;
@@ -110,7 +43,7 @@ struct Battle385070Object4
     };
     u8 unkd7[0x1];
     u8 unkd8[8];
-    Battle385070Object* unke0;
+    BattlePressEffect* unke0;
     s16 unke4;
     s16 unke6;
 };
@@ -151,20 +84,20 @@ public:
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void create_press_effect(Battle385070Object4* self)
 {
-    Battle385070Object* made = (Battle385070Object*)new (0) BattlePressEffect;
-    Battle385070Object* effect = made;
+    BattlePressEffect* made = new (0) BattlePressEffect;
+    BattlePressEffect* effect = made;
 
     if (effect != 0)
     {
-        effect->unk334 = self->unk58;
-        effect->unk338 = self->unk54;
-        ((Battle385070Object2*)effect->unk290)->func_slot2C();
-        effect->unk358 = 0;
-        effect->unk35c = 0x1D;
+        effect->target = (void*)self->unk58;
+        effect->attacker = self->unk54;
+        ((Battle385070Object2*)&effect->pool)->func_slot2C();
+        effect->attack_kind = 0;
+        effect->attack_index = 0x1D;
         bool has_failed = 1;
-        effect->unk458 = 0;
+        effect->unk458[0] = 0;
 
-        if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 0), battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 1),
+        if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 0)), battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 1),
                                 battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 2), 0) &
             0xFF)
         {
@@ -174,13 +107,13 @@ void create_press_effect(Battle385070Object4* self)
             {
                 if (self->unkd6_bits.bit6 != 0)
                 {
-                    effect->unk394 = from_sixteenths(self->unk54->get_chain_bonus());
+                    effect->power_rate = from_sixteenths(self->unk54->get_chain_bonus());
                 }
 
                 s32 smoke_data = battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 4);
-                effect->unk460 = battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 3);
-                effect->unk464 = smoke_data;
-                effect->unk39a = 2;
+                effect->smoke_model_data = battle_get_indexed_entry((BattleIndexedData*)self->unkd8, 3);
+                effect->smoke_animation_data = smoke_data;
+                effect->hit_mode = 2;
                 has_failed = 0;
                 self->unke4 = slot;
                 self->unke6 = 2;
@@ -189,7 +122,7 @@ void create_press_effect(Battle385070Object4* self)
 
         if (has_failed)
         {
-            effect->func_slot10();
+            effect->destroy();
             effect = 0;
             FlushCache(0);
         }
@@ -201,7 +134,7 @@ void create_press_effect(Battle385070Object4* self)
 
     if (sequencer != 0 && effect != 0)
     {
-        sequencer->transform = effect->unk58;
+        sequencer->transform = effect->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }

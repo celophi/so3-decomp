@@ -1,4 +1,5 @@
 #include "overlays/3253-00/system/system_init.h"
+#include "overlays/3454-00/battle_script.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/characters/battle_field.h"
@@ -15,7 +16,6 @@ struct Battle1DF930Object18;
 struct Battle1DFDF0Object2;
 struct Battle1E0050Object3;
 struct Battle1E0050Object4;
-struct Battle1E0520Object13;
 struct Battle1E0520Object14;
 class Battle1E0520Object7;
 class Battle1E0520Object9;
@@ -251,33 +251,20 @@ struct Battle1DFDF0Object2
 };
 
 /**
- * @brief Copy the battle files that are already loaded into the packet heap, about one megabyte per call.
+ * @brief Run the current step of the copy.
  * @param self System setup.
- * @return Whether all files are copied or the heap has taken as much as it may.
+ * @param app Holds the size of the packet heap in use.
+ * @param battle_setup Loaded battle files.
+ * @param is_done Set when all files are copied or the heap has taken as much as it may.
  */
-u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
+static inline void copy_files_step(Battle1DFDF0Object* self, Battle1DFDF0Object2* app, void* battle_setup, bool& is_done)
 {
-    bool is_done;
-    Battle1DFDF0Object2* app;
-    void* battle_setup;
     u32 copied_bytes;
     bool is_first;
     s32 file_index;
     void* source;
     s32 file_size;
     s32 block;
-
-    if (self->unk38 == 0 || self->unk3c != 0)
-    {
-        self->unk18 = 0;
-        self->unk1c = 0;
-        return 1;
-    }
-
-    app = self->unk2c;
-    battle_setup = (void*)(func_00101720(func_00101570(func_0010E3B0()), 6) + 4);
-    is_done = 0;
-    probe_largest_free_block();
 
     switch (self->unk18)
     {
@@ -312,7 +299,7 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
                 if (app->unk0c + file_size > 0x540000)
                 {
                     is_done = 1;
-                    goto done;
+                    return;
                 }
 
                 copied_bytes += file_size;
@@ -346,8 +333,32 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
 
         break;
     }
+}
 
-done:
+/**
+ * @brief Copy the battle files that are already loaded into the packet heap, about one megabyte per call.
+ * @param self System setup.
+ * @return Whether all files are copied or the heap has taken as much as it may.
+ */
+u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
+{
+    bool is_done;
+    Battle1DFDF0Object2* app;
+    void* battle_setup;
+
+    if (self->unk38 == 0 || self->unk3c != 0)
+    {
+        self->unk18 = 0;
+        self->unk1c = 0;
+        return 1;
+    }
+
+    app = self->unk2c;
+    battle_setup = (void*)(func_00101720(func_00101570(func_0010E3B0()), 6) + 4);
+    is_done = 0;
+    probe_largest_free_block();
+
+    copy_files_step(self, app, battle_setup, is_done);
 
     if (is_done)
     {
@@ -593,7 +604,7 @@ bool compact_loaded_files(Battle1E0050Object2* self)
 struct Battle1E0520Object16
 {
     u8 unk00[0x2C];
-    BattleData_18* app;
+    BattleApp* app;
     u8 unk30[0x8];
     void* packet_heap;
 };
@@ -687,19 +698,6 @@ struct Battle1E0520Object14
     u8 flags;
 };
 
-struct Battle1E0520Object13
-{
-    s32 count;
-    s32 unk04;
-    s32 unk08;
-
-    Battle1E0520Object13()
-    {
-        count = 0;
-    }
-};
-
-struct Battle2446A0Object2;
 struct Battle2446A0Object3;
 struct Battle244460Object;
 struct Battle257F40Object;
@@ -707,7 +705,7 @@ struct Battle2594B0Object;
 struct Battle262A60Object3;
 struct Battle264F40Object3;
 
-void set_up_camera_filter(Battle2446A0Object2* camera, Battle2446A0Object3* renderer, s32 display);
+void set_up_camera_filter(BattleCamera* camera, Battle2446A0Object3* renderer, s32 display);
 
 void* construct_actor_limits(Battle272100Object* self);
 
@@ -767,11 +765,11 @@ inline LibCallbackTransform::~LibCallbackTransform()
  */
 void create_battle_managers(Battle1E0520Object16* self)
 {
-    BattleData_18* app = self->app;
+    BattleApp* app = self->app;
     BattleStatus* status = g_battle->status;
     probe_largest_free_block();
     probe_block(0x6000);
-    set_up_camera_filter((Battle2446A0Object2*)g_battle->app->camera, (Battle2446A0Object3*)g_renderer, *(s32*)&D_1B667C);
+    set_up_camera_filter((BattleCamera*)g_battle->app->camera, (Battle2446A0Object3*)g_renderer, *(s32*)&D_1B667C);
     printf(D_3DFA10, (u32)(func_004F4050(D_001B660C) * 4) >> 10);
     status->image_address = 0xC00;
     status->palette_address = 0x3FF0;
@@ -853,8 +851,8 @@ void create_battle_managers(Battle1E0520Object16* self)
     ((Battle1E0520Object14*)app->decompressor)->flags |= 4;
     app->file_reader = new (315, D_3DF978) BattleDataReadManager((BattleDecompressor*)app->decompressor);
     g_update_list->append_node(app->file_reader, -1);
-    status->image_table = (BattleData_68_8c*)operator new(8, 319, D_3DF978);
-    status->face_image_table = (BattleData_68_90*)operator new(8, 320, D_3DF978);
+    status->image_table = (BattleImageTable*)operator new(8, 319, D_3DF978);
+    status->face_image_table = (BattleImageTable*)operator new(8, 320, D_3DF978);
     void* effects = operator new(0xAC, 323, D_3DF978);
 
     if (effects != 0)
@@ -881,7 +879,7 @@ void create_battle_managers(Battle1E0520Object16* self)
 
     app->magic = (BattleMagicManager*)magic;
     g_update_list->append_node(app->magic, -1);
-    app->item_effects = (BattleMagicScript*)new (334, D_3DF978) Battle1E0520Object13;
+    app->item_effects = new (334, D_3DF978) BattleItemEffectPlayer;
     void* occlusion_fader = operator new(0x30, 337, D_3DF978);
 
     if (occlusion_fader != 0)
@@ -1053,7 +1051,7 @@ void update_system_setup(Battle1E0CD0Object4* self)
 
             app->unkd4 = disc_error;
             g_update_list->append_node(app->unkd4, -1);
-            BattleSetup* setup = new (909, D_3DF978) BattleSetup((BattleData_18*)app);
+            BattleSetup* setup = new (909, D_3DF978) BattleSetup((BattleApp*)app);
 
             g_update_list->append_node(setup, -1);
             lib_object_detach_owner(self);

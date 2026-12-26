@@ -26,23 +26,13 @@ extern s8 D_1B648C;
 extern float D_1B6490;
 extern s8 D_1B6494;
 
-struct Battle26A770Object
-{
-    u8 unk00[0x5C];
-    LibTransform* unk58;
-    u8 unk5c[0x480];
-    float unk4f0;
-    u8 unk4f4[0x4];
-    s32 unk4f8;
-};
-
 /**
  * @brief Play the sound of an item ball that hits another ball, and award a trophy after five hits on falling rocks.
  * @param self Item ball.
  * @param where Position of the item ball.
  * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
  */
-void on_item_ball_hit_ball(Battle26A770Object* self, void* where, s32 ball_kind)
+void on_item_ball_hit_ball(BattleAttackBall* self, void* where, s32 ball_kind)
 {
     if (ball_kind == 1)
     {
@@ -56,7 +46,7 @@ void on_item_ball_hit_ball(Battle26A770Object* self, void* where, s32 ball_kind)
 
     if (self->unk4f0 <= 0.0f)
     {
-        resident_sound_play_at(g_sound, 0x21B, self->unk58, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x21B, self->sound_emitter, 0, 0, 0x7F, 0);
         self->unk4f0 = 6.0f;
     }
 }
@@ -87,26 +77,16 @@ void on_item_ball_hit_obstacle(Battle26A810Object* self)
     }
 }
 
-struct Battle26A8C0Object
-{
-    u8 unk00[0x5C];
-    LibTransform* unk58;
-    u8 unk5c[0x454];
-    float unk4c4;
-    u8 unk4c8[0x2C];
-    float unk4f4;
-};
-
 /**
  * @brief Play the bounce sound of an item ball that lands hard enough.
  * @param self Item ball.
  */
-void on_item_ball_hit_ground(Battle26A8C0Object* self)
+void on_item_ball_hit_ground(BattleAttackBall* self)
 {
-    if (self->unk4c4 <= -200.0f && self->unk4f4 < 0.0f)
+    if (self->velocity.y <= -200.0f && self->bounce_sound_delay < 0.0f)
     {
-        resident_sound_play_at(g_sound, 0x21C, self->unk58, 0, 0, 0x7F, 0);
-        self->unk4f4 = 6.0f;
+        resident_sound_play_at(g_sound, 0x21C, self->sound_emitter, 0, 0, 0x7F, 0);
+        self->bounce_sound_delay = 6.0f;
     }
 }
 
@@ -255,7 +235,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
     direction.w *= speed;
     FieldVec4A throw_copy = direction;
     s32 damage = (self->unk4e4 - 1) * (s32)(0.5f + self->unk4e0) / 50 + 1;
-    apply_item_change((s32)self->unk460, (BattleActor*)target, (s32)damage, (s32)0, (void*)&direction, (s32)2, (void*)self->unk4fc);
+    apply_item_change((s32)self->unk460, (BattleActor*)target, damage, (s32)0, &direction, (s32)2, self->unk4fc);
     resident_sound_play_at(g_sound, 0x157, self->unk58, 0, 0, 0x7F, 0);
     return 1;
 }
@@ -263,7 +243,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, Battle26A940Object2* target
 /** @brief Move an item ball and count down the pauses between its sounds. */
 void BattleItemBall::update()
 {
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -312,7 +292,7 @@ void launch_item_ball(BattleItemBall* self, const FieldVec4A* position, const Fi
     vu0_cross_xyz_unit_w(&self->spin, &forward, &up);
     func_004EA000(&self->spin);
     self->spin.w = speed;
-    self->unk4c0 = *velocity;
+    self->velocity = *velocity;
 }
 
 struct BattleIndexedData;
@@ -321,8 +301,6 @@ struct BattleIndexedDataBlock;
 
 struct Battle26CB40Object3;
 struct Battle26CB40Object5;
-struct Battle26CDF0Object2;
-
 extern s8 D_1B647C;
 extern u8 D_3DD990[];
 extern u8 D_3DD9B0[];
@@ -373,7 +351,7 @@ s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->unk00, 0x3B)));
+        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->data, 0x3B)));
     }
 
     if (archive == 0)
@@ -734,24 +712,6 @@ void bounce_ball(Battle26B710Object* self, const FieldVec4B& normal, float bounc
     self->unk4c0 = FieldVec4B(bounce, bounce, bounce, bounce) * push + rest * ((length - loss) / length);
 }
 
-class Battle26BD50Listener
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(FieldVec4B* value0);
-};
-
 struct Battle26BD50Shape
 {
     u8 unk00[0x50];
@@ -823,7 +783,7 @@ public:
     u8 unk04[0x4C];
     BattleScene* unk50;
     u8 unk54[0x8];
-    Battle26BD50Listener* unk5c;
+    LibTransform* unk5c;
     FieldVec4A unk60;
     u8 unk70[0x260];
     u8 unk2d0[416];
@@ -949,7 +909,7 @@ void move_ball(Battle26BD50Object* self)
         BattleStage* map = g_battle->app->stage_holder->stage;
         g_shape_test_mask = 3;
         g_second_shape_test_mask = 1;
-        self->unk5c->func_slot20(&next);
+        self->unk5c->set_translation_vector((const LibVector4*)&next);
         reset_shapes(self->unk50);
 
         if (func_00472C80(map->ground, self->unk2d0) != 0)
@@ -1184,7 +1144,7 @@ void BattleAttackBall::update()
 
             if (!has_missing_bits(effect_status->pause_flags, self->unk2a4) && effect_status->phase < 9)
             {
-                func_003AD2A0((Battle3B2750Object11*)self);
+                func_003AD2A0((BattleEffect*)self);
             }
 
             if (self->unk3a9 == 0)
@@ -1201,11 +1161,11 @@ void BattleAttackBall::update()
                     self->unk490_bits.bit4 = 1;
                 }
 
-                if (g_battle->unk2c_bits.bit3 == 0)
+                if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
                 {
-                    g_battle->unk2c_bits.bit3 = 1;
+                    g_battle->unk2c_bits.is_scratchpad_in_use = 1;
                     step_ball_on_scratchpad(self);
-                    g_battle->unk2c_bits.bit3 = 0;
+                    g_battle->unk2c_bits.is_scratchpad_in_use = 0;
                 }
                 else
                 {
@@ -1401,8 +1361,8 @@ void clear_ball_table()
  */
 s32 BattleCommonModelEffect::start_at(const FieldVec4A* position, s32 index)
 {
-    void* model = (void*)battle_get_indexed_entry(g_battle->app->item_effects->unk00, index);
-    s32 motion = battle_get_indexed_entry(g_battle->app->item_effects->unk00, index + 1);
+    void* model = (void*)battle_get_indexed_entry(g_battle->app->item_effects->data, index);
+    s32 motion = battle_get_indexed_entry(g_battle->app->item_effects->data, index + 1);
     has_light = 0;
     this->position = *position;
     follows_owner_position = 0;
@@ -1420,12 +1380,12 @@ s32 BattleCommonModelEffect::start_at(const FieldVec4A* position, s32 index)
         return 0;
     }
 
-    unk290 = 2;
-    unk294 = handle;
+    pool = 2;
+    slot = handle;
     unk458[0] = 1;
     ends_itself = 1;
     waits_for_particles = 1;
-    unk298 = 3;
-    unk29c = 0;
+    end_mode = 3;
+    end_limit = 0;
     return 1;
 }

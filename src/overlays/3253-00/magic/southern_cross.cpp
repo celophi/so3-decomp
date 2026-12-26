@@ -23,7 +23,7 @@ void create_southern_cross_attack(BattleMagicScript* self)
     if (attack != 0)
     {
         attack->target = target_actor;
-        attack->unk338 = self->caster;
+        attack->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 0;
         attack->attack_index = 16;
@@ -42,8 +42,8 @@ void create_southern_cross_attack(BattleMagicScript* self)
 
             if (slot >= 0)
             {
-                attack->unk290 = 2;
-                attack->unk294 = slot;
+                attack->pool = 2;
+                attack->slot = slot;
                 has_failed = false;
                 attack->hit_interval = 35.0f;
                 add_attack_window((Battle3C8390Object2*)attack, 4, 70.0f, 135.0f);
@@ -63,7 +63,7 @@ void create_southern_cross_attack(BattleMagicScript* self)
         battle_show_debug_text(new (162, D_3E8420) BattleDebugText, D_3E8440);
     }
 
-    if (self->unkd6_bits.has_experience_bonus == 0)
+    if (self->state.is_file_borrowed == 0)
     {
         self->sequencer = battle_start_sequencer(self->caster, (void*)battle_get_indexed_entry(&self->data, 3));
 
@@ -87,7 +87,7 @@ void update_southern_cross_spell(BattleMagicScript* self)
         switch (self->step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (self->state.is_file_borrowed == 0)
             {
                 create_magic_start_rings(self, 3.0f);
             }
@@ -98,7 +98,7 @@ void update_southern_cross_spell(BattleMagicScript* self)
         case 1:
             if (!(self->timer < 180.0f) || status->phase >= 6)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
                 self->step = 2;
             }
 
@@ -106,9 +106,9 @@ void update_southern_cross_spell(BattleMagicScript* self)
         case 2:
             if (!(self->timer < 360.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;

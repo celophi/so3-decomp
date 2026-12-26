@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
+class LibTransform;
+
 struct Battle3250E0Object4;
 class FieldVec4A;
 struct Battle325660Object3;
@@ -34,8 +36,20 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create an effect from the enemy's records.
+     * @param files Record numbers of the model and the shape, and flags.
+     * @param position Position, or null.
+     * @param rotation Rotation, or null.
+     * @param parent Model to follow, or zero.
+     * @param handle Receives slot and serial of the effect, or null.
+     * @param duration Life time in ticks. Zero and negative values select other end rules.
+     * @return The effect, or null if it could not be made.
+     */
+    void* create_ram_guardian_effect(Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation, s32 parent, Battle325660Object6* handle, float duration);
+
     s32 variant;
-    void* blast_node;
+    LibTransform* blast_node;
     u8 hit_delays[0x2C];
     BattleObjectRef<BattleEffect> skill_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
@@ -75,18 +89,5 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
  * TODO: My guess is that fade_rate is how fast the sphere fades.
  */
 void create_ram_guardian_sphere(void* self, s32 color, void* position, float grow_time, float fade_rate, float end_radius);
-
-/**
- * @brief Create an effect from the enemy's records.
- * @param self Enemy.
- * @param files Record numbers of the model and the shape, and flags.
- * @param position Position, or null.
- * @param rotation Rotation, or null.
- * @param parent Model to follow, or zero.
- * @param handle Receives slot and serial of the effect, or null.
- * @param duration Life time in ticks. Zero and negative values select other end rules.
- * @return The effect, or null if it could not be made.
- */
-void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation, s32 parent, Battle325660Object6* handle, float duration);
 
 #endif

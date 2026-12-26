@@ -36,6 +36,13 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Start a breath and store it in one of the two slots.
+     * @param record Numbers of the settings, the texture and the sequence.
+     * @param slot Slot 0, or 1 for the one that distorts the picture.
+     */
+    void start_dragoon_breath(Battle361930Object2* record, s32 slot);
+
     s32 variant;
     BattleObject* breaths[2];
     s32 strike_step;
@@ -48,13 +55,5 @@ public:
     float jump_frame;
     u8 unk2ff4[0xC];
 };
-
-/**
- * @brief Start a breath and store it in one of the two slots.
- * @param self Enemy that acts.
- * @param record Numbers of the settings, the texture and the sequence.
- * @param slot Slot 0, or 1 for the one that distorts the picture.
- */
-void start_dragoon_breath(BattleDragoonActor* self, Battle361930Object2* record, s32 slot);
 
 #endif

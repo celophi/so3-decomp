@@ -1,3 +1,6 @@
+
+class LibDisplay;
+
 #include "overlays/3253-00/system/battle_app.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -44,9 +47,8 @@ struct Battle1DF340Object;
 struct Battle1DF530Object;
 struct Battle1DF580Object6;
 struct Battle1E0E20Object3;
-struct Battle24F580Object2;
 struct Battle251450Object3;
-struct Battle3779B0Object;
+struct BattleItemEffectPlayer;
 
 extern u8 D_15BC50[];
 extern const char D_3DCB80[][8];
@@ -585,7 +587,7 @@ static inline s32 scanline_percentage(s32 scanlines)
  *        keys and warnings.
  * @param app Battle app.
  */
-void draw_debug_values(BattleData_18* app)
+void draw_debug_values(BattleApp* app)
 {
     float scale_x = g_battle->area_scale_x;
     float scale_y = g_battle->area_scale_y;
@@ -978,7 +980,7 @@ static inline s32 read_held_buttons(const BattlePads* pads, s32 index)
  *        first shoulder button sixteen shifted ones for a smoother picture.
  * @param app Battle app.
  */
-void update_screen_capture(BattleData_18* app)
+void update_screen_capture(BattleApp* app)
 {
     BattleStatus* status;
     s32 is_pressed;
@@ -1256,7 +1258,7 @@ struct Battle1DDB40Object3
     u8 unk00[0x8];
     Battle1DDB40Object32* unk08;
     Battle1DDB40Object33* unk0c;
-    BattleData_10* unk10;
+    LibProtectedValues* unk10;
     u8 unk14[0x18];
     union
     {
@@ -1592,7 +1594,7 @@ void end_battle(Battle1DDB40Object30* self)
 
     if (item_effects != 0)
     {
-        release_item_effect_data((Battle3779B0Object*)item_effects);
+        release_item_effect_data((BattleItemEffectPlayer*)item_effects);
         func_00100D60(item_effects);
     }
 
@@ -1611,8 +1613,8 @@ void end_battle(Battle1DDB40Object30* self)
 
     if (((Battle1DDB40Object3*)g_battle)->unk2c_bits.bit2 != 0)
     {
-        BattleData_10* saved_values = ((Battle1DDB40Object3*)g_battle)->unk10;
-        memcpy((void*)(saved_values->unk00 + (saved_values->unk04 ^ 0x67E3)), self->unk10c, 0x18);
+        LibProtectedValues* saved_values = ((Battle1DDB40Object3*)g_battle)->unk10;
+        memcpy(saved_values->record(), self->unk10c, 0x18);
         func_00100D60(self->unk10c);
         self->unk10c = 0;
         func_003F4DE0((void*)(func_00101720(func_00101570(func_0010E3B0()), 6) + 4));
@@ -2132,7 +2134,7 @@ struct Battle1DE6C0Object5
     u8 unk00[0x4];
     s32 unk04;
     u8 unk08[0xC];
-    void* unk14;
+    LibDisplay* unk14;
     u8 unk18[0x60];
     BattleCamera* unk78;
     u8 unk7c[0xA4];
@@ -2201,15 +2203,15 @@ void run_battle_loop(Battle1DE6C0Object5* self)
             self->unk1d0 = sound_range;
         }
 
-        ((BattleData_18*)self)->capture_buffer = resident_input_wait_vblank((ResidentInputSystem*)D_1B661C, -1);
+        ((BattleApp*)self)->capture_buffer = resident_input_wait_vblank((ResidentInputSystem*)D_1B661C, -1);
         s32 frame = self->unk04;
         func_004F50C0(self->unk14, frame, D_1B6608);
         self->unk04++;
         func_004DAC90();
 
-        if (((BattleData_18*)self)->shows_debug_texts)
+        if (((BattleApp*)self)->shows_debug_texts)
         {
-            draw_debug_values((BattleData_18*)self);
+            draw_debug_values((BattleApp*)self);
         }
 
         for (s32 pass = 0; pass < 550; pass++)
@@ -2227,11 +2229,11 @@ void run_battle_loop(Battle1DE6C0Object5* self)
 
         ((LibRenderer*)g_renderer)->begin_frame();
 
-        if (((BattleData_18*)self)->can_take_snapshots && ((BattleData_18*)self)->is_step_button_held && ((BattleData_18*)self)->is_capturing)
+        if (((BattleApp*)self)->can_take_snapshots && ((BattleApp*)self)->is_step_button_held && ((BattleApp*)self)->is_capturing)
         {
-            ((BattleData_18*)self)->captured_frames++;
-            FieldVec4B offset(0.25f * (((BattleData_18*)self)->captured_frames & 3), 0.25f * (((BattleData_18*)self)->captured_frames / 4), 0.0f, 1.0f);
-            func_004F19D0((LibCamera*)self->unk78->camera, &offset);
+            ((BattleApp*)self)->captured_frames++;
+            FieldVec4B offset(0.25f * (((BattleApp*)self)->captured_frames & 3), 0.25f * (((BattleApp*)self)->captured_frames / 4), 0.0f, 1.0f);
+            func_004F19D0(self->unk78->camera, &offset);
         }
 
         scene_camera = (*(Battle1DE6C0Object2**)&D_1B6654)->unk90;
@@ -2246,10 +2248,10 @@ void run_battle_loop(Battle1DE6C0Object5* self)
         func_0013DAA0(0);
         func_004EACA0((LibRenderer*)g_renderer);
         func_00121DB0(D_1B6620);
-        ((BattleData_18*)self)->draw_scanlines = *(s32*)0x10000000;
+        ((BattleApp*)self)->draw_scanlines = *(s32*)0x10000000;
         resident_packet_submit(g_screen_text->packet, 0);
         func_004D9360(g_screen_text, 16, 16);
-        func_001158F0((LibDisplay*)self->unk14);
+        func_001158F0(self->unk14);
         frame2 = self->unk04;
         func_004F4890(self->unk14, frame2);
         *(s32*)0x10000000 = 0;
@@ -2267,7 +2269,7 @@ void run_battle_loop(Battle1DE6C0Object5* self)
         D_1B66B4 = frame_step;
         D_1B66BC = frame_step / 60.0f;
         g_field_runtime->rate = frame_step;
-        update_screen_capture((BattleData_18*)self);
+        update_screen_capture((BattleApp*)self);
     } while (((Battle1DE6C0Object*)g_battle)->unk68->phase != 10);
 }
 
@@ -2514,7 +2516,7 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     self->unkdc = func_00100E10(0x8000, 774, D_3DF5C8);
     func_004D7FA0(g_update_list, 0x3FDE);
     func_0013DAA0(0);
-    init_battle_data((BattleState*)((Battle1DEA00Object4*)g_battle), (BattleData_18*)self);
+    init_battle_data((BattleState*)((Battle1DEA00Object4*)g_battle), (BattleApp*)self);
     ((Battle1DEA00Object4*)g_battle)->unk68 = status;
     g_field_runtime->character_names = (FieldCharacterNames*)self->unkd4;
     g_field_runtime->rate = D_1B66B4;
@@ -2582,16 +2584,10 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     ((LibRenderer*)g_renderer)->light_list = (LibLightList*)(*(Battle1DEA00Object10**)&D_1B6650);
     (*(Battle1DEA00Object10**)&D_1B6650)->unk360 = (*(Battle1DEA00Object8**)&D_1B6654);
     probe_block(0x6000);
-    BattleCamera* camera = (BattleCamera*)func_00100E70(0x260, 879, D_3DF5C8);
-
-    if (camera != 0)
-    {
-        camera = (BattleCamera*)(s32)construct_battle_camera((Battle24F580Object2*)camera, self->unk14);
-    }
-
+    BattleCamera* camera = new (879, D_3DF5C8) BattleCamera(self->unk14);
     self->unk78 = camera;
     BattleCamera* stored_camera = self->unk78;
-    stored_camera->unkf |= 4;
+    stored_camera->object_kind |= 4;
     g_update_list->append_node(self->unk78, -1);
     (*(Battle1DEA00Object8**)&D_1B6654)->func_slot24((s32)self->unk78->camera, -1);
     (*(Battle1DEA00Object8**)&D_1B6654)->unk90 = (s32)self->unk78->camera;

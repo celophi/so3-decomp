@@ -7,24 +7,6 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
-class Battle3AF290Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-};
-
 struct Battle3AF290Object3
 {
     float unk00;
@@ -40,22 +22,19 @@ struct Battle3AF290Object
     u8 unk1dc80[1];
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Load the model that holds the common effect textures. The model itself is kept invisible far below the ground.
- * @param self Object to load.
  * @param model_data Model file.
  * @param shape_data Shape file, or null.
  * @param binds_shape Passed on to the loader.
  * @return One, or zero when the model could not be loaded.
  */
-s32 load_effect_textures(BattlePolygonObject* self, Battle3AF290Object* model_data, s32 shape_data, s32 binds_shape)
+s32 BattlePolygonObject::load_effect_textures(Battle3AF290Object* model_data, s32 shape_data, s32 binds_shape)
 {
     FieldVec4A hidden_position;
     Battle3AF290Object3 color;
 
-    if (load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, binds_shape) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, binds_shape) == 0)
     {
         return 0;
     }
@@ -63,16 +42,16 @@ s32 load_effect_textures(BattlePolygonObject* self, Battle3AF290Object* model_da
     clear_vector((LibVector4*)&hidden_position);
     hidden_position.w = 1.0f;
     hidden_position.y = 10000.0f;
-    self->position = hidden_position;
-    ((Battle3AF290Object4*)self->sound_emitter)->func_slot20(&hidden_position);
+    position = hidden_position;
+    sound_emitter->set_translation_vector((const LibVector4*)&hidden_position);
     color.unk00 = 1.0f;
     color.unk04 = 1.0f;
     color.unk08 = 1.0f;
     color.unk0c = 0;
-    battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&color);
-    set_model_render_mode((BattleModelObject*)self, 2);
-    self->unk220 = (s32)model_data->unk780;
-    self->unk224 = (s32)model_data->unk1dc80;
+    battle_effect_body_set_color((Battle270810Object6*)this, (const FieldVec4A*)&color);
+    set_model_render_mode(2);
+    unk220 = (s32)model_data->unk780;
+    unk224 = (s32)model_data->unk1dc80;
     return 1;
 }
 
@@ -125,55 +104,9 @@ void* func_003AF370(Battle3AF370Object* self, s16 flags)
 
 struct Battle3AF3F0Object2
 {
-    Battle3AF3F0Object* unk00;
+    BattlePolygonObject* unk00;
     s32 unk04;
     s32 unk08;
-};
-
-class Battle3AF3F0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xCC];
-    u8 unkd0[24];
-    s32 unke8;
 };
 
 struct Battle3AF3F0Object3
@@ -192,13 +125,13 @@ void* func_003AF3F0(Battle3AF3F0Object2* self)
     Battle3AF3F0Object3 file_list;
     self->unk08 = (s32)D_16F230;
     self->unk04 = -1;
-    Battle3AF3F0Object* textures = (Battle3AF3F0Object*)new (0) BattlePolygonObject;
+    BattlePolygonObject* textures = new (0) BattlePolygonObject;
 
     if (textures != 0)
     {
         set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-        if (textures->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0), 0, 0) & 0xFF)
+        if (textures->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0)), 0, 0) & 0xFF)
         {
             s32 slot = battle_add_effect_entry(g_battle->app->effects, textures, 1, 2);
 
@@ -485,10 +418,10 @@ s32 BattleDiscModel::owner_slot08()
 }
 
 /** Model with its own textures, one image per record, with vtable D_16F350 in main data. */
-class BattleClass16F350 : public LibModel
+class BattleReplacedTextureModel : public LibModel
 {
 public:
-    BattleClass16F350()
+    BattleReplacedTextureModel()
     {
     unk798_0 = 1;
     images[0] = 0;
@@ -497,7 +430,7 @@ public:
     images[3] = 0;
     }
 
-    virtual ~BattleClass16F350();
+    virtual ~BattleReplacedTextureModel();
 
     virtual void set_default_draw_bucket();
 
@@ -514,7 +447,7 @@ public:
  * @param index Record's index.
  * @return The model's own image for the record.
  */
-s32 BattleClass16F350::replace_texture(void* image, s32 index)
+s32 BattleReplacedTextureModel::replace_texture(void* image, s32 index)
 {
     return (s32)images[(s16)index];
 }
@@ -537,7 +470,7 @@ struct Battle3AFB60Object3
  * @param palette Receives the image's palette.
  * @return VRAM address, or zero when the record has no image.
  */
-s32 BattleClass16F350::place_texture(void* image, s16 index, void** palette)
+s32 BattleReplacedTextureModel::place_texture(void* image, s16 index, void** palette)
 {
     LibImageHeader* target = images[index];
 

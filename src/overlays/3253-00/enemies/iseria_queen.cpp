@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -52,10 +53,7 @@ struct Battle290B90Object;
 struct Battle2AAA10Object;
 struct Battle31ADB0Object3;
 class Battle31AFF0Object;
-class Battle31AFF0Object3;
 struct Battle31AFF0Object4;
-struct Battle31AFF0Object5;
-struct Battle31AFF0Object6;
 struct Battle31B310Object3;
 class Battle31B310Object5;
 class Battle31B480Object3;
@@ -259,81 +257,6 @@ public:
     float unkbc;
 };
 
-struct Battle31AFF0Object5
-{
-    u8 unk00[0x78];
-    Battle31AFF0Object6* unk78[1];
-};
-
-struct Battle31AFF0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x21C];
-    Battle31AFF0Object3* unk28c;
-    u8 unk290[0x290];
-    float unk520;
-};
-
-class Battle31AFF0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -348,9 +271,9 @@ void hit_actors_near_star(Battle31AFF0Object4* self, s32 star, s32 attack_kind, 
 {
     float radius;
     s32 star_index;
-    Battle31AFF0Object5* characters;
+    BattleCharacterManager* characters;
     s32 index;
-    Battle31AFF0Object6* actor;
+    BattleActor* actor;
     FieldVec4A node_position;
     FieldVec4A direction;
     FieldVec4A node_position2;
@@ -376,42 +299,42 @@ void hit_actors_near_star(Battle31AFF0Object4* self, s32 star, s32 attack_kind, 
     node_position.y = 0.0f;
     node_position.w = 1.0f;
 
-    characters = (Battle31AFF0Object5*)battle->app->characters;
+    characters = battle->app->characters;
 
     radius = range + self->unk520;
 
     while (index < 0xB)
     {
-        actor = characters->unk78[index];
+        actor = (BattleActor*)characters->actors[index];
 
         if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
-            direction = actor->unk60;
+            direction = actor->position;
             direction.y = 0.0f;
             subtract_xyz(&direction, &direction, &node_position);
             float distance = vector_length(&direction);
-            distance -= radius + actor->unk520;
+            distance -= radius + actor->radius;
 
             if (distance < 0.0f)
             {
                 func_004EA000(&direction);
-                float radius2 = actor->unk520;
+                float radius2 = actor->radius;
                 direction.x *= radius2;
                 direction.y *= radius2;
                 direction.z *= radius2;
                 direction.w *= radius2;
                 direction2 = direction;
-                Battle31AFF0Object3* body_node = actor->unk28c;
+                LibTransform* body_node = actor->body_joint;
 
-                if (body_node->unk61 == 0)
+                if (body_node->matrix_ready == 0)
                 {
-                    body_node->func_slot60();
+                    body_node->update_transform_matrix();
                 }
 
-                node_position2.x = body_node->unk9c;
-                node_position2.y = body_node->unkac;
-                node_position2.z = body_node->unkbc;
+                node_position2.x = body_node->transform.m[0][3];
+                node_position2.y = body_node->transform.m[1][3];
+                node_position2.z = body_node->transform.m[2][3];
                 node_position2.w = 1.0f;
                 add_xyz(&direction, &direction, &node_position2);
                 battle_apply_attack_hit(self, actor, &direction, attack_kind, attack_index, 0, 0x100, 0, 0);
@@ -489,14 +412,6 @@ public:
     float unkbc;
 };
 
-struct Battle31B310Object2
-{
-    u8 unk00[0x5C];
-    LibTransform* unk58;
-    u8 unk5c[0x558];
-    s32 unk5f0;
-};
-
 /**
  * @brief Create the attack on the ground below a star.
  * @param self Enemy that acts.
@@ -519,20 +434,20 @@ void create_star_explosion(Battle31B310Object3* self, s32 star)
     ground_position.y = part->unkac;
     ground_position.z = part->unkbc;
     ground_position.w = 1.0f;
-    battle_sample_ground_height((BattleStage*)(Battle265660Object2*)(((BattleState*)g_battle)->app->stage_holder->stage), &ground_position,
+    battle_sample_ground_height((BattleStage*)(Battle265660Object2*)(g_battle->app->stage_holder->stage), &ground_position,
                                 (Battle265660Object3*)&ground_position.y);
     ground_position.y -= 10.0f;
-    Battle31B310Object2* attack = (Battle31B310Object2*)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E69E0, 4,
+    BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E69E0, 4,
                                                                                    (Battle27BF90Object7*)&ground_position, 0, 0, 0, 0.0f);
 
     if (attack != 0)
     {
         set_attack_windows_enabled((Battle3C8350Object*)attack, 0);
-        attack->unk5f0 = 0;
+        attack->window_count = 0;
         add_attack_window((Battle3C8390Object2*)attack, 4, 5.0f, 55.0f);
         set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, 0x14D);
-        resident_sound_play_at(g_sound, 0x183, attack->unk58, 0, 0, 0x7F, 0);
-        resident_sound_play_at(g_sound, 0x1CC, attack->unk58, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x183, attack->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x1CC, attack->sound_emitter, 0, 0, 0x7F, 0);
     }
 }
 
@@ -865,27 +780,6 @@ s32 shoot_iseria_queen_laser(Battle31B480Object6* self, s32 from_star, s32 to_st
     return (s32)laser2;
 }
 
-struct Battle31B8F0Layer
-{
-    FieldVec4A start_size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    FieldVec4A offset;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle31B8F0Particles
-{
-    Battle31B8F0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 struct Battle31B8F0Shape
 {
     float unk00;
@@ -995,8 +889,8 @@ struct Battle31B8F0Object
 void create_star_wave(Battle31B8F0Object* self, s32 kind, s32 star, FieldVec4A* position, float first_height, float second_height)
 {
     Battle31B8F0Shapes shapes = D_3DE0A0;
-    Battle31B8F0Particles particles;
-    Battle31B8F0Layer* layers = particles.layers;
+    BattleMultiWaveSettings particles;
+    BattleWaveRing* layers = particles.rings;
 
     if (star < 0)
     {
@@ -1024,41 +918,41 @@ void create_star_wave(Battle31B8F0Object* self, s32 kind, s32 star, FieldVec4A* 
     }
 
     Battle31B8F0Shape* shape = &shapes.entries[kind];
-    layers[0].offset.x = shape->unk10;
-    layers[0].offset.y = shape->unk14;
+    layers[0].alpha_speed = shape->unk10;
+    layers[0].alpha_acceleration = shape->unk14;
     layers[0].color = 0x70FFFFFF;
-    layers[0].offset.w = 0.0f;
-    layers[0].offset.z = first_height;
+    layers[0].height = 0.0f;
+    layers[0].radius = first_height;
     float first_start = shape->unk00;
-    layers[0].start_size.x = first_start;
-    layers[0].start_size.y = first_start;
-    layers[0].start_size.z = 0.0f;
-    layers[0].start_size.w = 0.0f;
+    layers[0].velocity.x = first_start;
+    layers[0].velocity.y = first_start;
+    layers[0].velocity.z = 0.0f;
+    layers[0].velocity.w = 0.0f;
     float end = shape->unk04;
-    layers[0].end_size.x = end;
-    layers[0].end_size.y = end;
-    layers[0].end_size.z = 0.0f;
-    layers[0].end_size.w = 0.0f;
-    layers[1].offset.x = shape->unk10;
-    layers[1].offset.y = shape->unk14;
+    layers[0].acceleration.x = end;
+    layers[0].acceleration.y = end;
+    layers[0].acceleration.z = 0.0f;
+    layers[0].acceleration.w = 0.0f;
+    layers[1].alpha_speed = shape->unk10;
+    layers[1].alpha_acceleration = shape->unk14;
     layers[1].color = 0x10FFFFFF;
-    layers[1].offset.w = 0.0f;
-    layers[1].offset.z = second_height;
+    layers[1].height = 0.0f;
+    layers[1].radius = second_height;
     float second_start = shape->unk08;
-    layers[1].start_size.x = second_start;
-    layers[1].start_size.y = second_start;
-    layers[1].start_size.z = 0.0f;
-    layers[1].start_size.w = 0.0f;
+    layers[1].velocity.x = second_start;
+    layers[1].velocity.y = second_start;
+    layers[1].velocity.z = 0.0f;
+    layers[1].velocity.w = 0.0f;
     float second_end = shape->unk0c;
-    layers[1].end_size.x = second_end;
-    layers[1].end_size.y = second_end;
-    layers[1].end_size.z = 0.0f;
-    layers[1].end_size.w = 0.0f;
-    particles.unkb0 = 0x24;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    battle_create_multi_wave((Battle39FAD0Object6*)&particles, 0, 0);
+    layers[1].acceleration.x = second_end;
+    layers[1].acceleration.y = second_end;
+    layers[1].acceleration.z = 0.0f;
+    layers[1].acceleration.w = 0.0f;
+    particles.segment_count = 0x24;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    battle_create_multi_wave(&particles, 0, 0);
 }
 
 /**
@@ -1091,13 +985,6 @@ void BattleIseriaQueenActor::record_damage_dealt(void* hit_actor, s32 attack_kin
         binding_result = -1;
     }
 }
-
-struct Battle31BBD0Slots
-{
-    s32 unk00[8];
-    u8 unk20[0x3];
-    u8 unk23;
-};
 
 struct Battle31BBD0Names
 {
@@ -1227,8 +1114,8 @@ void BattleIseriaQueenActor::update_skill_3()
         if (is_other_object(this->attack.get(), 0) != 0)
         {
             Battle31BBD0Names node_names = D_3DE090;
-            Battle31BBD0Slots* slots = (Battle31BBD0Slots*)this->attack.object->part_set.parts;
-            s32 animation_file = slots->unk00[slots->unk23];
+            BattlePartSet* slots = (BattlePartSet*)this->attack.object->part_set.parts;
+            s32 animation_file = (int)slots->parts[slots->index];
 
             for (s32 i = 0; i < 3; i++)
             {
@@ -1438,7 +1325,7 @@ void BattleIseriaQueenActor::update_skill_2()
             if (is_other_object(field, 0) != 0)
             {
                 cylinder_node = (LibTransform*)func_004A0B70(field->model, D_3E72C0);
-                allocate_sound_slots((Battle3B5AC0Object2*)&static_cast<BattleEffectOwner&>(*binding_field.object), 2);
+                allocate_sound_slots(&static_cast<BattleEffectOwner&>(*binding_field.object), 2);
                 s32 sound = resident_sound_play_at(g_sound, 0x1A, binding_field.object->sound_emitter, 0, 0, 40, 0);
                 set_effect_sound(*binding_field.object, 0, sound);
                 sound = resident_sound_play_at(g_sound, 0x1A, binding_field.object->sound_emitter, 0, 0, 40, -3000);
@@ -2051,7 +1938,7 @@ void BattleIseriaQueenActor::update()
 {
     float marker;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -2063,8 +1950,8 @@ void BattleIseriaQueenActor::update()
 
                 if (is_other_object(star_effect.object, 0) != 0)
                 {
-                    Battle31BBD0Slots* slots = (Battle31BBD0Slots*)star_effect.object->part_set.parts;
-                    s32 animation_file = slots->unk00[slots->unk23];
+                    BattlePartSet* slots = (BattlePartSet*)star_effect.object->part_set.parts;
+                    s32 animation_file = (int)slots->parts[slots->index];
 
                     for (s32 index = 0; index < 12; index++)
                     {

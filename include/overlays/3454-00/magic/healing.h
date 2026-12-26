@@ -5,10 +5,4 @@
 
 class BattleMagicScript;
 
-/**
- * @brief Apply Healing to the first target and show the particles around it, scaled to its size.
- * @param self Spell script.
- */
-void create_healing_effect(BattleMagicScript* self);
-
 #endif

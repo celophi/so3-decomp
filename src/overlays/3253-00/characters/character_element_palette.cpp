@@ -6,86 +6,8 @@
 
 class BattleActor;
 
-struct Battle280070Object2;
-struct Battle280070Object3;
-struct Battle280070Object4;
-struct Battle280070Object5;
-struct Battle280070Object6;
-struct Battle280310Object3;
-struct Battle280310Object5;
-struct Battle280310Object6;
-struct Battle2817A0Object;
 
 void* func_00100E10(u32 size, s32 line, const char* file);
-
-struct Battle280070Object
-{
-    s32 unk00;
-    Battle280070Object2* unk04;
-};
-
-struct Battle280070Object8
-{
-    s32 unk00;
-    u8 unk04[0x8];
-    Battle280070Object3* unk0c;
-    Battle280070Object4* unk10;
-    u8 unk14[0x4];
-    Battle280070Object6* unk18;
-    Battle280070Object5* unk1c;
-};
-
-struct Battle280070Object2
-{
-    Battle280070Object8 unk00[1];
-};
-
-struct Battle280070Object3
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u8 unk04[0x4];
-    s32 unk08;
-};
-
-struct Battle280070Object9
-{
-    s8 unk00;
-    s8 unk01;
-    s8 unk02;
-    u8 unk03[0x1];
-};
-
-struct Battle280070Object4
-{
-    Battle280070Object9 unk00[1];
-};
-
-struct Battle280070Object10
-{
-    u8 unk00;
-    u8 unk01;
-    u8 unk02;
-    u8 unk03[0x1];
-};
-
-struct Battle280070Object5
-{
-    Battle280070Object10 unk00[1];
-};
-
-struct Battle280070Object11
-{
-    u8 unk00;
-    u8 unk01;
-    u8 unk02;
-    u8 unk03[0x1];
-};
-
-struct Battle280070Object6
-{
-    Battle280070Object11 unk00[1];
-};
 
 /**
  * @brief Set the colors of the tint palettes of an actor to a point between the old and the new tint.
@@ -93,100 +15,47 @@ struct Battle280070Object6
  */
 void blend_tint(BattleActor* self)
 {
-    Battle280070Object* group = (Battle280070Object*)&self->tint_palette_count;
-    s32 group_index = 0;
+    BattleTintTexture* texture = self->tint_textures;
     float old_share;
     float new_share = self->tint_time / self->tint_duration;
     old_share = 1.0f - new_share;
 
-    do
+    for (s32 texture_index = 0; texture_index < 8; texture_index++, texture++)
     {
-        s32 palette_count = group->unk00;
-        Battle280070Object2* palettes = group->unk04;
+        s32 palette_count = texture->palette_count;
+        BattleTintPalette* palettes = texture->palettes;
 
         for (s32 i = 0; i < palette_count; i++)
         {
-            if (palettes->unk00[i].unk00 != 0)
+            if (palettes[i].source != 0)
             {
-                Battle280070Object3* shown_palette = palettes->unk00[i].unk0c;
-                shown_palette->unk08++;
-                s32 color_count = shown_palette->unk02;
-                Battle280070Object4* shown_colors = palettes->unk00[i].unk10;
-                Battle280070Object6* old_colors;
-                Battle280070Object5* new_colors = palettes->unk00[i].unk1c;
-                old_colors = palettes->unk00[i].unk18;
+                BattleTextureImage* image = palettes[i].image;
+                image->revision++;
+                s32 color_count = image->color_count;
+                BattlePaletteColor* shown_colors = palettes[i].shown_colors;
+                BattlePaletteColor* old_colors;
+                BattlePaletteColor* new_colors = palettes[i].new_colors;
+                old_colors = palettes[i].old_colors;
 
                 for (s32 j = 0; j < color_count; j++)
                 {
-                    const u8* new_color = &new_colors->unk00[j].unk00;
-                    u8* shown_color = (u8*)&shown_colors->unk00[j].unk00;
-                    const u8* old_color = &old_colors->unk00[j].unk00;
-                    float red = new_share * new_color[0];
-                    red += old_share * old_color[0];
-                    float green = new_share * new_color[1];
-                    green += old_share * old_color[1];
-                    float blue = new_share * new_color[2];
-                    blue += old_share * old_color[2];
-                    shown_color[0] = (u32)red;
-                    shown_color[1] = (u32)green;
-                    shown_color[2] = (u32)blue;
+                    const BattlePaletteColor* new_color = &new_colors[j];
+                    BattlePaletteColor* shown_color = &shown_colors[j];
+                    const BattlePaletteColor* old_color = &old_colors[j];
+                    float red = new_share * new_color->red;
+                    red += old_share * old_color->red;
+                    float green = new_share * new_color->green;
+                    green += old_share * old_color->green;
+                    float blue = new_share * new_color->blue;
+                    blue += old_share * old_color->blue;
+                    shown_color->red = (u32)red;
+                    shown_color->green = (u32)green;
+                    shown_color->blue = (u32)blue;
                 }
             }
         }
-
-        group_index++;
-        group++;
-    } while (group_index < 8);
+    }
 }
-
-struct Battle280310Object2
-{
-    s32 unk00;
-    Battle280310Object5* unk04;
-};
-
-struct Battle280310Object4
-{
-    u8 unk00[0x6F8];
-    float unk6f4;
-    s32 unk6f8;
-    u8 unk6fc[0x444];
-    Battle280310Object2 unkb44[8];
-    LibCharacterRecord* unkb84;
-};
-
-struct Battle280310Object
-{
-    u8 unk00;
-    u8 unk01;
-    u8 unk02;
-    u8 unk03[0x1];
-};
-
-struct Battle280310Object5
-{
-    Battle280310Object6* unk00;
-    Battle280310Object* unk04;
-    u8 unk08[0x8];
-    s32 unk10;
-    Battle280310Object* unk14;
-    s32 unk18;
-    Battle280310Object3* unk1c;
-};
-
-struct Battle280310Object6
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
-struct Battle280310Object3
-{
-    s8 unk00;
-    s8 unk01;
-    s8 unk02;
-    u8 unk03[0x1];
-};
 
 /**
  * @brief Start to tint the model of an actor for a condition, or to remove a tint.
@@ -198,13 +67,13 @@ struct Battle280310Object3
  * @param duration Time the change takes.
  * TODO: My guess is that the three tints belong to these conditions, from the character flags that are tested.
  */
-void start_condition_tint(Battle280310Object4* self, u8 tint, float duration)
+void start_condition_tint(BattleActor* self, u8 tint, float duration)
 {
     float red;
     float green;
     float blue;
     bool tinted = true;
-    s32 flags = character_flags(self->unkb84);
+    s32 flags = character_flags(self->record);
 
     switch (tint)
     {
@@ -283,37 +152,37 @@ void start_condition_tint(Battle280310Object4* self, u8 tint, float duration)
         break;
     }
 
-    Battle280310Object2* group = self->unkb44;
+    BattleTintTexture* texture = self->tint_textures;
 
-    for (s32 i = 0; i < 8; i++, group++)
+    for (s32 i = 0; i < 8; i++, texture++)
     {
-        s32 count = group->unk00;
-        Battle280310Object5* part = group->unk04;
+        s32 count = texture->palette_count;
+        BattleTintPalette* palette = texture->palettes;
 
-        for (s32 j = 0; j < count; j++, part++)
+        for (s32 j = 0; j < count; j++, palette++)
         {
-            if (part != 0)
+            if (palette != 0)
             {
-                s32 color_count = part->unk00->unk02;
-                memcpy((void*)part->unk18, (void*)part->unk10, color_count * 4);
-                const Battle280310Object* source;
+                s32 color_count = palette->source->color_count;
+                memcpy(palette->old_colors, palette->shown_colors, color_count * 4);
+                const BattlePaletteColor* source;
 
                 if (tinted)
                 {
-                    source = part->unk14;
+                    source = palette->gray_colors;
                 }
                 else
                 {
-                    source = part->unk04;
+                    source = palette->source_colors;
                 }
 
-                Battle280310Object3* new_color = part->unk1c;
+                BattlePaletteColor* new_color = palette->new_colors;
 
                 for (s32 k = 0; k < color_count; k++)
                 {
-                    new_color->unk00 = (u32)(red * (float)(u32)source->unk00);
-                    new_color->unk01 = (u32)(green * (float)(u32)source->unk01);
-                    new_color->unk02 = (u32)(blue * (float)(u32)source->unk02);
+                    new_color->red = (u32)(red * (float)(u32)source->red);
+                    new_color->green = (u32)(green * (float)(u32)source->green);
+                    new_color->blue = (u32)(blue * (float)(u32)source->blue);
                     source++;
                     new_color++;
                 }
@@ -321,17 +190,9 @@ void start_condition_tint(Battle280310Object4* self, u8 tint, float duration)
         }
     }
 
-    self->unk6f4 = duration;
-    self->unk6f8 = 0;
+    self->tint_duration = duration;
+    self->tint_time = 0;
 }
-
-struct Battle281180Palette
-{
-    u8 red;
-    u8 green;
-    u8 blue;
-    u8 alpha;
-};
 
 struct Battle281180Section
 {
@@ -339,17 +200,6 @@ struct Battle281180Section
     u16 height;
     u8 unk04[0x4];
     s32 unk08;
-};
-
-struct Battle281180Image
-{
-    u16 flags;
-    u16 color_count;
-    s32 unk04;
-    s32 unk08;
-    s32 section_offset;
-    u8 unk10[0x4];
-    s32 palette_offset;
 };
 
 struct Battle281180Picture
@@ -363,7 +213,7 @@ struct Battle281180Picture
 struct Battle281180Texture
 {
     u8 unk00[0x28];
-    Battle281180Image* image;
+    BattleTextureImage* image;
     u8 unk2c[0x4];
     Battle281180Picture picture;
     u8 unk41[0xF];
@@ -382,26 +232,8 @@ struct Battle281180Node
     union
     {
         s32 image_offset;
-        Battle281180Image* image;
+        BattleTextureImage* image;
     };
-};
-
-struct Battle281180GrayImage
-{
-    Battle281180Image* source;
-    Battle281180Palette* source_palette;
-    void* memory;
-    Battle281180Image* image;
-    Battle281180Palette* palette;
-    Battle281180Palette* gray;
-    Battle281180Palette* from;
-    Battle281180Palette* to;
-};
-
-struct Battle281180GrayImages
-{
-    s32 count;
-    Battle281180GrayImage* images;
 };
 
 struct Battle281180Resource
@@ -427,18 +259,7 @@ struct Battle281180Part
     u8 unk00[0x634];
     Battle281180Resource* resource;
     u8 unk638[0x1EC];
-    Battle281180GrayImages* gray_images[1];
-};
-
-struct Battle281180Object14
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x50D];
-    u8 unk561;
-    u8 unk562[0x5E2];
-    Battle281180GrayImages unkb44[8];
-    LibCharacterRecord* unkb84;
+    BattleTintTexture* tint_textures[1];
 };
 
 s32 func_004A1120(void* object0, const char* name);
@@ -482,16 +303,16 @@ static inline Battle281180Model* get_model(Battle281180Resource* resource)
  * @param texture Texture.
  * @return Its image, or the one stored behind it.
  */
-static inline Battle281180Image* get_image(Battle281180Texture* texture)
+static inline BattleTextureImage* get_image(Battle281180Texture* texture)
 {
-    Battle281180Image* image = texture->image;
+    BattleTextureImage* image = texture->image;
 
     if (image != 0)
     {
         return image;
     }
 
-    return (Battle281180Image*)texture->picture.unk10;
+    return (BattleTextureImage*)texture->picture.unk10;
 }
 
 /**
@@ -514,21 +335,20 @@ static inline Battle281180Picture* next_picture(Battle281180Picture* picture)
  * @param image Image.
  * @return Palette.
  */
-static inline u8* get_palette(Battle281180Image* image)
+static inline u8* get_palette(BattleTextureImage* image)
 {
     return (u8*)image + image->palette_offset + 0x80;
 }
 
 /**
  * @brief Turn a palette gray.
- * @param to Gray colors.
- * @param from Colors.
+ * @param tint Palette to work on.
  * @param count Number of colors.
  */
-static inline void make_gray(Battle281180GrayImage* images, s32 count)
+static inline void make_gray(BattleTintPalette* tint, s32 count)
 {
-    Battle281180Palette* to = images->gray;
-    Battle281180Palette* from = images->palette;
+    BattlePaletteColor* to = tint->gray_colors;
+    BattlePaletteColor* from = tint->shown_colors;
 
     for (s32 i = 0; i < count; i++)
     {
@@ -560,9 +380,9 @@ static inline void show_colored_debug_text(BattleDebugText* message, const char*
  * @brief Copy the palettes of every texture of an actor's model, and make gray versions for tinting.
  * @param self Actor to set up.
  */
-void create_tint_palettes(Battle281180Object14* self)
+void create_tint_palettes(BattleActor* self)
 {
-    void* scene = self->unk50;
+    void* scene = self->model;
     Battle281180Part* part = (Battle281180Part*)func_004A1120(scene, 0);
 
     while (part != 0)
@@ -582,9 +402,9 @@ void create_tint_palettes(Battle281180Object14* self)
         {
             s16 type = node->type;
             s16 slot = node->slot;
-            Battle281180Image* image;
+            BattleTextureImage* image;
             s32 index;
-            Battle281180GrayImage* gray;
+            BattleTintPalette* palette;
             texture = (Battle281180Texture*)node;
             image = 0;
             bool is_reference = false;
@@ -615,7 +435,7 @@ void create_tint_palettes(Battle281180Object14* self)
             else if (type == 4)
             {
                 type = 0;
-                image = (Battle281180Image*)((u8*)node + node->image_offset);
+                image = (BattleTextureImage*)((u8*)node + node->image_offset);
             }
             else if (type == 5)
             {
@@ -633,12 +453,12 @@ void create_tint_palettes(Battle281180Object14* self)
                 {
                     if (image->section_offset == 0)
                     {
-                        printf(D_3E1880, self->unk561);
+                        printf(D_3E1880, self->battle_slot);
                     }
                     else
                     {
-                        printf(D_3E18A0, self->unk561);
-                        s32 character_id = self->unkb84->character_id;
+                        printf(D_3E18A0, self->battle_slot);
+                        s32 character_id = self->record->character_id;
                         char text[0x30];
                         sprintf(text, D_3E18C0);
 
@@ -662,12 +482,12 @@ void create_tint_palettes(Battle281180Object14* self)
                 {
                     s32 count = 1;
                     bool found = false;
-                    Battle281180GrayImages* entry = self->unkb44;
+                    BattleTintTexture* entry = self->tint_textures;
                     index = 0;
 
                     for (; index < 8; index++)
                     {
-                        if (entry->images == 0)
+                        if (entry->palettes == 0)
                         {
                             Battle281180Picture* picture = &texture->picture;
 
@@ -683,26 +503,26 @@ void create_tint_palettes(Battle281180Object14* self)
                                 count++;
                             }
 
-                            entry->count = count;
-                            gray = new (208, D_3E1900) Battle281180GrayImage[count];
+                            entry->palette_count = count;
+                            palette = new (208, D_3E1900) BattleTintPalette[count];
 
-                            if (gray == 0)
+                            if (palette == 0)
                             {
                                 func_115C20(209, D_3E1900, 0x57, 0, 0, 0, 0);
                                 func_001158F0(0);
                             }
 
-                            entry->images = gray;
+                            entry->palettes = palette;
                             break;
                         }
 
-                        if (entry->images->source == image)
+                        if (entry->palettes->source == image)
                         {
                             found = true;
 
                             if (is_reference)
                             {
-                                printf(D_3E1920, self->unk561, index);
+                                printf(D_3E1920, self->battle_slot, index);
                             }
 
                             break;
@@ -719,12 +539,12 @@ void create_tint_palettes(Battle281180Object14* self)
                     if (!found)
                     {
                         Battle281180Picture* picture = &texture->picture;
-                        gray = entry->images;
+                        palette = entry->palettes;
                         Battle281180Picture* next = next_picture(picture);
 
                         if (next != 0 && next->magic == PICTURE_MAGIC)
                         {
-                            image = (Battle281180Image*)picture->unk10;
+                            image = (BattleTextureImage*)picture->unk10;
                         }
 
                         for (s32 j = 0; j < count; j++)
@@ -732,8 +552,8 @@ void create_tint_palettes(Battle281180Object14* self)
                             Battle281180Section* section;
                             s32 size;
 
-                            gray->source = image;
-                            gray->source_palette = (Battle281180Palette*)get_palette(image);
+                            palette->source = image;
+                            palette->source_colors = (BattlePaletteColor*)get_palette(image);
                             section = 0;
 
                             if (image->section_offset != 0)
@@ -750,21 +570,21 @@ void create_tint_palettes(Battle281180Object14* self)
                                 size = end - (u8*)image;
                             }
 
-                            gray->memory = new (264, D_3E1900) u8[size + 0x80];
+                            palette->memory = new (264, D_3E1900) u8[size + 0x80];
 
-                            if (gray->memory == 0)
+                            if (palette->memory == 0)
                             {
                                 func_115C20(265, D_3E1900, 0x57, 0, 0, 0, 0);
                                 func_001158F0(0);
                             }
 
-                            Battle281180Image* copy = (Battle281180Image*)align_texture((u8*)gray->memory);
+                            BattleTextureImage* copy = (BattleTextureImage*)align_texture((u8*)palette->memory);
                             memcpy(copy, image, size);
-                            gray->image = copy;
-                            gray->palette = (Battle281180Palette*)get_palette(copy);
+                            palette->image = copy;
+                            palette->shown_colors = (BattlePaletteColor*)get_palette(copy);
                             image = copy;
-                            image->unk04 = j + (index * 10 + (self->unk561 * 100 + 200));
-                            image->unk08 = 1;
+                            image->id = j + (index * 10 + (self->battle_slot * 100 + 200));
+                            image->revision = 1;
 
                             if (section != 0)
                             {
@@ -796,7 +616,7 @@ void create_tint_palettes(Battle281180Object14* self)
                                     }
                                 }
 
-                                u8 slot_index = self->unk561;
+                                u8 slot_index = self->battle_slot;
                                 s32 number = j + (index * 10 + (slot_index * 100 + 200));
                                 printf(D_3E1940, slot_index, index, j, size, width, height, palette_width, palette_height, number);
                             }
@@ -816,55 +636,55 @@ void create_tint_palettes(Battle281180Object14* self)
                                     palette_height = image->color_count >> 4;
                                 }
 
-                                s32 number = j + (index * 10 + (self->unk561 * 100 + 200));
+                                s32 number = j + (index * 10 + (self->battle_slot * 100 + 200));
 
                                 if (type != 5)
                                 {
-                                    printf(D_3E1990, self->unk561, index, j, size, palette_width, palette_height, number);
+                                    printf(D_3E1990, self->battle_slot, index, j, size, palette_width, palette_height, number);
                                 }
                                 else
                                 {
-                                    printf(D_3E19D0, self->unk561, index, j, size, palette_width, palette_height, number);
+                                    printf(D_3E19D0, self->battle_slot, index, j, size, palette_width, palette_height, number);
                                 }
                             }
 
                             s32 color_count = image->color_count;
 
-                            gray->gray = new (322, D_3E1900) Battle281180Palette[color_count];
-                            gray->from = new (323, D_3E1900) Battle281180Palette[color_count];
-                            gray->to = new (324, D_3E1900) Battle281180Palette[color_count];
+                            palette->gray_colors = new (322, D_3E1900) BattlePaletteColor[color_count];
+                            palette->old_colors = new (323, D_3E1900) BattlePaletteColor[color_count];
+                            palette->new_colors = new (324, D_3E1900) BattlePaletteColor[color_count];
 
-                            if (gray->gray == 0)
+                            if (palette->gray_colors == 0)
                             {
                                 func_115C20(325, D_3E1900, 0x57, 0, 0, 0, 0);
                                 func_001158F0(0);
                             }
 
-                            if (gray->from == 0)
+                            if (palette->old_colors == 0)
                             {
                                 func_115C20(326, D_3E1900, 0x57, 0, 0, 0, 0);
                                 func_001158F0(0);
                             }
 
-                            if (gray->to == 0)
+                            if (palette->new_colors == 0)
                             {
                                 func_115C20(327, D_3E1900, 0x57, 0, 0, 0, 0);
                                 func_001158F0(0);
                             }
 
-                            make_gray(gray, color_count);
+                            make_gray(palette, color_count);
                             picture = next_picture(picture);
 
                             if (picture != 0 && picture->magic == PICTURE_MAGIC)
                             {
-                                image = (Battle281180Image*)picture->unk10;
+                                image = (BattleTextureImage*)picture->unk10;
                             }
 
-                            gray++;
+                            palette++;
                         }
                     }
 
-                    part->gray_images[slot] = entry;
+                    part->tint_textures[slot] = entry;
                 }
             }
 
@@ -875,64 +695,36 @@ void create_tint_palettes(Battle281180Object14* self)
     }
 }
 
-struct Battle2817A0Object3
-{
-    s32 unk00;
-    Battle2817A0Object* unk04;
-};
-
-struct Battle2817A0Object2
-{
-    u8 unk00[0xB44];
-    Battle2817A0Object3 unkb44[1];
-};
-
-struct Battle2817A0Object4
-{
-    void* unk00;
-    u8 unk04[0x8];
-    void* unk0c;
-    void* unk10;
-    void* unk14;
-    u8 unk18[0x8];
-};
-
-struct Battle2817A0Object
-{
-    u8 unk00[0x8];
-    Battle2817A0Object4 unk08[1];
-};
-
 /**
  * @brief Free the palettes that were made for tinting.
  * @param self Actor that owns them.
  */
-void free_tint_palettes(Battle2817A0Object2* self)
+void free_tint_palettes(BattleActor* self)
 {
     for (s32 j = 0; j < 8; j++)
     {
-        Battle2817A0Object* target = self->unkb44[j].unk04;
+        BattleTintPalette* palettes = self->tint_textures[j].palettes;
 
-        if (target != 0)
+        if (palettes != 0)
         {
-            s32 valueb44 = self->unkb44[j].unk00;
+            s32 count = self->tint_textures[j].palette_count;
 
-            for (s32 i = 0; i < valueb44; i++)
+            for (s32 i = 0; i < count; i++)
             {
-                operator delete[](target->unk08[i].unk00);
-                target->unk08[i].unk00 = 0;
-                operator delete[](target->unk08[i].unk0c);
-                target->unk08[i].unk0c = 0;
-                operator delete[](target->unk08[i].unk10);
-                target->unk08[i].unk10 = 0;
-                operator delete[](target->unk08[i].unk14);
-                target->unk08[i].unk14 = 0;
+                operator delete[](palettes[i].memory);
+                palettes[i].memory = 0;
+                delete[] palettes[i].gray_colors;
+                palettes[i].gray_colors = 0;
+                delete[] palettes[i].old_colors;
+                palettes[i].old_colors = 0;
+                delete[] palettes[i].new_colors;
+                palettes[i].new_colors = 0;
             }
 
-            operator delete[](self->unkb44[j].unk04);
-            self->unkb44[j].unk04 = 0;
+            delete[] self->tint_textures[j].palettes;
+            self->tint_textures[j].palettes = 0;
         }
 
-        self->unkb44[j].unk00 = 0;
+        self->tint_textures[j].palette_count = 0;
     }
 }

@@ -308,7 +308,7 @@ void BattleVersusTimer::update()
 
             break;
         default:
-            unkbe = 0;
+            is_packet_ready = 0;
             lib_object_detach_owner(this);
             destroy();
             return;
@@ -318,11 +318,11 @@ void BattleVersusTimer::update()
     if (!(opacity <= 0.0f))
     {
         draw_versus_timer((Battle1FAC70Owner*)this);
-        unkbe = 1;
+        is_packet_ready = 1;
         return;
     }
 
-    unkbe = 0;
+    is_packet_ready = 0;
 }
 
 struct Battle1FBBC0Object
@@ -382,19 +382,19 @@ inline bool allocate_timer_packets(BattleVersusTimer* self)
 #pragma push
 #pragma opt_loop_invariants off
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 set_up_versus_timer(BattleVersusTimer* self)
+s32 BattleVersusTimer::set_up_versus_timer()
 {
-    if (!allocate_timer_packets(self))
+    if (!allocate_timer_packets(this))
     {
         return 0;
     }
 
-    self->unkbe = 1;
-    init_shaded_quad_tag((GsGifTag*)self->shaded_quad_tag);
-    init_sprite_tag((GsGifTag*)self->sprite_tag);
-    self->x = 290.0f;
-    self->y = 105.0f;
-    self->slide_x = 159.0f;
+    is_packet_ready = 1;
+    init_shaded_quad_tag((GsGifTag*)shaded_quad_tag);
+    init_sprite_tag((GsGifTag*)sprite_tag);
+    x = 290.0f;
+    y = 105.0f;
+    slide_x = 159.0f;
     return 1;
 }
 #pragma pop
@@ -409,5 +409,5 @@ BattleVersusTimer::BattleVersusTimer() : BattleScreenCallbackPass(1)
     self->unke2 = 0;
     self->unke3 = 0;
     self->opacity = 0.0f;
-    self->unk114 = 0;
+    self->has_ticked = 0;
 }

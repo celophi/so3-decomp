@@ -4,9 +4,59 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_emitters.h"
 
-class Battle2B8E30Object5;
-struct Battle2B8D30Object;
+class LibLight;
+class BattleFrozenDaggers;
+class Battle2B8150Object2;
+class Battle2B8480Object;
+class BattlePeppitaActor;
+class Battle2B8B90Object3;
+struct BattleIndexedData;
+
+/** Group of frozen daggers, with vtable D_15FD40 in main data. */
+class BattleFrozenDaggers : public BattlePooledEffect
+{
+public:
+    BattleFrozenDaggers();
+
+    virtual ~BattleFrozenDaggers();
+
+    /** Update the group of four daggers. */
+    virtual void update();
+
+    /** Create the particle effects and the four daggers around a point in front of the attacker. They start one after the other. */
+    virtual s32 create();
+
+    BattlePeppitaActor* unk28;
+    s32 unk2c;
+    BattleIndexedData* unk30;
+    s32 unk34;
+    u8 unk38[0x4];
+    s32 unk3c;
+    u8 unk40[0x4];
+    s32 unk44;
+    u8 unk48[0x4];
+    s32 unk4c;
+    u8 unk50[0x4];
+    Battle2B8150Object2* unk54;
+    s16 unk58;
+    s16 unk5a;
+    Battle2B8480Object* unk5c;
+    s16 unk60;
+    s16 unk62;
+    Battle2B8480Object* unk64;
+    s16 unk68;
+    s16 unk6a;
+    Battle2B8B90Object3* unk6c[4];
+    s32 unk7c[1];
+    u8 unk80[0xC];
+    float unk8c;
+    float unk90;
+    s8 unk94;
+    s8 unk95;
+    u8 unk96[0x2];
+};
 
 /** Battle object with vtable D_15FD70 in main data. */
 class BattleFrozenDagger : public BattleEffect
@@ -37,7 +87,7 @@ public:
     FieldVec4A target_position;
     void* mist_particles;
     void* trail_particles;
-    Battle2B8E30Object5* light;
+    LibLight* light;
     float launch_time;
     float speed;
     float base_height;
@@ -49,7 +99,5 @@ public:
     u8 has_quiet_burst;
     u8 unk4a1[0xF];
 };
-
-void* func_002B8D30(Battle2B8D30Object* self);
 
 #endif

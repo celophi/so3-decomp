@@ -362,7 +362,7 @@ void update_pluto_horn_skill(Battle2D9E70Object5* self)
                     laser->unk264 = 800.0f;
                     laser->unk268 = 0x3AA3D70A;
                     laser->unk260 = 400.0f;
-                    set_hit_flash((Battle3B4160Object*)&laser->unkd0, 0x11, 0);
+                    set_hit_flash((BattleEffectOwner*)&laser->unkd0, 0x11, 0);
                     laser->unk270 = 3;
                     laser->unk25c = 2000.0f;
                     float speed = 150.0f;

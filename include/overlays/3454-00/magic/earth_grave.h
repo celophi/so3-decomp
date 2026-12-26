@@ -5,10 +5,4 @@
 
 class BattleMagicScript;
 
-/**
- * @brief Start the attack of Earth Grave in front of the caster. It hits in three windows.
- * @param self Spell script.
- */
-void create_earth_grave_attack(BattleMagicScript* self);
-
 #endif

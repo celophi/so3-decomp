@@ -867,7 +867,7 @@ BattleTargetCursor::BattleTargetCursor()
     init_shaded_quad_tag(&unk120);
     init_flat_quad_tag(&unk130);
     init_sprite_tag(&unk140);
-    unke4 = 0;
+    owner = 0;
     this->target = 0;
     player_index = -1;
     gauge_blink_time = 0;
@@ -876,16 +876,16 @@ BattleTargetCursor::BattleTargetCursor()
     unk178 = 0;
     gauge_opacity = 0;
     unk17c = 0;
-    BattleData_4* settings = g_battle->settings;
-    u16 checksum = settings->unka4;
+    LibSystemSettings* settings = g_battle->settings;
+    u16 checksum = settings->checksum;
 
-    if (checksum != (lib_compute_checksum(settings->unka6, &settings->unk26, (s32)&settings->unka4 - (s32)&settings->unk26) & 0xFFFF))
+    if (checksum != (lib_compute_checksum(settings->key, &settings->checksum_start, (s32)&settings->checksum - (s32)&settings->checksum_start) & 0xFFFF))
     {
         difficulty = 0;
     }
     else
     {
-        difficulty = settings->unk28;
+        difficulty = settings->difficulty;
     }
 
     if ((difficulty & 0xFF) > 2 || g_battle->unk2c_bits.is_versus != 0)

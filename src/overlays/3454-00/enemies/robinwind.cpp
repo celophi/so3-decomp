@@ -142,32 +142,6 @@ struct Battle323900Object6
     FieldVec4A unk2fc0;
 };
 
-class Battle323900Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 class Battle323900Object3
 {
 public:
@@ -314,7 +288,7 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
     {
         flight->unk174 = self->unkb88;
         flight->unk178 = self;
-        ((Battle323900Object2*)&flight->unkd0)->func_slot2C();
+        ((BattleEffectOwner*)&flight->unkd0)->link_owner();
         u8 named15 = self->unk561;
         flight->unk198 = 1;
         flight->unk19c = named15;
@@ -323,7 +297,7 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
         flight->unkdc = duration;
         flight->unk2b5 = 1;
         flight->unk220 = D_3E2CC0[0];
-        set_hit_flash((Battle3B4160Object*)&flight->unkd0, 2, 0);
+        set_hit_flash((BattleEffectOwner*)&flight->unkd0, 2, 0);
         muzzle_node = (Battle323900Object3*)func_00473390(self->unk50, D_3E1DD0);
 
         if (muzzle_node->unk61 == 0)
@@ -717,7 +691,7 @@ void BattleRobinwindActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update the enemy and stop the sound of skill 1 when its attack is gone. */
 void BattleRobinwindActor::update()
 {
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase < 9 && sound_handle >= 0)
         {

@@ -165,7 +165,7 @@ void BattleThievingScumbagActor::update()
     LibCharacterRecord* record;
     u32 escape_chance;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

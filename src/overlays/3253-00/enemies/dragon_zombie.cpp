@@ -62,7 +62,7 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
     if (attack != 0)
     {
         attack->target = attacker;
-        attack->unk338 = self;
+        attack->attacker = self;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->attack_kind = 1;
         attack->attack_index = 5;
@@ -79,8 +79,8 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
 
             if (slot >= 0)
             {
-                attack->unk290 = 2;
-                attack->unk294 = slot;
+                attack->pool = 2;
+                attack->slot = slot;
                 start_effect_sequencer(attack, (void*)battle_get_indexed_entry(records, 0x1D), 0);
                 BattleActionData* action_data = self->action_data[5];
                 attack->hit_interval = 80.0f;
@@ -88,7 +88,7 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
                 has_failed = 0;
                 s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
                 set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, action_data->hit_sound);
-                get_direction_between_nodes(self, (Battle27C5C0Object*)self->sound_emitter, (Battle27C5C0Object2*)attacker->sound_emitter, &direction);
+                get_direction_between_nodes(self, self->sound_emitter, attacker->sound_emitter, &direction);
                 attack->direction = direction;
                 attack->takes_rotation_direction = 0;
                 scale_vector(direction, 30.0f);
@@ -351,7 +351,7 @@ void BattleDragonZombieActor::update_skill_2()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
                 }
 
                 if (this->breath == 0)

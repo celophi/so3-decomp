@@ -621,8 +621,8 @@ void BattleGiantBatActor::on_state_change(u8 new_state, u8 previous_state)
 {
     if (previous_state == 0xD)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     reset_enemy_plan_on_state_change(this, new_state, previous_state);

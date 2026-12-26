@@ -5,6 +5,4 @@
 
 class BattleMagicScript;
 
-void create_dark_circle(BattleMagicScript* self);
-
 #endif

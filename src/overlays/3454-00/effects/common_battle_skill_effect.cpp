@@ -24,10 +24,8 @@ class BattleEnemyActor;
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
 
-struct Battle3BEDD0Object10;
 struct Battle3BEDD0Object14;
 struct Battle3BEDD0Object15;
-struct Battle3BEDD0Object16;
 struct Battle3BEDD0Object17;
 struct Battle3BEDD0Object18;
 struct Battle3BEDD0Object19;
@@ -97,7 +95,7 @@ public:
  * @param self Common skill effect.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void burst_common_skill_sparks(BattleCommonSkillEffect* self)
+void BattleCommonSkillEffect::burst_common_skill_sparks()
 {
     Battle3B3DF0Task* task = create_task();
 
@@ -105,7 +103,7 @@ void burst_common_skill_sparks(BattleCommonSkillEffect* self)
     {
         Battle3BEB80Params params;
         ((Battle3BEB80Emitter*)&task->unk30)->func_slot10(&params);
-        params.unk00 = self->position;
+        params.unk00 = position;
         params.unk88 = 3;
         params.unk8c = 30.0f;
         params.unk90 = 15.0f;
@@ -326,7 +324,7 @@ public:
 struct Battle3BEDD0Object14
 {
     u8 unk00[0x70];
-    Battle3BEDD0Object16* unk70;
+    BattleCharacterManager* unk70;
     u8 unk74[0x40];
     void* unkb4;
     u8 unkb8[0x2C];
@@ -353,16 +351,6 @@ struct Battle3BEDD0Object19
     s32 unk7b4;
     u8 unk7b8[0x4];
     u8 unk7bc;
-};
-struct Battle3BEDD0Object16
-{
-    u8 unk00[0x78];
-    Battle3BEDD0Object10* unk78[1];
-};
-struct Battle3BEDD0Object10
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
 };
 struct Battle3BEDD0Object20
 {
@@ -398,15 +386,6 @@ public:
 
     virtual void func_slot0C();
 };
-class Battle3BEDD0Object8
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
 struct Battle3BEDD0Object12
 {
     u8 unk00[0x8];
@@ -433,7 +412,7 @@ void BattleCommonSkillEffect::update()
 {
     BattleCommonSkillEffect* self = (BattleCommonSkillEffect*)this;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
         return;
     }
@@ -453,7 +432,7 @@ void BattleCommonSkillEffect::update()
 
         if (ring != 0)
         {
-            FieldVec4A ring_position = ((BattleActor*)self->unk338)->position;
+            FieldVec4A ring_position = ((BattleActor*)self->attacker)->position;
             ring->func_slot20(&ring_position);
             ring->unk974 = 2;
             ring->unk964 = 5;
@@ -480,7 +459,7 @@ void BattleCommonSkillEffect::update()
                     is_added = true;
                     ring->unk820 = 2;
                     ring->unk824 = slot;
-                    self->ring = (void*)ring;
+                    self->ring = ring;
                 }
             }
 
@@ -500,15 +479,15 @@ void BattleCommonSkillEffect::update()
         position.y += 25.0f * to_seconds(fall_time);
         position.z += self->direction.z * D_1B6688;
         bool has_ended = false;
-        u8 side = battle_get_side((BattleActor*)(BattleActor*)self->unk338, (BattleActor*)self->unk338);
+        u8 side = ((BattleActor*)((BattleActor*)self->attacker))->battle_get_side((BattleActor*)self->attacker);
         s32 i;
-        Battle3BEDD0Object16* actor_list = (Battle3BEDD0Object16*)g_battle->app->characters;
+        BattleCharacterManager* actor_list = (BattleCharacterManager*)g_battle->app->characters;
 
         for (i = 0; i < 0xB; i++)
         {
-            Battle3BEDD0Object10* actor = actor_list->unk78[i];
+            BattleActor* actor = (BattleActor*)actor_list->actors[i];
 
-            if (actor != 0 && side == battle_get_side((BattleActor*)actor, (BattleActor*)self->unk338) && !battle_actor_is_down((BattleActor*)actor) &&
+            if (actor != 0 && side == actor->battle_get_side((BattleActor*)self->attacker) && !actor->battle_actor_is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) && battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)actor, 30.0f))
             {
                 BattleTrophies* trophies = g_battle->status->trophies;
@@ -518,11 +497,11 @@ void BattleCommonSkillEffect::update()
                     count_lucky_star(trophies, (BattleActor*)actor);
                 }
 
-                resident_sound_play_at(g_sound, 0xC, actor->unk58, 0, 0, 0x68, 0x898);
+                resident_sound_play_at(g_sound, 0xC, actor->sound_emitter, 0, 0, 0x68, 0x898);
                 void* results = g_battle->bonus_values;
                 func_003F5D70(results, func_003F5D40(results) + 0x780);
-                fill_bonus_gauge((BattleActor*)actor, 0, -1);
-                resident_sound_play_at(g_sound, 0x1CA, actor->unk58, 0, 0, 0x7F, 0);
+                actor->fill_bonus_gauge(0, -1);
+                resident_sound_play_at(g_sound, 0x1CA, actor->sound_emitter, 0, 0, 0x7F, 0);
                 has_ended = true;
             }
         }
@@ -554,7 +533,7 @@ void BattleCommonSkillEffect::update()
             self->state++;
         }
 
-        Battle3BEDD0Object2* ground_ring = (Battle3BEDD0Object2*)self->ring;
+        Battle3BEDD0Object2* ground_ring = self->ring;
 
         if (ground_ring != 0)
         {
@@ -570,9 +549,9 @@ void BattleCommonSkillEffect::update()
         self->state++;
         FieldVec4A no_color;
         clear_vector((LibVector4*)&no_color);
-        set_model_render_mode((BattleModelObject*)self, (u8)2);
+        self->set_model_render_mode((u8)2);
         battle_effect_body_set_color((Battle270810Object6*)self, &no_color);
-        Battle3BEDD0Object2* old_ring = (Battle3BEDD0Object2*)self->ring;
+        Battle3BEDD0Object2* old_ring = self->ring;
 
         if (old_ring != 0)
         {
@@ -582,16 +561,16 @@ void BattleCommonSkillEffect::update()
 
         if (g_battle->status->phase <= 5)
         {
-            burst_common_skill_sparks((BattleCommonSkillEffect*)self);
+            self->burst_common_skill_sparks();
         }
 
         break;
     case 3:
-        if (!has_live_particles((Battle3B5CC0Object7*)&self->unk290))
+        if (!((BattleEffectOwner*)(&self->pool))->has_live_particles())
         {
             if (!has_playing_sound((Battle3BEDD0Object4*)self->sounds, self->sound_count))
             {
-                ((Battle3BEDD0Object8*)&self->unk290)->func_slot0C();
+                ((BattleModelSettings*)&self->pool)->release();
             }
         }
 
@@ -611,64 +590,63 @@ struct Battle3BF4A0Object5
 
 /**
  * @brief Start the object that falls from high above the actor, with a small random drift.
- * @param self Common skill effect.
  * @param actor Actor whose skill it is.
  * @return One if the effect was started.
  */
-s32 start_common_skill_effect(BattleCommonSkillEffect* self, BattleActor* actor)
+s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
 {
     Battle3BF4A0Object5 resources;
     FieldVec4A start_position;
     FieldVec4A drift;
-    self->target = actor;
-    self->unk338 = actor;
+    target = actor;
+    attacker = actor;
     start_position = actor->position;
     start_position.y -= 500.0f;
-    self->position = start_position;
+    position = start_position;
     set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 10), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 10), 0, 0) == 0)
     {
         return 0;
     }
 
-    s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), self, 1, 2);
+    s32 slot = battle_add_effect((Battle243E90Object3*)(g_battle->app->effects), this, 1, 2);
 
     if (slot >= 0)
     {
-        self->unk290 = 2;
-        self->unk294 = slot;
+        pool = 2;
+        this->slot = slot;
     }
     else
     {
         return 0;
     }
 
-    self->sounds = ((Battle3BF4A0Object2*)func_00100B00(8, 0));
+    sounds = ((Battle3BF4A0Object2*)func_00100B00(8, 0));
 
-    if ((Battle3BF4A0Object2*)self->sounds != 0)
+    if ((Battle3BF4A0Object2*)sounds != 0)
     {
-        ((Battle3BF4A0Object2*)self->sounds)->unk00[0] = -1;
-        ((Battle3BF4A0Object2*)self->sounds)->unk00[1] = -1;
-        self->sound_count = 2;
+        ((Battle3BF4A0Object2*)sounds)->unk00[0] = -1;
+        ((Battle3BF4A0Object2*)sounds)->unk00[1] = -1;
+        sound_count = 2;
     }
 
-    s32 sound_index = find_free_sound((Battle3BF4A0Object2*)self->sounds, self->sound_count);
+    s32 sound_index = find_free_sound((Battle3BF4A0Object2*)sounds, sound_count);
 
     if (sound_index >= 0)
     {
-        s32 sound = resident_sound_play_at(g_sound, 0x1C9, self->sound_emitter, 0, 0, 0x7F, 0);
+        s32 sound = resident_sound_play_at(g_sound, 0x1C9, sound_emitter, 0, 0, 0x7F, 0);
 
-        if ((Battle3BF4A0Object2*)self->sounds != 0)
+        if ((Battle3BF4A0Object2*)sounds != 0)
         {
-            ((Battle3BF4A0Object2*)self->sounds)->unk00[sound_index] = sound;
+            ((Battle3BF4A0Object2*)sounds)->unk00[sound_index] = sound;
         }
     }
 
     clear_vector((LibVector4*)&drift);
     drift.x = 5.0f - 10.0f * func_0010C8E0();
     drift.z = 5.0f - 10.0f * func_0010C8E0();
-    self->direction = drift;
+    direction = drift;
     return 1;
 }
 
@@ -697,7 +675,7 @@ void BattleDroppedItemEffect::update()
     FieldVec4A new_position;
     FieldVec4A direction;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
         func_003B2750((Battle3B2750Object11*)self);
 
@@ -732,7 +710,7 @@ void BattleDroppedItemEffect::update()
             if (battle_part_is_finished(&self->part_set))
             {
                 resident_sound_play_at(g_sound, 6, self->sound_emitter, 0, 0, 0x7F, 0);
-                ((Battle3BF6D0Object2*)&self->unk290)->func_slot0C();
+                ((Battle3BF6D0Object2*)&self->pool)->func_slot0C();
             }
 
             break;

@@ -39,13 +39,13 @@ void shoot_radiation_bit_laser(BattleRadiationDeviceBit* bit, BattleActor* targe
     if (laser != 0)
     {
         laser->target = target;
-        laser->unk338 = bit->unk338;
+        laser->attacker = bit->attacker;
         link_effect(*laser);
         set_effect_attack(*laser, bit->attack_kind, bit->attack_index);
         laser->stretches = 1;
         laser->max_length = 450.0f;
         laser->inverse_max_length = 1.0f / 450.0f;
-        set_hit_flash((Battle3B4160Object*)&laser->unk290, 20, 0);
+        set_hit_flash((Battle3B4160Object*)&laser->pool, 20, 0);
         laser->speed = 150.0f;
         get_laser_aim(laser)->range = 1000.0f;
         get_laser_aim(laser)->unk4 = 1000.0f / 3.0f;
@@ -63,8 +63,8 @@ void shoot_radiation_bit_laser(BattleRadiationDeviceBit* bit, BattleActor* targe
             if (slot >= 0)
             {
                 has_failed = 0;
-                laser->unk290 = 2;
-                laser->unk294 = slot;
+                laser->pool = 2;
+                laser->slot = slot;
             }
         }
 
@@ -87,7 +87,7 @@ void shoot_radiation_bit_laser(BattleRadiationDeviceBit* bit, BattleActor* targe
     {
         bool has_failed = 1;
         flash->target = target;
-        flash->unk338 = bit->unk338;
+        flash->attacker = bit->attacker;
         link_effect(*flash);
         flash->ends_itself = 1;
         flash->position = start_position;
@@ -99,8 +99,8 @@ void shoot_radiation_bit_laser(BattleRadiationDeviceBit* bit, BattleActor* targe
 
             if (slot >= 0)
             {
-                flash->unk290 = 2;
-                flash->unk294 = slot;
+                flash->pool = 2;
+                flash->slot = slot;
                 flash->waits_for_particles = 1;
                 flash->set_range(3, 0);
                 has_failed = 0;
@@ -108,7 +108,7 @@ void shoot_radiation_bit_laser(BattleRadiationDeviceBit* bit, BattleActor* targe
 
                 for (s32 i = 0; i < 2; i++)
                 {
-                    Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&flash->unk290, i);
+                    Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&flash->pool, i);
 
                     if (emitter != 0)
                     {
@@ -131,7 +131,7 @@ void shoot_radiation_bit_laser(BattleRadiationDeviceBit* bit, BattleActor* targe
         battle_show_debug_text(new (530, D_3E3730) BattleDebugText, D_3E3770);
     }
 
-    s32 sound_slot = find_free_sound_slot((Battle3B5A00Object*)&bit->unk290);
+    s32 sound_slot = find_free_sound_slot((BattleEffectOwner*)&bit->pool);
 
     if (sound_slot >= 0)
     {
@@ -176,7 +176,7 @@ void BattleRadiationDeviceBit::update()
     FieldVec4A new_position;
     FieldVec4A ground_angles;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         if (g_battle->status->phase >= 6 && state <= 1)
         {
@@ -220,13 +220,13 @@ void BattleRadiationDeviceBit::update()
             {
                 set_motion_repeat(&part_set, 1);
                 state = 1;
-                allocate_sound_slots((Battle3B5AC0Object2*)&unk290, 2);
+                allocate_sound_slots((BattleEffectOwner*)&pool, 2);
                 return;
             }
 
             break;
         case 1:
-            u8 caster_state = ((BattleActor*)unk338)->state;
+            u8 caster_state = ((BattleActor*)attacker)->state;
 
             if (caster_state == 5 || caster_state == 0xD)
             {
@@ -234,9 +234,9 @@ void BattleRadiationDeviceBit::update()
                 {
                     is_in_formation = 1;
                     is_shot_done = 0;
-                    func_004E7600(&((BattleActor*)unk338)->rotation, &caster_direction);
-                    formation_point = ((BattleActor*)unk338)->position;
-                    formation_point.y -= 25.0f + get_height((BattleActor*)unk338);
+                    func_004E7600(&((BattleActor*)attacker)->rotation, &caster_direction);
+                    formation_point = ((BattleActor*)attacker)->position;
+                    formation_point.y -= 25.0f + get_height((BattleActor*)attacker);
 
                     switch (bit_index)
                     {
@@ -310,7 +310,7 @@ void BattleRadiationDeviceBit::update()
                 else
                 {
                     goal_timer = 10.0f;
-                    BattleActor* followed_caster = (BattleActor*)unk338;
+                    BattleActor* followed_caster = (BattleActor*)attacker;
                     goal = followed_caster->position;
                     goal.x += 250.0f - 400.0f * battle_random_unit();
                     goal.y -= 100.0f + get_height(followed_caster) + 80.0f * battle_random_unit();
@@ -330,7 +330,7 @@ void BattleRadiationDeviceBit::update()
                         has_shot = 1;
                         shot_position = this->goal;
                         position = shot_position;
-                        BattleActor* caster = (BattleActor*)unk338;
+                        BattleActor* caster = (BattleActor*)attacker;
                         side = get_side(caster) & 0xFF;
                         characters = (BattleCharacterManager*)caster->owner;
                         index = 0;
@@ -437,7 +437,7 @@ void BattleRadiationDeviceBit::update()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set) && !has_live_particles((Battle3B5CC0Object7*)&unk290))
+            if (battle_part_is_finished(&part_set) && !has_live_particles((BattleEffectOwner*)&pool))
             {
                 release();
             }
@@ -461,7 +461,7 @@ void cancel_radiation_device(BattleMariaActor* self)
     if (g_battle->status->phase <= 5 && self->unkcc0 < 29.0f)
     {
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
 
         if (self->sequencer != 0)
         {
@@ -488,7 +488,7 @@ void update_radiation_device_skill(BattleMariaActor* self)
     {
         stop_maria_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat(&self->part_set, 0);
         self->action_step++;
@@ -531,8 +531,8 @@ void update_radiation_device_skill(BattleMariaActor* self)
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                     effect->set_range(3, 0);
                     self->ability_effect.pool = 2;
                     self->ability_effect.slot = slot;
@@ -654,8 +654,8 @@ void update_radiation_device_skill(BattleMariaActor* self)
                         if (slot >= 0)
                         {
                             has_failed = 0;
-                            bit->unk290 = 2;
-                            bit->unk294 = slot;
+                            bit->pool = 2;
+                            bit->slot = slot;
                             self->radiation_bits[i].pool = 2;
                             self->radiation_bits[i].slot = slot;
                             self->radiation_bits[i].serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);

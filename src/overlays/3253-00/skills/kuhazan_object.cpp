@@ -20,7 +20,7 @@ void fade_out_kuhazan(BattleKuhazanEffect* self)
     if (self->fade_timer == 0.0f && self->state == 0)
     {
         self->timer = 20.0f;
-        self->unk36d = 1;
+        self->second_step = 1;
     }
 
     self->fade_timer += g_frame_ticks;
@@ -62,19 +62,19 @@ static inline void stop_kuhazan_blade(BattleKuhazanEffect* self)
         tube->is_hidden = 1;
     }
 
-    stop_effect_emitters(&self->unk290);
+    stop_effect_emitters(&self->pool);
 }
 
 /** @brief Update the blade of air: move it, test it for hits and let it fade. */
 void BattleKuhazanEffect::update()
 {
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleModelEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     float time = timer;
 
     switch (state)
@@ -101,7 +101,7 @@ void BattleKuhazanEffect::update()
             has_faded = 1;
         }
 
-        if (has_faded && has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+        if (has_faded && has_live_particles((BattleEffectOwner*)&pool) == 0)
         {
             state = 4;
         }
@@ -182,7 +182,7 @@ void BattleKuhazanEffect::update()
         void* hit_actor;
         s32 hit_kind;
 
-        if (unk36d == 0)
+        if (second_step == 0)
         {
             Battle2B8E30Object8 hit_test;
             u8 one = 1;
@@ -194,7 +194,7 @@ void BattleKuhazanEffect::update()
             hit_test.unk08 = (s32)&hit_actor;
             hit_test.unk0d = 0;
             hit_test.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)&unk290, &hit_test);
+            hit_kind = find_effect_hit((Battle3B5210Object*)&pool, &hit_test);
         }
         else
         {
@@ -203,10 +203,10 @@ void BattleKuhazanEffect::update()
 
         if (hit_kind == 0)
         {
-            check_attacker(unk338, 276, D_3E4770);
+            check_attacker(attacker, 276, D_3E4770);
             check_attack_number(attack_kind, 277, D_3E4770);
             check_attack_number(attack_index, 278, D_3E4770);
-            battle_apply_attack_hit(unk338, hit_actor, &hit_point, attack_kind, attack_index, &new_position, 0x100, 0, 0);
+            battle_apply_attack_hit(attacker, hit_actor, &hit_point, attack_kind, attack_index, &new_position, 0x100, 0, 0);
             stop_kuhazan_blade(this);
             time = 0.0f;
             state = 2;
@@ -217,7 +217,7 @@ void BattleKuhazanEffect::update()
         }
         else if (!(time < unk2a0))
         {
-            if (unk298 == 0)
+            if (end_mode == 0)
             {
                 stop_kuhazan_blade(this);
                 time = 0.0f;
@@ -265,12 +265,12 @@ s32 load_kuhazan_effect(BattleKuhazanEffect* self, void* model_data, s32 shape_d
     if (!(distance < 0.0f))
     {
         self->unk2a0 = 0.02f * distance;
-        self->unk298 = 0;
+        self->end_mode = 0;
     }
     else
     {
         self->unk2a0 = 26.0f;
-        self->unk298 = 1;
+        self->end_mode = 1;
     }
 
     for (s32 i = 0; i < 3; i++)

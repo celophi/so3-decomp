@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -115,7 +116,7 @@ void BattleBurstTackleEffect::update()
         func_004E7600(owner_rotation, &direction);
         self->unk90 = owner_rotation->unk00;
         vu0_move_along_xyz(self->unk60, (void*)(owner + 0x60), &direction, 150.0f);
-        func_003AD2A0((Battle3B2750Object11*)self);
+        func_003AD2A0((BattleEffect*)self);
     }
 }
 
@@ -306,17 +307,17 @@ void end_cliff_burst_tackle(BattleCliffActor* self)
 
         if (ring != 0)
         {
-            set_shared_texture((BattleBufferedModel*)ring, 0x12, 4);
+            set_shared_texture(ring, 0x12, 4);
             set_skill_ring_shape(ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             FieldVec4A direction;
             func_004E7600(&self->rotation, &direction);
             ring->facing = direction;
-            ring->set_translation_vector((const LibVector4*)&self->unk2ef0);
+            ring->set_translation_vector((const LibVector4*)&self->last_position);
             FieldVec4A speed(500.0f, 500.0f, 0.0f, 1.0f);
             FieldVec4A acceleration(300.0f, 300.0f, 0.0f, 1.0f);
-            SkillRingGrowth* outer_growth = (SkillRingGrowth*)&ring->outer_velocity;
+            BattleWaveMotion* outer_growth = &ring->outer;
             outer_growth->set(speed, acceleration, -400.0f, -100.0f);
-            SkillRingGrowth* inner_growth = (SkillRingGrowth*)&ring->inner_velocity;
+            BattleWaveMotion* inner_growth = &ring->inner;
             inner_growth->set(speed, acceleration, -400.0f, -100.0f);
             bool is_added = 0;
 
@@ -327,8 +328,8 @@ void end_cliff_burst_tackle(BattleCliffActor* self)
                 if (slot >= 0)
                 {
                     is_added = 1;
-                    ring->unk290 = 2;
-                    ring->unk294 = slot;
+                    ring->pool = 2;
+                    ring->slot = slot;
                 }
             }
 
@@ -380,7 +381,7 @@ u8 hit_actors_with_cliff_burst_tackle(BattleCliffActor* self, FieldVec4A* point)
                 hit_position.x = point->x + 150.0f * direction.x;
                 hit_position.y = self->position.y - 100.0f;
                 hit_position.z = point->z + 150.0f * direction.z;
-                self->unk2ef0 = hit_position;
+                self->last_position = hit_position;
                 battle_apply_attack_hit(self, actor, &hit_position, 2, self->ability, 0, 0x100, 0, 0);
                 has_hit = 1;
             }
@@ -458,8 +459,8 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
                     effect->waits_for_particles = 1;
                     effect->set_range(3, 0);
                     has_failed = 0;
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                     self->skill_effect.pool = 2;
                     self->skill_effect.slot = slot;
                     self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
@@ -484,7 +485,7 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
         break;
     }
     case 1:
-        self->unk2ef0 = self->position;
+        self->last_position = self->position;
 
         if (!(battle_get_part_frame(&self->part_set) < 11.0f))
         {
@@ -512,7 +513,7 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
             velocity.x *= 125.0f;
             velocity.y = 0.0f;
             velocity.z *= 125.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
             self->rush_turn_angle = 0.08726646f;
             self->rush_time = 0.0f;
             set_motion_repeat(&self->part_set, 1);
@@ -564,20 +565,20 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
         const FieldVec4A* position = &self->position;
         FieldVec4A center = *position;
         center.y -= 120.0f;
-        FieldVec4A last_center = self->unk2ef0;
-        self->unk2ef0 = center;
+        FieldVec4A last_center = self->last_position;
+        self->last_position = center;
         float turn_angle = self->rush_turn_angle;
         turn_angle += 0.004363323f * g_frame_ticks;
         turn_angle = ee_min(turn_angle, 0.43633232f);
         self->rush_turn_angle = turn_angle;
         FieldVec4A rush_direction;
         func_004E7600(&self->rotation, &rush_direction);
-        turn_direction_by_yaw_pitch(&self->position, &self->target->position, (FieldVec4A*)&rush_direction, turn_angle, 0.0f);
+        turn_direction_by_yaw_pitch(&self->position, &self->target->position, &rush_direction, turn_angle, 0.0f);
         FieldVec4A velocity = rush_direction;
         velocity.x *= 125.0f;
         velocity.y = 0.0f;
         velocity.z *= 125.0f;
-        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
         func_004E9850(&angles, &rush_direction, 0.0f);
@@ -606,7 +607,7 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
         {
             FieldVec4A stop;
             clear_vector((LibVector4*)&stop);
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&stop, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &stop, 0, 1);
         }
 
         if (has_hit || is_blocked)
@@ -642,7 +643,7 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
             end_velocity.x *= 25.0f;
             end_velocity.y = 0.0f;
             end_velocity.z *= 25.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&end_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &end_velocity, 0, 1);
         }
 
         break;

@@ -9,7 +9,6 @@ struct Battle2901D0Object3;
 struct Battle290590Object3;
 struct Battle290620Object2;
 class BattleActor;
-class BattleActor;
 struct Battle2916B0Object4;
 class Battle291A40Object13;
 class Battle2928D0Object2;

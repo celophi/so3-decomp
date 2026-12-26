@@ -125,14 +125,13 @@ s32 func_00473940(void* object0, const char* name);
 
 /**
  * @brief Find a part of an enemy's model by its two numbers.
- * @param self Enemy to search.
  * @param group First number.
  * @param index Second number.
  * @return Part, or null.
  */
-void* find_model_part(BattleEnemyActor* self, s32 group, s32 index)
+void* BattleEnemyActor::find_model_part(s32 group, s32 index)
 {
-    Battle2AE430Object* target3 = (Battle2AE430Object*)func_00473940(self->model, 0);
+    Battle2AE430Object* target3 = (Battle2AE430Object*)func_00473940(model, 0);
 
     if (target3 != 0)
     {
@@ -156,7 +155,7 @@ void* find_model_part(BattleEnemyActor* self, s32 group, s32 index)
                 }
             }
 
-            target3 = (Battle2AE430Object*)lib_find_next_renderable_entry((LibEntryManager*)self->model, target3);
+            target3 = (Battle2AE430Object*)lib_find_next_renderable_entry((LibEntryManager*)model, target3);
         } while (target3 != 0);
     }
 
@@ -187,18 +186,17 @@ struct Battle2AE510Object3
 
 /**
  * @brief Repeat some sections of the current motion.
- * @param self Actor to change.
  * @param count Times to repeat.
  * @param first Section to start at.
  * @param last Section to end at.
  * @param hold Nonzero to stop at the end.
  */
-void loop_motion_section(BattleActor* self, s32 count, s32 first, s32 last, s32 hold)
+void BattleActor::loop_motion_section(s32 count, s32 first, s32 last, s32 hold)
 {
     Battle2AE510Object2* target;
     Battle2AE510Object3* target6;
-    self->section_loop_count = count;
-    BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+    section_loop_count = count;
+    BattleBodyPart* motion = part_set.parts[part_set.index];
 
     if (first >= motion->section_count || first < 0)
     {
@@ -209,8 +207,8 @@ void loop_motion_section(BattleActor* self, s32 count, s32 first, s32 last, s32 
         target = (Battle2AE510Object2*)(motion->sections + first * 8);
     }
 
-    self->section_start = target->unk00;
-    BattleBodyPart* motion2 = self->part_set.parts[self->part_set.index];
+    section_start = target->unk00;
+    BattleBodyPart* motion2 = part_set.parts[part_set.index];
 
     if (last >= motion2->section_count || last < 0)
     {
@@ -221,21 +219,21 @@ void loop_motion_section(BattleActor* self, s32 count, s32 first, s32 last, s32 
         target6 = (Battle2AE510Object3*)(motion2->sections + last * 8);
     }
 
-    self->section_end = target6->unk04;
-    self->is_section_looping = 1;
-    self->is_section_loop_done = 0;
-    self->holds_after_loop = hold;
+    section_end = target6->unk04;
+    is_section_looping = 1;
+    is_section_loop_done = 0;
+    holds_after_loop = hold;
 
     if (hold != 0 && count <= 0)
     {
-        BattleBodyPart* motion3 = self->part_set.parts[self->part_set.index];
+        BattleBodyPart* motion3 = part_set.parts[part_set.index];
 
         if (motion3 != 0)
         {
             motion3->is_held = 0;
         }
 
-        BattleBodyPart* motion4 = self->part_set.parts[self->part_set.index];
+        BattleBodyPart* motion4 = part_set.parts[part_set.index];
 
         if (motion4 != 0)
         {
@@ -249,7 +247,7 @@ struct Battle2AE610Object3
     u8 unk00[0x50];
     s32 unk50;
     u8 unk54[0x4];
-    Battle2AE610Object2* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[16];
     u8 unk70[32];
@@ -276,42 +274,6 @@ struct Battle2AE610Object
     s8 unk204;
     u8 unk205[0x4];
     s8 unk209;
-};
-
-class Battle2AE610Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
 };
 
 /**
@@ -389,13 +351,13 @@ void BattleEffectBody::update()
 
     if (self->unk50 != 0)
     {
-        Battle2AE610Object2* target = self->unk58;
+        LibTransform* target = self->unk58;
 
         if (target != 0)
         {
-            target->func_slot34((s32)self->unk90);
-            self->unk58->func_slot44((s32)self->unk70);
-            self->unk58->func_slot20((s32)self->unk60);
+            target->set_orientation((const LibVector4*)((s32)self->unk90));
+            self->unk58->set_scale_vector((const LibVector4*)((s32)self->unk70));
+            self->unk58->set_translation_vector((const LibVector4*)((s32)self->unk60));
         }
     }
 }
@@ -424,28 +386,27 @@ struct Battle2AE7A0Object2
 
 /**
  * @brief Start a motion of a body, if another one runs and the motion is loaded.
- * @param self Body to change.
  * @param motion Motion number.
  * @param blend_frames Frames to blend over.
  * @param loop True to repeat the motion.
  * @param keeps_time Nonzero to go on at the time of the old motion.
  */
-void set_body_motion(BattleEffectBody* self, s32 motion, float blend_frames, bool loop, s32 keeps_time)
+void BattleEffectBody::set_body_motion(s32 motion, float blend_frames, bool loop, s32 keeps_time)
 {
-    if (self->part_index != motion)
+    if (part_index != motion)
     {
-        s8 slot = self->motion_slots[motion];
+        s8 slot = motion_slots[motion];
 
         if (slot >= 0)
         {
-            start_blended_motion(&self->part_set, &((Battle2AE7A0Object2*)self->parts)->unk00[slot], loop, keeps_time, blend_frames);
-            self->is_section_looping = 0;
-            self->is_section_loop_done = 0;
-            self->loops_endlessly = 0;
+            start_blended_motion(&part_set, &((Battle2AE7A0Object2*)parts)->unk00[slot], loop, keeps_time, blend_frames);
+            is_section_looping = 0;
+            is_section_loop_done = 0;
+            loops_endlessly = 0;
         }
     }
 
-    self->part_index = motion;
+    part_index = motion;
 }
 
 /**
@@ -559,17 +520,16 @@ static inline s32 set_part_model(Battle2AE820Object* part, void* model)
 
 /**
  * @brief Load a motion into a slot of a body.
- * @param self Body to change.
  * @param data Motion data, or 0.
  * @param slot Slot to fill.
  * @param motion Motion number for the slot.
  * @param replace Nonzero to free the old motion first.
  * @return Nonzero if it was loaded.
  */
-u8 load_motion(BattleGeneralAttack* self, s32 data, u32 slot, u8 motion, s32 replace)
+u8 BattleGeneralAttack::load_motion(s32 data, u32 slot, u8 motion, s32 replace)
 {
     u8 state3;
-    s32 valued0 = (s32)self->parts;
+    s32 valued0 = (s32)parts;
 
     if (valued0 == 0)
     {
@@ -583,7 +543,7 @@ u8 load_motion(BattleGeneralAttack* self, s32 data, u32 slot, u8 motion, s32 rep
         return 0;
     }
 
-    void* value50 = (void*)(s32)self->model;
+    void* value50 = (void*)(s32)model;
 
     if (data == 0)
     {
@@ -636,20 +596,20 @@ u8 load_motion(BattleGeneralAttack* self, s32 data, u32 slot, u8 motion, s32 rep
     do
     {
         state2 += 8;
-        target4->unk00 = *(s32*)((u8*)self + target->unk00 * 4 + 0x214);
-        target4->unk04 = *(s32*)((u8*)self + target->unk04 * 4 + 0x214);
-        target4->unk08 = *(s32*)((u8*)self + target->unk08 * 4 + 0x214);
-        target4->unk0c = *(s32*)((u8*)self + target->unk0c * 4 + 0x214);
-        target4->unk10 = *(s32*)((u8*)self + target->unk10 * 4 + 0x214);
-        target4->unk14 = *(s32*)((u8*)self + target->unk14 * 4 + 0x214);
-        target4->unk18 = *(s32*)((u8*)self + target->unk18 * 4 + 0x214);
+        target4->unk00 = *(s32*)((u8*)this + target->unk00 * 4 + 0x214);
+        target4->unk04 = *(s32*)((u8*)this + target->unk04 * 4 + 0x214);
+        target4->unk08 = *(s32*)((u8*)this + target->unk08 * 4 + 0x214);
+        target4->unk0c = *(s32*)((u8*)this + target->unk0c * 4 + 0x214);
+        target4->unk10 = *(s32*)((u8*)this + target->unk10 * 4 + 0x214);
+        target4->unk14 = *(s32*)((u8*)this + target->unk14 * 4 + 0x214);
+        target4->unk18 = *(s32*)((u8*)this + target->unk18 * 4 + 0x214);
         s32 state = target->unk1c * 4;
         target++;
-        target4->unk1c = *(s32*)((u8*)self + state + 0x214);
+        target4->unk1c = *(s32*)((u8*)this + state + 0x214);
         target4++;
     } while (state2 < 0x10);
 
-    self->motion_slots[motion] = slot;
+    motion_slots[motion] = slot;
     return state3;
 }
 
@@ -659,25 +619,24 @@ class Battle2AEDC0Object2;
 
 /**
  * @brief Allocate the motion slots of a body.
- * @param self Body to set up.
  * @param count Number of slots, at most 48.
  * @return 1 if they were allocated, otherwise 0.
  */
-u8 allocate_motions(BattleEffectBody* self, s32 count)
+u8 BattleEffectBody::allocate_motions(s32 count)
 {
     if (count > 0x30)
     {
         return 0;
     }
 
-    self->parts = (BattleBodyPart*)func_00142F10((s32) operator new[](count * 0x220 + 0x10, 0), (void*)construct_motion, (void*)destroy_motion, 0x220, count);
+    parts = (BattleBodyPart*)func_00142F10((s32) operator new[](count * 0x220 + 0x10, 0), (void*)construct_motion, (void*)destroy_motion, 0x220, count);
 
-    if (self->parts == 0)
+    if (parts == 0)
     {
         return 0;
     }
 
-    self->part_count = count;
+    part_count = count;
     return 1;
 }
 

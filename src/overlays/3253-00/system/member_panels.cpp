@@ -13,7 +13,6 @@ struct Battle204FA0Object4;
 struct Battle205BD0Object15;
 struct Battle205BD0Object4;
 struct Battle205BD0Object5;
-struct Battle205BD0Object7;
 extern s16 D_1B6028[4];
 extern u8 D_1B6030;
 extern u8 D_1B6031;
@@ -185,7 +184,7 @@ struct Battle1FF2D0Object8
     u16 unk56;
     u16 unk58;
     u8 unk5a[0x32];
-    BattleData_68_8c* unk8c;
+    BattleImageTable* unk8c;
 };
 
 struct Battle1FF2D0Uv
@@ -265,7 +264,7 @@ void draw_strategy_sign(BattleStatusPanel* self, s32 index, s32 buffer)
     {
         BattlePlayerActor* unit = (BattlePlayerActor*)self->unkf0[index];
         unit->strategy = state;
-        apply_ally_tactics((BattlePlayerActor*)unit);
+        apply_ally_tactics(unit);
         bool changed = false;
 
         if (state != 5 && last == 5)
@@ -1271,7 +1270,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     s32 offset = member * 204;
     s32 fallen = character_flags(record);
     fallen &= 1;
-    BattleStatus* battle = ((BattleState*)g_battle)->status;
+    BattleStatus* battle = g_battle->status;
     u16 page = battle->face_image_address;
     u16 row = battle->face_palette_address;
 
@@ -1290,7 +1289,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     s32 shake_x = 0;
     s32 shake_y = 0;
 
-    if (self->unk220[member] > 0 && !(((BattleState*)g_battle)->status->pause_flags & 0x29))
+    if (self->unk220[member] > 0 && !(g_battle->status->pause_flags & 0x29))
     {
         s32 range = self->unk220[member] * 8 / 30;
         shake_x = func_0010D710(-range, range);
@@ -1318,7 +1317,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     s32 u = member * 72;
     s32 x, y, width, height;
 
-    if (((BattleState*)g_battle)->status->unk08 & 1)
+    if (g_battle->status->unk08 & 1)
     {
         x = (float)shake_x + ((float)self->unk98 + self->unka8 * (12.0f + self->unk124 + (float)offset));
         y = (float)shake_y + ((float)self->unk9c + 0.5f * (self->unk128 - 10.0f) * self->unkac);
@@ -1348,7 +1347,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
 
     float level;
 
-    if (((s32)((BattleState*)g_battle)->shown_target == actor || (((BattleState*)g_battle)->target_flags & 9) == 9))
+    if (((s32)g_battle->shown_target == actor || (g_battle->target_flags & 9) == 9))
     {
         level = 0.82f + 0.25f * func_004E70B0(self->unk110);
     }
@@ -1357,8 +1356,8 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
         level = 1.0f;
     }
 
-    self->unk108 = ((BattleState*)g_battle)->target_flags & 9;
-    self->unk10c = (s32)((BattleState*)g_battle)->shown_target;
+    self->unk108 = g_battle->target_flags & 9;
+    self->unk10c = (s32)g_battle->shown_target;
     Battle203B70Packet* image = (Battle203B70Packet*)packet;
     image->tag.tag = 0x6400000000000001;
     image->tag.registers = 0;
@@ -1818,7 +1817,7 @@ static inline Battle204FA0Object4* get_setup(const BattleState* battle)
 /**
  * @brief Slide the panels in, keep the bars and icons moving during the battle, and slide the panels out at its end.
  */
-void BattleClass15C500::update()
+void BattleMemberPanels::update()
 {
     BattleStatusPanel* self = (BattleStatusPanel*)this;
     float time = ((BattleState*)g_battle)->frame_ticks;
@@ -2145,7 +2144,7 @@ void BattleClass15C500::update()
 }
 
 /** @brief Destroy the panels. */
-BattleClass15C500::~BattleClass15C500()
+BattleMemberPanels::~BattleMemberPanels()
 {
 }
 
@@ -2250,12 +2249,6 @@ struct Battle205BD0Object5
     Battle205BD0Object15* unk00[1];
 };
 
-struct Battle205BD0Object7
-{
-    u8 unk00[0x78];
-    s32 unk78[11];
-};
-
 struct Battle205BD0Object15
 {
     u8 unk00[0x38];
@@ -2270,18 +2263,18 @@ struct Battle205BD0Object15
  * @param block The block.
  * @return The byte, or zero for a failed checksum.
  */
-static inline s32 get_count(BattleData_4* block)
+static inline s32 get_count(LibSystemSettings* block)
 {
-    if (block->unka4 != func_0046BB80(block->unka6, &block->unk26, (u8*)&block->unka4 - &block->unk26))
+    if (block->checksum != func_0046BB80(block->key, &block->checksum_start, (u8*)&block->checksum - &block->checksum_start))
     {
         return 0;
     }
 
-    return block->unk26;
+    return block->checksum_start;
 }
 
 /** @brief Create the packets, and set the bars of every member from its current HP, MP and fury. */
-BattleClass15C500::BattleClass15C500()
+BattleMemberPanels::BattleMemberPanels()
 {
     Battle205BD0Object9* self = (Battle205BD0Object9*)this;
     type_id = 0x4003;
@@ -2316,15 +2309,15 @@ BattleClass15C500::BattleClass15C500()
     s32 current;
     s32 maximum;
     LibCharacterRecord* record;
-    Battle205BD0Object7* group;
+    BattleCharacterManager* group;
     count = 0;
-    group = (Battle205BD0Object7*)((BattleState*)g_battle)->app->characters;
+    group = (BattleCharacterManager*)((BattleState*)g_battle)->app->characters;
 
     for (j = 0; j < 3; j++)
     {
         if (self->unkfc->unk00[j]->character_id != 0)
         {
-            self->unkf0[j] = group->unk78[count];
+            self->unkf0[j] = (int)group->actors[count];
 
             for (i = 0; i < 3; i++)
             {

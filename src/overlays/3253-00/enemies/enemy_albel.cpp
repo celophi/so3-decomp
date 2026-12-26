@@ -93,7 +93,7 @@ void create_enemy_albel_dash_effect(BattleEnemyAlbelActor* self)
     if (effect != 0)
     {
         effect->target = self;
-        effect->unk338 = self;
+        effect->attacker = self;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         s32 action = self->action;
         effect->attack_kind = 1;
@@ -136,8 +136,8 @@ void create_enemy_albel_dash_effect(BattleEnemyAlbelActor* self)
                 effect->ends_itself = 1;
                 effect->waits_for_particles = 1;
                 effect->set_range(1, 2.0f);
-                effect->unk290 = 2;
-                effect->unk294 = slot;
+                effect->pool = 2;
+                effect->slot = slot;
                 effect->hit_interval = 60.0f;
                 has_failed = 0;
                 self->dash_effect.pool = 2;
@@ -205,7 +205,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             velocity.y = 0.0f;
             velocity.z *= 50.0f;
             velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)this, &velocity, 0, 1);
             create_enemy_albel_dash_effect(this);
 
             if (dash_effect.object == 0)
@@ -216,7 +216,7 @@ void BattleEnemyAlbelActor::update_skill_2()
 
         break;
     case 2:
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&position, 2, radius);
+        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
         action_timer += g_frame_ticks;
         float speed_x = ee_abs(this->velocity.x);
         float speed_z = ee_abs(this->velocity.z);
@@ -237,7 +237,7 @@ void BattleEnemyAlbelActor::update_skill_2()
                 end_velocity.y = 0.0f;
                 end_velocity.z *= 25.0f;
                 end_velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&end_velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)this, &end_velocity, 0, 1);
             }
         }
         else
@@ -247,7 +247,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             dash_velocity.y = 0.0f;
             dash_velocity.z *= 50.0f;
             dash_velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&dash_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)this, &dash_velocity, 0, 1);
         }
 
         break;
@@ -330,8 +330,8 @@ void BattleEnemyAlbelActor::update_skill_1()
                         start_effect_sequencer((BattleGeneralAttack*)smoke, (void*)battle_get_indexed_entry(records, 0x1E), 0);
                         smoke->ends_itself = 1;
                         smoke->set_range(3, 0.0f);
-                        smoke->unk290 = 2;
-                        smoke->unk294 = slot;
+                        smoke->pool = 2;
+                        smoke->slot = slot;
                         smoke->waits_for_particles = 1;
                     }
                     else
@@ -359,7 +359,7 @@ void BattleEnemyAlbelActor::update_skill_1()
             if (shot != 0)
             {
                 shot->target = this->target;
-                shot->unk338 = this;
+                shot->attacker = this;
                 static_cast<BattleEffectOwner&>(*shot).link_owner();
                 s32 action = this->action;
                 shot->attack_kind = 1;
@@ -384,8 +384,8 @@ void BattleEnemyAlbelActor::update_skill_1()
                     {
                         start_model_effect_sequencer((BattleFireBoltEffect*)shot, (void*)battle_get_indexed_entry(records, 0x1F), 0);
                         has_failed = 0;
-                        shot->unk290 = 2;
-                        shot->unk294 = slot;
+                        shot->pool = 2;
+                        shot->slot = slot;
                     }
                 }
 
@@ -456,7 +456,7 @@ s32 update_enemy_albel_side_step(BattleEnemyAlbelActor* self)
 
         if (!(marker < 1.0f))
         {
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&self->dodge_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, &self->dodge_velocity, 0, 1);
             set_fall_motion_speed(self);
             self->motion_speed = self->reaction_motion_speed;
             self->action_step++;
@@ -817,7 +817,7 @@ u8 update_enemy_albel_double_attack(BattleEnemyAlbelActor* self)
         if (new_attack != 0)
         {
             new_attack->target = self->target;
-            new_attack->unk338 = self;
+            new_attack->attacker = self;
             static_cast<BattleEffectOwner&>(*new_attack).link_owner();
             s32 action = self->action;
             new_attack->attack_kind = 1;
@@ -837,8 +837,8 @@ u8 update_enemy_albel_double_attack(BattleEnemyAlbelActor* self)
 
                 if (slot >= 0)
                 {
-                    new_attack->unk290 = 2;
-                    new_attack->unk294 = slot;
+                    new_attack->pool = 2;
+                    new_attack->slot = slot;
                     new_attack->hit_interval = 30.0f;
                     has_failed = 0;
                     s32 window = add_attack_window((Battle3C8390Object2*)new_attack, 4, 24.0f, 48.0f);

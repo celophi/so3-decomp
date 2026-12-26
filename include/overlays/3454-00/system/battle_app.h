@@ -24,18 +24,6 @@ class BattlePads;
  */
 void set_pad_vibration_enabled(s32 pads, s32 port, s32 is_enabled);
 
-/**
- * @brief Fade one motor of a pad from one strength to another.
- * @param self Battle pads.
- * @param index Pad.
- * @param motor_index Motor.
- * @param start_level Strength at the start, limited to 0 to 255.
- * @param end_level Strength at the end, limited to 0 to 255.
- * @param duration Duration.
- * @return The pad's new vibration number.
- */
-u32 start_pad_motor_fade(BattlePads* self, s32 index, s32 motor_index, s32 start_level, s32 end_level, s32 duration);
-
 void* construct_battle_pads(Battle1DD8D0Object* self);
 
 /**

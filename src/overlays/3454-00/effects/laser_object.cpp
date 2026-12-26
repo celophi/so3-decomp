@@ -1,3 +1,7 @@
+
+struct Battle3A4FF0Bits;
+struct Battle3A4FF0Segment;
+
 #include "overlays/3454-00/effects/laser_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -227,8 +231,8 @@ public:
     s32 unk10;
     void* unk14;
     void* unk18;
-    void* unk1c;
-    void* unk20;
+    Battle3A4FF0Bits* unk1c;
+    Battle3A4FF0Segment* unk20;
     void* unk24;
 };
 
@@ -452,8 +456,8 @@ s32 create_laser_model(Battle3A44C0Object4* self, const Battle3A44C0Settings* se
     if (slot >= 0)
     {
         func_0046B480(model, grid);
-        model->unk290 = 3;
-        model->unk294 = slot;
+        model->pool = 3;
+        model->slot = slot;
         model->func_slot0C();
         self->unk00 = model;
     }
@@ -504,14 +508,6 @@ BattleLaserModel::~BattleLaserModel()
 {
 }
 
-struct Battle3A4B50Object3
-{
-    s32 unk00;
-    LibListSentinel* unk04;
-    u8 unk08[0x4];
-    s32 unk0c;
-};
-
 struct Battle3A4B50ObjectBase
 {
     u8 unk00[0x18];
@@ -525,60 +521,29 @@ public:
     virtual void func_slot0C();
 };
 
-/**
- * @brief Destroy a laser emitter and release its model and its grid.
- * @param self Emitter to destroy.
- * @param flags Positive to also free the memory.
- * @return The emitter.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003A4B50(Battle3A4B50Object3* self, s16 flags)
+/** @brief Destroy a laser emitter and release its model and its grid. */
+BattleLaserEmitter::~BattleLaserEmitter()
 {
-    if (self != 0)
+    BattleLaserEmitter* self = (BattleLaserEmitter*)this;
+    void* model = (void*)(s32)self->model;
+
+    if (model != 0)
     {
-        self->unk0c = (s32)D_16EB10;
-        void* model = (void*)self->unk00;
-
-        if (model != 0)
-        {
-            lib_image_model_release((LibImageModel*)model);
-            ((Battle3A4B50Object*)(self->unk00 + 0xAF0))->func_slot0C();
-        }
-
-        LibListSentinel* grid = self->unk04;
-
-        delete grid;
-
-        self->unk04 = 0;
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk0c = (s32)D_15EDA0;
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
+        lib_image_model_release((LibImageModel*)model);
+        ((Battle3A4B50Object*)((s32)self->model + 0xAF0))->func_slot0C();
     }
 
-    return self;
+    LibListSentinel* grid = (LibListSentinel*)self->grid;
+
+    delete grid;
+
+    self->grid = 0;
+    FlushCache(0);
 }
 
-/**
- * @brief Construct a laser emitter without a model.
- * @param self Emitter to construct.
- * @return The emitter.
- */
-void* func_003A4C10(FieldArgumentStore12* self)
+/** @brief Construct a laser emitter without a model. */
+BattleLaserEmitter::BattleLaserEmitter()
 {
-    self->unk0c = D_15EDA0;
-    self->unk00 = 0;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk0c = D_16EB10;
-    return self;
 }
 
 struct Battle3A4C40Object
@@ -977,10 +942,10 @@ void BattleLaserGridRoot::func_slot0C()
 
     for (; i < cell_count; i++, trail++)
     {
-        if (has_bit((Battle3A4FF0Bits*)self->unk1c, i))
+        if (has_bit(self->unk1c, i))
         {
             trail->unk38 = 1;
-            Battle3A4FF0Segment* points = &((Battle3A4FF0Segment*)self->unk20)[i * points_per_trail];
+            Battle3A4FF0Segment* points = &(self->unk20)[i * points_per_trail];
 
             if (!trail->unkb1)
             {
@@ -1367,9 +1332,6 @@ struct BattleIndexedDataBlock;
 
 class Battle3A5F90Object5;
 class Battle3A5F90Object6;
-class Battle3A6210Object;
-class Battle3A6210Object6;
-
 extern u8 D_16ED10[];
 
 struct Battle3A5F20Object

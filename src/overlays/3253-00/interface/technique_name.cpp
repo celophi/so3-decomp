@@ -559,7 +559,7 @@ BattleTechniqueName::BattleTechniqueName()
     unke3 = 0;
     init_shaded_quad_tag(&unke8);
     init_sprite_tag(&unkf8);
-    LibTextWidget* new_label = (LibTextWidget*)new (68, D_3E1288) LibTextWidget;
+    LibTextWidget* new_label = new (68, D_3E1288) LibTextWidget;
 
     if (new_label != 0)
     {
@@ -576,7 +576,7 @@ BattleTechniqueName::BattleTechniqueName()
     text_width = 0;
     shown_time = 0;
     slide_offset = 0;
-    label = (LibListObject*)new_label;
+    label = new_label;
     closes_after_name = 0;
     is_finished = 0;
 }

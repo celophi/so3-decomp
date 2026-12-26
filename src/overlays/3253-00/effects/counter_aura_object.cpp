@@ -1,6 +1,7 @@
 #include "overlays/3253-00/effects/counter_aura_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -13,7 +14,6 @@
 #include "overlays/3253-00/interface/effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-class Battle3BAA30Object;
 class BattleActor;
 struct Battle3B9B70Object10;
 struct Battle3BA0D0Object4;
@@ -81,16 +81,6 @@ struct Battle3B9B70Object10
     LibTransform* unk5c;
     u8 unk60[0x4C0];
     float unk520;
-};
-
-struct Battle3B9B70Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    u8 unk38[8];
 };
 
 class Battle3B9B70Object4
@@ -239,8 +229,8 @@ public:
     float unk968;
     s8 unk96c;
     u8 unk96d[0x3];
-    Battle3B9B70Object5 unk970;
-    Battle3B9B70Object5 unk9b0;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
     u8 unk9f0[0xA0];
     s32 unka90;
     s32 unka94;
@@ -267,12 +257,12 @@ struct Battle3B9B70Object8
  * @param value First value.
  * @param value2 Second value.
  */
-static inline void set_range(Battle3B9B70Object5* range, const FieldVec4A& position, const FieldVec4A& size, float value, float value2)
+static inline void set_range(BattleWaveMotion* range, const FieldVec4A& position, const FieldVec4A& size, float value, float value2)
 {
-    range->unk00 = position;
-    vu0_scale_xyz(&range->unk10, &size, 0.5f);
-    range->unk30 = value;
-    range->unk34 = value2;
+    range->velocity = position;
+    vu0_scale_xyz(&range->acceleration, &size, 0.5f);
+    range->alpha_speed = value;
+    range->alpha_acceleration = value2;
 }
 
 /**
@@ -352,12 +342,12 @@ void BattleCounterAuraAroundEffect::update()
                 wave->func_slot20(self->unk30);
                 wave->unkab8 = 1;
                 set_burst(wave, self->unk48, self->unk40 >> 1, self->unk44 >> 1, settings->unk3c);
-                Battle3B9B70Object5* first_sheet = &wave->unk970;
+                BattleWaveMotion* first_sheet = &wave->unk970;
                 set_range(first_sheet, size, extent, rise, fall);
-                first_sheet->unk34 *= 0.5f;
-                Battle3B9B70Object5* second_sheet = &wave->unk9b0;
+                first_sheet->alpha_acceleration *= 0.5f;
+                BattleWaveMotion* second_sheet = &wave->unk9b0;
                 set_range(second_sheet, size, extent, rise, fall);
-                second_sheet->unk34 *= 0.5f;
+                second_sheet->alpha_acceleration *= 0.5f;
                 axis.z = 0.5f - battle_random_fraction();
                 axis.y = 0.5f - battle_random_fraction();
                 axis.x = 0.5f - battle_random_fraction();
@@ -951,27 +941,9 @@ public:
     float unk28;
     u8 unk2c;
     u8 unk2e;
-    Battle3BAA30Object* unk30;
+    LibImageModel* unk30;
     u8 unk34[0xC];
     Battle3BAA30Object3* unk40;
-};
-
-class Battle3BAA30Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
 };
 
 struct Battle3BAA30Object3
@@ -994,13 +966,13 @@ void BattleConfusionEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk2c))
     {
-        Battle3BAA30Object* emitter = self->unk30;
+        LibImageModel* emitter = self->unk30;
 
         if (emitter != 0)
         {
             FieldVec4A head_position = self->unk40->unk60;
             head_position.y -= self->unk40->unk698;
-            emitter->func_slot20(&head_position);
+            emitter->set_translation_vector((const LibVector4*)&head_position);
         }
 
         u8 ignored_pauses = self->unk2c;
@@ -1123,32 +1095,6 @@ struct Battle3BABC0Params
     u8 unk128[0x8];
 };
 
-class Battle3BABC0Emitter
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08();
-
-    virtual s32 func_slot0C(Battle3BABC0Params* params);
-
-    virtual void func_slot10(Battle3BABC0Params* params);
-};
-
-struct Battle3BABC0Object3
-{
-    u8 unk00[0x14];
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x8];
-    float unk24;
-    u8 unk28[0x4];
-    s8 unk2c;
-    u8 unk2d[0x3];
-    u8 unk30[0x10];
-    BattleActor* unk40;
-};
-
 /**
  * @brief Start the stars that circle over the head of a confused actor.
  *
@@ -1160,11 +1106,11 @@ struct Battle3BABC0Object3
  */
 s32 start_confusion_effect(void* effect, BattleActor* actor)
 {
-    Battle3BABC0Object3* self = (Battle3BABC0Object3*)effect;
+    BattleConfusionEffect* self = (BattleConfusionEffect*)effect;
     BattleActor* target = actor;
     Battle3BABC0Params params;
-    self->unk40 = target;
-    ((Battle3BABC0Emitter*)self->unk30)->func_slot10(&params);
+    self->actor = (s32)target;
+    ((BattleSparkEmitter*)&self->model)->set_default_settings(&params);
     float height = target->height;
     float radius = target->radius;
     radius = ee_min(radius, height);
@@ -1174,19 +1120,19 @@ s32 start_confusion_effect(void* effect, BattleActor* actor)
 
     if (radius <= 50.0f)
     {
-        self->unk24 = 28.0f;
+        self->interval = 28.0f;
         count = 4;
         scale = 1.25f;
     }
     else if (radius <= 100.0f)
     {
-        self->unk24 = 24.0f;
+        self->interval = 24.0f;
         count = 5;
         scale = 1.45f;
     }
     else
     {
-        self->unk24 = 20.0f;
+        self->interval = 20.0f;
         count = 6;
         scale = 1.75f;
     }
@@ -1225,9 +1171,9 @@ s32 start_confusion_effect(void* effect, BattleActor* actor)
     params.unke0 = 1;
     params.unk125 = 1;
     params.unk127 = 2;
-    self->unk2c = 2;
+    self->pause_mask = 2;
 
-    bool started = ((BattleSparkEmitter*)((Battle39B500Object4*)self->unk30))->BattleSparkEmitter::create_model((const Battle39B500Settings*)&params) != 0;
+    bool started = ((BattleSparkEmitter*)((Battle39B500Object4*)&self->model))->BattleSparkEmitter::create_model((const Battle39B500Settings*)&params) != 0;
 
     if (started)
     {
@@ -1235,8 +1181,8 @@ s32 start_confusion_effect(void* effect, BattleActor* actor)
 
         if (slot >= 0)
         {
-            self->unk14 = 2;
-            self->unk18 = slot;
+            self->pool = 2;
+            self->slot = slot;
             return 1;
         }
     }

@@ -2,6 +2,8 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_EMITTERS_H
 
 #include "types.h"
+#include "main/resident_data.h"
+#include "main/sound.h"
 #include "overlays/3454-00/battle_object.h"
 
 class LibImageModel;
@@ -135,19 +137,42 @@ public:
 #endif
     }
 
-    virtual ~BattlePooledEffect();
+    /** @brief Stop the sounds that are still playing. */
+    virtual ~BattlePooledEffect()
+    {
+        if (sound_handles != 0)
+        {
+            for (s32 i = 0; i < sound_count; i++)
+            {
+                s32 handle = sound_handles[i];
+
+                if (handle >= 0 && resident_sound_is_active(g_sound, handle) != 0)
+                {
+                    resident_sound_stop(g_sound, handle, 0);
+                    sound_handles[i] = -1;
+                }
+            }
+
+            delete[] sound_handles;
+            sound_handles = 0;
+        }
+    }
 
     virtual s32 get_default_list_kind();
 
     virtual void update();
 
-    virtual void func_slot1C() = 0;
+    /**
+     * @brief Create the parts of the effect.
+     * @return 0 when that fails.
+     */
+    virtual s32 create() = 0;
 
     virtual void release();
 
     s32 pool;
     s32 slot;
-    s32 sound_handles;
+    s32* sound_handles;
     s32 sound_count;
     u8 pause_mask;
     s8 is_released;

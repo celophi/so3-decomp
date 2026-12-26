@@ -207,7 +207,7 @@ static inline void emit_drained_points(BattleSparkEmitter* emitter, const FieldV
 /** @brief Update the effect. It damages actors in reach at random and gives the lost HP and MP to its owner. */
 void BattleMakousenEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleEffect::update();
 
@@ -287,7 +287,7 @@ void BattleMakousenEffect::update()
                                 dz *= inverse_distance;
                                 hit_position.x += dx * radius;
                                 hit_position.z += dz * radius;
-                                battle_apply_attack_hit(unk338, actor, &hit_position, attack_kind, attack_index, &center, 0x100, 0, 0);
+                                battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, &center, 0x100, 0, 0);
                                 s32 hp_gain = actor->last_hp_damage;
 
                                 if (hp_gain > 0)
@@ -312,12 +312,12 @@ void BattleMakousenEffect::update()
 
                                 if (emitter != 0)
                                 {
-                                    emit_drained_points(emitter, drain_position, zero_vector, unk338, hp_gain, mp_gain);
+                                    emit_drained_points(emitter, drain_position, zero_vector, attacker, hp_gain, mp_gain);
                                 }
                                 else
                                 {
-                                    lose_hp((BattleActor*)unk338, hp_gain, 1);
-                                    lose_mp((BattleActor*)unk338, mp_gain, 1);
+                                    lose_hp((BattleActor*)attacker, hp_gain, 1);
+                                    lose_mp((BattleActor*)attacker, mp_gain, 1);
                                 }
                             }
                         }
@@ -351,7 +351,7 @@ void BattleMakousenEffect::update()
                 has_ended = 1;
             }
 
-            if (battle_part_is_finished(&part_set) && !has_live_particles((Battle3B5CC0Object7*)&unk290) && has_ended)
+            if (battle_part_is_finished(&part_set) && !has_live_particles((BattleEffectOwner*)&pool) && has_ended)
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -380,7 +380,7 @@ s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 anima
         return 0;
     }
 
-    bool side = get_side((BattleActor*)self->unk338) == 0;
+    bool side = get_side((BattleActor*)self->attacker) == 0;
     MakousenVictim* victim = self->victims;
     s32 count = 0;
     s32 i;
@@ -427,7 +427,7 @@ void stop_albel_makousen(BattleAlbelActor* self)
 
     if (g_battle->status->phase <= 6)
     {
-        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {

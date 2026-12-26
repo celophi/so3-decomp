@@ -303,7 +303,7 @@ static inline void show_icon(BattleFactorTooltip* help, s32 icon, float x, float
 
     icons.unk00 = icon;
     icons.unk02 = icons.unk04 = icons.unk06 = icons.unk08 = icons.unk0a = icons.unk0c = icons.unk0e = 0;
-    show_factor_tooltip((BattleFactorTooltip*)help, (Battle226F00Object8*)&icons, x, y, z);
+    show_factor_tooltip(help, (Battle226F00Object8*)&icons, x, y, z);
 }
 
 /** @brief Open the list, let the player choose a row while the tooltip explains a spell, then close it. */
@@ -346,7 +346,7 @@ void BattleTextList::update_state()
                 self->unk434 = offset_x;
                 float offset_y = cursor_point.unk04 - origin->unk04;
                 self->unk438 = offset_y;
-                snap_list_cursor((Battle227340Object*)self->unk290, offset_x, offset_y);
+                snap_list_cursor((LibMovingWidget*)self->unk290, offset_x, offset_y);
                 s8 columns = self->unk41c;
                 func_004623E0(self->unk2d4, self->unk3d8 + self->unk3cc * (first_cell % columns), self->unk3dc + self->unk3d0 * (first_cell / columns), 0.16f);
                 func_0022E000(self->unk290, 1);

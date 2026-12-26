@@ -26,15 +26,12 @@ float func_004E7600(void* object0, void* object1);
 
 class LibTransform;
 struct Battle349F70Object5;
-struct Battle34A1A0Object3;
 struct Battle34A1A0Object6;
 class Battle34A3D0Object;
 struct Battle34AC70Object10;
 struct Battle34AC70Object3;
 class Battle34AC70Object4;
 struct Battle34AC70Object6;
-
-s32 func_00137F40(void* object0, s32 value1, s32 value2);
 
 extern u8 D_3E57E0[];
 extern u8 D_3E57F0[];
@@ -154,8 +151,8 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 2;
-                        attack->unk294 = slot;
+                        attack->pool = 2;
+                        attack->slot = slot;
                         has_failed = 0;
                         attack->hit_interval = 3.4028235e+38f;
                         add_attack_window((Battle3C8390Object2*)attack, 4, self->unk14, self->unk18);
@@ -199,22 +196,6 @@ struct Battle34A1A0Object6
     u16 unk50;
 };
 
-struct Battle34A1A0Object2
-{
-    u8 unk00[0x78];
-    Battle34A1A0Object3* unk78[1];
-};
-
-struct Battle34A1A0Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -240,12 +221,12 @@ void func_0033C720(void* machine, void* position, float radius)
         hit_interval = 3.4028235e38f;
     }
 
-    Battle34A1A0Object2* characters = (Battle34A1A0Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = g_battle->app->characters;
     s32 i = 0;
 
     while (i < 0xB)
     {
-        Battle34A1A0Object3* actor = characters->unk78[i];
+        BattleActor* actor = (BattleActor*)characters->actors[i];
 
         if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
             !is_out_of_battle((const BattleObjectB84*)actor))
@@ -256,10 +237,10 @@ void func_0033C720(void* machine, void* position, float radius)
             {
                 if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
                 {
-                    actor_center = actor->unk60;
+                    actor_center = actor->position;
                     float height = ((BattleActor*)actor)->height;
                     actor_center.y -= 0.5f * height;
-                    find_contact_point(&contact, &center, &actor_center, actor->unk520);
+                    find_contact_point(&contact, &center, &actor_center, actor->radius);
                     battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk3034[i] = hit_interval;
                 }
@@ -349,21 +330,6 @@ public:
     u8 unk90[1];
 };
 
-struct Battle34A3D0Object2Base
-{
-    s32 unk00;
-    s8 unk04;
-    s8 unk05;
-    s8 unk06;
-    s8 unk07;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    float unk18;
-    s32 unk1c;
-};
-
 struct Battle34A3D0Object2Base20
 {
     s32 unk20;
@@ -401,7 +367,7 @@ struct Battle34A3D0Object2Base20
     s32 unk520;
 };
 
-struct Battle34A3D0Object2 : public Battle34A3D0Object2Base, public Battle34A3D0Object2Base20
+struct Battle34A3D0Object2 : public BattleFollowUpAttack, public Battle34A3D0Object2Base20
 {
 };
 
@@ -518,13 +484,13 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
 
     if (missile != 0)
     {
-        missile->unk00 = (s32)D_3E5820;
-        missile->unk06 = 1;
-        missile->unk08 = 0x181;
-        missile->unk0c = 0x7F;
+        missile->unk00 = (void*)((s32)D_3E5820);
+        missile->follows_ground_hit = 1;
+        missile->sound = 0x181;
+        missile->sound_volume = 0x7F;
         missile->unk10 = 0;
-        missile->unk14 = 0;
-        missile->unk18 = 38.0f;
+        missile->start_frame = 0;
+        missile->end_frame = 38.0f;
         missile->unk354 = self->unkb88;
         missile->unk358 = self;
         ((Battle34A3D0Object7*)&missile->unk2b0)->func_slot2C();
@@ -1000,12 +966,6 @@ void BattleMachine07Actor::update_skill_1()
     battle_enemy_update_action((BattleEnemyActor*)self);
 }
 
-struct Battle34AFC0Model
-{
-    u8 unk00[0x208];
-    LibTransform* unk208;
-};
-
 struct Battle34AFC0Names
 {
     const char* unk00[3];
@@ -1063,11 +1023,11 @@ void func_0033D090(BattleMachine07Actor* self)
 
         if (effect != 0)
         {
-            ((Battle34AFC0Model*)effect->sound_emitter)->unk208 = joint;
+            effect->sound_emitter->parent_transform = joint;
         }
 
         self->effects[i].object = effect;
-        self->sounds[i] = resident_sound_play_at(g_sound, 0x170, (LibTransform*)joint, 0, 0, 30, 0);
+        self->sounds[i] = resident_sound_play_at(g_sound, 0x170, joint, 0, 0, 30, 0);
     }
 }
 
@@ -1093,7 +1053,7 @@ void BattleMachine07Actor::update_attack()
             {
                 action_step++;
                 func_0033D090(this);
-                func_00137F40(hit_timers, 0, sizeof(hit_timers));
+                memset(hit_timers, 0, sizeof(hit_timers));
             }
 
             break;

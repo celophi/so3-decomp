@@ -242,16 +242,22 @@ public:
     u8 unk531[0x2];
     u8 unk533;
     u8 unk534[0x10];
-    union
-    {
-    u8 unk544;
-    Battle1E7F00Object6Bits544 unk544_bits;
-    };
-    union
-    {
-    u8 unk545;
-    Battle1E7F00Object6Bits545 unk545_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
+    u8 skips_state_update : 1;
+    u8 has_vanished : 1;
+    u8 unk545_2 : 1;
+    u8 aligns_to_model : 1;
+    u8 is_landing : 1;
+    u8 fades_when_blocking_view : 1;
+    u8 snaps_to_standing : 1;
+    u8 was_restarted : 1;
     u8 unk546[0xD];
     s8 unk553;
     u8 unk554[0x4];
@@ -297,11 +303,7 @@ struct Battle1E7F00Object22
 
 u8 create_battle_model(void* object0, void* object1, void* object2, void* object3, void* object4, void* object5, s32 value6, s32 value7, s32 value8);
 
-u8 load_motion(BattleGeneralAttack* self, s32 value, u32 value2, u8 value3, s32 value4);
-
 float battle_set_part_frame(void* object0, float value1);
-
-void find_free_place(void* object0, void* object1, s32 value2, s32 value3, s32 value4, s32 value5, float value6);
 
 /**
  * @brief Find an entry in a table of offsets.
@@ -456,12 +458,12 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 
     load_model_data((Battle270F90Object2*)actor, find_entry(file, entry_count, 1), 1);
     create_battle_model(actor, g_battle->app->display, g_update_list, ((void*)D_1B6624), ((void*)D_1B6628), g_renderer, 1, 2, 0);
-    set_model_fog((BattleEffectBody*)actor, self->unkd0->unk78->unk40->unk534);
+    ((BattleEffectBody*)actor)->set_model_fog(self->unkd0->unk78->unk40->unk534);
 
     if (is_enemy == 0)
     {
         actor->unk60 = self->unk400[self->unk66[index]];
-        turn_actor_to_angle((BattleGiantBatActor*)actor, 0.017453292f * (g_battle->unk2c_bits.is_versus ? D_1B6088[self->unka0] : 270.0f), 0.0f);
+        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(0.017453292f * (g_battle->unk2c_bits.is_versus ? D_1B6088[self->unka0] : 270.0f), 0.0f);
     }
     else
     {
@@ -472,19 +474,19 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         position->z = z;
         position->w = 1.0f;
         actor->unk60 = self->unk430[index];
-        turn_actor_to_angle((BattleGiantBatActor*)actor, self->unk4b0[index], 0.0f);
+        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(self->unk4b0[index], 0.0f);
 
         if (actor->unkf14 != 0)
         {
             actor->unk530 = 0;
-            actor->unk544_bits.bit7 = 1;
-            actor->unk545_bits.bit0 = 1;
+            actor->ignores_gravity = 1;
+            actor->skips_state_update = 1;
         }
         else if (actor->unk6a8 > 0.0f)
         {
             void* stage = self->unkd0->unk6c->unk78;
             float height = 0.0f;
-            battle_sample_ground_height((BattleStage*)stage, &self->unk430[index], (Battle265660Object3*)&height);
+            ((BattleStage*)stage)->battle_sample_ground_height(&self->unk430[index], (Battle265660Object3*)&height);
             self->unk430[index].y = height - actor->unk6a8;
             actor->unk60 = self->unk430[index];
             actor->unk533 = 1;
@@ -567,16 +569,16 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 
         if (type == 0x8000)
         {
-            register_action_data(self, (BattleData_68_84*)find_entry(file, entry_count, i), (Battle1E17F0Object3*)actor);
+            register_action_data(self, (BattleDataFile*)find_entry(file, entry_count, i), (Battle1E17F0Object3*)actor);
         }
 
-        if (type == 0x8100 && is_enemy != 0 && battle_get_side((BattleActor*)actor, 0) == 1)
+        if (type == 0x8100 && is_enemy != 0 && ((BattleActor*)actor)->battle_get_side(0) == 1)
         {
             read_behavior_settings(self, (u8*)find_entry(file, entry_count, i), (Battle1E1630Object4*)actor);
         }
     }
 
-    if (is_enemy == 0 && battle_get_side((BattleActor*)actor, 0) == 0)
+    if (is_enemy == 0 && ((BattleActor*)actor)->battle_get_side(0) == 0)
     {
         for (s32 i = 0; i < 6; i++)
         {
@@ -597,7 +599,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     }
 
     s32 motion_slot = 0;
-    allocate_motions((BattleEffectBody*)actor, motion_count);
+    ((BattleEffectBody*)actor)->allocate_motions(motion_count);
 
     for (s32 i = 0; i < entry_count; i++)
     {
@@ -605,7 +607,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 
         if ((type & 0xFF00) == 0x2100)
         {
-            load_motion((BattleGeneralAttack*)actor, (s32)find_entry(file, entry_count, i), (u32)motion_slot, type, 1);
+            ((BattleGeneralAttack*)actor)->load_motion((s32)find_entry(file, entry_count, i), (u32)motion_slot, type, 1);
             motion_slot++;
         }
     }
@@ -630,7 +632,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
                     {
                         u8 number = (u8)type;
                         number += (u8)(i * 8);
-                        load_motion((BattleGeneralAttack*)actor, (s32)find_entry(skill_data, count, j), (u32)motion_slot, number, 1);
+                        ((BattleGeneralAttack*)actor)->load_motion((s32)find_entry(skill_data, count, j), (u32)motion_slot, number, 1);
                         motion_slot++;
                     }
 
@@ -656,7 +658,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         actor->unk2ea8 = equipment->battle_strategy;
         actor->unk2ea9 = reduced_level(equipment, 2);
         actor->unk2eaa = status_skill_level(equipment, 3);
-        apply_ally_tactics((BattlePlayerActor*)actor);
+        ((BattlePlayerActor*)actor)->apply_ally_tactics();
         actor->func_slotD4();
     }
 
@@ -675,10 +677,10 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     battle_set_part_frame(actor->unk1f0, (float)(battle_random() % 90));
     find_face_parts((Battle2A2070Object3*)actor);
     create_actor_aura((Battle2A2190Object2*)actor);
-    battle_effect_body_set_visible((BattleEffectBody*)actor, 0);
-    actor->unk544_bits.bit5 = 1;
+    ((BattleEffectBody*)actor)->battle_effect_body_set_visible(0);
+    actor->is_ready = 1;
     FieldVec4A position;
-    find_free_place(actor, &position, 1, 1, 0, 1, 60.0f);
+    ((BattleActor*)actor)->find_free_place(&position, 1, 1, 0, 1, 60.0f);
     actor->unk60 = position;
 
     if (g_battle->unk2c_bits.is_versus)

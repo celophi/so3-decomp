@@ -3,6 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -185,11 +186,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
-struct Battle273110Object4;
-struct Battle273110Object5;
-struct Battle337800Object3;
-struct Battle338840Object12;
-struct Battle338840Object13;
 struct Battle338840Object3;
 struct Battle39FE30Object2;
 struct Battle39FE80Object2;
@@ -214,29 +210,6 @@ struct Battle336AF0Object
     s8 unk15;
 };
 
-struct Battle336AF0Object2
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    s32 unk44;
-    u8 unk48[0x8];
-    FieldVec4A unk50;
-    FieldVec4A unk60;
-    u8 unk70[0x10];
-    float unk80;
-    float unk84;
-    s32 unk88;
-    s32 unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-};
-
 /**
  * @brief Start a ring around the enemy.
  * @param self Enemy.
@@ -244,11 +217,11 @@ struct Battle336AF0Object2
  */
 void start_lesser_demon_wave(BattleLesserDemonActor* self, void* waves)
 {
-    s32 result = find_free_wave((Battle39FF00Object2*)waves);
-    Battle336AF0Object* wave = (Battle336AF0Object*)reset_wave((Battle39FE30Object2*)waves, result);
-    wave->unk15 = 0;
-    wave->unk00 = self->position;
-    Battle336AF0Object2* ring = (Battle336AF0Object2*)reset_wave_ring((Battle39FE80Object2*)waves, result);
+    s32 result = find_free_wave((BattleMultiWaveModel*)waves);
+    BattleWave* wave = reset_wave((BattleMultiWaveModel*)waves, result);
+    wave->is_local = 0;
+    wave->center = self->position;
+    BattleWaveRing* ring = reset_wave_ring((BattleMultiWaveModel*)waves, result);
     FieldVec4A angles;
     clear_vector((LibVector4*)&angles);
     FieldVec4A angles2;
@@ -257,25 +230,25 @@ void start_lesser_demon_wave(BattleLesserDemonActor* self, void* waves)
     angles.x = 500.0f;
     angles2.y = 2000.0f;
     angles2.x = 2000.0f;
-    ring->unk30 = -500.0f;
-    ring->unk34 = -120.0f;
-    ring->unk38 = 100.0f;
-    ring->unk3c = 0;
-    ring->unk44 = 0x80000000;
-    ring->unk00 = angles;
-    ring->unk10 = angles2;
+    ring->alpha_speed = -500.0f;
+    ring->alpha_acceleration = -120.0f;
+    ring->radius = 100.0f;
+    ring->height = 0;
+    ring->color = 0x80000000;
+    ring->velocity = angles;
+    ring->acceleration = angles2;
     angles.y = 500.0f;
     angles.x = 500.0f;
     angles2.y = 1500.0f;
     angles2.x = 1500.0f;
-    ring->unk80 = -500.0f;
-    ring->unk84 = -120.0f;
-    ring->unk88 = 0;
-    ring->unk8c = 0;
-    ring->unk94 = 0x10000000;
-    ring->unk50 = angles;
-    ring->unk60 = angles2;
-    start_wave((Battle39FF50Object3*)waves, result);
+    ring[1].alpha_speed = -500.0f;
+    ring[1].alpha_acceleration = -120.0f;
+    ring[1].radius = 0;
+    ring[1].height = 0;
+    ring[1].color = 0x10000000;
+    ring[1].velocity = angles;
+    ring[1].acceleration = angles2;
+    start_wave((BattleMultiWaveModel*)waves, result);
 }
 
 class Battle336C00Object
@@ -438,7 +411,7 @@ void* create_lesser_demon_waves(void* actor)
         wave_model->unka54 = 0x10;
         bool has_loaded = 0;
 
-        if (allocate_waves((Battle3A16D0Object3*)wave_model, 8) != 0)
+        if (allocate_waves((BattleMultiWaveModel*)wave_model, 8) != 0)
         {
             FieldVec4A position = self->position;
             wave_model->func_slot20(&position);
@@ -993,19 +966,11 @@ public:
     s32 unk2fb4;
     s32 unk2fb8;
     s32 unk2fbc;
-    Battle337800Object3* unk2fc0;
+    BattleLesserDemonShot* unk2fc0;
     s32 unk2fc4;
 };
 
 struct Battle337800Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x38];
-    s8 unk3a9;
-};
-
-struct Battle337800Object3
 {
     u8 unk00[0x360];
     s32 unk360;
@@ -1076,12 +1041,12 @@ void BattleLesserDemonActor::update_skill_1()
             self->unk2fc0 = 0;
         }
 
-        Battle337800Object3* target2 = self->unk2fc0;
+        BattleLesserDemonShot* target2 = self->unk2fc0;
 
         if (is_other_object(target2, 0) != 0)
         {
-            target2->unk3a9 = 1;
-            target2->unk360 = 0x3D124925;
+            target2->is_fading = 1;
+            target2->fade_rate = 0.035714287f;
             self->unk2fc0 = 0;
         }
 
@@ -1092,7 +1057,7 @@ void BattleLesserDemonActor::update_skill_1()
     {
     case 0:
         self->unk2fc0 =
-            (Battle337800Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5FA0, (FieldVec4A*)self->unk60,
+            (BattleLesserDemonShot*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5FA0, (FieldVec4A*)self->unk60,
                                                             (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fb4, (float)0.0f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fbc, self->unk2fb4, self->unk2fb8) == 0)
@@ -1103,7 +1068,7 @@ void BattleLesserDemonActor::update_skill_1()
             self->unk2fc0 = 0;
         }
 
-        Battle337800Object3* skill_effect = self->unk2fc0;
+        BattleLesserDemonShot* skill_effect = self->unk2fc0;
 
         if (is_other_object(skill_effect, 0) != 0)
         {
@@ -1287,13 +1252,13 @@ void BattleLesserDemonActor::update_attack()
 
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
-                unk541_bits.touches_ground = 1;
-                unk542_bits.overrides_silent_hit = 1;
-                unk542_bits.silent_hit = 1;
+                overrides_knockback = 1;
+                overrides_knockback_resistance = 1;
+                overrides_down_chance = 1;
                 knockback_forward = 30.0f;
                 knockback_up = 30.0f;
                 knockback_power = (void*)0x20;
-                unk5c8 = 0xFF;
+                down_chance = 0xFF;
                 action_step++;
             }
 
@@ -1398,14 +1363,14 @@ void BattleLesserDemonActor::on_state_change(u8 new_state, u8 previous_state)
     }
     else if (old_state == 5)
     {
-        unk541_bits.touches_ground = 0;
-        unk542_bits.overrides_silent_hit = 0;
-        unk542_bits.silent_hit = 0;
+        overrides_knockback = 0;
+        overrides_knockback_resistance = 0;
+        overrides_down_chance = 0;
     }
     else if (old_state == 13)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     attack2 = this->attack.get();
@@ -1437,7 +1402,7 @@ void BattleLesserDemonActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update the enemy, its height and the wish to take off or land. */
 void BattleLesserDemonActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -1447,7 +1412,7 @@ void BattleLesserDemonActor::update()
 
             if (phase < 9)
             {
-                if (phase == 4 && wants_to_switch_flight != 0 && state == 0 && flag54d == 0)
+                if (phase == 4 && wants_to_switch_flight != 0 && state == 0 && is_landing == 0)
                 {
                     wants_to_switch_flight = 0;
 

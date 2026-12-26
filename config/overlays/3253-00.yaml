@@ -69,7 +69,7 @@ segments:
         name: battle_system
         linker_section: .rodata.003DF590
         rodata_anchors:
-          - {function: draw_debug_values__FP13BattleData_18, offset: 0x0, size: 0x20}
+          - {function: draw_debug_values__FP9BattleApp, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x1FCAB0, rodatabin, rodata_3DF5B0]
       - start: 0x1FCCA0
@@ -219,8 +219,8 @@ segments:
         name: battle_interface
         linker_section: .rodata.003E0F20
         rodata_anchors:
-          - {function: update_enemy_shot_cuts__FP18Battle2467F0Object, offset: 0x0, size: 0x28}
-          - {function: update_enemy_shot__FP19Battle247B30Object3, offset: 0x30, size: 0x24}
+          - {function: update_enemy_shot_cuts__FP12BattleCamera, offset: 0x0, size: 0x28}
+          - {function: update_enemy_shot__FP12BattleCamera, offset: 0x30, size: 0x24}
         linker_section_order: .rodata
       - [0x1FE474, rodatabin, rodata_3E0F74]
       - start: 0x1FE4B0
@@ -228,8 +228,8 @@ segments:
         name: battle_interface
         linker_section: .rodata.003E0FB0
         rodata_anchors:
-          - {function: update_camera_mode__FP18Battle24A5B0Object, offset: 0x0, size: 0x48}
-          - {function: update_closeup_camera__FP18Battle24C1D0Object, offset: 0x50, size: 0x20}
+          - {function: update_camera_mode__FP12BattleCamera, offset: 0x0, size: 0x48}
+          - {function: update_closeup_camera__FP12BattleCamera, offset: 0x50, size: 0x20}
         linker_section_order: .rodata
       - [0x1FE520, rodatabin, rodata_3E1020]
       - start: 0x1FE650
@@ -659,7 +659,7 @@ segments:
         name: battle_magic
         linker_section: .rodata.003E8190
         rodata_anchors:
-          - {function: start_item_status_blast__FP17BattleMagicScripti, offset: 0x0, size: 0x18}
+          - {function: start_item_status_blast__FP22BattleItemEffectPlayeri, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x2056A8, rodatabin, rodata_3E81A8]
       - start: 0x205850
@@ -709,7 +709,7 @@ segments:
         linker_section: .rodata.003E8CA0
         rodata_anchors:
           - {function: update_gremlin_rabbit__FP19Battle389DD0Object8, offset: 0x0, size: 0x1C}
-          - {function: update__17BattleClass16C580Fv, offset: 0x20, size: 0x1C}
+          - {function: update__20BattleGremlinHamsterFv, offset: 0x20, size: 0x1C}
         linker_section_order: .rodata
       - [0x2061DC, rodatabin, rodata_3E8CDC]
       - start: 0x206320
@@ -741,7 +741,7 @@ segments:
         name: battle_effects
         linker_section: .rodata.003EA7A0
         rodata_anchors:
-          - {function: set_shot_direction__FP17BattleClass15EDC0UiP10FieldVec4A, offset: 0x0, size: 0x1C}
+          - {function: set_shot_direction__FP21BattleAddedAttackShotUiPC10FieldVec4A, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x207CBC, rodatabin, rodata_3EA7BC]
       - start: 0x207E90

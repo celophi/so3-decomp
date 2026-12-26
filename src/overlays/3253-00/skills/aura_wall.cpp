@@ -27,7 +27,7 @@ void update_albel_aura_wall(BattleAlbelActor* self)
     {
         prepare_albel_skill(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
 
         if (self->sequencer != 0)
@@ -70,8 +70,8 @@ void update_albel_aura_wall(BattleAlbelActor* self)
 
                     if (slot >= 0)
                     {
-                        wall->unk290 = 2;
-                        wall->unk294 = slot;
+                        wall->pool = 2;
+                        wall->slot = slot;
                         wall->hit_interval = 10.0f;
                         has_failed = 0;
                         add_attack_window(wall, 4, 30.0f, 300.0f);

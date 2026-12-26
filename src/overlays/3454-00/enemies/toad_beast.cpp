@@ -22,7 +22,6 @@ class BattleKillerWaspActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-class Battle343750Object9;
 struct Battle344350Object2;
 struct Battle344350Object3;
 struct Battle344350Object7;

@@ -513,11 +513,11 @@ void BattleBossDyingEffect::update()
 
     if (self->unk4a3 != 0 && self->unk4a4 != 0)
     {
-        s32 slot = ((BattleModelSettingsData*)self->unk290)->unk294;
+        s32 slot = ((BattleModelSettingsData*)self->unk290)->slot;
 
         if (slot >= 0)
         {
-            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, ((BattleModelSettingsData*)self->unk290)->unk290, slot);
+            battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, ((BattleModelSettingsData*)self->unk290)->pool, slot);
         }
         else
         {

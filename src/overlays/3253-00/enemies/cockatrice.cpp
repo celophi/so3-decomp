@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -78,30 +79,6 @@ struct Battle32F3B0Object5
 
 void set_model_render_mode(BattleModelObject* self, u8 value);
 
-struct Battle32F3B0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle32F3B0Particles
-{
-    Battle32F3B0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /** @brief Keep the rotation of the rock, show dust when it lands and fade it out. */
 void BattleCockatriceRockfall::update()
 {
@@ -140,7 +117,7 @@ void BattleCockatriceRockfall::update()
                 self->unk220.y = 0.001f;
                 self->unk220.z = 0.001f;
                 set_model_render_mode((BattleModelObject*)self, 2);
-                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&self->unk60, 0, 20.0f);
+                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->unk60, 0, 20.0f);
                 Battle32F3B0Object2* emitter = self->unk58;
                 FieldVec4A center;
                 FieldVec4A size;
@@ -153,37 +130,37 @@ void BattleCockatriceRockfall::update()
                 clear_vector((LibVector4*)&end_size);
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 1000.0f;
-                Battle32F3B0Particles particles;
-                Battle32F3B0Layer* layer = particles.layers;
-                layer->unk30 = -400.0f;
-                layer->unk34 = -250.0f;
-                layer->unk38 = 50.0f;
-                layer->unk3c = 0;
+                BattleMultiWaveSettings particles;
+                BattleWaveRing* layer = particles.rings;
+                layer->alpha_speed = -400.0f;
+                layer->alpha_acceleration = -250.0f;
+                layer->radius = 50.0f;
+                layer->height = 0;
                 layer->color = 0x6000A0FF;
-                layer->size = size;
-                layer->end_size = end_size;
+                layer->velocity = size;
+                layer->acceleration = end_size;
                 layer++;
-                layer->unk30 = -400.0f;
-                layer->unk34 = -250.0f;
-                layer->unk38 = 0.0f;
-                layer->unk3c = 0;
+                layer->alpha_speed = -400.0f;
+                layer->alpha_acceleration = -250.0f;
+                layer->radius = 0.0f;
+                layer->height = 0;
                 layer->color = 0xA0FF;
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 1000.0f;
-                layer->size = size;
-                layer->end_size = end_size;
+                layer->velocity = size;
+                layer->acceleration = end_size;
                 particles.position = center;
                 particles.position.y = -15.0f;
-                particles.unkb0 = 0x24;
-                particles.unkb4 = -1;
-                particles.unkb8 = 0;
-                particles.unkbc = 0;
+                particles.segment_count = 0x24;
+                particles.texture_region = -1;
+                particles.end_mode = 0;
+                particles.end_limit = 0;
 
-                Battle32F3B0Object5* dust_wave = (Battle32F3B0Object5*)battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+                BattleMultiWaveModel* dust_wave = battle_create_multi_wave(&particles, 1, 0);
 
                 if (dust_wave != 0)
                 {
-                    dust_wave->unk938 = 1;
+                    dust_wave->blend_mode = 1;
                 }
             }
         }
@@ -457,7 +434,7 @@ void BattleCockatriceActor::update_skill_2()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath, 0x1A));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath, 0x1A));
                 }
             }
 
@@ -495,7 +472,7 @@ struct Battle32FCC0Object5
     u8 unk00[0x90];
     u8 unk90[352];
     u8 unk1f0[124];
-    Battle32FCC0Object3* unk26c;
+    LibTransform* unk26c;
     u8 unk270[0x2FA];
     u8 unk561;
     u8 unk562[0xE];
@@ -508,65 +485,6 @@ struct Battle32FCC0Object2
 {
     u8 unk00[0x20];
     Battle328270Entry unk20[1];
-};
-
-class Battle32FCC0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
 };
 
 /**
@@ -607,16 +525,16 @@ void BattleCockatriceActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
         {
-            Battle32FCC0Object3* control_joint4 = self->unk26c;
+            LibTransform* control_joint4 = self->unk26c;
 
-            if (control_joint4->unk61 == 0)
+            if (control_joint4->matrix_ready == 0)
             {
-                control_joint4->func_slot60();
+                control_joint4->update_transform_matrix();
             }
 
-            joint_position.x = control_joint4->unk9c;
-            joint_position.y = control_joint4->unkac;
-            joint_position.z = control_joint4->unkbc;
+            joint_position.x = control_joint4->transform.m[0][3];
+            joint_position.y = control_joint4->transform.m[1][3];
+            joint_position.z = control_joint4->transform.m[2][3];
             joint_position.w = 1.0f;
             battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E60E0, 4, (Battle27BF90Object7*)&joint_position,
                                        (Battle27BF90Object8*)self->unk90, 0, 0, 20.0f);
@@ -628,40 +546,6 @@ void BattleCockatriceActor::update_skill_1()
 
     battle_enemy_update_action((BattleEnemyActor*)self);
 }
-
-struct Battle32FE70Object3
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle32FE70Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle32FE70Particles
-{
-    Battle32FE70Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
 
 /**
  * @brief Measure how far the attack's object is from another one.
@@ -706,45 +590,45 @@ void BattleCockatriceActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
             {
-                start_battle_camera_shake_at(g_battle->app->camera, D_3E6110, (Battle249560Object*)sound_emitter, 30.0f, 0.0f);
-                Battle32FE70Object3* emitter = (Battle32FE70Object3*)sound_emitter;
+                start_battle_camera_shake_at(g_battle->app->camera, D_3E6110, (LibTransform*)sound_emitter, 30.0f, 0.0f);
+                LibTransform* emitter = (LibTransform*)sound_emitter;
                 FieldVec4A center;
                 FieldVec4A size;
                 FieldVec4A end_size;
-                center.x = emitter->unk9c;
-                center.y = emitter->unkac;
-                center.z = emitter->unkbc;
+                center.x = emitter->transform.m[0][3];
+                center.y = emitter->transform.m[1][3];
+                center.z = emitter->transform.m[2][3];
                 center.w = 1.0f;
                 clear_vector((LibVector4*)&size);
                 clear_vector((LibVector4*)&end_size);
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 1000.0f;
-                Battle32FE70Particles particles;
-                Battle32FE70Layer* layer = particles.layers;
-                layer->unk30 = -400.0f;
-                layer->unk34 = -250.0f;
-                layer->unk38 = 200.0f;
-                layer->unk3c = 0;
+                BattleMultiWaveSettings particles;
+                BattleWaveRing* layer = particles.rings;
+                layer->alpha_speed = -400.0f;
+                layer->alpha_acceleration = -250.0f;
+                layer->radius = 200.0f;
+                layer->height = 0;
                 layer->color = 0x80808080;
-                layer->size = size;
-                layer->end_size = end_size;
+                layer->velocity = size;
+                layer->acceleration = end_size;
                 layer++;
-                layer->unk30 = -400.0f;
-                layer->unk34 = -250.0f;
-                layer->unk38 = 0.0f;
-                layer->unk3c = 0;
+                layer->alpha_speed = -400.0f;
+                layer->alpha_acceleration = -250.0f;
+                layer->radius = 0.0f;
+                layer->height = 0;
                 layer->color = 0;
                 size.x = size.y = 500.0f;
                 end_size.x = end_size.y = 1000.0f;
-                layer->size = size;
-                layer->end_size = end_size;
+                layer->velocity = size;
+                layer->acceleration = end_size;
                 particles.position = center;
                 particles.position.y = -15.0f;
-                particles.unkb0 = 0x24;
-                particles.unkb4 = -1;
-                particles.unkb8 = 0;
-                particles.unkbc = 0;
-                (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+                particles.segment_count = 0x24;
+                particles.texture_region = -1;
+                particles.end_mode = 0;
+                particles.end_limit = 0;
+                (s32) battle_create_multi_wave(&particles, 1, 0);
                 FieldVec4A sine_cosine;
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);

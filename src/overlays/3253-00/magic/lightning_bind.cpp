@@ -32,65 +32,6 @@ public:
     virtual s32 func_slot1C();
 };
 
-class Battle386850Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Shoot the lightning of Lightning Blast from the hand of the caster toward the first target.
  * @param self Spell script.
@@ -104,27 +45,27 @@ void create_lightning_blast(BattleMagicScript* self)
 
     if (blast != 0)
     {
-        Battle386850Object2* hand = (Battle386850Object2*)self->caster->control_joint2;
+        LibTransform* hand = (LibTransform*)self->caster->control_joint2;
 
         if (hand == 0)
         {
             func_115C20(136, D_3E88F0, 0x18A88, 0, 0, 0, 0);
         }
 
-        if (hand->unk61 == 0)
+        if (hand->matrix_ready == 0)
         {
-            hand->func_slot60();
+            hand->update_transform_matrix();
         }
 
-        position.x = hand->unk9c;
-        position.y = hand->unkac;
-        position.z = hand->unkbc;
+        position.x = hand->transform.m[0][3];
+        position.y = hand->transform.m[1][3];
+        position.z = hand->transform.m[2][3];
         position.w = 1.0f;
         BattleActorBody* target_actor = (BattleActorBody*)self->targets[0];
         goal = target_actor->position;
         goal.y -= 0.5f * target_actor->height;
         func_004E7600(((u8*)&self->caster->rotation), &direction);
-        turn_direction_by_yaw_pitch(&position, &goal, (FieldVec4A*)&direction, 0.5235988f, 0.7853982f);
+        turn_direction_by_yaw_pitch(&position, &goal, &direction, 0.5235988f, 0.7853982f);
         direction.w = 0.0f;
         position.x += 20.0f * direction.x;
         position.z += 20.0f * direction.z;
@@ -185,13 +126,13 @@ void update_lightning_blast_spell(BattleMagicScript* self)
         case 0:
             self->step = 1;
 
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (self->state.is_file_borrowed == 0)
             {
                 create_magic_start_rings(self, 0.75f);
             }
             else
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             create_lightning_blast(self);
@@ -225,11 +166,11 @@ void update_lightning_blast_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
@@ -238,14 +179,14 @@ void update_lightning_blast_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer + g_frame_ticks;
             self->timer = time;
 
             if (!(time < 45.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
         }
     }

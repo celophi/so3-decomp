@@ -20,7 +20,6 @@ class Battle262800Object4;
 class Battle262980Object2;
 struct Battle262B00Object2;
 struct Battle262B00Object3;
-struct Battle262B00Object7;
 struct Battle2631D0Object;
 
 extern u8 D_15ECE0[];
@@ -240,13 +239,6 @@ s32 add_sequencer(Battle262920Object* self, BattleSequencer* sequencer)
     return 0;
 }
 
-struct Battle262980Object3
-{
-    s32 unk00;
-    u8 unk04[0x10];
-    u8 unk14[1];
-};
-
 struct Battle262980Object
 {
     Battle262980Object2* unk00;
@@ -265,57 +257,25 @@ public:
     virtual void func_slot0C(s32 value0);
 };
 
-/**
- * @brief Delete all sequencers, then destroy the manager.
- * @param self Sequencer manager, or null.
- * @param should_free Positive to free the manager as well.
- * @return The manager.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_sequencer_manager(Battle262980Object3* self, s16 should_free)
+/** @brief Delete all sequencers, then destroy the manager. */
+BattleSequencerManager::~BattleSequencerManager()
 {
-    if (self != 0)
+    BattleSequencerManager* self = (BattleSequencerManager*)this;
+    Battle262980Object* entry = (Battle262980Object*)self->unk14;
+    s32 index = 0;
+
+    do
     {
-        Battle262980Object* entry = (Battle262980Object*)self->unk14;
-        s32 index = 0;
-        self->unk00 = (s32)D_15ECE0;
+        Battle262980Object2* sequencer = entry->unk00;
 
-        do
+        if (sequencer != 0 && sequencer != 0)
         {
-            Battle262980Object2* sequencer = entry->unk00;
-
-            if (sequencer != 0 && sequencer != 0)
-            {
-                sequencer->func_slot0C(1);
-            }
-
-            index++;
-            entry++;
-        } while (index < 0x24);
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
+            sequencer->func_slot0C(1);
         }
 
-        if (should_free > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
+        index++;
+        entry++;
+    } while (index < 0x24);
 }
 
 struct Battle262A60Object3
@@ -359,28 +319,11 @@ static inline void clear_entries(Battle262A60Object3* self)
     }
 }
 
-/**
- * @brief Construct a sequencer manager with no sequencers.
- * @param self Manager to construct.
- * @return The manager.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 construct_sequencer_manager(Battle262A60Object3* self)
+/** @brief Construct a sequencer manager with no sequencers. */
+BattleSequencerManager::BattleSequencerManager()
 {
-    self->unk00 = (s32)D_15BE40;
-
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15ECE0;
-
+    Battle262A60Object3* self = (Battle262A60Object3*)this;
     clear_entries(self);
-
-    return (s32)self;
 }
 
 struct Battle262B00Object6
@@ -448,16 +391,6 @@ struct Battle262B00Object7Bits24
     u8 bit0 : 4;
     u8 bit4 : 1;
     u8 bit5 : 3;
-};
-
-struct Battle262B00Object7
-{
-    u8 unk00[0x24];
-    union
-    {
-    u8 unk24;
-    Battle262B00Object7Bits24 unk24_bits;
-    };
 };
 
 struct Battle262B00Object4
@@ -627,7 +560,7 @@ void update_sequencer(void* sequencer)
                         {
                             s32 voice_emitter = self->unk0c;
 
-                            if (voice_emitter != 0 && ((Battle262B00Object7*)g_battle->settings)->unk24_bits.bit4 != 0)
+                            if (voice_emitter != 0 && ((LibSystemSettings*)g_battle->settings)->battle_voices != 0)
                             {
                                 func_00111C50(D_1B65F8, voice_number + 0x1589, (void*)voice_emitter, 0, 0x7F, 0);
                             }
@@ -891,7 +824,6 @@ struct Battle264A70Object7;
 struct Battle270410Object;
 struct Battle2705C0Object6;
 class Battle270B40Object4;
-class Battle270B40Object6;
 struct Battle270F90Object2;
 struct Battle2A2070Object3;
 struct Battle2AE820Object4;

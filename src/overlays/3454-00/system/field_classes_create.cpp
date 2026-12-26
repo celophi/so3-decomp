@@ -11,6 +11,7 @@
 #include "overlays/3454-00/interface/battle_kernel.h"
 #include "overlays/3454-00/interface/camp.h"
 #include "overlays/3454-00/system/character_classes_create.h"
+#include "overlays/3454-00/battle_data.h"
 
 class BattleActor;
 
@@ -39,7 +40,7 @@ struct Battle1E8DE0Object
     u8 unk00[0x4];
     Battle1E8DE0Object4* unk04;
     u8 unk08[0x10];
-    BattleData_18* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x10];
     union
     {
@@ -136,24 +137,14 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
     {
     case 0:
     {
-        void* memory = (void*)func_00100AC0(0x200, 0);
-
-        if (memory != 0)
-        {
-            memory = (void*)(s32)func_00268B10((Battle266080Object2*)memory);
-        }
+        void* memory = (void*)new (0) BattlePlainStage;
 
         new_stage = (BattleRockyField*)memory;
         break;
     }
     case 0x36:
     {
-        void* memory = (void*)func_00100AC0(0x220, 0);
-
-        if (memory != 0)
-        {
-            memory = (void*)construct_color_cycling_field((Battle2689C0Object2*)memory);
-        }
+        void* memory = (void*)new (0) BattleColorCyclingStage;
 
         new_stage = (BattleRockyField*)memory;
         break;
@@ -171,12 +162,7 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
         break;
     default:
     {
-        void* memory = (void*)func_00100AC0(0x200, 0);
-
-        if (memory != 0)
-        {
-            memory = (void*)construct_battle_height_grid((Battle266080Object2*)memory);
-        }
+        void* memory = (void*)new (0) BattleStage;
 
         new_stage = (BattleRockyField*)memory;
         break;
@@ -251,7 +237,7 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
             {
                 if (func_00408EA0((void*)actor->get_equipment(), actor->record->character_id, ability, 0, 0, 0, 0, 0) != 0)
                 {
-                    actor->unk540_bits.ignores_gravity = 1;
+                    actor->has_skills = 1;
                     break;
                 }
             }
@@ -301,12 +287,7 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
         self->unkd0->unk18 = (s32)late_kernel;
     }
 
-    void* menu = (void*)func_00100AC0(0x24, 0);
-
-    if (menu != 0)
-    {
-        menu = (void*)(s32)construct_menu_control((Battle221920Object2*)menu);
-    }
+    BattleMenuControl* menu = new (0) BattleMenuControl;
 
     self->unkd0->unk8c = (s32)menu;
     func_00100B40(spare2);

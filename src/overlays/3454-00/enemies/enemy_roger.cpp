@@ -75,86 +75,83 @@ void BattleEnemyRogerActor::record_damage_dealt(void* hit_actor, s32, s32, s32, 
 
 /**
  * @brief Stop Star Fall: release the sequences of the falling things and let the attack fade.
- * @param self Enemy that acts.
  */
-void stop_enemy_roger_star_fall(BattleEnemyRogerActor* self)
+void BattleEnemyRogerActor::stop_enemy_roger_star_fall()
 {
-    void* moai_sequencer = (void*)self->moai_sequencer;
+    void* moai_sequencer = (void*)this->moai_sequencer;
 
     if (moai_sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, moai_sequencer, 3);
-        self->moai_sequencer = 0;
+        this->moai_sequencer = 0;
     }
 
-    void* ufo_sequencer = (void*)self->ufo_sequencer;
+    void* ufo_sequencer = (void*)this->ufo_sequencer;
 
     if (ufo_sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, ufo_sequencer, 3);
-        self->ufo_sequencer = 0;
+        this->ufo_sequencer = 0;
     }
 
-    self->star_fall_attack.release(0.035714287f);
+    star_fall_attack.release(0.035714287f);
 }
 
 /**
  * @brief Stop Shield Cannon: release the sequence and end the cannon effect.
- * @param self Enemy that acts.
  */
-void stop_enemy_roger_shield_cannon(BattleEnemyRogerActor* self)
+void BattleEnemyRogerActor::stop_enemy_roger_shield_cannon()
 {
-    void* sequencer = (void*)(s32)self->sequencer;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        void* skill_effect = self->skill_effect.object;
+        void* skill_effect = this->skill_effect.object;
 
         if (skill_effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = this->skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
                 cancel_cannon_shield((Battle2C74B0Object3*)skill_effect);
             }
 
-            self->skill_effect.clear();
+            this->skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        this->skill_effect.object = 0;
     }
 }
 
 /**
  * @brief Stop Raging Helmet: release the sequence and let the effect fade.
- * @param self Enemy that acts.
  */
-void stop_enemy_roger_raging_helmet(BattleEnemyRogerActor* self)
+void BattleEnemyRogerActor::stop_enemy_roger_raging_helmet()
 {
-    void* sequencer = (void*)(s32)self->sequencer;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        self->skill_effect.release(0.035714287f);
+        skill_effect.release(0.035714287f);
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -235,21 +232,20 @@ public:
 
 /**
  * @brief Stop Fiery Fury: show the axes again, release the sequence and let the effect fade.
- * @param self Enemy that acts.
  */
-void stop_enemy_roger_fiery_fury(BattleEnemyRogerActor* self)
+void BattleEnemyRogerActor::stop_enemy_roger_fiery_fury()
 {
-    void* sequencer = (void*)(s32)self->sequencer;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     for (s32 i = 0; i < 2; i++)
     {
-        Battle2FD460Object* axe_node = (Battle2FD460Object*)self->axe_nodes[i];
+        Battle2FD460Object* axe_node = (Battle2FD460Object*)axe_nodes[i];
 
         if (axe_node != 0)
         {
@@ -263,11 +259,11 @@ void stop_enemy_roger_fiery_fury(BattleEnemyRogerActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        self->skill_effect.release(0.035714287f);
+        skill_effect.release(0.035714287f);
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -325,7 +321,7 @@ void BattleEnemyRogerActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        stop_enemy_roger_star_fall(this);
+        stop_enemy_roger_star_fall();
         action_step++;
         break;
     case 1:
@@ -336,7 +332,7 @@ void BattleEnemyRogerActor::update_skill_4()
             if (brief_invincibility_timer < 230.0f)
             {
                 brief_invincibility_timer = 230.0f;
-                unk546_bits.overrides_silent_hit = 0;
+                has_dodge_invincibility = 0;
             }
 
             void* records = &effect_records;
@@ -505,32 +501,6 @@ public:
     s32 unk488;
 };
 
-class Battle2FDB80Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 struct Battle2FDB80Object5
 {
     u8 unk00[0x7C];
@@ -545,7 +515,7 @@ void BattleEnemyRogerActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        stop_enemy_roger_star_fall(this);
+        stop_enemy_roger_star_fall();
         void* records = &effect_records;
         action_step++;
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x33));
@@ -560,7 +530,7 @@ void BattleEnemyRogerActor::update_skill_3()
         {
             effect->unk334 = (s32)this->target;
             effect->unk338 = this;
-            ((Battle2FDB80Object2*)&effect->unk290)->func_slot2C();
+            ((BattleEffectOwner*)&effect->unk290)->link_owner();
             s32 index = action;
             bool has_failed = 1;
             effect->unk358 = 1;
@@ -601,7 +571,7 @@ void BattleEnemyRogerActor::update_skill_3()
                     effect->unk488 = entry11 - entry10;
                     effect->unk290 = 4;
                     effect->unk294 = slot;
-                    allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, 9);
+                    ((BattleEffectOwner*)(&effect->unk290))->allocate_sound_slots(9);
                     skill_effect.pool = 4;
                     has_failed = 0;
                     skill_effect.slot = slot;
@@ -666,7 +636,7 @@ void BattleEnemyRogerActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        stop_enemy_roger_star_fall(this);
+        stop_enemy_roger_star_fall();
         BattleIndexedData* records = &effect_records;
         action_step++;
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(records, 50));
@@ -902,7 +872,7 @@ void BattleEnemyRogerActor::update_skill_1()
     switch (step4)
     {
     case 0:
-        stop_enemy_roger_star_fall(this);
+        stop_enemy_roger_star_fall();
         void* records = &effect_records;
         action_step++;
         unk3012 = 0;
@@ -986,7 +956,7 @@ void BattleEnemyRogerActor::update_skill_1()
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 33.0f))
         {
-            battle_actor_turn_to_actor(this, this->target, 0.083333336f);
+            battle_actor_turn_to_actor(this->target, 0.083333336f);
             action_step++;
         }
 
@@ -1016,9 +986,9 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     case 3:
-        if (battle_actor_is_down(this->target) || is_out_of_battle((const BattleObjectB84*)this->target))
+        if (this->target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
         {
-            stop_enemy_roger_fiery_fury(this);
+            stop_enemy_roger_fiery_fury();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             return;
         }
@@ -1072,7 +1042,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         bool has_ended = 0;
 
-        if (battle_actor_is_down(this->target) || is_out_of_battle((const BattleObjectB84*)this->target))
+        if (this->target->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)this->target))
         {
             has_ended = 1;
         }
@@ -1094,14 +1064,14 @@ void BattleEnemyRogerActor::update_skill_1()
                 position2.z += 80.0f * direction2.z;
                 BattleCharacterManager* characters = g_battle->app->characters;
                 bool are_axes_hidden = 0;
-                s32 side = battle_get_side(this->target, 0) & 0xFF;
+                s32 side = this->target->battle_get_side(0) & 0xFF;
                 s32 index2 = 0;
 
                 while (index2 < 0xB)
                 {
                     BattleActor* actor = characters->actors[index2];
 
-                    if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, 0) & 0xFF) && !battle_actor_is_down(actor) &&
+                    if (actor != 0 && (side & 0xFF) == (actor->battle_get_side(0) & 0xFF) && !actor->battle_actor_is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, (BattleActor*)((s32)actor), 160.0f) != 0)
                     {
                         if (skill_effect != 0)
@@ -1109,7 +1079,7 @@ void BattleEnemyRogerActor::update_skill_1()
                             skill_effect->unk334 = actor;
                         }
 
-                        battle_actor_turn_to_actor(this, actor, 0.05f);
+                        battle_actor_turn_to_actor(actor, 0.05f);
                         are_axes_hidden = 1;
                         break;
                     }
@@ -1332,7 +1302,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
     case 0:
         if (!(battle_get_part_frame(&self->part_set) < 110.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.2f);
+            self->battle_actor_turn_to_actor(self->target, 0.2f);
             self->action_step++;
         }
 
@@ -1401,53 +1371,52 @@ struct Battle2FEF80Object2
 
 /**
  * @brief Run the light attack for the close distance. After a hit he starts over in 40 percent of the cases.
- * @param self Enemy that acts.
  * @return 1 when the attack was started again, 0 otherwise.
  */
-s32 update_enemy_roger_close_light_attack(BattleEnemyRogerActor* self)
+s32 BattleEnemyRogerActor::update_enemy_roger_close_light_attack()
 {
     Battle2FEF80Object2 settings;
 
-    if (self->action == 0)
+    if (action == 0)
     {
-        u8 step = self->action_step;
+        u8 step = action_step;
 
         if (step == 0)
         {
-            self->action_step = step + 1;
+            action_step = step + 1;
             settings.unk1c = 0;
             settings.unk18 = 0;
             settings.unk10 = 0;
             settings.unk14 = 0;
-            settings.unk00 = (s32)&self->effect_records;
+            settings.unk00 = (s32)&effect_records;
             settings.unk04 = 0x16;
             settings.unk08 = 0x17;
-            settings.unk0c = (s32)&self->position;
+            settings.unk0c = (s32)&position;
             settings.unk30 = 0;
-            settings.unk14 = (s32)&self->rotation;
-            settings.unk20 = self;
-            settings.unk24 = self;
+            settings.unk14 = (s32)&rotation;
+            settings.unk20 = this;
+            settings.unk24 = this;
             s32 effect = (s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
             if (effect != 0)
             {
-                self->attack_effect.pool = settings.unk2a;
-                self->attack_effect.slot = settings.unk28;
-                self->attack_effect.serial = settings.unk2c;
+                attack_effect.pool = settings.unk2a;
+                attack_effect.slot = settings.unk28;
+                attack_effect.serial = settings.unk2c;
             }
 
-            self->attack_effect.object = (BattleEffect*)effect;
+            attack_effect.object = (BattleEffect*)effect;
         }
     }
 
-    if (self->has_hit_target != 0 && resident_random_fraction() <= 0.4f)
+    if (has_hit_target != 0 && resident_random_fraction() <= 0.4f)
     {
-        clear_vector((LibVector4*)&self->destination);
-        self->unkabc = 8.0f + 3.0f * resident_random_fraction();
-        self->set_action(0);
-        start_path_to_destination(self);
-        battle_actor_set_state((Battle2A0720Object4*)self, 1);
-        self->next_state = 5;
+        clear_vector((LibVector4*)&destination);
+        unkabc = 8.0f + 3.0f * resident_random_fraction();
+        set_action(0);
+        start_path_to_destination();
+        battle_actor_set_state((Battle2A0720Object4*)this, 1);
+        next_state = 5;
         return 1;
     }
 
@@ -1460,7 +1429,7 @@ void BattleEnemyRogerActor::update_attack()
     switch (action)
     {
     case 0:
-        if (update_enemy_roger_close_light_attack(this) != 0)
+        if (update_enemy_roger_close_light_attack() != 0)
         {
             return;
         }
@@ -1494,13 +1463,13 @@ void BattleEnemyRogerActor::on_state_change(u8 new_state, u8 previous_state)
             switch (action)
             {
             case 0x12:
-                stop_enemy_roger_fiery_fury(this);
+                stop_enemy_roger_fiery_fury();
                 break;
             case 0x13:
-                stop_enemy_roger_raging_helmet(this);
+                stop_enemy_roger_raging_helmet();
                 break;
             case 20:
-                stop_enemy_roger_shield_cannon(this);
+                stop_enemy_roger_shield_cannon();
                 break;
             default:
                 void* sequencer = this->sequencer;
@@ -1521,7 +1490,7 @@ void BattleEnemyRogerActor::on_state_change(u8 new_state, u8 previous_state)
         attack_effect.release(0.035714287f);
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Create the actor with empty effect handles. */

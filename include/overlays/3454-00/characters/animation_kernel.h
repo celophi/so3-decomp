@@ -6,23 +6,8 @@
 class BattleBodyPart;
 struct Battle2AFB00Object10;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle2B0020Object2;
-struct Battle2B0140Object3;
 class BattleBodyPart;
-
-/**
- * @brief Read the start and end times of a motion's sections from its section track.
- * @param self Motion to set up.
- */
-void load_motion_sections(BattleBodyPart* self);
-
-/**
- * @brief Put a motion back to its start.
- * @param self Motion to reset.
- * @param is_blending Nonzero to leave the pose to the blend.
- */
-void reset_battle_motion(BattleBodyPart* self, s32 is_blending);
 
 /**
  * @brief Advance a motion by one frame and read how it moves the actor.
@@ -38,6 +23,6 @@ void update_battle_motion(Battle2AFB00Object10* self, FieldVec4A* movement_out, 
 
 void* destroy_motion(Battle2B0020Object2* self, s16 flags);
 
-void* construct_motion(Battle2B0140Object3* self);
+void* construct_motion(BattleBodyPart* self);
 
 #endif

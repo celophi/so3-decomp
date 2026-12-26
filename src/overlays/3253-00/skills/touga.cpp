@@ -39,11 +39,11 @@ BattleTougaKunai::~BattleTougaKunai()
         particles = 0;
     }
 
-    if (unk2d4 != 0)
+    if (sound_emitter != 0)
     {
         resident_sound_stop(g_sound, sound, 0);
-        (unk2d4)->func_slot10();
-        unk2d4 = 0;
+        (sound_emitter)->destroy();
+        sound_emitter = 0;
     }
 }
 
@@ -105,8 +105,8 @@ void update_touga_skill(BattleNelActor* self)
                     effect->ends_itself = 1;
                     effect->waits_for_particles = 1;
                     effect->set_range(3, 0);
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     self->ability_effect.pool = 4;
                     self->ability_effect.slot = slot;
                     self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
@@ -156,8 +156,8 @@ void update_touga_skill(BattleNelActor* self)
                         particles->light_brightness = 0.8f;
                         particles->light_fade_rate = 0.04f;
                         particles->light_radius = 200.0f;
-                        particles->unk290 = 0;
-                        particles->unk294 = slot;
+                        particles->pool = 0;
+                        particles->slot = slot;
                         has_failed = 0;
                     }
                 }
@@ -187,7 +187,7 @@ void update_touga_skill(BattleNelActor* self)
             BattleActor* target = self->target;
             FieldVec4A goal = target->position;
             goal.y -= 0.65f * target->height;
-            turn_direction_by_yaw_pitch(&hand_position, &goal, (FieldVec4A*)&direction, 0.0f, 1.0471976f);
+            turn_direction_by_yaw_pitch(&hand_position, &goal, &direction, 0.0f, 1.0471976f);
             FieldVec4A zero;
             clear_vector((LibVector4*)&zero);
             float angle = battle_get_angle_between(&zero, &direction, 0) - 0.2617994f;
@@ -217,7 +217,7 @@ void update_touga_skill(BattleNelActor* self)
                     kunai_direction.x = sine_cosine.z;
                     kunai_direction.z = sine_cosine.w;
                     func_004EA000(&kunai_direction);
-                    turn_direction_by_yaw_pitch(&hand_position, &goal, (FieldVec4A*)&kunai_direction, 0.0f, 0.5235988f);
+                    turn_direction_by_yaw_pitch(&hand_position, &goal, &kunai_direction, 0.0f, 0.5235988f);
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
                     func_004E9850(&angles, &kunai_direction, 0.0f);
@@ -242,8 +242,8 @@ void update_touga_skill(BattleNelActor* self)
                             get_flight_settings(kunai)->unk88 = 20.0f;
                             get_flight_settings(kunai)->unk99 = 1;
                             kunai->hit_mode = 1;
-                            kunai->unk290 = 2;
-                            kunai->unk294 = slot;
+                            kunai->pool = 2;
+                            kunai->slot = slot;
                             has_failed = 0;
                             kunai_count++;
                         }

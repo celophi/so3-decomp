@@ -32,6 +32,15 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Let an attack come out of the ground under the target.
+     * @param down_chance Chance to knock the target down, or -1 for the normal one.
+     * @param forward_knockback Knockback along the ground.
+     * @param up_knockback Knockback into the air.
+     * TODO: My guess is that the attack shows a root.
+     */
+    void create_grape_vine_root(s32 down_chance, float forward_knockback, float up_knockback);
+
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> root_attack;
     BattleObjectRef<BattleEffect> effect;
@@ -47,15 +56,5 @@ public:
  * TODO: My guess is that the lobbed object is a seed.
  */
 void lob_grape_vine_seed(Battle33FF70Object8* self, FieldVec4A* position, void* angles, float width);
-
-/**
- * @brief Let an attack come out of the ground under the target.
- * @param self Enemy.
- * @param down_chance Chance to knock the target down, or -1 for the normal one.
- * @param forward_knockback Knockback along the ground.
- * @param up_knockback Knockback into the air.
- * TODO: My guess is that the attack shows a root.
- */
-void create_grape_vine_root(BattleGrapeVineActor* self, s32 down_chance, float forward_knockback, float up_knockback);
 
 #endif

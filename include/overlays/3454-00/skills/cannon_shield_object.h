@@ -29,7 +29,7 @@ public:
     virtual void update_homing();
 
     u8 waypoint[0x10];
-    s32 waypoint_timer;
+    float waypoint_timer;
     s8 has_hit_ground;
     u8 unk525[0xB];
 };
@@ -45,6 +45,14 @@ public:
     virtual void update();
 
     virtual void fade_out();
+
+    /**
+     * @brief Fire one missile from a node of the cannon. A lobbed missile goes up and comes down at a random place near the cannon, the others look for the target.
+     * @param node_name Name of the node the missile starts at.
+     * @param is_lobbed 1 for a lobbed missile.
+     * @return The missile, or null if it could not be made.
+     */
+    void* create_cannon_missile(void* node_name, u8 is_lobbed);
 
     void* caster;
     s32 missile_model_data;
@@ -63,28 +71,43 @@ public:
     u8 unk4b8[0x8];
 };
 
+struct Battle3CA3C0Object;
+
 /** Battle object with vtable D_170350 in main data. */
-class BattleClass170350 : public BattleModelEffect
+class BattleBurstEffect : public BattleModelEffect
 {
 public:
-    BattleClass170350()
+    BattleBurstEffect()
     {
         bursts = 0;
     }
 
-    virtual ~BattleClass170350();
+    virtual ~BattleBurstEffect();
 
     virtual void update();
+
+    /**
+     * @brief Add a burst to the list and give it the emitters.
+     * @param burst Burst to add.
+     */
+    void add_burst(Battle3CA3C0Object* burst);
+
+    /**
+     * @brief Set the particle size of the first two emitters.
+     * @param first_size Size for the first emitter.
+     * @param second_size Size for the second emitter.
+     */
+    void set_burst_particle_sizes(float first_size, float second_size);
 
     void* bursts;
     u8 unk224[0xC];
 };
 
 /** Battle list node with vtable D_15FA70 in main data. */
-class BattleClass15FA70 : public LibListSentinel
+class BattleParticleBurst : public LibListSentinel
 {
 public:
-    BattleClass15FA70()
+    BattleParticleBurst()
     {
         unk24 = 0;
         unk30 = 0;
@@ -92,7 +115,7 @@ public:
         unk4c = 0;
     }
 
-    virtual ~BattleClass15FA70();
+    virtual ~BattleParticleBurst();
 
     FieldVec4A unk10;
     float unk20;
@@ -110,15 +133,6 @@ public:
 };
 
 /**
- * @brief Fire one missile from a node of the cannon. A lobbed missile goes up and comes down at a random place near the cannon, the others look for the target.
- * @param self Cannon effect.
- * @param node_name Name of the node the missile starts at.
- * @param is_lobbed 1 for a lobbed missile.
- * @return The missile, or null if it could not be made.
- */
-void* create_cannon_missile(BattleCannonShieldEffect* self, void* node_name, u8 is_lobbed);
-
-/**
  * @brief Skip the rest of the shots: go to the end of the motion and let the trail and the bursts end.
  * @param self Cannon effect.
  */
@@ -130,11 +144,5 @@ void cancel_cannon_shield(Battle2C74B0Object3* self);
  * @param level Level of the ability.
  */
 void set_cannon_shield_level(Battle2C7520Object* self, u32 level);
-
-/**
- * @brief Stop Cannon Shield: release the sounds and skip the shots that are left.
- * @param self Roger.
- */
-void stop_cannon_shield(BattleRogerActor* self);
 
 #endif

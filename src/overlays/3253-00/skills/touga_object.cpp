@@ -90,7 +90,7 @@ void BattleTougaKunai::update()
     FieldVec4A new_color;
     float opacity;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         last_position = position;
         bool stops_particles = 0;
@@ -127,7 +127,7 @@ void BattleTougaKunai::update()
 
                     if (emitter != 0 && (opacity = emitter->unk27c * scale.w, emitter->unk27c = opacity, opacity <= 24.0f))
                     {
-                        stop_effect_emitters(&unk290);
+                        stop_effect_emitters(&pool);
                         stops_particles = 1;
                         is_finished = 1;
                         break;
@@ -167,7 +167,7 @@ void BattleTougaKunai::update()
                 {
                     sound_place->set_translation_vector((const LibVector4*)&last_position);
                     sound = resident_sound_play_at(g_sound, 0x1A8, (LibTransform*)sound_place, 0, 0, 0x7F, 0);
-                    unk2d4 = (Battle2B8150Object6*)sound_place;
+                    sound_emitter = (LibTransform*)sound_place;
                 }
 
                 new_color = scale;

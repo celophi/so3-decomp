@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/aiming_device.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -20,7 +23,6 @@ struct BattleIndexedData;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-class Battle2D9A30Object2;
 struct Battle2D9A30Object6
 {
     u8 unk00[0x8];
@@ -128,7 +130,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0x19C];
     u8 unk1f0[896];
     u8 unk570;
@@ -143,7 +145,7 @@ public:
     u8 unkce0[0xC4];
     Battle2D9A30Object6 unkda4[1059];
     u8 unk2ebc[0x4];
-    Battle2D9A30Object2* unk2ec0;
+    BattleAimingDeviceEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
@@ -153,74 +155,6 @@ public:
     u8 unk2f70[25];
     s8 unk2f89;
     s8 unk2f8a;
-};
-
-class Battle2D9A30Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0x23C];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2D9A30Object4* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3F];
-    s8 unk39f;
-    u8 unk3a0[0x1];
-    s8 unk3a1;
-    u8 unk3a2[0xB6];
-    s8 unk458;
-    u8 unk459[0x13];
-    s32 unk46c;
 };
 
 struct Battle2D9A30Object5
@@ -238,10 +172,10 @@ struct Battle2D9A30Object5
  * @param kind The kind of the origin.
  * @param index The index of the origin.
  */
-static inline void set_origin(Battle2D9A30Object2* target, s32 kind, s32 index)
+static inline void set_origin(BattleAimingDeviceEffect* target, s32 kind, s32 index)
 {
-    target->unk358 = kind;
-    target->unk35c = index;
+    target->attack_kind = kind;
+    target->attack_index = index;
 }
 
 /**
@@ -271,23 +205,23 @@ void update_aiming_device_skill(void* actor)
 
         void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)4));
-        Battle2D9A30Object2* made = (Battle2D9A30Object2*)new (0) BattleAimingDeviceEffect;
-        Battle2D9A30Object2* effect = made;
+        BattleAimingDeviceEffect* made = new (0) BattleAimingDeviceEffect;
+        BattleAimingDeviceEffect* effect = made;
 
         if (effect != 0)
         {
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
-            effect->unk334 = (s32)self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
+            effect->model->linked = self->unk50;
+            effect->target = (void*)((s32)self->unkb88);
+            effect->attacker = self;
+            ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
             set_origin(effect, 2, self->unkcdf);
             bool has_failed = 1;
-            effect->unk458 = 0;
-            effect->unk39f = 1;
-            effect->unk3a1 = 1;
-            effect->unk46c = 0x44BB8000;
+            effect->unk458[0] = 0;
+            effect->ends_itself = 1;
+            effect->waits_for_particles = 1;
+            effect->max_length = 1500.0f;
 
-            if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
+            if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0)),
                                     battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)1), 0, 0) &
                 0xFF)
             {
@@ -296,11 +230,11 @@ void update_aiming_device_skill(void* actor)
 
                 if (effect_slot >= 0)
                 {
-                    effect->unk298 = 3;
-                    effect->unk29c = 0;
+                    effect->end_mode = 3;
+                    effect->end_limit = 0.0f;
                     has_failed = 0;
-                    effect->unk290 = 4;
-                    effect->unk294 = effect_slot;
+                    effect->pool = 4;
+                    effect->slot = effect_slot;
                     self->unk2ec6 = 4;
                     self->unk2ec4 = effect_slot;
                     self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)4, effect_slot);
@@ -309,7 +243,7 @@ void update_aiming_device_skill(void* actor)
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
                 func_00121FE0(0);
             }

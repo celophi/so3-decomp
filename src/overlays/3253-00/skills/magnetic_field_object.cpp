@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_vu0.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -38,7 +39,7 @@ u32 func_0010DA50();
  */
 void BattleMagneticFieldEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleEffect::update();
 
@@ -63,7 +64,7 @@ void BattleMagneticFieldEffect::update()
             }
         }
 
-        update_effect_shape_lines((BattleEffectOwner*)&unk290);
+        update_effect_shape_lines((BattleEffectOwner*)&pool);
 
         switch (state)
         {
@@ -85,7 +86,7 @@ void BattleMagneticFieldEffect::update()
                     new_sphere->set_translation_vector((const LibVector4*)&center);
                     new_sphere->spot_blend_mode = 2;
                     new_sphere->segment_count = 8;
-                    *(float*)&new_sphere->half_size = 55.0f;
+                    new_sphere->half_size = 55.0f;
                     new_sphere->color = 0x20000000;
                     new_sphere->height = 7.0f;
                     set_shared_texture((BattleBufferedModel*)new_sphere, 20, -1);
@@ -98,8 +99,8 @@ void BattleMagneticFieldEffect::update()
                         if (slot >= 0)
                         {
                             is_added = 1;
-                            new_sphere->unk290 = 2;
-                            new_sphere->unk294 = slot;
+                            new_sphere->pool = 2;
+                            new_sphere->slot = slot;
                             sphere = new_sphere;
                         }
                     }
@@ -124,13 +125,13 @@ void BattleMagneticFieldEffect::update()
                     new_waves->segment_count = 24;
                     bool is_added = 0;
 
-                    if (allocate_waves((Battle3A16D0Object3*)new_waves, 2) != 0)
+                    if (allocate_waves((BattleMultiWaveModel*)new_waves, 2) != 0)
                     {
                         set_shared_texture((BattleBufferedModel*)new_waves, 0x2C, 1);
                         center.y = -15.0f;
                         new_waves->set_translation_vector((const LibVector4*)&center);
-                        new_waves->unk298 = 0;
-                        new_waves->unk29c = 0.0f;
+                        new_waves->end_mode = 0;
+                        new_waves->end_limit = 0.0f;
                         new_waves->follows_ground = 1;
 
                         if (new_waves->owner_slot08() != 0)
@@ -139,8 +140,8 @@ void BattleMagneticFieldEffect::update()
 
                             if (slot >= 0)
                             {
-                                new_waves->unk290 = 2;
-                                new_waves->unk294 = slot;
+                                new_waves->pool = 2;
+                                new_waves->slot = slot;
                                 waves = new_waves;
                                 wave_timer = 12.0f;
                                 is_added = 1;
@@ -169,9 +170,9 @@ void BattleMagneticFieldEffect::update()
                     center.y -= 30.0f;
                     rings->set_translation_vector((const LibVector4*)&center);
                     set_skill_ring_shape(rings, 0x80606060, 0x80606060, 120.0f, 20.0f, 0.0f);
-                    rings->unk298 = 0;
-                    rings->unk29c = 0.0f;
-                    SkillRingGrowth* outer_growth = (SkillRingGrowth*)&rings->outer_velocity;
+                    rings->end_mode = 0;
+                    rings->end_limit = 0.0f;
+                    BattleWaveMotion* outer_growth = &rings->outer;
                     FieldVec4A ring_speed;
                     clear_vector((LibVector4*)&ring_speed);
                     ring_speed.x = ring_speed.y = 1500.0f;
@@ -181,7 +182,7 @@ void BattleMagneticFieldEffect::update()
                     outer_growth->set(ring_speed, ring_acceleration, -200.0f, -350.0f);
                     ring_speed.x = ring_speed.y = 1200.0f;
                     ring_acceleration.x = ring_acceleration.y = 300.0f;
-                    SkillRingGrowth* inner_growth = (SkillRingGrowth*)&rings->inner_velocity;
+                    BattleWaveMotion* inner_growth = &rings->inner;
                     inner_growth->set(ring_speed, ring_acceleration, -200.0f, -350.0f);
                     bool is_added = 0;
 
@@ -192,8 +193,8 @@ void BattleMagneticFieldEffect::update()
                         if (slot >= 0)
                         {
                             is_added = 1;
-                            rings->unk290 = 2;
-                            rings->unk294 = slot;
+                            rings->pool = 2;
+                            rings->slot = slot;
                         }
                     }
 
@@ -231,7 +232,7 @@ void BattleMagneticFieldEffect::update()
                         dz *= inverse;
                         hit_position.x += dx * radius;
                         hit_position.z += dz * radius;
-                        battle_apply_attack_hit(unk338, actor, &hit_position, attack_kind, attack_index, &center, power, 0, 0);
+                        battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, &center, power, 0, 0);
                     }
                 }
             }
@@ -253,7 +254,7 @@ void BattleMagneticFieldEffect::update()
 
                 timer = growth_time;
                 float growth = 0.25f * growth_time;
-                *(float*)&growing_sphere->half_size = 550.0f * growth;
+                growing_sphere->half_size = 550.0f * growth;
                 u8 alpha = (u32)(128.0f * growth);
                 growing_sphere->color = alpha << 24;
             }
@@ -293,7 +294,7 @@ void BattleMagneticFieldEffect::update()
                         dz *= inverse;
                         hit_position.x += dx * radius;
                         hit_position.z += dz * radius;
-                        battle_apply_attack_hit(unk338, actor, &hit_position, attack_kind, attack_index, &field_center, 0x20, 0, 0);
+                        battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, &field_center, 0x20, 0, 0);
                     }
                 }
             }
@@ -330,7 +331,7 @@ void BattleMagneticFieldEffect::update()
 
                 float fade = 0.027027028f * fade_time;
                 timer = fade_time;
-                *(float*)&fading_sphere->half_size = 550.0f + 200.0f * fade;
+                fading_sphere->half_size = 550.0f + 200.0f * fade;
                 fade = 1.0f - fade;
                 u8 alpha = (u32)(128.0f * fade);
                 fading_sphere->color = alpha << 24;
@@ -343,7 +344,7 @@ void BattleMagneticFieldEffect::update()
             break;
         }
         default:
-            if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+            if (!has_live_particles((BattleEffectOwner*)&pool))
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -359,20 +360,20 @@ void BattleMagneticFieldEffect::update()
             {
                 wave_timer -= 12.0f;
                 BattleMultiWaveModel* wave_model = waves;
-                s32 wave_index = find_free_wave((Battle39FF00Object2*)wave_model);
+                s32 wave_index = find_free_wave((BattleMultiWaveModel*)wave_model);
 
                 if (wave_index >= 0)
                 {
-                    reset_wave((Battle39FE30Object2*)wave_model, wave_index);
-                    SkillWaveRing* outer_ring = (SkillWaveRing*)reset_wave_ring((Battle39FE80Object2*)wave_model, wave_index);
-                    SkillWaveRing* inner_ring = outer_ring;
+                    reset_wave((BattleMultiWaveModel*)wave_model, wave_index);
+                    BattleWaveRing* outer_ring = reset_wave_ring((BattleMultiWaveModel*)wave_model, wave_index);
+                    BattleWaveRing* inner_ring = outer_ring;
                     inner_ring++;
-                    outer_ring->unk30 = -500.0f;
-                    outer_ring->unk34 = -300.0f;
+                    outer_ring->alpha_speed = -500.0f;
+                    outer_ring->alpha_acceleration = -300.0f;
                     outer_ring->radius = 550.0f;
                     outer_ring->color = 0x40606080;
-                    inner_ring->unk30 = -500.0f;
-                    inner_ring->unk34 = -300.0f;
+                    inner_ring->alpha_speed = -500.0f;
+                    inner_ring->alpha_acceleration = -300.0f;
                     inner_ring->radius = 250.0f;
                     inner_ring->color = 0x40606080;
                     FieldVec4A wave_speed;
@@ -381,12 +382,12 @@ void BattleMagneticFieldEffect::update()
                     clear_vector((LibVector4*)&wave_acceleration);
                     wave_speed.x = wave_speed.y = 1000.0f;
                     wave_acceleration.x = wave_acceleration.y = 20000.0f;
-                    outer_ring->speed = wave_speed;
+                    outer_ring->velocity = wave_speed;
                     outer_ring->acceleration = wave_acceleration;
-                    inner_ring->speed = wave_speed;
+                    inner_ring->velocity = wave_speed;
                     wave_acceleration.x = wave_acceleration.y = 700.0f;
                     inner_ring->acceleration = wave_acceleration;
-                    start_wave((Battle39FF50Object3*)wave_model, wave_index);
+                    start_wave((BattleMultiWaveModel*)wave_model, wave_index);
                 }
             }
         }

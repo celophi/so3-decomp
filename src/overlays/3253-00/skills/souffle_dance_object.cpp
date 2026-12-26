@@ -84,16 +84,6 @@ struct Battle2B7510Object4
     float unk3ec;
 };
 
-class Battle2B7510Object5
-{
-    public:
-        u8 unk00[0x18];
-
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-};
-
 /**
  * @brief Update the dance. It works on everybody inside its circle at a fixed interval, and shows an effect on them.
  */
@@ -102,12 +92,12 @@ void BattleSouffleDanceEffect::update()
     FieldVec4A center;
     FieldVec4A position;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
+    func_003AD2A0((BattleEffect*)this);
 
     if (is_ending == 0)
     {
@@ -162,7 +152,7 @@ void BattleSouffleDanceEffect::update()
                         if (timer <= 0.0f)
                         {
                             member->unk08 = interval;
-                            apply_dance_ability((Battle2AB240Object2*)member->unk00, (BattleActor*)unk338, attack_index);
+                            apply_dance_ability((Battle2AB240Object2*)member->unk00, (BattleActor*)attacker, attack_index);
                         }
                     }
                     else if (member->unk0c != 0)
@@ -200,14 +190,14 @@ void BattleSouffleDanceEffect::update()
 
         if (is_finished != 0)
         {
-            ((Battle2B7510Object5*)&unk290)->func_slot0C();
+            ((BattleModelSettings*)&pool)->release();
             return;
         }
     }
 
-    if (battle_part_is_finished(&part_set) && !has_live_particles((Battle3B5CC0Object7*)&unk290))
+    if (battle_part_is_finished(&part_set) && !has_live_particles((BattleEffectOwner*)&pool))
     {
-        ((Battle2B7510Object5*)&unk290)->func_slot0C();
+        ((BattleModelSettings*)&pool)->release();
     }
 }
 
@@ -463,14 +453,14 @@ s32 load_souffle_dance(BattleSouffleDanceEffect* self, void* model_data, s32 ani
     {
         position = self->position;
         height = position.y - 50.0f;
-        Battle2B7820Object5* emitter = (Battle2B7820Object5*)get_effect_emitter((u8*)&self->unk290, 3);
+        Battle2B7820Object5* emitter = (Battle2B7820Object5*)get_effect_emitter((u8*)&self->pool, 3);
 
         if (emitter != 0)
         {
             emitter->unk3e4->unka80->unkb4->unk0c = height;
         }
 
-        Battle2B7820Object7* emitter2 = (Battle2B7820Object7*)get_effect_emitter((u8*)&self->unk290, 1);
+        Battle2B7820Object7* emitter2 = (Battle2B7820Object7*)get_effect_emitter((u8*)&self->pool, 1);
 
         if (emitter2 != 0)
         {
@@ -480,7 +470,7 @@ s32 load_souffle_dance(BattleSouffleDanceEffect* self, void* model_data, s32 ani
         }
     }
 
-    s32 level = ((BattleActor*)self->unk338)->get_ability_level(self->attack_index);
+    s32 level = ((BattleActor*)self->attacker)->get_ability_level(self->attack_index);
 
     if (level < 0)
     {
@@ -512,7 +502,7 @@ s32 load_souffle_dance(BattleSouffleDanceEffect* self, void* model_data, s32 ani
     interval *= interval_rate;
     self->interval = interval;
 
-    if (!get_emitter_position((Battle3B5BE0Object3*)&self->unk290, &self->center, 0))
+    if (!get_emitter_position((Battle3B5BE0Object3*)&self->pool, &self->center, 0))
     {
         self->center = self->position;
     }

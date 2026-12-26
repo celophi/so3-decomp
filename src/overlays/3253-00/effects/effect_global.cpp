@@ -43,21 +43,6 @@ u8 is_actor_in_range(FieldVec4A* self, BattleActor* actor, float range)
     return 0;
 }
 
-struct Battle3ACB90Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-
-    float get_unk698() const
-    {
-        return unk698;
-    }
-};
-
 /**
  * @brief Report whether an actor's edge is within range on the ground and in height.
  * @param self Center of the range.
@@ -66,17 +51,17 @@ struct Battle3ACB90Object2
  * @param height_range Largest height difference.
  * @return One if the actor is in range, zero otherwise.
  */
-u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float range, float height_range)
+u8 is_actor_in_cylinder(FieldVec4A* self, BattleActor* actor, float range, float height_range)
 {
-    FieldVec4A offset = actor->unk60;
+    FieldVec4A offset = actor->position;
     offset.x -= self->x;
     offset.z -= self->z;
     float distance = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-    distance -= actor->unk520;
+    distance -= actor->radius;
 
     if (distance <= range)
     {
-        float height = actor->unk698;
+        float height = actor->height;
 
         if ((!(offset.y < self->y) && offset.y - height <= self->y + height_range) || (!(self->y <= offset.y) && self->y - height_range <= offset.y))
         {
@@ -166,7 +151,7 @@ BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 o
 
         if (self != 0)
         {
-            sequencer->transform = (LibTransform*)self;
+            sequencer->transform = self;
             sequencer->owns_transform = owns_transform;
         }
         else
@@ -485,11 +470,11 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
     query.unk0c = (s32)ignored_actor;
     query.unk1c = hits_actors != 0;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         trace_battle_ray_on_scratchpad(&query);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {

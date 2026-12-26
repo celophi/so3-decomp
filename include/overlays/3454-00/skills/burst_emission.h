@@ -38,12 +38,6 @@ public:
 };
 
 /**
- * @brief Stop Burst Emission: end its sounds and tell the burst to end.
- * @param self Maria.
- */
-void stop_burst_emission(BattleMariaActor* self);
-
-/**
  * @brief Update Burst Emission. The firing part repeats as long as the button is pressed again in time and the fury can be paid.
  * @param self Maria.
  */

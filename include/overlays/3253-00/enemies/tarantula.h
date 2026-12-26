@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleBreathObject;
-struct Battle350760Object4;
-
+class BattleTarantulaActor;
 /** Battle object with vtable D_162EE0 in main data. */
 class BattleTarantulaActor : public BattleEnemyActor
 {
@@ -37,6 +36,6 @@ public:
  * @param angle Angle to turn by.
  * @param unused Unused.
  */
-void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused);
+void shoot_tarantula_thread(BattleTarantulaActor* self, float angle, s16 unused);
 
 #endif

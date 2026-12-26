@@ -58,12 +58,6 @@ struct Battle394120Object8
     float unk22c;
 };
 
-struct Battle394120Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
-};
-
 class Battle394120Object7
 {
 public:
@@ -128,7 +122,7 @@ static inline float height_of(const BattleActor* target)
  */
 void BattleAcidRainEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleModelEffect::update();
         Battle394120Object4* self = (Battle394120Object4*)this;
@@ -155,7 +149,7 @@ void BattleAcidRainEffect::update()
             s32 has_smoke = self->unk250 != 0;
             BattleActor* chosen = self->unk174;
             u8 target_side = chosen->is_enemy;
-            Battle394120Object2* manager = (Battle394120Object2*)chosen->owner;
+            BattleCharacterManager* manager = (BattleCharacterManager*)chosen->owner;
 
             if (manager != 0)
             {
@@ -165,7 +159,7 @@ void BattleAcidRainEffect::update()
                 for (s32 index = 0; index < 0xB; index++)
                 {
                     bool is_first_hit = 1;
-                    BattleActor* target = manager->unk78[index];
+                    BattleActor* target = manager->actors[index];
                     s32 hit_index = 0;
 
                     while (hit_index < hit_count)

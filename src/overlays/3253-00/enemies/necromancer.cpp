@@ -36,65 +36,6 @@ struct Battle34D010Object4
     BattleActor* unkb88;
 };
 
-class Battle34D010Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle34D010Object3
 {
     u8 unk00[0x2B0];
@@ -121,29 +62,29 @@ s32 shoot_necromancer_magic(Battle34D010Object4* self, void* records, void* spee
     FieldVec4A start;
     FieldVec4A direction;
     FieldVec4A goal;
-    Battle34D010Object* node = (Battle34D010Object*)func_004A0B70(self->unk50, D_3E79E8);
+    LibTransform* node = (LibTransform*)func_004A0B70(self->unk50, D_3E79E8);
 
     if (node == 0)
     {
         func_115C20(209, D_3E7A00, 0x18A9A, 0, 0, 0, 0);
     }
 
-    if (node->unk61 == 0)
+    if (node->matrix_ready == 0)
     {
-        node->func_slot60();
+        node->update_transform_matrix();
     }
 
-    start.x = node->unk9c;
-    start.y = node->unkac;
-    start.z = node->unkbc;
+    start.x = node->transform.m[0][3];
+    start.y = node->transform.m[1][3];
+    start.z = node->transform.m[2][3];
     start.w = 1.0f;
     BattleActor* opponent = self->unkb88;
     goal = opponent->position;
     goal.y -= 0.5f * opponent->height;
     func_004E7600(self->unk90, &direction);
-    turn_direction_by_yaw_pitch(&start, &goal, (FieldVec4A*)&direction, 30.0f, 30.0f);
+    turn_direction_by_yaw_pitch(&start, &goal, &direction, 30.0f, 30.0f);
     Battle34D010Object3* flight = (Battle34D010Object3*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)records, range,
-                                                                                   (FieldVec4A*)&start, 0, (const FieldVec4A*)speed, 0);
+                                                                                   &start, 0, (const FieldVec4A*)speed, 0);
 
     if (flight != 0)
     {

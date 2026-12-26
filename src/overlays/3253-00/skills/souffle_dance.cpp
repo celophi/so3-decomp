@@ -22,15 +22,6 @@ class BattlePlayerActor;
 class Battle2B7DA0Object2;
 struct Battle2B7DA0Object7;
 
-struct Battle2B7C80Object
-{
-    u8 unk00[0x460];
-    u8 unk470[128];
-    s32 unk4f0;
-    u8 unk4f4[0x10];
-    s8 unk504;
-};
-
 struct Battle2B7C80Object4
 {
     s32 unk00;
@@ -62,7 +53,7 @@ void stop_souffle_dance(BattlePeppitaActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2B7C80Object* effect = (Battle2B7C80Object*)self->ability_effect.object;
+        BattleSouffleDanceEffect* effect = (BattleSouffleDanceEffect*)self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -70,9 +61,9 @@ void stop_souffle_dance(BattlePeppitaActor* self)
 
             if (is_loaded != 0)
             {
-                Battle2B7C80Object2* members = (Battle2B7C80Object2*)effect->unk470;
-                effect->unk504 = 1;
-                s32 member_count = effect->unk4f0;
+                Battle2B7C80Object2* members = (Battle2B7C80Object2*)&effect->unk470;
+                effect->is_ending = 1;
+                s32 member_count = effect->member_count;
 
                 for (s32 i = 0; i < member_count; i++)
                 {
@@ -178,29 +169,29 @@ class Battle2B7DA0Object4
         FieldVec4A unk90;
         u8 unka0[0x150];
         u8 unk1f0[854];
-        u8 flag545;
+        u8 slows_in_air;
 
-        u8 flag546;
+        u8 is_ready;
 
-        u8 flag547;
+        u8 touches_ground;
 
-        u8 flag548;
+        u8 ignores_gravity;
 
-        u8 flag549;
+        u8 skips_state_update;
 
-        u8 flag54a;
+        u8 has_vanished;
 
-        u8 flag54b;
+        u8 unk545_2;
 
-        u8 flag54c;
+        u8 aligns_to_model;
 
-        u8 flag54d;
+        u8 is_landing;
 
-        u8 flag54e;
+        u8 fades_when_blocking_view;
 
-        u8 flag54f;
+        u8 snaps_to_standing;
 
-        u8 flag550;
+        u8 was_restarted;
         u8 unk547[0x27];
         u8 unk570;
         u8 unk571[0x142];
@@ -347,7 +338,7 @@ void update_souffle_dance_skill(BattlePeppitaActor* self)
         if (effect != 0)
         {
             effect->target = self;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 dance_kind;
             s32 ability = self->ability;
@@ -388,9 +379,9 @@ void update_souffle_dance_skill(BattlePeppitaActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 4;
+                    effect->pool = 4;
                     has_failed = 0;
-                    effect->unk294 = slot;
+                    effect->slot = slot;
                     self->ability_effect.pool = 4;
                     self->ability_effect.slot = slot;
                     self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);

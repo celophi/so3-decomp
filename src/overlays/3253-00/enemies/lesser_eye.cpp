@@ -65,8 +65,8 @@ void BattleLesserEyeActor::update_skill_2()
         }
 
         skill_effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6F30, (FieldVec4A*)get_position(),
-                                                     (FieldVec4A*)get_rotation(), (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6F30, get_position(),
+                                                     get_rotation(), (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
         shadow_follow_goal = 0.0f;
         shadow_follow_rate = 0.0f;
         action_step++;
@@ -101,14 +101,14 @@ void BattleLesserEyeActor::update_skill_2()
 
             if (action_timer <= 0.0f)
             {
-                BattleData_18* world = g_battle->app;
-                BattleCharacterManager* table = (BattleCharacterManager*)world->characters;
+                BattleApp* world = g_battle->app;
+                BattleCharacterManager* table = world->characters;
 
                 for (s32 i = 0; i < 0xB; i++)
                 {
                     BattleActor* actor = table->actors[i];
 
-                    if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+                    if (actor != 0 && actor->is_enemy == 0 && !battle_actor_is_down(actor) &&
                         !is_out_of_battle((const BattleObjectB84*)actor))
                     {
                         FieldVec4A offset;
@@ -288,65 +288,6 @@ void BattleLesserEyeActor::update_skill_1()
 }
 #pragma pop
 
-class Battle30EC50Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 float func_004E8EE0(void* object0, const void* object1);
 
 /**
@@ -370,26 +311,26 @@ void shoot_lesser_eye_projectile(BattleLesserEyeActor* self, s32 emitter_index)
     if (!is_equal((s32)self->skill_effect.object, 0))
     {
         D_3DE158[0] = emitter_index + 0x30;
-        Battle30EC50Object2* node = (Battle30EC50Object2*)func_004A0B70(self->skill_effect.object->model, D_3DE150);
+        LibTransform* node = (LibTransform*)func_004A0B70(self->skill_effect.object->model, D_3DE150);
 
-        if (node->unk61 == 0)
+        if (node->matrix_ready == 0)
         {
-            node->func_slot60();
+            node->update_transform_matrix();
         }
 
         float named27 = 0.017453292f * (90.0f * battle_random_fraction() - 225.0f);
         func_004E8EE0(&turn, &FieldVec4A(-0.5235988f, named27, 0.0f, 1.0f));
         vu0_quaternion_multiply_assign((FieldVec4B*)&turn, (FieldVec4B*)&self->rotation);
         func_004E82C0(&turn);
-        node_position.x = node->unk9c;
-        node_position.y = node->unkac;
-        node_position.z = node->unkbc;
+        node_position.x = node->transform.m[0][3];
+        node_position.y = node->transform.m[1][3];
+        node_position.z = node->transform.m[2][3];
         node_position.w = 1.0f;
         s32 index = battle_random() & 3;
-        shoot_enemy_projectile((BattleEnemyActor*)self, D_3E6F40[index], (Battle27B1F0Object3*)D_3E6F70, &node_position, (FieldVec4A*)&turn,
+        shoot_enemy_projectile(self, D_3E6F40[index], (Battle27B1F0Object3*)D_3E6F70, &node_position, &turn,
                                (D_3E6F50[index] | 0x10) & 0xFF, 0);
 
-        resident_sound_play_at(g_sound, 0x16D, (LibTransform*)node, 0, 0, 100, 0);
+        resident_sound_play_at(g_sound, 0x16D, node, 0, 0, 100, 0);
     }
 }
 
@@ -454,65 +395,6 @@ void BattleLesserEyeActor::update_special_attack_1()
     battle_enemy_update_action(this);
 }
 
-class Battle30F0F0Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 float func_004E8EE0(void* object0, const void* object1);
 
 /**
@@ -547,7 +429,7 @@ void BattleLesserEyeActor::update_attack()
                 for (s32 i = 0; i < 6; i++)
                 {
                     D_3DE148[0] = i + 0x30;
-                    emitter_nodes[i] = (Battle30F0F0Object6*)func_004A0B70(skill_effect.object->model, D_3DE140);
+                    emitter_nodes[i] = (LibTransform*)func_004A0B70(skill_effect.object->model, D_3DE140);
                 }
             }
 
@@ -579,19 +461,19 @@ void BattleLesserEyeActor::update_attack()
                 {
                     if (is_other_object(skill_effect.get(), 0) != 0)
                     {
-                        Battle30F0F0Object6* roll = (Battle30F0F0Object6*)emitter_nodes[battle_random() % 6];
+                        LibTransform* roll = (LibTransform*)emitter_nodes[battle_random() % 6];
 
                         if (roll != 0)
                         {
-                            if (roll->unk61 == 0)
+                            if (roll->matrix_ready == 0)
                             {
-                                roll->func_slot60();
+                                roll->update_transform_matrix();
                             }
 
-                            node_position.x = roll->unk9c;
-                            node_position.y = roll->unkac;
+                            node_position.x = roll->transform.m[0][3];
+                            node_position.y = roll->transform.m[1][3];
 
-                            node_position.z = roll->unkbc;
+                            node_position.z = roll->transform.m[2][3];
                             node_position.w = 1.0f;
 
                             float angle = 0.017453292f * (90.0f * battle_random_fraction() - 45.0f);
@@ -718,7 +600,7 @@ void BattleLesserEyeActor::update()
     FieldVec4A angles;
     FieldVec4A turn;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -766,12 +648,6 @@ void BattleLesserEyeActor::update()
     }
 }
 
-struct Battle30FB20Object2
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-};
-
 /**
  * @brief Close the shadow after a skill and fade the effect and the attack out when the state changes.
  * @param new_state State the enemy enters.
@@ -789,13 +665,13 @@ void BattleLesserEyeActor::on_state_change(u8 new_state, u8 previous_state)
             BattleGeneralAttack* shadow2 = this->shadow.object;
             set_attack_windows_enabled((Battle3C8350Object*)shadow2, 0);
             shadow2->window_count = 0;
-            Battle30FB20Object2* joint = (Battle30FB20Object2*)&this->shadow.object->unk290;
-            void* sequencer = (void*)joint->unkb0;
+            BattleEffectOwner* joint = (BattleEffectOwner*)&this->shadow.object->pool;
+            void* sequencer = (void*)(s32)joint->sequencer;
 
             if (sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                joint->unkb0 = 0;
+                joint->sequencer = 0;
             }
         }
 

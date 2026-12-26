@@ -33,7 +33,7 @@ struct CachedDescriptorF2520;
  * three other buttons play the message.
  * @param self Item effect player.
  */
-void func_0036AEB0(BattleMagicScript* self)
+void func_0036AEB0(BattleItemEffectPlayer* self)
 {
     BattlePads* pads = g_battle->pads;
 
@@ -120,7 +120,7 @@ void func_0036AEB0(BattleMagicScript* self)
  * @param self Item effect player.
  * @param file File to index.
  */
-void set_item_effect_data(BattleMagicScript* self, void* file)
+void set_item_effect_data(BattleItemEffectPlayer* self, void* file)
 {
     void* index = operator new(8, 492, D_3E81F0);
 
@@ -129,5 +129,5 @@ void set_item_effect_data(BattleMagicScript* self, void* file)
         set_indexed_data((CachedDescriptorF2520*)index, (BattleIndexedDataBlock*)file);
     }
 
-    self->unk00 = (BattleIndexedData*)((s32)index);
+    self->data = (BattleIndexedData*)((s32)index);
 }

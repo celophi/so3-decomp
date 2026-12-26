@@ -1,5 +1,6 @@
 #include "overlays/3454-00/enemies/mudman.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -136,7 +137,7 @@ void BattleMudmanActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run Mudman Blast: create the attack and start its sequence. */
@@ -156,14 +157,14 @@ void BattleMudmanActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E3230, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3230, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 60.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack, (void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         next_step = action_step + 1;
@@ -186,7 +187,7 @@ void BattleMudmanActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 class BattleActor;
@@ -208,8 +209,6 @@ struct Battle27B870Object7;
 struct Battle27B870Object8;
 struct Battle27B870Object9;
 class Battle3146E0Object2;
-struct Battle314A50Object2;
-struct Battle314A50Object3;
 class Battle314CB0Object2;
 class Battle3150A0Object5;
 class Battle3150A0Object6;
@@ -217,8 +216,6 @@ class Battle315370Object;
 class Battle315370Object3;
 class Battle315670Object10;
 struct Battle315670Object3;
-struct Battle315670Object4;
-struct Battle315670Object5;
 struct Battle315670Object6;
 class Battle315DD0Object2;
 struct Battle315DD0Object5;
@@ -227,7 +224,6 @@ class Battle316560Object4;
 struct Battle317090Object2;
 struct Battle317090Object3;
 struct Battle3A4380Object;
-struct Battle3B5CC0Object7;
 extern u8 D_1636C0[];
 extern s32 D_1B6664;
 extern s32 D_3E3110[];
@@ -416,7 +412,7 @@ void BattleMudmanActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack and play its sound when it starts to hit. */
@@ -432,7 +428,7 @@ void BattleMudmanActor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E3220, 4, (Battle27BF90Object7*)&position,
+        attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3220, 4, (Battle27BF90Object7*)&position,
                                                                          (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
         action_step++;
         break;
@@ -451,61 +447,32 @@ void BattleMudmanActor::update_special_attack_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
-
-struct Battle314A50Object2
-{
-    u8 unk00[0x78];
-    Battle314A50Object3* unk78[1];
-};
-
-struct Battle314A50Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-
-    float get_unk698() const
-    {
-    return unk698;
-    }
-
-    float get_unk520() const
-    {
-    return unk520;
-    }
-};
-
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Hit every opponent within 500 of a point that this attack has not hit yet, and knock it back.
- * @param self Enemy that acts.
  * @param center Center of the area.
  */
-void hit_actors_near_mudman(BattleMudmanActor* self, FieldVec4A* center)
+void BattleMudmanActor::hit_actors_near_mudman(FieldVec4A* center)
 {
-    s32 side = battle_get_side(self->target, 0) & 0xFF;
-    Battle314A50Object2* characters = (Battle314A50Object2*)g_battle->app->characters;
+    s32 side = target->battle_get_side(0) & 0xFF;
+    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
     s32 index = 0;
 
     while (index < 0xB)
     {
-        Battle314A50Object3* actor = characters->unk78[index];
+        BattleActor* actor = (BattleActor*)characters->actors[index];
 
-        if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, 0) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
+        if (actor != 0 && (side & 0xFF) == (actor->battle_get_side(0) & 0xFF) && !actor->battle_actor_is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
             bool is_new_target = 1;
             s32 index2 = 0;
 
-            while (index2 < self->hit_actor_count)
+            while (index2 < hit_actor_count)
             {
-                if ((s32)actor == self->hit_actors[index2])
+                if ((s32)actor == hit_actors[index2])
                 {
                     is_new_target = 0;
                     break;
@@ -516,23 +483,23 @@ void hit_actors_near_mudman(BattleMudmanActor* self, FieldVec4A* center)
 
             if (is_new_target && is_actor_in_range(center, (BattleActor*)((s32)actor), 500.0f))
             {
-                FieldVec4A position = actor->unk60;
+                FieldVec4A position = actor->position;
                 FieldVec4A hit_position = position;
-                float height = 0.35f * actor->get_unk698();
+                float height = 0.35f * actor->get_height();
                 hit_position.y -= height;
                 float x = center->x - hit_position.x;
                 float z = center->z - hit_position.z;
                 float length = ee_rsqrt(1.0f, x * x + z * z);
                 x *= length;
                 z *= length;
-                float reach = 1.15f * actor->get_unk520();
+                float reach = 1.15f * actor->get_radius();
                 hit_position.x += x * reach;
                 hit_position.z += z * reach;
-                self->unk541_bits.touches_ground = 1;
-                self->knockback_forward = 40.0f;
-                self->knockback_up = 35.0f;
-                battle_apply_attack_hit(self, actor, &hit_position, 1, self->action, center, 0xC0, 0, 0);
-                self->unk541_bits.touches_ground = 0;
+                overrides_knockback = 1;
+                knockback_forward = 40.0f;
+                knockback_up = 35.0f;
+                battle_apply_attack_hit(actor, &hit_position, 1, action, center, 0xC0, 0, 0);
+                overrides_knockback = 0;
             }
         }
 
@@ -599,60 +566,6 @@ public:
     float unkbc;
 };
 
-class Battle314CB0Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
-struct Battle314CB0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle314CB0Particles
-{
-    Battle314CB0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Run the current attack. Most of them pound the ground, which sends waves out and shakes the camera. The close
  *        heavy one is a plain attack.
@@ -662,7 +575,7 @@ void BattleMudmanActor::update_attack()
     FieldVec4A node_position;
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle314CB0Particles particles;
+    BattleMultiWaveSettings particles;
     FieldVec4A shake;
 
     if (g_battle->status->phase >= 5)
@@ -700,34 +613,34 @@ void BattleMudmanActor::update_attack()
                     node_position.y = joint->unkac;
                     node_position.z = joint->unkbc;
                     node_position.w = 1.0f;
-                    node_position.y = ((Battle314CB0Object5*)g_battle->app->stage_holder->stage)->func_slot38((s32)&node_position, 0);
-                    particles.layers[0].color = 0xA0FFFFFF;
+                    node_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&node_position), 0);
+                    particles.rings[0].color = 0xA0FFFFFF;
                     clear_vector((LibVector4*)&size);
-                    particles.layers[0].unk38 = 30.0f;
+                    particles.rings[0].radius = 30.0f;
                     clear_vector((LibVector4*)&end_size);
-                    particles.layers[0].unk30 = -450.0f;
-                    particles.layers[0].unk34 = -260.0f;
-                    particles.layers[0].unk3c = 0;
+                    particles.rings[0].alpha_speed = -450.0f;
+                    particles.rings[0].alpha_acceleration = -260.0f;
+                    particles.rings[0].height = 0;
                     size.x = size.y = 1500.0f;
                     end_size.x = end_size.y = 2000.0f;
-                    particles.layers[1].unk30 = -450.0f;
-                    particles.layers[1].unk34 = -260.0f;
-                    particles.layers[1].unk38 = 0.0f;
-                    particles.layers[1].unk3c = 0;
-                    particles.layers[1].color = 0x10FFFFFF;
-                    particles.layers[0].size = size;
-                    particles.layers[0].end_size = end_size;
+                    particles.rings[1].alpha_speed = -450.0f;
+                    particles.rings[1].alpha_acceleration = -260.0f;
+                    particles.rings[1].radius = 0.0f;
+                    particles.rings[1].height = 0;
+                    particles.rings[1].color = 0x10FFFFFF;
+                    particles.rings[0].velocity = size;
+                    particles.rings[0].acceleration = end_size;
                     size.x = size.y = 400.0f;
                     end_size.x = end_size.y = 800.0f;
-                    particles.layers[1].size = size;
-                    particles.layers[1].end_size = end_size;
+                    particles.rings[1].velocity = size;
+                    particles.rings[1].acceleration = end_size;
                     particles.position = node_position;
-                    particles.unkb0 = 0x1E;
-                    particles.unkb4 = -1;
-                    particles.unkb8 = 0;
-                    particles.unkbc = 0;
-                    (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
-                    hit_actors_near_mudman(this, &node_position);
+                    particles.segment_count = 0x1E;
+                    particles.texture_region = -1;
+                    particles.end_mode = 0;
+                    particles.end_limit = 0;
+                    (s32) battle_create_multi_wave(&particles, 1, 0);
+                    hit_actors_near_mudman(&node_position);
                 }
 
                 shake_size = 20;
@@ -753,7 +666,7 @@ void BattleMudmanActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E3210, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E3210, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 0.0f);
             action_step++;
             break;
@@ -780,7 +693,7 @@ void BattleMudmanActor::update_attack()
         start_battle_camera_shake_at(g_battle->app->camera, &shake, 0, 15.0f, 0.0f);
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 struct Battle3150A0Object2
@@ -895,7 +808,7 @@ void BattleMudmanActor::update()
     FieldVec4A color;
     s32 hp;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -1000,7 +913,7 @@ void BattleMudmanActor::on_state_change(u8 new_state, u8 previous_state)
         this->breath = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 class Battle315370Object

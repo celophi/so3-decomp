@@ -350,7 +350,7 @@ void BattleTextList::update_state()
                 self->unk414 = offset_x;
                 float offset_y = cursor_point.unk04 - origin->unk04;
                 self->unk418 = offset_y;
-                snap_list_cursor((Battle227340Object*)self->unk280, offset_x, offset_y);
+                snap_list_cursor((LibMovingWidget*)self->unk280, offset_x, offset_y);
                 s8 columns = self->unk400;
                 func_00466E40(self->unk2c0, self->unk3bc + self->unk3b0 * (first_cell % columns), self->unk3c0 + self->unk3b4 * (first_cell / columns), 0.16f);
                 func_00227330(self->unk280, 1);

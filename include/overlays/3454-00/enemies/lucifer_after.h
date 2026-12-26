@@ -11,8 +11,10 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct Battle30FFE0Object;
 struct Battle3100F0Object4;
-struct Battle310730Object7;
+class BattleLuciferAfterActor;
 class LibTransform;
+
+struct Battle370690Object4;
 
 /** Battle object with vtable D_163390 in main data. */
 class BattleLuciferAfterShot : public BattleGeneralFlight
@@ -37,6 +39,15 @@ public:
     virtual void on_hit_actor();
 
     virtual void on_hit_ground();
+
+    /**
+     * @brief Hit an actor unless one of the shots hit it a moment ago.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param hit_actor Actor that was hit.
+     * @param unused Unused.
+     */
+    void hit_actor_with_lucifer_after_shot(s32 origin, s32 point, Battle370690Object4* hit_actor, s32 unused);
 
     s32 shooter;
     s32 unk514;
@@ -78,6 +89,16 @@ public:
 
     virtual void update_special_attack_1();
 
+    /** @brief Shoot the flights of the current attack: one forward, three in a fan, or one backward for the special attack. */
+    void shoot_luther_flights();
+
+    /**
+     * @brief Run the current attack: create it with the files for its distance, turn to the target once and shoot the
+     *        flights.
+     * @param unused Not used.
+     */
+    void update_luther_attack(s32 unused);
+
     BattleObjectRef<BattleEffect> wings;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleLuciferAfterShot> beams[2];
@@ -112,11 +133,5 @@ public:
  * @param target Actor the attack is meant for.
  */
 void create_luther_explosion(Battle3100F0Object4* self, void* position, s32 target);
-
-/**
- * @brief Shoot the flights of the current attack: one forward, three in a fan, or one backward for the special attack.
- * @param self Enemy that acts.
- */
-void shoot_luther_flights(Battle310730Object7* self);
 
 #endif

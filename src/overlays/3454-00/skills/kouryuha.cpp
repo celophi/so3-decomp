@@ -53,7 +53,7 @@ void update_albel_kouryuha(BattleAlbelActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* old_sequencer = self->sequencer;
 
         if (old_sequencer != 0)
@@ -123,7 +123,7 @@ void update_albel_kouryuha(BattleAlbelActor* self)
             add_attack_window((Battle3C8390Object2*)attack, 4, 145.0f, 175.0f);
             add_attack_window((Battle3C8390Object2*)attack, 4, 185.0f, 220.0f);
             add_attack_window((Battle3C8390Object2*)attack, 4, 226.0f, 260.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
+            set_all_attack_windows_resistance(attack, 0x20);
             self->skill_effect.pool = settings.unk3a;
             self->skill_effect.slot = settings.unk38;
             self->skill_effect.serial = settings.unk3c;

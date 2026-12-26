@@ -1,5 +1,6 @@
 #include "overlays/3454-00/skills/sophia_attack_long_effect.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -176,7 +177,7 @@ void BattleSophiaPachinkoShot::update()
     FieldVec4A start_size;
     FieldVec4A end_size;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C8B30((Battle3C8B30Object4*)this);
 
@@ -207,24 +208,20 @@ void BattleSophiaPachinkoShot::update()
                     ring->unk828 = 0;
                     ring->unk82c = 0;
                     clear_vector((LibVector4*)&start_size);
-                    Battle2D5D20Object7* first_growth = (Battle2D5D20Object7*)&ring->unk970;
+                    BattleWaveMotion* first_growth = (BattleWaveMotion*)&ring->unk970;
                     start_size.y = 200.0f;
                     start_size.x = 200.0f;
                     clear_vector((LibVector4*)&end_size);
                     end_size.y = -50.0f;
                     end_size.x = -50.0f;
                     ring->unk970 = start_size;
-                    vu0_scale_xyz(first_growth->unk10, &end_size, 0.5f);
-                    first_growth->unk30 = -400.0f;
-                    first_growth->unk34 = -250.0f;
-                    first_growth->unk34 *= 0.5f;
+                    vu0_scale_xyz(&first_growth->acceleration, &end_size, 0.5f);
+                    first_growth->alpha_speed = -400.0f;
+                    first_growth->alpha_acceleration = -250.0f;
+                    first_growth->alpha_acceleration *= 0.5f;
 
-                    Battle2B8E30Object3* second_growth = (Battle2B8E30Object3*)&ring->unk9b0;
-                    second_growth->unk00 = start_size;
-                    vu0_scale_xyz(second_growth->unk10, &end_size, 0.5f);
-                    second_growth->unk30 = -400.0f;
-                    second_growth->unk34 = -250.0f;
-                    second_growth->unk34 *= 0.5f;
+                    BattleWaveMotion* second_growth = (BattleWaveMotion*)&ring->unk9b0;
+                    second_growth->set(start_size, end_size, -400.0f, -250.0f);
                     bool is_added = 0;
 
                     if (ring->func_slot108(second_growth, first_growth) != 0)
@@ -252,21 +249,20 @@ void BattleSophiaPachinkoShot::update()
 
 /**
  * @brief Load the shot and set the time until its first ring.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_pachinko_shot(BattleSophiaPachinkoShot* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleSophiaPachinkoShot::load_pachinko_shot(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(func_003C90A0(self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(func_003C90A0(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->ring_timer = 5.0f;
+    ring_timer = 5.0f;
     return 1;
 }
 
@@ -394,14 +390,14 @@ void BattleSophiaPachinkoCharge::update()
     FieldVec4A velocity;
     float fire_frame;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4) && (func_003B2750((Battle3B2750Object11*)self), self->is_fading == 0))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) && (func_003B2750((Battle3B2750Object11*)self), self->is_fading == 0))
     {
         switch (self->state)
         {
         case 0:
             if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 50.0f))
             {
-                resident_sound_play_at(g_sound, 0x15B, ((BattleActor*)self->unk338)->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x15B, ((BattleActor*)self->attacker)->sound_emitter, 0, 0, 0x7F, 0);
                 self->state++;
                 return;
             }
@@ -438,7 +434,7 @@ void BattleSophiaPachinkoCharge::update()
                 if (shot != 0)
                 {
                     shot_target = (BattleActor*)self->target;
-                    owner = (BattleActor*)self->unk338;
+                    owner = (BattleActor*)self->attacker;
                     shot->unk334 = shot_target;
                     shot->unk338 = owner;
                     ((Battle2B2F50Object2*)&shot->unk290)->func_slot2C();
@@ -448,7 +444,7 @@ void BattleSophiaPachinkoCharge::update()
                     shot->unk358 = kind;
                     shot->unk35c = attack_index;
                     shot->unk4f5 = 1;
-                    set_hit_flash((Battle3B4160Object*)&shot->unk290, 0x16, 0);
+                    ((BattleEffectOwner*)(&shot->unk290))->set_hit_flash(0x16, 0);
 
                     if (!is_dash_shot)
                     {
@@ -485,7 +481,7 @@ void BattleSophiaPachinkoCharge::update()
                         shot->unk350 = 12.0f;
                     }
 
-                    if (get_emitter_position((Battle3B5BE0Object3*)&self->unk290, &position, 2) == 0)
+                    if (((BattleEffectOwner*)(&self->pool))->get_emitter_position(&position, 2) == 0)
                     {
                         position = owner->position;
 
@@ -556,7 +552,7 @@ void BattleSophiaPachinkoCharge::update()
                     }
                 }
 
-                resident_sound_play_at(g_sound, 0x15C, ((BattleActor*)self->unk338)->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x15C, ((BattleActor*)self->attacker)->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             break;

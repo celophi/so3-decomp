@@ -81,7 +81,7 @@ struct Battle2EF9F0Object
 void BattleEmotionTorrentElement::update()
 {
     FieldVec4A position;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* target = g_battle->status;
 
     if (has_missing_bits(target->pause_flags, pause_mask) || target->phase >= 9)
@@ -91,12 +91,12 @@ void BattleEmotionTorrentElement::update()
 
     func_003C83D0((Battle3C83D0Object6*)this);
 
-    switch (unk36f)
+    switch (third_step)
     {
     case 0:
         if (!(battle_get_part_frame(&part_set) < 264.0f))
         {
-            unk36f++;
+            third_step++;
         }
     case 1:
         Battle2EF9F0Object* effect = followed_effect;
@@ -126,7 +126,7 @@ void BattleEmotionTorrentElement::update()
                 battle_set_part_frame(&part_set, 333.0f);
                 is_fading = 1;
                 fade_rate = 0.125f;
-                unk36f++;
+                third_step++;
             }
         }
 
@@ -134,7 +134,7 @@ void BattleEmotionTorrentElement::update()
         {
             is_fading = 1;
             *(s32*)&fade_rate = 0x7F800000;
-            unk36f++;
+            third_step++;
         }
 
         break;
@@ -145,7 +145,7 @@ void BattleEmotionTorrentElement::update()
 void BattleEmotionTorrentEffect::update()
 {
     FieldVec4A position;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -155,7 +155,7 @@ void BattleEmotionTorrentEffect::update()
 
     func_003C83D0((Battle3C83D0Object6*)this);
 
-    switch (unk36f)
+    switch (third_step)
     {
     case 0:
         if (!(battle_get_part_frame(&part_set) < 264.0f))
@@ -163,7 +163,7 @@ void BattleEmotionTorrentEffect::update()
             follows_owner_position = 0;
             follows_owner_rotation = 0;
             follows_owner_direction = 0;
-            unk36f++;
+            third_step++;
         }
 
         break;
@@ -179,7 +179,7 @@ void BattleEmotionTorrentEffect::update()
 
             if (transform != 0)
             {
-                if (!get_emitter_position((Battle3B5BE0Object3*)&unk290, &position, 1))
+                if (!((BattleEffectOwner*)(&pool))->get_emitter_position(&position, 1))
                 {
                     position = this->position;
                 }
@@ -188,7 +188,7 @@ void BattleEmotionTorrentEffect::update()
                 sequencer = start_transform_sequencer((Battle3ACD10Object2*)transform, (void*)end_sequence, 1);
             }
 
-            unk36f++;
+            third_step++;
         }
 
         break;
@@ -317,82 +317,80 @@ void BattleEmotionTorrentEffect::on_model_created()
 
 /**
  * @brief Fade out both effects of Emotion Torrent and forget them.
- * @param self Actor to work on.
  */
-void stop_adray_emotion_torrent_effects(BattleAdrayActor* self)
+void BattleAdrayActor::stop_adray_emotion_torrent_effects()
 {
-    self->emotion_torrent_effect.release(0.1f);
+    emotion_torrent_effect.release(0.1f);
 
-    BattleEffect* effect = self->element_effect.object;
+    BattleEffect* effect = element_effect.object;
 
     if (effect != 0)
     {
-        bool is_loaded = self->element_effect.is_registered();
+        bool is_loaded = element_effect.is_registered();
 
         if (is_loaded != 0)
         {
             battle_set_part_frame(&effect->part_set, 333.0f);
             effect->is_fading = 1;
             effect->fade_rate = 0.125f;
-            effect->unk36f = 100;
+            effect->third_step = 100;
         }
 
-        self->element_effect.clear();
+        element_effect.clear();
     }
 }
 
 /**
  * @brief Stop Emotion Torrent early. Effects that have already gone past their first phase keep running.
- * @param self Actor to work on.
  */
-void stop_adray_emotion_torrent(BattleAdrayActor* self)
+void BattleAdrayActor::stop_adray_emotion_torrent()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    void* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
-    if (g_battle->status->phase < 6 && self->action_step < 3)
+    if (g_battle->status->phase < 6 && action_step < 3)
     {
-        BattleEffect* effect = self->emotion_torrent_effect.object;
+        BattleEffect* effect = emotion_torrent_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->emotion_torrent_effect.is_registered();
+            bool is_loaded = emotion_torrent_effect.is_registered();
 
             if (is_loaded)
             {
-                if (effect->unk36f == 0)
+                if (effect->third_step == 0)
                 {
                     effect->is_fading = 1;
                     effect->fade_rate = 0.1f;
                 }
 
-                self->emotion_torrent_effect.clear();
+                emotion_torrent_effect.clear();
             }
         }
 
-        BattleEffect* element_effect = self->element_effect.object;
+        BattleEffect* element_effect = this->element_effect.object;
 
         if (element_effect != 0)
         {
-            bool is_element_loaded = self->element_effect.is_registered();
+            bool is_element_loaded = this->element_effect.is_registered();
 
             if (is_element_loaded)
             {
-                if (element_effect->unk36f == 0)
+                if (element_effect->third_step == 0)
                 {
                     battle_set_part_frame(&element_effect->part_set, 333.0f);
                     element_effect->is_fading = 1;
                     element_effect->fade_rate = 0.125f;
-                    element_effect->unk36f = 100;
+                    element_effect->third_step = 100;
                 }
 
-                self->element_effect.clear();
+                this->element_effect.clear();
             }
         }
     }
@@ -727,7 +725,7 @@ void create_emotion_torrent_element(Battle2F00B0Object6* self)
         effect->unk35c = ability;
         effect->unk60 = self->unk60;
         effect->unk90 = self->unk90;
-        skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         shape_start = battle_get_indexed_entry((BattleIndexedData*)skill_data, model_entry + 1);
         s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)skill_data, model_entry + 2) - shape_start);
         bool has_failed = 1;
@@ -752,7 +750,7 @@ void create_emotion_torrent_element(Battle2F00B0Object6* self)
                     effect->unk294 = slot;
                     effect->unk350 = 60.0f;
                     add_attack_window((Battle3C8390Object2*)effect, 4, 264.0f, 294.0f);
-                    start_effect_sequencer((BattleGeneralAttack*)effect, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, sequence_entry), 0);
+                    ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, sequence_entry), 0);
                     self->unk2f32 = 2;
                     self->unk2f30 = slot;
                     self->unk2f34 = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
@@ -988,9 +986,9 @@ void update_adray_emotion_torrent(Battle2F0510Object3* self)
     switch (self->unk570)
     {
     case 0:
-        reset_adray_skill_effects((BattleAdrayActor*)self);
+        ((BattleAdrayActor*)self)->reset_adray_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
@@ -1001,7 +999,7 @@ void update_adray_emotion_torrent(Battle2F0510Object3* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 20));
         Battle2F0510Object* new_effect = (Battle2F0510Object*)new (0) BattleEmotionTorrentEffect;
         Battle2F0510Object* effect = new_effect;
@@ -1044,7 +1042,7 @@ void update_adray_emotion_torrent(Battle2F0510Object3* self)
                         add_attack_window((Battle3C8390Object2*)effect, 4, 115.0f, 130.0f);
                         add_attack_window((Battle3C8390Object2*)effect, 4, 295.0f, 310.0f);
                         s32 last_window = add_attack_window((Battle3C8390Object2*)effect, 4, 320.0f, 360.0f);
-                        set_all_attack_windows_resistance((Battle3C8150Object2*)effect, 0x20);
+                        ((BattleGeneralAttack*)effect)->set_all_attack_windows_resistance(0x20);
                         set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)effect, last_window, 0xFF);
                         set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)effect, last_window, 40.0f, 35.0f);
                         effect->unk604 = battle_get_indexed_entry((BattleIndexedData*)skill_data, 0x1A);
@@ -1070,7 +1068,7 @@ void update_adray_emotion_torrent(Battle2F0510Object3* self)
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 240.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, 0.1f);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, 0.1f);
             self->unk570++;
         }
 

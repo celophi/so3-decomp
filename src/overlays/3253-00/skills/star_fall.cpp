@@ -69,7 +69,7 @@ void update_star_fall_skill(BattleRogerActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* old_sequencer = self->sequencer;
 
         if (old_sequencer != 0)
@@ -86,7 +86,7 @@ void update_star_fall_skill(BattleRogerActor* self)
         end_tri_funnel(self);
         stop_roger_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
         void* current_sequencer = self->sequencer;
@@ -110,7 +110,7 @@ void update_star_fall_skill(BattleRogerActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 ability = self->ability;
             attack->attack_kind = 2;
@@ -131,9 +131,9 @@ void update_star_fall_skill(BattleRogerActor* self)
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 2;
+                        attack->pool = 2;
                         has_failed = 0;
-                        attack->unk294 = slot;
+                        attack->slot = slot;
                         attack->hit_interval = 10.0f;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 86.0f, 200.0f);
                         add_attack_window((Battle3C8390Object2*)attack, 0x10, 114.0f, 238.0f);

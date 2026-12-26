@@ -16,8 +16,6 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle264740Object;
-
 struct Battle2E86C0Object2
 {
     s32 unk00;
@@ -122,7 +120,7 @@ void update_sophia_meteor_swarm(BattleSophiaActor* self)
         {
             if (is_magic_slot_finished((s32)g_battle->app->magic, magic_slot) != 0)
             {
-                release_magic_slot((Battle264740Object*)g_battle->app->magic, (s32)magic_slot);
+                release_magic_slot((BattleMagicManager*)g_battle->app->magic, (s32)magic_slot);
                 set_motion_repeat(&self->part_set, 0);
                 self->action_step++;
                 return;

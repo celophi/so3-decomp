@@ -75,100 +75,98 @@ struct Battle2EB1B0Object
 
 /**
  * @brief Show an effect during Blazing Cannon. The first one appears in front of Mirage, the later ones at the given position.
- * @param self Actor to work on.
  * @param position Position of the effect.
  */
-void show_mirage_blazing_cannon_hit(BattleMirageActor* self, Battle2EB1B0Object* position)
+void BattleMirageActor::show_mirage_blazing_cannon_hit(Battle2EB1B0Object* position)
 {
     Battle2EB1B0Object2 settings;
     FieldVec4A effect_position;
     FieldVec4A direction;
 
-    if (g_battle->status->phase <= 5 && battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 120.0f && self->action_counter2 == 0)
+    if (g_battle->status->phase <= 5 && battle_get_part_frame((BattlePartSet*)part_set.parts) < 120.0f && action_counter2 == 0)
     {
         settings.unk1c = 0;
         settings.unk18 = 0;
         settings.unk10 = 0;
         settings.unk14 = 0;
         settings.unk30 = 0;
-        s32 data_offset = find_ability_slot(self, self->ability) * 8;
+        s32 data_offset = find_ability_slot(ability) * 8;
         settings.unk04 = 7;
-        settings.unk00 = (s32)self + data_offset + 0xDA4;
+        settings.unk00 = (s32)this + data_offset + 0xDA4;
         settings.unk08 = 8;
 
-        if (self->action_counter3 != 0)
+        if (action_counter3 != 0)
         {
             effect_position = position->unk00;
         }
         else
         {
-            effect_position = self->position;
-            func_004CCBE0(&self->rotation, &direction);
+            effect_position = this->position;
+            func_004CCBE0(&rotation, &direction);
             effect_position.x += 60.0f * direction.x;
-            effect_position.y -= 0.6f * self->height;
+            effect_position.y -= 0.6f * height;
             effect_position.z += 60.0f * direction.z;
-            self->action_counter3++;
+            action_counter3++;
         }
 
         settings.unk0c = (s32)&effect_position;
-        settings.unk14 = (s32)&self->rotation;
-        settings.unk20 = self;
-        settings.unk24 = self;
+        settings.unk14 = (s32)&rotation;
+        settings.unk20 = this;
+        settings.unk24 = this;
         create_effect_from_settings((Battle3AC3F0Object5*)&settings);
-        self->action_counter2 = 1;
+        action_counter2 = 1;
     }
 }
 
 /**
  * @brief Stop Blazing Cannon early, end its particles and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_mirage_blazing_cannon(BattleMirageActor* self)
+void BattleMirageActor::stop_mirage_blazing_cannon()
 {
-    self->ability_active = 0;
-    BattleSequencer* ending_sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* ending_sequencer = this->sequencer;
 
     if (ending_sequencer != 0)
     {
         ending_sequencer->signal6 = 1;
     }
 
-    BattleSequencer* sequencer = self->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleGeneralAttack* particles = self->skill_effect.object;
+        BattleGeneralAttack* particles = skill_effect.object;
 
         if (particles != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
                 particles->unk1dd = 1;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* attack = self->combo_attack.object;
+        BattleEffect* attack = combo_attack.object;
 
         if (attack != 0)
         {
-            bool is_attack_loaded = self->combo_attack.is_registered();
+            bool is_attack_loaded = combo_attack.is_registered();
 
             if (is_attack_loaded != 0)
             {
@@ -176,12 +174,12 @@ void stop_mirage_blazing_cannon(BattleMirageActor* self)
                 attack->fade_rate = 0.035714287f;
             }
 
-            self->combo_attack.clear();
+            combo_attack.clear();
         }
     }
     else
     {
-        self->combo_attack.object = 0;
+        combo_attack.object = 0;
     }
 }
 
@@ -389,12 +387,6 @@ public:
     s8 unk1dd;
 };
 
-struct Battle2EB470Object4
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 struct Battle2EB470Object12
 {
     s32 unk00;
@@ -547,7 +539,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_hold((BattlePartSet*)self->unk1f0, (u8)1);
         self->unk570++;
         BattleSequencer* old_sequencer = self->unkbb8;
@@ -560,7 +552,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         self->unkbb8 = (BattleSequencer*)(s32)battle_start_sequencer(
             self,
-            (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)0xB));
+            (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)0xB));
         break;
     case 1:
         if (is_motion_held((BattlePartSet*)self->unk1f0) != 0)
@@ -578,7 +570,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             {
                 bool has_failed = 1;
                 u8 is_particle_loaded = particles->func_slot50(
-                    battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)6), 0,
+                    battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)6), 0,
                     0);
 
                 if (is_particle_loaded)
@@ -657,21 +649,21 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
         reach_position.z += 150.0f * direction.z;
         bool has_hit = 0;
 
-        if (battle_actor_is_down((BattleActor*)self->unkb88) || is_out_of_battle((const BattleObjectB84*)self->unkb88))
+        if (((BattleActor*)self->unkb88)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)self->unkb88))
         {
             ends_rush = 1;
         }
         else
         {
-            Battle2EB470Object4* characters = (Battle2EB470Object4*)g_battle->app->characters;
-            s32 side = battle_get_side((BattleActor*)self->unkb88, self) & 0xFF;
+            BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
+            s32 side = ((BattleActor*)self->unkb88)->battle_get_side(self) & 0xFF;
             s32 actor_index = 0;
 
             while (actor_index < 0xB)
             {
-                void* actor = (void*)characters->unk78[actor_index];
+                void* actor = (void*)(int)characters->actors[actor_index];
 
-                if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, self) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
+                if (actor != 0 && (side & 0xFF) == (((BattleActor*)actor)->battle_get_side(self) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&reach_position, (BattleActor*)((s32)actor), 120.0f) != 0)
                 {
                     self->unk2ecc = (BattleActor*)actor;
@@ -751,13 +743,13 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                 }
 
                 self->unkbb8 = (BattleSequencer*)(s32)battle_start_sequencer(
-                    self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]),
+                    self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]),
                                                           (s32)0xC));
                 attack_settings.unk20 = 0;
                 attack_settings.unk1c = 0;
                 attack_settings.unk14 = 0;
                 attack_settings.unk18 = 0;
-                s32 attack_data = (s32)&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+                s32 attack_data = (s32)&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
                 attack_settings.unk04 = 0;
                 attack_settings.unk08 = 2;
                 attack_settings.unk00 = attack_data;
@@ -804,7 +796,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             }
             else
             {
-                stop_mirage_blazing_cannon((BattleMirageActor*)self);
+                ((BattleMirageActor*)self)->stop_mirage_blazing_cannon();
                 battle_actor_set_state((Battle2A0720Object4*)self, (u8)0);
             }
 
@@ -835,7 +827,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < turn->unk00))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unk2ecc, (float)turn->unk04);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unk2ecc, (float)turn->unk04);
             self->unk570++;
             return;
         }
@@ -891,12 +883,12 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             if (g_battle->status->phase == 4)
             {
                 self->unkbb8 = (BattleSequencer*)(s32)battle_start_sequencer(
-                    self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]),
+                    self, (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]),
                                                           (s32)0xD));
             }
 
             const Battle2B2050Object2* entry = &D_3E0220[0];
-            battle_actor_turn_to_actor((BattleActor*)self, self->unk2ecc, (float)entry->unk04);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unk2ecc, (float)entry->unk04);
             self->unk572 = 0;
             self->unk2f0c = entry->unk08 - entry->unk00;
             self->unk573 = 0;
@@ -906,7 +898,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         break;
     case 10:
-        if (self->unk573 == 0 && check_chain_input((BattlePlayerActor*)self, (s32)0x17, (s32)0, (u32)-1) != 0)
+        if (self->unk573 == 0 && ((BattlePlayerActor*)self)->check_chain_input((s32)0x17, (s32)0, (u32)-1) != 0)
         {
             self->unk573 = 1;
         }
@@ -995,7 +987,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                     clear_vector((LibVector4*)&shot_angles);
                     func_004CEE30(&shot_angles, &shot_direction, 0.0f);
                     func_004CE4C0(shot->unk90, &shot_angles);
-                    void* shot_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+                    void* shot_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
                     s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)shot_data, (s32)4);
                     shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)shot_data, (s32)5) - shape_data);
                     bool is_shot_unused = 1;
@@ -1058,7 +1050,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
             bool ends_loop = 1;
 
-            if (g_battle->status->phase <= 5 && self->unk573 != 0 && pay_skill_step_fury((BattlePlayerActor*)self, 0x17, 0, 1) != 0)
+            if (g_battle->status->phase <= 5 && self->unk573 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury(0x17, 0, 1) != 0)
             {
                 battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)181.0f);
 
@@ -1068,7 +1060,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                 }
 
                 const Battle2B2050Object2* entry = &D_3E0220[0];
-                battle_actor_turn_to_actor((BattleActor*)self, self->unk2ecc, (float)entry->unk04);
+                ((BattleActor*)self)->battle_actor_turn_to_actor(self->unk2ecc, (float)entry->unk04);
                 self->unk572 = 0;
                 ends_loop = 0;
                 self->unk2f0c = entry->unk08 - entry->unk00;
@@ -1104,7 +1096,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                 {
                     self->unkbb8 = (BattleSequencer*)(s32)battle_start_sequencer(
                         self, (void*)battle_get_indexed_entry(
-                                  (BattleIndexedData*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)0xE));
+                                  (BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)0xE));
                 }
 
                 self->unk570++;

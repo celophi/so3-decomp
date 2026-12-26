@@ -38,6 +38,20 @@ public:
 
     virtual void update_special_attack_1();
 
+    /**
+     * @brief Create the attack a shot leaves at the place it hit, with the values of the action that shot it.
+     * @param position Place of the hit.
+     * @param action Action whose values the attack uses.
+     * @param target Actor the attack is meant for.
+     */
+    void create_biochimera_shot_explosion(void* position, s32 action, s32 target);
+
+    /**
+     * @brief Hit every opponent within 500 of a point that this attack has not hit yet, and knock it back.
+     * @param center Center of the area.
+     */
+    void hit_actors_near_mudman(FieldVec4A* center);
+
     s32 variant;
     float scroll_times[2];
     float color_time;
@@ -53,12 +67,5 @@ public:
     s32 hit_actor_count;
     u8 unk2ff8[0x8];
 };
-
-/**
- * @brief Hit every opponent within 500 of a point that this attack has not hit yet, and knock it back.
- * @param self Enemy that acts.
- * @param center Center of the area.
- */
-void hit_actors_near_mudman(BattleMudmanActor* self, FieldVec4A* center);
 
 #endif

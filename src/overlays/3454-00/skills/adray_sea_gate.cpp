@@ -50,7 +50,7 @@ void BattleSeaGateEffect::update()
     FieldVec4A angles;
     FieldVec4A wave_angles;
     FieldVec4A node_position;
-    u8 pause_mask = self->unk2a4;
+    u8 pause_mask = self->effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -60,7 +60,7 @@ void BattleSeaGateEffect::update()
 
     func_003C83D0((Battle3C83D0Object6*)self);
 
-    switch (self->unk36f)
+    switch (self->third_step)
     {
     case 0:
         if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 32.0f))
@@ -92,7 +92,7 @@ void BattleSeaGateEffect::update()
             clear_vector((LibVector4*)&angles);
             func_004CEE30(&angles, &direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
-            self->unk36f++;
+            self->third_step++;
             start_effect_sequencer((BattleGeneralAttack*)self, (void*)self->spin_sequence, 0);
         }
 
@@ -105,7 +105,7 @@ void BattleSeaGateEffect::update()
 
         if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 75.0f))
         {
-            self->unk36f++;
+            self->third_step++;
             return;
         }
 
@@ -130,7 +130,7 @@ void BattleSeaGateEffect::update()
                     self->sequencer = 0;
                 }
 
-                if (!get_emitter_position((Battle3B5BE0Object3*)&self->unk290, &node_position, 3))
+                if (!get_emitter_position((BattleEffectOwner*)&self->pool, &node_position, 3))
                 {
                     node_position = self->position;
                 }
@@ -139,7 +139,7 @@ void BattleSeaGateEffect::update()
                 self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer((Battle3ACD10Object2*)transform, (void*)self->end_sequence, 1));
             }
 
-            self->unk36f++;
+            self->third_step++;
         }
 
         break;

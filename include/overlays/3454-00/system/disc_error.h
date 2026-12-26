@@ -4,8 +4,7 @@
 #include "types.h"
 
 struct Battle1F2D40Object11;
-struct Battle1F3440Object;
-
+class BattleDiscError;
 /**
  * @brief Create the panel and the text of a disc error message. For the first slot also darken the screen.
  * @param self Disc error object.
@@ -13,7 +12,5 @@ struct Battle1F3440Object;
  * @param slot Slot to fill, zero or one.
  */
 void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slot);
-
-void* construct_disc_error(Battle1F3440Object* self);
 
 #endif

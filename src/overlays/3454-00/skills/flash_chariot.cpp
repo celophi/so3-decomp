@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/flash_chariot.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -21,26 +24,25 @@
 
 /**
  * @brief Stop Flash Chariot early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_flash_chariot(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_flash_chariot()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -48,12 +50,12 @@ void stop_cliff_flash_chariot(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -64,8 +66,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2E0520Object3;
-struct Battle2E0910Object;
-
 struct Battle2E0520Object6
 {
     u8 unk00[0x8];
@@ -173,7 +173,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -284,7 +284,7 @@ void update_cliff_flash_chariot(Battle2E0520Object5* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         BattleSequencer* old_sequencer = self->unkbb8;
 
@@ -294,7 +294,7 @@ void update_cliff_flash_chariot(Battle2E0520Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, 5));
         Battle2E0520Object3* new_effect = (Battle2E0520Object3*)new (0) BattleFlashChariotEffect;
         Battle2E0520Object3* effect = new_effect;
@@ -307,7 +307,7 @@ void update_cliff_flash_chariot(Battle2E0520Object5* self)
             s32 ability = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = ability;
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
             effect->unk399 = 6;
             effect->unk60 = position = self->unk60;
             effect->unk90 = rotation = self->unk90;

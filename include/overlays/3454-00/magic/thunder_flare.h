@@ -7,6 +7,4 @@
 
 class BattleMagicScript;
 
-void create_thunder_flare(BattleMagicScript* self);
-
 #endif

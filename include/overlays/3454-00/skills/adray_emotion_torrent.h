@@ -52,18 +52,6 @@ public:
 void set_emotion_torrent_element(Battle2EFD20Object4* self, s32 element);
 
 /**
- * @brief Fade out both effects of Emotion Torrent and forget them.
- * @param self Actor to work on.
- */
-void stop_adray_emotion_torrent_effects(BattleAdrayActor* self);
-
-/**
- * @brief Stop Emotion Torrent early. Effects that have already gone past their first phase keep running.
- * @param self Actor to work on.
- */
-void stop_adray_emotion_torrent(BattleAdrayActor* self);
-
-/**
  * @brief Choose an element for Emotion Torrent, create its effect and give the element to the attack. The target's elemental responses set how likely each element is.
  * @param self Actor to work on.
  * TODO: My guess is that a higher response number is a weakness. The numbers 1 and 2 are never chosen.

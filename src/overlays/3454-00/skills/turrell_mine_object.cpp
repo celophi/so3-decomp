@@ -27,12 +27,6 @@ class LibTransform;
 
 struct Battle3ACB90Object2;
 
-struct Battle2C3720Object3
-{
-    u8 unk00[0x78];
-    void* unk78[11];
-};
-
 struct Battle2C3720Object8
 {
     s32 unk00;
@@ -50,16 +44,6 @@ struct Battle2C3720Object8
     s32 unk30;
     float unk34;
     u8 unk38[0x8];
-};
-
-class Battle2C3720Object6
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
 };
 
 /**
@@ -95,7 +79,7 @@ static inline bool is_odd(u8 number)
  */
 void BattleTurrellMine::update()
 {
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         return;
     }
@@ -117,7 +101,7 @@ void BattleTurrellMine::update()
                 place.y = ground;
                 is_on_ground = 1;
 
-                if (allocate_sound_slots((Battle3B5AC0Object2*)&unk290, (s32)1) != 0)
+                if (allocate_sound_slots((BattleEffectOwner*)&pool, (s32)1) != 0)
                 {
                     s32 handle = play_sound(0x153, (s32)sound_emitter, -5000);
 
@@ -135,14 +119,14 @@ void BattleTurrellMine::update()
             this->position = place;
         }
 
-        s32 side = battle_get_side((BattleActor*)target, unk338) & 0xFF;
-        Battle2C3720Object3* party = (Battle2C3720Object3*)g_battle->app->characters;
+        s32 side = battle_get_side((BattleActor*)target, attacker) & 0xFF;
+        BattleCharacterManager* party = (BattleCharacterManager*)g_battle->app->characters;
 
         for (s32 i = 0; i < 0xB; i++)
         {
-            void* other = party->unk78[i];
+            void* other = (void*)party->actors[i];
 
-            if (other != 0 && (side & 0xFF) == battle_get_side((BattleActor*)other, unk338) && !battle_actor_is_down((BattleActor*)other) &&
+            if (other != 0 && (side & 0xFF) == battle_get_side((BattleActor*)other, attacker) && !battle_actor_is_down((BattleActor*)other) &&
                 !is_out_of_battle((const BattleObjectB84*)other) && is_actor_in_cylinder(&place, (Battle3ACB90Object2*)other, 50.0f, 30.0f))
             {
                 is_finished = 1;
@@ -162,7 +146,7 @@ void BattleTurrellMine::update()
         settings.unk0c = 5;
         FieldVec4A* position = &this->position;
         settings.unk10 = (s32)position;
-        settings.unk24 = (s32)unk338;
+        settings.unk24 = (s32)attacker;
         settings.unk28 = (s32)target;
         settings.unk2c = attack_kind;
         settings.unk30 = attack_index;
@@ -174,7 +158,7 @@ void BattleTurrellMine::update()
             effect->power_rate = power_rate;
             add_attack_window((Battle3C8390Object2*)effect, (s32)4, (float)1.0f, (float)32.0f);
 
-            if (allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, (s32)1) != 0)
+            if (allocate_sound_slots((BattleEffectOwner*)&effect->pool, (s32)1) != 0)
             {
                 s32 handle = play_sound(440, (s32)effect->sound_emitter, 0);
 
@@ -185,7 +169,7 @@ void BattleTurrellMine::update()
             }
         }
 
-        ((Battle2C3720Object6*)&unk290)->func_slot0C();
+        ((BattleModelSettings*)&pool)->release();
         return;
     }
 

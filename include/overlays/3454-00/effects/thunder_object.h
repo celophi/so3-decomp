@@ -2,17 +2,29 @@
 #define SO3_OVERLAYS_3454_00_EFFECTS_THUNDER_OBJECT_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_emitters.h"
 
 struct Battle399010Object2;
 struct Battle399320Object;
 struct Battle3993A0Object2;
 struct FieldArgumentStore12;
 
-/**
- * @brief Create the thunder part of an effect without a model.
- * @param self Effect to work on.
- */
-void* func_00398230(FieldArgumentStore12* self);
+/** Emitter that draws lightning bolts, with vtable D_16E140 in main data. */
+class BattleThunderEmitter : public BattleImageModelOwner
+{
+public:
+    BattleThunderEmitter();
+
+    virtual ~BattleThunderEmitter();
+
+    /** Create the thunder model and its particle grid from the settings and add the model to the effect manager. */
+    virtual s32 create_model(const void* settings);
+
+    /** Fill in the default settings of a thunder emitter. */
+    virtual void set_default_settings(void* settings);
+
+
+};
 
 /**
  * @brief Choose the next random offset of a thunder segment and store the way to it.

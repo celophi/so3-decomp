@@ -15,7 +15,6 @@ struct Battle3C9A30Object;
 class FieldVec4A;
 class Battle3C9A70Object;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle3C9DF0Object;
 class BattleGeneralFlight;
 class BattleGeneralFlightModel;
@@ -23,10 +22,10 @@ class BattleSophiaPachinkoShot;
 class BattleSuccubusShot;
 
 /** Battle object with vtable D_16A080 in main data. */
-class BattleClass1702F0 : public BattleEffect
+class BattleFlightExplosion : public BattleEffect
 {
 public:
-    virtual ~BattleClass1702F0();
+    virtual ~BattleFlightExplosion();
 
     virtual void update();
 

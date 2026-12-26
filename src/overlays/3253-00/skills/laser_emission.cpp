@@ -85,10 +85,10 @@ void fade_out_laser_emission(Battle2D8420Object* self)
  */
 void hit_actor_with_laser_emission(BattleLaserEmissionEffect* self, void* origin, void* contact_point, void* actor)
 {
-    check_attacker(self->unk338, 251, D_3E3B10);
+    check_attacker(self->attacker, 251, D_3E3B10);
     check_attack_number(self->attack_kind, 252, D_3E3B10);
     check_attack_number(self->attack_index, 253, D_3E3B10);
-    battle_apply_attack_hit(self->unk338, actor, contact_point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    battle_apply_attack_hit(self->attacker, actor, contact_point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
 }
 
 struct Battle2D8520Object2
@@ -134,13 +134,13 @@ void BattleLaserEmissionEffect::update()
     FieldVec4A beam_end;
     FieldVec4A blast_center;
 
-    if (!!has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (!!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    func_003AD2A0((BattleEffect*)this);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
 
     switch (this->state)
     {
@@ -177,7 +177,7 @@ void BattleLaserEmissionEffect::update()
         beam_end.y = end_node->unkac;
         beam_end.z = end_node->unkbc;
         beam_end.w = 1.0f;
-        test_effect_line_hit((Battle3B4C50Object*)&unk290, &beam_start, &beam_start, &beam_end, 3, 12.0f);
+        test_effect_line_hit((Battle3B4C50Object*)&pool, &beam_start, &beam_start, &beam_end, 3, 12.0f);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 35.0f))
         {
@@ -198,7 +198,7 @@ void BattleLaserEmissionEffect::update()
     case 3:
         blast_center = position;
         blast_center.y -= 80.0f;
-        test_effect_hit((Battle3B5870Object*)&unk290, &blast_center, 0xF, 8);
+        test_effect_hit((Battle3B5870Object*)&pool, &blast_center, 0xF, 8);
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 84.0f))
         {
@@ -216,7 +216,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 5:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!has_live_particles((BattleEffectOwner*)&pool))
         {
             static_cast<BattleEffectOwner&>(*this).release();
             return;
@@ -224,7 +224,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 6:
-        stop_effect_emitters(&unk290);
+        stop_effect_emitters(&pool);
         float time = timer + g_frame_ticks;
         timer = time;
 
@@ -366,8 +366,8 @@ void update_laser_emission_skill(BattleMariaActor* self)
                 {
                     has_failed = 0;
                     effect->hit_mode = 2;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     self->ability_effect.pool = 4;
                     self->ability_effect.slot = slot;
                     self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);

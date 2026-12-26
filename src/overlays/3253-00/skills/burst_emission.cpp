@@ -29,7 +29,7 @@ void BattleBurstEmissionEffect::update()
 {
     float marker;
     FieldVec4A center;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -37,8 +37,8 @@ void BattleBurstEmissionEffect::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    func_003AD2A0((BattleEffect*)this);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
 
     switch (state)
     {
@@ -60,7 +60,7 @@ void BattleBurstEmissionEffect::update()
         }
 
         center = position;
-        test_effect_hit((Battle3B5870Object*)&unk290, &center, 0xF, 4);
+        test_effect_hit((Battle3B5870Object*)&pool, &center, 0xF, 4);
 
         if (is_looping == 0)
         {
@@ -91,7 +91,7 @@ void BattleBurstEmissionEffect::update()
 
         break;
     case 3:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!has_live_particles((BattleEffectOwner*)&pool))
         {
             static_cast<BattleEffectOwner&>(*this).release();
             return;
@@ -211,8 +211,8 @@ void update_burst_emission_skill(BattleMariaActor* self)
                 {
                     has_failed = 0;
                     effect->hit_mode = 2;
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                     self->ability_effect.pool = 2;
                     self->ability_effect.slot = slot;
                     self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);

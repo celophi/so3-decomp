@@ -109,8 +109,8 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     has_failed = 0;
                     effect->set_range(3, 0);
                     self->skill_effect.pool = 4;
@@ -153,9 +153,9 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
             {
                 bool is_loaded = self->skill_effect.is_registered();
 
-                if (is_loaded && get_effect_emitter((u8*)&emitters->unk290, 2) != 0)
+                if (is_loaded && get_effect_emitter((u8*)&emitters->pool, 2) != 0)
                 {
-                    Battle2B2050Object* node = (Battle2B2050Object*)get_effect_emitter((u8*)&emitters->unk290, 2);
+                    Battle2B2050Object* node = (Battle2B2050Object*)get_effect_emitter((u8*)&emitters->pool, 2);
 
                     if (node->unk61 == 0)
                     {
@@ -203,8 +203,8 @@ void update_cliff_hammer_of_might(BattleCliffActor* self)
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 2;
-                        attack->unk294 = slot;
+                        attack->pool = 2;
+                        attack->slot = slot;
                         has_failed = 0;
                         attack->hit_interval = 15.0f;
                         add_attack_window(attack, 4, 0.0f, 30.0f);

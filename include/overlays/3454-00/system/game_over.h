@@ -13,12 +13,6 @@ class BattleGameOver;
 void load_game_over_texture(void* object);
 
 /**
- * @brief Fill the current packet with the four images of the screen.
- * @param self Game over screen.
- */
-void draw_game_over_screen(BattleGameOver* self);
-
-/**
  * @brief Mark that the end of the battle goes on after this screen.
  * @param object Game over screen.
  * TODO: My guess is that the mark is a leftover, because nothing here reads it.

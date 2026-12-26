@@ -69,8 +69,8 @@ void update_albel_souhazan(BattleAlbelActor* self)
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     attack->hit_interval = 14.0f;
                     has_failed = 0;
                     s32 first_window = add_attack_window(attack, 4, 29.0f, 42.0f);

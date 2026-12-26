@@ -157,8 +157,6 @@ struct BattleIndexedData;
 class BattleEarthDragonActor;
 struct BattlePartSet;
 
-struct Battle35C9F0Object2;
-struct Battle35C9F0Object3;
 struct Battle35C9F0Object6;
 extern u8 D_3E5180[];
 extern const char D_3E7E10[];
@@ -178,27 +176,6 @@ struct Battle35C9F0Object6
 {
     u8 unk00[0x50];
     u16 unk50;
-};
-
-struct Battle35C9F0Object2
-{
-    u8 unk00[0x78];
-    Battle35C9F0Object3* unk78[1];
-};
-
-struct Battle35C9F0Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-
-    float get_unk698() const
-    {
-        return unk698;
-    }
 };
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
@@ -222,12 +199,12 @@ void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* positio
         hit_interval = 3.4028235e38f;
     }
 
-    Battle35C9F0Object2* characters = (Battle35C9F0Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = g_battle->app->characters;
     s32 i = 0;
 
     while (i < 0xB)
     {
-        Battle35C9F0Object3* actor = characters->unk78[i];
+        BattleActor* actor = (BattleActor*)characters->actors[i];
 
         if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && !battle_actor_is_down((BattleActor*)actor) &&
             !is_out_of_battle((const BattleObjectB84*)actor))
@@ -238,9 +215,9 @@ void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* positio
             {
                 if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
                 {
-                    actor_center = actor->unk60;
+                    actor_center = actor->position;
                     actor_center.y -= 0.5f * ((BattleActor*)actor)->height;
-                    find_contact_point(&contact, &center, &actor_center, actor->unk520);
+                    find_contact_point(&contact, &center, &actor_center, actor->radius);
                     battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, 0, 0x100, 0, 0);
                     self->unk2fa4[i] = hit_interval;
                 }
@@ -254,73 +231,6 @@ void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* positio
         i++;
     }
 }
-
-class Battle35CC10Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x94];
-    s32 unk334;
-    BattleEarthDragonActor* unk338;
-    u8 unk33c[0x51];
-    s8 unk399;
-    u8 unk39a[0x5];
-    s8 unk39f;
-    s8 unk3a0;
-    s8 unk3a1;
-    u8 unk3a2[0xB2];
-    s8 unk458;
-};
 
 struct Battle35CC10Object2Base
 {
@@ -368,7 +278,7 @@ struct Battle35CC10Object6
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle35CC10Object* unk0c;
+    BattleEffect* unk0c;
 };
 
 /**
@@ -387,7 +297,7 @@ void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Objec
 {
     s32 serial;
     bool has_failed;
-    Battle35CC10Object* effect;
+    BattleEffect* effect;
     s32 slot;
     s32 pool;
     bool has_time_limit;
@@ -395,11 +305,11 @@ void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Objec
     void* records_table;
     s32 animation_data;
     void* effects;
-    effect = (Battle35CC10Object*)operator new(0x450, 329, D_3E7DD0);
+    effect = (BattleEffect*)operator new(0x450, 329, D_3E7DD0);
 
     if (effect != 0)
     {
-        effect = (Battle35CC10Object*)func_003AE200(effect);
+        effect = (BattleEffect*)func_003AE200(effect);
     }
 
     slot = -1;
@@ -409,10 +319,10 @@ void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Objec
     if (effect != 0)
     {
         has_failed = 1;
-        effect->unk334 = (s32)self->target;
-        effect->unk338 = self;
-        ((Battle35CC10Object2*)&effect->unk290)->func_slot2C();
-        effect->unk399 = records->unk08;
+        effect->target = (void*)((s32)self->target);
+        effect->attacker = self;
+        ((Battle35CC10Object2*)&effect->pool)->func_slot2C();
+        effect->emitter_count = records->unk08;
 
         if (parent == 0)
         {
@@ -421,7 +331,7 @@ void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Objec
         else
         {
             pool = 4;
-            effect->unk50->linked = (LibEntryManager*)parent;
+            effect->model->linked = (LibEntryManager*)parent;
         }
 
         if (duration < 0.0f)
@@ -431,44 +341,44 @@ void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Objec
         else if (duration == 0.0f)
         {
             has_time_limit = 0;
-            effect->unk298 = 3;
-            effect->unk29c = 0.0f;
+            effect->end_mode = 3;
+            effect->end_limit = 0.0f;
         }
         else
         {
-            effect->unk298 = 1;
+            effect->end_mode = 1;
             has_time_limit = 1;
-            effect->unk29c = duration;
+            effect->end_limit = duration;
         }
 
-        effect->unk458 = has_time_limit;
-        effect->unk39f = 1;
-        effect->unk3a1 = 1;
-        effect->unk3a0 = 1;
+        effect->unk458[0] = has_time_limit;
+        effect->ends_itself = 1;
+        effect->waits_for_particles = 1;
+        effect->has_filters = 1;
 
         if (position != 0)
         {
-            effect->unk60 = (*position);
+            effect->position = (*position);
         }
 
         if (rotation != 0)
         {
-            effect->unk90 = rotation->unk00;
+            effect->rotation = rotation->unk00;
         }
 
         animation_index = records->unk04;
         records_table = &self->effect_records;
         animation_data = animation_index >= 0 ? battle_get_indexed_entry((BattleIndexedData*)records_table, animation_index) : 0;
 
-        if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00), animation_data, 0, 0) & 0xFF)
+        if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)), animation_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
             slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
 
             if (slot >= 0)
             {
-                effect->unk290 = pool;
-                effect->unk294 = slot;
+                effect->pool = pool;
+                effect->slot = slot;
                 serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
                 has_failed = 0;
             }
@@ -476,10 +386,7 @@ void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Objec
 
         if (has_failed)
         {
-            if (effect != 0)
-            {
-                effect->func_slot08(1);
-            }
+            delete effect;
 
             effect = 0;
             FlushCache(0);
@@ -496,12 +403,6 @@ void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Objec
 
     return effect;
 }
-
-struct Battle35CE90Object3
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-};
 
 class Battle35CE90Object4
 {
@@ -648,12 +549,6 @@ public:
     s8 unk963;
 };
 
-struct Battle35CE90Object5
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-};
-
 /**
  * @brief Run skill 3: surround the dragon with an effect and a glow, and hit everyone near it from frame 86 to 120.
  */
@@ -676,13 +571,13 @@ void BattleEarthDragonActor::update_skill_3()
                 sequencer->signal7 = 1;
             }
 
-            Battle35CE90Object3* aura_part = (Battle35CE90Object3*)&effect.object->unk290;
-            void* part_sequencer = (void*)aura_part->unkb0;
+            BattleEffectOwner* aura_part = (BattleEffectOwner*)&effect.object->pool;
+            void* part_sequencer = (void*)(s32)aura_part->sequencer;
 
             if (part_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, part_sequencer, 20);
-                aura_part->unkb0 = 0;
+                aura_part->sequencer = 0;
             }
 
             effect.object = 0;
@@ -698,7 +593,7 @@ void BattleEarthDragonActor::update_skill_3()
             memset(unk2fa4, 0, 0x2C);
             aura_position = position;
             aura_position.y -= 400.0f;
-            effect.object = (BattleEffect*)create_earth_dragon_effect(this, (Battle35CC10Object3*)D_3E5190, (FieldVec4A*)&aura_position, 0, (s32)model,
+            effect.object = (BattleEffect*)create_earth_dragon_effect(this, (Battle35CC10Object3*)D_3E5190, &aura_position, 0, (s32)model,
                                                                       (Battle35CC10Object6*)&effect.slot, 0.0f);
 
             BattleEffect* aura2 = effect.get();
@@ -761,7 +656,7 @@ void BattleEarthDragonActor::update_skill_3()
     case 1:
         center = position;
         center.y -= 200.0f;
-        hit_actors_near_earth_dragon((Battle35C9F0Object4*)this, (FieldVec4A*)&center, 600.0f);
+        hit_actors_near_earth_dragon((Battle35C9F0Object4*)this, &center, 600.0f);
 
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 120.0f))
         {
@@ -778,13 +673,13 @@ void BattleEarthDragonActor::update_skill_3()
                     sequencer2->signal7 = 1;
                 }
 
-                Battle35CE90Object5* aura_part2 = (Battle35CE90Object5*)&effect.object->unk290;
-                void* part_sequencer2 = (void*)aura_part2->unkb0;
+                BattleEffectOwner* aura_part2 = (BattleEffectOwner*)&effect.object->pool;
+                void* part_sequencer2 = (void*)(s32)aura_part2->sequencer;
 
                 if (part_sequencer2 != 0)
                 {
                     schedule_sequencer_release(g_battle->app->sequencers, part_sequencer2, 20);
-                    aura_part2->unkb0 = 0;
+                    aura_part2->sequencer = 0;
                 }
 
                 effect.object = 0;
@@ -839,7 +734,7 @@ void update_earth_dragon_breath(BattleEarthDragonActor* self, s32 kind)
     case 0:
         if (self->action == 0x12)
         {
-            self->effect.object = (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)D_3E5180, (FieldVec4A*)&self->position, 0,
+            self->effect.object = (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)D_3E5180, &self->position, 0,
                                                                            (s32)self->model, (Battle27BD10Object6*)&self->effect.slot, 0.0f);
         }
 
@@ -880,7 +775,7 @@ void update_earth_dragon_breath(BattleEarthDragonActor* self, s32 kind)
 
             if (self->breath != 0)
             {
-                start_breath_sequencer((BattleBreathObject*)self->breath, (void*)battle_get_indexed_entry(records, 0x27));
+                start_breath_sequencer(self->breath, (void*)battle_get_indexed_entry(records, 0x27));
             }
 
             if (self->breath == 0)
@@ -916,12 +811,6 @@ void update_earth_dragon_breath(BattleEarthDragonActor* self, s32 kind)
     battle_enemy_update_action(self);
 }
 
-struct Battle35D550Object
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -935,7 +824,7 @@ void BattleEarthDragonActor::on_state_change(u8 new_state, u8 previous_state)
     BattleBreathObject* breath;
     BattleEffect* aura;
     BattleSequencer* sequencer;
-    Battle35D550Object* aura_part;
+    BattleEffectOwner* aura_part;
     void* part_sequencer;
     BattleEffect* fading_aura;
     s32 hp;
@@ -965,13 +854,13 @@ void BattleEarthDragonActor::on_state_change(u8 new_state, u8 previous_state)
                     sequencer->signal7 = 1;
                 }
 
-                aura_part = (Battle35D550Object*)&effect.object->unk290;
-                part_sequencer = (void*)aura_part->unkb0;
+                aura_part = (BattleEffectOwner*)&effect.object->pool;
+                part_sequencer = (void*)(s32)aura_part->sequencer;
 
                 if (part_sequencer != 0)
                 {
                     schedule_sequencer_release(g_battle->app->sequencers, part_sequencer, 20);
-                    aura_part->unkb0 = 0;
+                    aura_part->sequencer = 0;
                 }
             }
 
@@ -1003,7 +892,7 @@ void BattleEarthDragonActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update the dragon and start the planned landing or takeoff. */
 void BattleEarthDragonActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -1013,7 +902,7 @@ void BattleEarthDragonActor::update()
 
             if (phase < 9)
             {
-                if (phase == 4 && wants_flight_change != 0 && state == 0 && flag54d == 0)
+                if (phase == 4 && wants_flight_change != 0 && state == 0 && is_landing == 0)
                 {
                     wants_flight_change = 0;
 

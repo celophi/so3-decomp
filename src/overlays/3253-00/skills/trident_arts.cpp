@@ -97,11 +97,11 @@ void update_trident_arts_skill(BattleMariaActor* self)
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     has_failed = 0;
                     attack->shape_follows_node = 1;
-                    attack->shape_node = lib_find_named_entry(attack->model, (const char*)D_3E2048);
+                    attack->shape_node = lib_find_named_entry(attack->model, D_3E2048);
                     attack->hit_interval = 15.0f;
                     s32 first_window = add_attack_window(attack, 4, 14.0f, 22.0f);
                     s32 second_window = add_attack_window(attack, 4, 50.0f, 59.0f);

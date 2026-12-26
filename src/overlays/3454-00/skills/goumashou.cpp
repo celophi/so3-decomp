@@ -285,7 +285,7 @@ void update_albel_goumashou(Battle2E2480Object2* self)
             s32 second_window = add_attack_window((Battle3C8390Object2*)attack, 4, 69.0f, 75.0f);
             s32 third_window = add_attack_window((Battle3C8390Object2*)attack, 8, 92.0f, 101.0f);
             s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 8, 114.0f, 124.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, (s32)0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)attack, (s32)0x20);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, first_window, (float)60.0f, (float)0.0f);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (float)60.0f, (float)0.0f);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, (float)46.0f, (float)20.0f);

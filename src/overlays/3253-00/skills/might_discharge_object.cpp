@@ -23,7 +23,6 @@ class Battle2DD690Object3;
 class Battle2DD690Object4;
 struct Battle2DD690Object7;
 class Battle2DDC90Object4;
-struct Battle39FAD0Object6;
 struct Battle3B5870Object;
 union BattleQuaternionView;
 struct BattleVector4View;
@@ -102,31 +101,6 @@ void fade_out_might_discharge(Battle2DD200Object* self)
     }
 }
 
-struct Battle2DD310Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 unk44;
-    u8 unk48[0x8];
-};
-
-struct Battle2DD310Object6
-{
-    Battle2DD310Object5 unk00[2];
-    FieldVec4A unka0;
-    s32 unkb0;
-    s16 unkb4;
-    s16 unkb6;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Create one part of the shock wave.
  * @param self Effect to work on.
@@ -140,7 +114,7 @@ void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
 
         if (ring != 0)
         {
-            set_shared_texture((BattleBufferedModel*)ring, 0x12, 4);
+            set_shared_texture(ring, 0x12, 4);
             set_skill_ring_shape(ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             FieldVec4A direction;
             func_004E7600(&self->rotation, &direction);
@@ -153,9 +127,9 @@ void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
             ring->set_translation_vector((const LibVector4*)&position);
             FieldVec4A speed(500.0f, 500.0f, 0.0f, 1.0f);
             FieldVec4A acceleration(300.0f, 300.0f, 0.0f, 1.0f);
-            SkillRingGrowth* outer_growth = (SkillRingGrowth*)&ring->outer_velocity;
+            BattleWaveMotion* outer_growth = &ring->outer;
             outer_growth->set(speed, acceleration, -400.0f, -100.0f);
-            SkillRingGrowth* inner_growth = (SkillRingGrowth*)&ring->inner_velocity;
+            BattleWaveMotion* inner_growth = &ring->inner;
             inner_growth->set(speed, acceleration, -400.0f, -100.0f);
             bool is_added = 0;
 
@@ -166,8 +140,8 @@ void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
                 if (slot >= 0)
                 {
                     is_added = 1;
-                    ring->unk290 = 2;
-                    ring->unk294 = slot;
+                    ring->pool = 2;
+                    ring->slot = slot;
                 }
             }
 
@@ -194,34 +168,34 @@ void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
         wave_start_size.x = 800.0f;
         wave_end_size.y = 1500.0f;
         wave_end_size.x = 1500.0f;
-        Battle2DD310Object6 waves;
-        Battle2DD310Object5* layer = waves.unk00;
-        layer->unk30 = -400.0f;
-        layer->unk34 = -100.0f;
-        layer->unk38 = 250.0f;
-        layer->unk3c = 0;
-        layer->unk44 = 0x80808080;
-        layer->unk00 = wave_start_size;
-        layer->unk10 = wave_end_size;
+        BattleMultiWaveSettings waves;
+        BattleWaveRing* layer = waves.rings;
+        layer->alpha_speed = -400.0f;
+        layer->alpha_acceleration = -100.0f;
+        layer->radius = 250.0f;
+        layer->height = 0;
+        layer->color = 0x80808080;
+        layer->velocity = wave_start_size;
+        layer->acceleration = wave_end_size;
         layer++;
-        layer->unk30 = -400.0f;
-        layer->unk34 = -100.0f;
-        layer->unk38 = -50.0f;
-        layer->unk3c = 0;
-        layer->unk44 = 0x80808080;
+        layer->alpha_speed = -400.0f;
+        layer->alpha_acceleration = -100.0f;
+        layer->radius = -50.0f;
+        layer->height = 0;
+        layer->color = 0x80808080;
         wave_end_size.y = 700.0f;
         wave_end_size.x = 700.0f;
-        layer->unk00 = wave_start_size;
-        layer->unk10 = wave_end_size;
-        waves.unka0 = self->position;
-        waves.unka0.y = -15.0f;
-        waves.unkb0 = 0x18;
-        waves.unkb4 = 0x12;
-        waves.unkb6 = 4;
-        waves.unkb8 = 0;
-        waves.unkbc = 0;
+        layer->velocity = wave_start_size;
+        layer->acceleration = wave_end_size;
+        waves.position = self->position;
+        waves.position.y = -15.0f;
+        waves.segment_count = 0x18;
+        waves.texture_region = 0x12;
+        waves.texture_setting = 4;
+        waves.end_mode = 0;
+        waves.end_limit = 0;
 
-        (s32) battle_create_multi_wave((Battle39FAD0Object6*)&waves, 1, 0);
+        (s32) battle_create_multi_wave(&waves, 1, 0);
     }
 }
 
@@ -301,16 +275,6 @@ public:
     virtual void func_slot0C();
 };
 
-class Battle2DD690Object6
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 struct Battle2DD690Object7
 {
     u8 unk00[0x28C];
@@ -329,8 +293,8 @@ void BattleMightDischargeEffect::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)self);
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    func_003AD2A0((BattleEffect*)self);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     float time = self->unk368;
 
     if (self->unk36e == 0)
@@ -476,7 +440,7 @@ void BattleMightDischargeEffect::update()
             if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
             {
                 self->unk39d = 1;
-                ((Battle2DD690Object6*)self->unk290)->func_slot0C();
+                ((BattleModelSettings*)self->unk290)->release();
             }
 
             break;
@@ -520,10 +484,10 @@ void BattleMightDischargeEffect::update()
             }
         }
 
-        if (has_faded && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+        if (has_faded && !has_live_particles((BattleEffectOwner*)self->unk290))
         {
             self->unk39d = 1;
-            ((Battle2DD690Object6*)self->unk290)->func_slot0C();
+            ((BattleModelSettings*)self->unk290)->release();
         }
     }
 
@@ -621,10 +585,10 @@ s32 load_might_discharge_effect(BattleMightDischargeEffect* self, void* model_da
         {
             glow->set_translation_vector((const LibVector4*)&position);
             s32 color = i == 0 ? 0x60A0 : 0xFFFFFF;
-            *(float*)&glow->radius = D_1B60F0[i];
+            glow->radius = D_1B60F0[i];
             glow->center_color = color;
             glow->edge_color = 0;
-            glow->unk938 = 1;
+            glow->blend_mode = 1;
             bool is_added = 0;
 
             if (glow->owner_slot08() != 0)
@@ -634,9 +598,9 @@ s32 load_might_discharge_effect(BattleMightDischargeEffect* self, void* model_da
                 if (slot >= 0)
                 {
                     self->glows[i] = (s32)glow;
-                    glow->unk290 = 2;
+                    glow->pool = 2;
                     is_added = 1;
-                    glow->unk294 = slot;
+                    glow->slot = slot;
                 }
             }
 

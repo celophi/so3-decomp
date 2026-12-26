@@ -6,14 +6,15 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
+class BattleScreenFade;
+
 class Battle313FC0Object4;
 class BattleEffect;
 class BattleGeneralAttack;
 class LibTransform;
 struct Battle30FFE0Object;
 struct Battle3100F0Object4;
-struct Battle310730Object7;
-
+class BattleLuciferAfterActor;
 /** Battle object with vtable D_15D790 in main data. */
 class BattleLuciferAfterShot : public BattleGeneralFlight
 {
@@ -85,7 +86,7 @@ public:
     float wing_fade_time;
     LibTransform* unk2fe0;
     float unk2fe4[11];
-    void* screen_fade;
+    BattleScreenFade* screen_fade;
     s16 screen_fade_slot;
     s16 screen_fade_pool;
     float wing_follow_rate;
@@ -110,6 +111,6 @@ void create_luther_explosion(Battle3100F0Object4* self, void* position, s32 targ
  * @brief Shoot the flights of the current attack: one forward, three in a fan, or one backward for the special attack.
  * @param self Enemy that acts.
  */
-void shoot_luther_flights(Battle310730Object7* self);
+void shoot_luther_flights(BattleLuciferAfterActor* self);
 
 #endif

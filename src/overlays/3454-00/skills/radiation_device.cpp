@@ -159,7 +159,7 @@ void shoot_radiation_bit_laser(void* bit, s32 target_actor)
         laser->unk276 = 1;
         laser->unk264 = 450.0f;
         laser->unk268 = 0x3B11A2B4;
-        set_hit_flash((Battle3B4160Object*)&laser->unkd0, 20, 0);
+        ((BattleEffectOwner*)(&laser->unkd0))->set_hit_flash(20, 0);
         laser->unk258 = 150.0f;
         laser->unk25c = 1000.0f;
         laser->unk260 = 0x43A6AAAB;
@@ -223,7 +223,7 @@ void shoot_radiation_bit_laser(void* bit, s32 target_actor)
         }
     }
 
-    s32 sound_index = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+    s32 sound_index = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
     if (sound_index >= 0)
     {
@@ -270,7 +270,7 @@ struct Battle2D3390Object5
 struct Battle2D3390Object2
 {
     u8 unk00[0x10];
-    Battle2D3390Object6* unk10;
+    BattleCharacterManager* unk10;
     u8 unk14[0x4C];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -278,22 +278,6 @@ struct Battle2D3390Object2
     u8 unk55e;
     u8 unk55f[0x139];
     float unk698;
-};
-
-struct Battle2D3390Object6
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
-};
-
-class Battle2D3390Object4
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
 };
 
 /**
@@ -325,7 +309,7 @@ void BattleRadiationDeviceBit::update()
     const FieldVec4A* own_position;
     s32 side;
     u8 opponent_count;
-    Battle2D3390Object6* characters;
+    BattleCharacterManager* characters;
     s32 index;
     BattleActor* actor;
     BattleActor* chosen_actor;
@@ -393,7 +377,7 @@ void BattleRadiationDeviceBit::update()
             {
                 set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
                 self->unk36c = 1;
-                allocate_sound_slots((Battle3B5AC0Object2*)self->unk290, 2);
+                ((BattleEffectOwner*)self->unk290)->allocate_sound_slots(2);
                 return;
             }
 
@@ -504,15 +488,15 @@ void BattleRadiationDeviceBit::update()
                         shot_position = self->unk460;
                         self->unk60 = shot_position;
                         Battle2D3390Object2* caster = self->unk338;
-                        side = battle_get_side((BattleActor*)caster, caster) & 0xFF;
+                        side = ((BattleActor*)caster)->battle_get_side(caster) & 0xFF;
                         characters = self->unk338->unk10;
                         index = 0;
 
                         while (index < 0xB)
                         {
-                            actor = characters->unk78[index];
+                            actor = characters->actors[index];
 
-                            if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, self->unk338) & 0xFF) && !battle_actor_is_down(actor) &&
+                            if (actor != 0 && (side & 0xFF) != (actor->battle_get_side(self->unk338) & 0xFF) && !actor->battle_actor_is_down() &&
                                 !is_out_of_battle((const BattleObjectB84*)actor))
                             {
                                 opponents[opponent_count] = index;
@@ -532,7 +516,7 @@ void BattleRadiationDeviceBit::update()
                                 choice = opponent_count - 1;
                             }
 
-                            chosen_actor = characters->unk78[opponents[choice]];
+                            chosen_actor = characters->actors[opponents[choice]];
                             const FieldVec4A* actor_position = &chosen_actor->position;
                             actor_center = *actor_position;
                             actor_center.y -= 0.5f * get_height(chosen_actor);
@@ -610,9 +594,9 @@ void BattleRadiationDeviceBit::update()
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+            if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && !((BattleEffectOwner*)self->unk290)->has_live_particles())
             {
-                ((Battle2D3390Object4*)self->unk290)->func_slot0C();
+                ((BattleEffectOwner*)self->unk290)->release();
             }
 
             break;
@@ -639,25 +623,24 @@ float func_004CCBE0(void* object0, void* object1);
 
 /**
  * @brief Stop Radiation Device if Maria is interrupted before the bits are out.
- * @param self Maria.
  */
-void cancel_radiation_device(BattleMariaActor* self)
+void BattleMariaActor::cancel_radiation_device()
 {
-    if (g_battle->status->phase <= 5 && self->unkcc0 < 29.0f)
+    if (g_battle->status->phase <= 5 && unkcc0 < 29.0f)
     {
-        self->ability_active = 0;
-        self->unkcda = 0;
-        void* sequencer = (void*)(s32)self->sequencer;
+        ability_active = 0;
+        has_placed_object = 0;
+        void* sequencer = (void*)(s32)this->sequencer;
 
         if (sequencer != 0)
         {
             schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-            self->sequencer = 0;
+            this->sequencer = 0;
         }
 
         if (g_battle->status->phase <= 5)
         {
-            self->ability_effect.release(0.035714287f);
+            ability_effect.release(0.035714287f);
         }
     }
 }
@@ -987,10 +970,10 @@ void update_radiation_device_skill(Battle2D4100Object4* self)
     switch (step)
     {
     case 0:
-        stop_maria_skill_effects((BattleMariaActor*)self);
+        ((BattleMariaActor*)self)->stop_maria_skill_effects();
         self->unkcd1 = 1;
         self->unkcda = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
         self->unk570++;
         self->unkcc0 = 0;
@@ -1002,7 +985,7 @@ void update_radiation_device_skill(Battle2D4100Object4* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 9));
         settings.unk1c = 0;
         settings.unk18 = 0;
@@ -1071,7 +1054,7 @@ void update_radiation_device_skill(Battle2D4100Object4* self)
             func_004CCBE0(&new_rotation, &direction);
             center.x += 80.0f * direction.x;
             center.z += 80.0f * direction.z;
-            void* bit_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+            void* bit_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
 
             for (s32 i = 0; i < 4; i++)
             {

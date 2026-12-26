@@ -225,7 +225,7 @@ void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* fil
         shot2->unk29c = duration;
         set_hit_flash((Battle3B4160Object*)&shot2->unk290, 2, 0);
         s32 shape_index = files->unk08;
-        void* records = (void*)&self->effect_records;
+        void* records = &self->effect_records;
 
         if (shape_index >= 0)
         {
@@ -337,7 +337,7 @@ void BattleLarvaCrabActor::update_skill_2()
     {
     case 0:
         skill_effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E68A8, (FieldVec4A*)&position, (FieldVec4A*)&rotation,
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E68A8, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
 
         BattleEffect* effect = skill_effect.get();
@@ -385,8 +385,8 @@ void BattleLarvaCrabActor::update_skill_2()
                 joint_position.z = control_joint4->transform.m[2][3];
                 joint_position.w = 1.0f;
                 BattleLarvaCrabShot* target = (BattleLarvaCrabShot*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E68C0,
-                                                                                               1000.0f, (FieldVec4A*)&joint_position,
-                                                                                               (FieldVec4A*)&rotation, (const FieldVec4A*)D_3E68F0, 0);
+                                                                                               1000.0f, &joint_position,
+                                                                                               &rotation, (const FieldVec4A*)D_3E68F0, 0);
 
                 if (target != 0)
                 {
@@ -428,7 +428,7 @@ void BattleLarvaCrabActor::update_skill_2()
 
             if (!(battle_get_part_frame(&skill_effect.object->part_set) < (float)(u32)timing->start_frame))
             {
-                LibTransform* joint = (LibTransform*)control_joint3;
+                LibTransform* joint = control_joint3;
 
                 if (joint == 0)
                 {
@@ -445,8 +445,8 @@ void BattleLarvaCrabActor::update_skill_2()
                 joint_position2.z = joint->transform.m[2][3];
                 joint_position2.w = 1.0f;
                 BattleLarvaCrabShot* flight = (BattleLarvaCrabShot*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E68C0,
-                                                                                               1000.0f, (FieldVec4A*)&joint_position2,
-                                                                                               (FieldVec4A*)&rotation, (const FieldVec4A*)D_3E68F0, 0);
+                                                                                               1000.0f, &joint_position2,
+                                                                                               &rotation, (const FieldVec4A*)D_3E68F0, 0);
 
                 if (flight != 0)
                 {
@@ -785,7 +785,7 @@ void update_larva_crab_special_attack_1(BattleLarvaCrabActor* self, s32 unused)
 /** @brief Turn two nodes of the model to the camera and move the pattern of the two rings. */
 void BattleLarvaCrabActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         // TODO: My guess is that a pause check without a body stood here, the flag is read but never used.
         u8 unused_flags = g_battle->status->pause_flags;

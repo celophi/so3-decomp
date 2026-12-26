@@ -35,7 +35,7 @@ float func_004CE4C0(void* object0, const void* object1);
 void BattleSuccubusShot::update()
 {
     FieldVec4A angles;
-    u8 pause_mask = unk2a4;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -83,20 +83,19 @@ s32 func_00473940(void* object0, const char* name);
 
 /**
  * @brief Load the shot and look up its spinning node and its animated part.
- * @param self Shot to load.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the shot.
  * @return Whether loading worked.
  */
-s32 load_succubus_shot(BattleSuccubusShot* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleSuccubusShot::load_succubus_shot(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    s32 is_loaded = func_003C9A00(self, model_data, shape_data, owns_shape_data) & 0xFF;
+    s32 is_loaded = func_003C9A00(model_data, shape_data, owns_shape_data) & 0xFF;
 
     if (is_loaded != 0)
     {
-        self->spinning_node = func_00473940(self->model, (const char*)D_3E3F20);
-        self->scrolling_part = (Battle36B3F0Object3*)(func_00473940(self->model, (const char*)D_3E3F28));
+        spinning_node = func_00473940(model, (const char*)D_3E3F20);
+        scrolling_part = (Battle36B3F0Object3*)(func_00473940(model, (const char*)D_3E3F28));
     }
 
     return is_loaded;
@@ -123,75 +122,6 @@ extern u8 D_3E1130[];
 extern FieldVec4A D_3E1140[];
 extern u8 D_3E3F48[];
 extern u8 D_3E3F50[];
-
-class Battle36B5B0Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    BattleScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x1F0];
-    s32 unk290;
-    s32 unk294;
-    s32 unk298;
-    float unk29c;
-    u8 unk2a0[0x8];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    BattleSuccubusActor* unk338;
-    u8 unk33c[0x5D];
-    s8 unk399;
-    u8 unk39a[0x5];
-    s8 unk39f;
-    s8 unk3a0;
-    s8 unk3a1;
-    u8 unk3a2[0xB6];
-    s8 unk458;
-};
 
 struct Battle36B5B0Object2Base
 {
@@ -239,7 +169,7 @@ struct Battle36B5B0Object6
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle36B5B0Object* unk0c;
+    BattleSuccubusEffect* unk0c;
 };
 
 /**
@@ -254,13 +184,13 @@ struct Battle36B5B0Object6
  * @return Effect, or null if it could not be created.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent,
+void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent,
                              Battle36B5B0Object6* handle, float duration)
 {
     s32 serial;
     bool has_failed;
-    Battle36B5B0Object* new_effect;
-    Battle36B5B0Object* effect;
+    BattleSuccubusEffect* new_effect;
+    BattleSuccubusEffect* effect;
     s32 slot;
     s32 pool;
     bool has_time_limit;
@@ -268,7 +198,7 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
     void* records_table;
     s32 animation_data;
     void* effects;
-    new_effect = (Battle36B5B0Object*)new (0) BattleSuccubusEffect;
+    new_effect = new (0) BattleSuccubusEffect;
     effect = new_effect;
 
     slot = -1;
@@ -278,10 +208,10 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
     if (effect != 0)
     {
         has_failed = 1;
-        effect->unk334 = (s32)self->target;
-        effect->unk338 = self;
-        ((Battle36B5B0Object2*)&effect->unk290)->func_slot2C();
-        effect->unk399 = records->unk08;
+        effect->target = (void*)((s32)target);
+        effect->attacker = this;
+        ((Battle36B5B0Object2*)&effect->pool)->func_slot2C();
+        effect->emitter_count = records->unk08;
 
         if (parent == 0)
         {
@@ -290,7 +220,7 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
         else
         {
             pool = 4;
-            effect->unk50->linked = (LibEntryManager*)parent;
+            effect->model->linked = (LibEntryManager*)parent;
         }
 
         if (duration < 0.0f)
@@ -300,33 +230,33 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
         else if (duration == 0.0f)
         {
             has_time_limit = 0;
-            effect->unk298 = 3;
-            effect->unk29c = 0.0f;
+            effect->end_mode = 3;
+            effect->end_limit = 0.0f;
         }
         else
         {
-            effect->unk298 = 1;
+            effect->end_mode = 1;
             has_time_limit = 1;
-            effect->unk29c = duration;
+            effect->end_limit = duration;
         }
 
-        effect->unk458 = has_time_limit;
-        effect->unk39f = 1;
-        effect->unk3a1 = 1;
-        effect->unk3a0 = 1;
+        effect->unk458[0] = has_time_limit;
+        effect->ends_itself = 1;
+        effect->waits_for_particles = 1;
+        effect->has_filters = 1;
 
         if (position != 0)
         {
-            effect->unk60 = (*position);
+            effect->position = (*position);
         }
 
         if (rotation != 0)
         {
-            effect->unk90 = rotation->unk00;
+            effect->rotation = rotation->unk00;
         }
 
         animation_index = records->unk04;
-        records_table = &self->effect_records;
+        records_table = &effect_records;
 
         if (animation_index >= 0)
         {
@@ -337,15 +267,15 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
             animation_data = 0;
         }
 
-        if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00), animation_data, 0, 0) & 0xFF)
+        if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00)), animation_data, 0, 0) & 0xFF)
         {
             effects = g_battle->app->effects;
             slot = battle_add_effect((Battle243E90Object3*)effects, effect, 1, pool);
 
             if (slot >= 0)
             {
-                effect->unk290 = pool;
-                effect->unk294 = slot;
+                effect->pool = pool;
+                effect->slot = slot;
                 serial = battle_get_effect_serial((Battle243E00Object2*)effects, pool, slot);
                 has_failed = 0;
             }
@@ -353,10 +283,7 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
 
         if (has_failed)
         {
-            if (effect != 0)
-            {
-                effect->func_slot08(1);
-            }
+            delete effect;
 
             effect = 0;
             FlushCache(0);
@@ -412,7 +339,7 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
     {
         actor = characters->actors[i];
 
-        if (actor != 0 && battle_get_side(actor, 0) == 0)
+        if (actor != 0 && actor->battle_get_side(0) == 0)
         {
             charmed_count = self->unk2ff0;
             s32 j;
@@ -425,12 +352,12 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
                 }
             }
 
-            if (j == charmed_count && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
+            if (j == charmed_count && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)((s32)actor), radius) &&
                 ((character_id = actor->record->character_id, character_id == 1) || character_id == 4 || (character_id == 6 || character_id == 7) ||
                  character_id == 9))
             {
-                confuse_actor(actor);
+                actor->confuse_actor();
                 self->unk2fb4[charmed_count] = actor;
                 self->unk2ff0++;
 
@@ -442,7 +369,7 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
                     effect_offset.z = 0.0f;
                     effect_offset.w = 1.0f;
                     self->unk2fc0[charmed_count].unk0c =
-                        (s32)create_succubus_effect((BattleSuccubusActor*)self, (Battle36B5B0Object3*)D_3E1120, &effect_offset, 0, 0,
+                        (s32)((BattleSuccubusActor*)self)->create_succubus_effect((Battle36B5B0Object3*)D_3E1120, &effect_offset, 0, 0,
                                                     (Battle36B5B0Object6*)&self->unk2fc0[charmed_count], 0.0f);
                 }
             }
@@ -536,32 +463,6 @@ struct Battle36BA60Object5
     u8 unkcc0[1];
 };
 
-class Battle36BA60Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 struct Battle36BA60Object6
 {
     s32 unk00;
@@ -589,7 +490,7 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
     {
         shot->unk174 = self->unkb88;
         shot->unk178 = self;
-        ((Battle36BA60Object3*)&shot->unkd0)->func_slot2C();
+        ((BattleEffectOwner*)&shot->unkd0)->link_owner();
         s32 action = self->unk561;
         shot->unk198 = 1;
         shot->unk19c = action;
@@ -597,7 +498,7 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
         shot->unkd8 = 1;
         shot->unkdc = range;
         shot->unk2b5 = 1;
-        set_hit_flash((Battle3B4160Object*)&shot->unkd0, 0x16, 0);
+        ((BattleEffectOwner*)(&shot->unkd0))->set_hit_flash(0x16, 0);
         shot->unk60 = (*position);
         shot->unk220 = D_3E1140[0];
         func_004CFF50(turn);
@@ -724,7 +625,7 @@ void BattleSuccubusActor::update_skill_3()
         direction.w = position.w;
         direction.y = 0.0f;
         func_004CF5E0(&direction);
-        battle_actor_turn_to(this, &direction, 0.16666667f);
+        battle_actor_turn_to(&direction, 0.16666667f);
     }
 }
 
@@ -746,14 +647,14 @@ void BattleSuccubusActor::update_skill_2()
     {
     case 0:
         effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1130, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1130, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
         {
             action_step++;
-            battle_actor_turn_to_actor(this, this->target, 0.5f);
+            battle_actor_turn_to_actor(this->target, 0.5f);
         }
 
         break;
@@ -785,13 +686,13 @@ void BattleSuccubusActor::update_skill_2()
                 }
             }
 
-            resident_sound_play_at(g_sound, 530, (LibTransform*)node, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 530, node, 0, 0, 0x7F, 0);
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run skill 1: dance, then charm the male characters nearby while the hit window is open. */
@@ -808,7 +709,7 @@ void BattleSuccubusActor::update_skill_1()
     switch (step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_succubus_effect(this, (Battle36B5B0Object3*)D_3E1110, &position, 0, (s32)model,
+        effect.object = (BattleEffect*)create_succubus_effect((Battle36B5B0Object3*)D_3E1110, &position, 0, (s32)model,
                                                               (Battle36B5B0Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
@@ -848,7 +749,7 @@ void BattleSuccubusActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack with a second hit window, with three sounds. */
@@ -862,9 +763,9 @@ void BattleSuccubusActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1100, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1100, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         void* attack = this->attack.get();
@@ -897,15 +798,15 @@ void BattleSuccubusActor::update_special_attack_1()
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
             this->attack.object = 0;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 shoots one shot, attack 6 turns to the target and shoots a fan. */
@@ -939,7 +840,7 @@ void BattleSuccubusActor::update_attack()
 
                 start = func_004DA6F0(node);
                 shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E10E0, &start, 0.0f, 700.0f);
-                resident_sound_play_at(g_sound, 530, (LibTransform*)node, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 530, node, 0, 0, 0x7F, 0);
             }
 
             break;
@@ -951,14 +852,14 @@ void BattleSuccubusActor::update_attack()
         {
         case 0:
             effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E10E8, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+                (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E10E8, 0, 0, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[1].start_frame - 30.0f))
             {
                 action_step++;
-                battle_actor_turn_to_actor(this, this->target, 0.5f);
+                battle_actor_turn_to_actor(this->target, 0.5f);
             }
 
             break;
@@ -995,7 +896,7 @@ void BattleSuccubusActor::update_attack()
                     }
                 }
 
-                resident_sound_play_at(g_sound, 530, (LibTransform*)node2, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 530, node2, 0, 0, 0x7F, 0);
             }
 
             break;
@@ -1009,7 +910,7 @@ void BattleSuccubusActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -1048,14 +949,14 @@ void BattleSuccubusActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 #pragma pop
 
 /** @brief Update the succubus: keep the charm effects on their victims and start the planned skill. */
 void BattleSuccubusActor::update()
 {
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

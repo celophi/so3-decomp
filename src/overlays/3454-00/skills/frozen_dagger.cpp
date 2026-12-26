@@ -15,8 +15,6 @@ struct BattleIndexedData;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-class Battle2B9A60Object;
-
 struct Battle2B9A60Object3
 {
     u8 unk00[0x8];
@@ -137,36 +135,10 @@ public:
     u8 unkce0[0xC4];
     Battle2B9A60Object3 unkda4[1059];
     u8 unk2ebc[0x4];
-    Battle2B9A60Object* unk2ec0;
+    BattleFrozenDaggers* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
-};
-
-class Battle2B9A60Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    u8 unk04[0x10];
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0xC];
-    Battle2B9A60Object2* unk28;
-    s32 unk2c;
-    s32 unk30;
-    u8 unk34[0x58];
-    float unk8c;
 };
 
 /**
@@ -188,12 +160,7 @@ void update_frozen_dagger_skill(Battle2B9A60Object2* self)
 
         void* record = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, 0xB));
-        Battle2B9A60Object* new_effect = (Battle2B9A60Object*)operator new(0x98, 0);
-
-        if (new_effect != 0)
-        {
-            new_effect = (Battle2B9A60Object*)func_002B8D30((Battle2B8D30Object*)new_effect);
-        }
+        BattleFrozenDaggers* new_effect = new (0) BattleFrozenDaggers;
 
         if (new_effect != 0)
         {
@@ -203,13 +170,13 @@ void update_frozen_dagger_skill(Battle2B9A60Object2* self)
             if (slot >= 0)
             {
                 new_effect->unk8c = from_sixteenths(self->func_slotC8());
-                new_effect->unk14 = 2;
-                new_effect->unk18 = slot;
+                new_effect->pool = 2;
+                new_effect->slot = slot;
                 s32 target = self->unkb88;
-                new_effect->unk28 = self;
+                new_effect->unk28 = (BattlePeppitaActor*)self;
                 new_effect->unk2c = target;
-                new_effect->unk30 = (s32)record;
-                new_effect->func_slot1C();
+                new_effect->unk30 = (BattleIndexedData*)((s32)record);
+                new_effect->create();
                 self->unk2ec6 = 2;
                 self->unk2ec4 = slot;
                 self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)item, 2, slot);
@@ -218,7 +185,7 @@ void update_frozen_dagger_skill(Battle2B9A60Object2* self)
             {
                 if (new_effect != 0)
                 {
-                    new_effect->func_slot10();
+                    new_effect->destroy();
                     new_effect = 0;
                 }
 
@@ -226,7 +193,7 @@ void update_frozen_dagger_skill(Battle2B9A60Object2* self)
             }
         }
 
-        self->unk2ec0 = new_effect;
+        self->unk2ec0 = (BattleFrozenDaggers*)new_effect;
         self->unkcd1 = 1;
         self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;

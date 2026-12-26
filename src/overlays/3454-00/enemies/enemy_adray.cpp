@@ -38,8 +38,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
-class Battle249560Object;
-class Battle2F9920Object2;
 class Battle2FA500Object;
 class Battle2FABD0Object;
 class Battle2FABD0Object4;
@@ -47,7 +45,6 @@ class Battle2FABD0Object7;
 struct Battle2FB0C0Object;
 struct Battle2FB560Object2;
 struct Battle3ACC50Object;
-struct Battle3B4160Object;
 struct Battle3B4160Object2;
 struct Battle3C80E0Object2;
 
@@ -89,7 +86,7 @@ void BattleEnemyAdrayActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        stop_enemy_adray_placed_skill(this);
+        stop_enemy_adray_placed_skill();
         action_step++;
         void* sequencer = this->sequencer;
 
@@ -125,7 +122,7 @@ void BattleEnemyAdrayActor::update_skill_4()
             attack->power_rate = from_sixteenths(get_chain_bonus());
             add_attack_window((Battle3C8390Object2*)attack, 4, 193.0f, 267.0f);
             s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, 268.0f, 285.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
+            attack->set_all_attack_windows_resistance(0x20);
             set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0xFF);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window, 30.0f, 40.0f);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0x17A);
@@ -207,100 +204,6 @@ struct Battle2F9920Object5
     u8 unk31[0xB];
 };
 
-class Battle2F9920Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x4C];
-    void* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    BattleActor* unk334;
-    BattleEnemyAdrayActor* unk338;
-    s32 unk33c;
-    u8 unk340[0x10];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x4A];
-    s8 unk3aa;
-    u8 unk3ab[0x259];
-    s32 unk604;
-    s32 unk608;
-};
-
-class Battle2F9920Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 void battle_set_part_frame(BattlePartSet* object, float value);
 
 s32 func_00100AC0(u32 value0, s32 value1);
@@ -315,8 +218,8 @@ void BattleEnemyAdrayActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        stop_enemy_adray_placed_skill(this);
-        loop_motion_section(this, (s32)5, (s32)1, (s32)1, (s32)0);
+        stop_enemy_adray_placed_skill();
+        loop_motion_section((s32)5, (s32)1, (s32)1, (s32)0);
         action_step++;
         void* sequencer = this->sequencer;
 
@@ -345,7 +248,7 @@ void BattleEnemyAdrayActor::update_skill_3()
 
         if (effect != 0)
         {
-            loop_motion_section((BattleActor*)effect, (s32)5, (s32)1, (s32)1, (s32)0);
+            ((BattleActor*)effect)->loop_motion_section((s32)5, (s32)1, (s32)1, (s32)0);
             skill_effect.pool = settings.unk2a;
             skill_effect.slot = settings.unk28;
             skill_effect.serial = settings.unk2c;
@@ -359,28 +262,28 @@ void BattleEnemyAdrayActor::update_skill_3()
         if (!(marker < 1.0f))
         {
             battle_set_part_frame((BattlePartSet*)part_set.parts, (float)30.0f);
-            Battle2F9920Object2* effect2 = (Battle2F9920Object2*)new (0) BattleSeaGateEffect;
-            Battle2F9920Object2* effect3 = effect2;
+            BattleSeaGateEffect* effect2 = new (0) BattleSeaGateEffect;
+            BattleSeaGateEffect* effect3 = effect2;
 
             if (effect3 != 0)
             {
-                effect3->unk334 = this->target;
-                effect3->unk338 = this;
-                ((Battle2F9920Object3*)&effect3->unk290)->func_slot2C();
+                effect3->target = this->target;
+                effect3->attacker = this;
+                ((BattleEffectOwner*)&effect3->pool)->link_owner();
                 s32 index = action;
-                effect3->unk358 = 1;
-                effect3->unk35c = index;
+                effect3->attack_kind = 1;
+                effect3->attack_index = index;
                 position = this->target->position;
                 position.y = get_ground_height(&position);
                 void* records2 = &effect_records;
-                effect3->unk60 = position;
+                effect3->position = position;
                 s32 entry = battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x31);
                 s32 entry_copy = battle_copy_aligned(entry, battle_get_indexed_entry((BattleIndexedData*)records2, (s32)50) - entry);
                 bool has_failed = 1;
 
                 if (entry_copy != 0)
                 {
-                    if (effect3->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x2F),
+                    if (effect3->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x2F)),
                                              battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x30), entry_copy, 1) &
                         0xFF)
                     {
@@ -391,21 +294,21 @@ void BattleEnemyAdrayActor::update_skill_3()
 
                         if (slot >= 0)
                         {
-                            effect3->unk290 = 2;
+                            effect3->pool = 2;
                             has_failed = 0;
-                            effect3->unk294 = slot;
-                            effect3->unk3aa = 1;
-                            effect3->unk33c = func_00473390(effect3->unk50, D_3E3870);
-                            effect3->unk350 = 60.0f;
+                            effect3->slot = slot;
+                            effect3->shape_follows_node = 1;
+                            effect3->shape_node = (void*)func_00473390(effect3->model, D_3E3870);
+                            effect3->hit_interval = 60.0f;
                             add_attack_window((Battle3C8390Object2*)effect3, 4, 42.0f, 140.0f);
                             window = add_attack_window((Battle3C8390Object2*)effect3, 8, 50.0f, 75.0f);
                             s32 window2 = add_attack_window((Battle3C8390Object2*)effect3, 8, 130.0f, 160.0f);
                             set_attack_window_power_rate((Battle3C80E0Object2*)effect3, window, (float)0.5f);
                             set_attack_window_power_rate((Battle3C80E0Object2*)effect3, window2, (float)0.5f);
                             s32 entry2 = battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x3A);
-                            effect3->unk604 = battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x39);
-                            effect3->unk608 = entry2;
-                            sea_gate_effect.object = (BattleEffect*)effect3;
+                            effect3->spin_sequence = battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x39);
+                            effect3->end_sequence = entry2;
+                            sea_gate_effect.object = effect3;
                             sea_gate_effect.pool = 2;
                             sea_gate_effect.slot = slot;
                             sea_gate_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, (s32)2, slot);
@@ -415,13 +318,13 @@ void BattleEnemyAdrayActor::update_skill_3()
 
                 if (has_failed)
                 {
-                    effect3->func_slot10();
+                    effect3->destroy();
                     effect3 = 0;
                     func_00121FE0(0);
                 }
             }
 
-            sea_gate_effect.object = (BattleEffect*)effect3;
+            sea_gate_effect.object = effect3;
             action_step++;
         }
 
@@ -508,7 +411,7 @@ void BattleEnemyAdrayActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        stop_enemy_adray_placed_skill(this);
+        stop_enemy_adray_placed_skill();
         action_step++;
         void* sequencer = this->sequencer;
 
@@ -586,7 +489,7 @@ void BattleEnemyAdrayActor::update_skill_2()
             if (attack != 0)
             {
                 add_attack_window((Battle3C8390Object2*)attack, 4, 25.0f, 42.0f);
-                start_effect_sequencer((BattleGeneralAttack*)attack, (void*)battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x37), 0);
+                ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x37), 0);
                 this->titan_fist_attack.pool = settings2.unk3a;
                 this->titan_fist_attack.slot = settings2.unk38;
                 this->titan_fist_attack.serial = settings2.unk3c;
@@ -617,7 +520,7 @@ void BattleEnemyAdrayActor::update_skill_2()
                         shake.x = 30.0f;
                         shake.y = 30.0f;
                         shake.z = 30.0f;
-                        start_battle_camera_shake_at(g_battle->app->camera, &shake, (Battle249560Object*)node, 20.0f, 1.0f);
+                        start_battle_camera_shake_at(g_battle->app->camera, &shake, (LibTransform*)node, 20.0f, 1.0f);
                     }
                 }
             }
@@ -648,23 +551,22 @@ void BattleEnemyAdrayActor::update_skill_2()
 /**
  * @brief End the charge of Chaos Tide: slide on in the charge direction, let the motion run on and take the charge
  *        effect off his body.
- * @param self Enemy that acts.
  * @param distance Distance he still moves per tick.
  */
-void end_enemy_adray_charge(BattleEnemyAdrayActor* self, float distance)
+void BattleEnemyAdrayActor::end_enemy_adray_charge(float distance)
 {
-    FieldVec4A velocity = self->charge_direction;
+    FieldVec4A velocity = charge_direction;
     velocity.y = 0.0f;
     velocity.x *= distance;
     velocity.z *= distance;
-    knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
-    set_motion_hold(&self->part_set, 0);
-    resume_motion(&self->part_set);
-    BattleEffect* charge_effect = self->charge_effect.object;
+    knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+    set_motion_hold(&part_set, 0);
+    resume_motion(&part_set);
+    BattleEffect* charge_effect = this->charge_effect.object;
 
     if (charge_effect != 0)
     {
-        bool is_loaded = self->charge_effect.is_registered();
+        bool is_loaded = this->charge_effect.is_registered();
 
         if (is_loaded != 0)
         {
@@ -675,19 +577,16 @@ void end_enemy_adray_charge(BattleEnemyAdrayActor* self, float distance)
             resume_motion(&charge_effect->part_set);
         }
 
-        self->charge_effect.clear();
+        this->charge_effect.clear();
     }
 }
 
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Hit every opponent within 120 of a point and remember the place of the impact.
- * @param self Enemy that acts.
  * @param point Center of the area.
  * @return Whether anybody was hit. It is also set once the battle is over.
  */
-u8 hit_enemies_near_enemy_adray(BattleEnemyAdrayActor* self, FieldVec4A* point)
+u8 BattleEnemyAdrayActor::hit_enemies_near_enemy_adray(FieldVec4A* point)
 {
     FieldVec4A position;
     FieldVec4A direction;
@@ -698,14 +597,14 @@ u8 hit_enemies_near_enemy_adray(BattleEnemyAdrayActor* self, FieldVec4A* point)
     if (g_battle->status->phase <= 4)
     {
         BattleCharacterManager* characters = g_battle->app->characters;
-        s32 side = battle_get_side(self->target, self) & 0xFF;
+        s32 side = target->battle_get_side(this) & 0xFF;
         s32 index = 0;
 
         while (index < 0xB)
         {
             BattleActor* actor = characters->actors[index];
 
-            if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, self) & 0xFF) && !battle_actor_is_down(actor) &&
+            if (actor != 0 && (side & 0xFF) == (actor->battle_get_side(this) & 0xFF) && !actor->battle_actor_is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
                 battle_point_near_actor((Battle3ACC50Object*)point, actor, 120.0f) != 0)
             {
@@ -714,11 +613,11 @@ u8 hit_enemies_near_enemy_adray(BattleEnemyAdrayActor* self, FieldVec4A* point)
                 direction.y = 0.0f;
                 func_004CF5E0(&direction);
                 hit_position.x = point->x + 150.0f * direction.x;
-                hit_position.y = self->position.y - 100.0f;
+                hit_position.y = this->position.y - 100.0f;
                 hit_position.z = point->z + 150.0f * direction.z;
-                self->impact_position = hit_position;
+                impact_position = hit_position;
 
-                if (self->action_counter2 == 0)
+                if (action_counter2 == 0)
                 {
                     hit_flags = 0x100;
                 }
@@ -727,7 +626,7 @@ u8 hit_enemies_near_enemy_adray(BattleEnemyAdrayActor* self, FieldVec4A* point)
                     hit_flags = 0x180;
                 }
 
-                battle_apply_attack_hit(self, actor, &hit_position, 1, self->action, 0, hit_flags, 0, 0);
+                battle_apply_attack_hit(actor, &hit_position, 1, action, 0, hit_flags, 0, 0);
                 has_hit = 1;
             }
 
@@ -915,7 +814,7 @@ void BattleEnemyAdrayActor::update_skill_1()
     switch (self->action_step)
     {
     case 0:
-        stop_enemy_adray_placed_skill((BattleEnemyAdrayActor*)self);
+        ((BattleEnemyAdrayActor*)self)->stop_enemy_adray_placed_skill();
         set_motion_hold((BattlePartSet*)self->part_set.parts, 1);
         self->action_step++;
         void* sequencer = self->sequencer;
@@ -1037,7 +936,7 @@ void BattleEnemyAdrayActor::update_skill_1()
         velocity.z *= 36.0f;
         knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
         vu0_move_along_xyz(&position2, &position, &self->unk3000, 50.0f);
-        s32 has_hit = hit_enemies_near_enemy_adray((BattleEnemyAdrayActor*)self, &position2) & 0xFF;
+        s32 has_hit = ((BattleEnemyAdrayActor*)self)->hit_enemies_near_enemy_adray(&position2) & 0xFF;
         bool is_blocked = 0;
 
         if (has_hit == 0)
@@ -1071,7 +970,7 @@ void BattleEnemyAdrayActor::update_skill_1()
             settings2.unk20 = self;
             settings2.unk24 = self;
             create_effect_from_settings((Battle3AC3F0Object5*)&settings2);
-            end_enemy_adray_charge((BattleEnemyAdrayActor*)self, 0.0f);
+            ((BattleEnemyAdrayActor*)self)->end_enemy_adray_charge(0.0f);
             self->action_step++;
             return;
         }
@@ -1081,7 +980,7 @@ void BattleEnemyAdrayActor::update_skill_1()
 
         if (!(time < 30.0f))
         {
-            end_enemy_adray_charge((BattleEnemyAdrayActor*)self, 16.0f);
+            ((BattleEnemyAdrayActor*)self)->end_enemy_adray_charge(16.0f);
             self->action_step++;
             return;
         }
@@ -1108,21 +1007,20 @@ void BattleEnemyAdrayActor::update_skill_1()
 
 /**
  * @brief Stop Titan Fist or Sea Gate: release the sequence and let the attack and the gate fade.
- * @param self Enemy that acts.
  */
-void stop_enemy_adray_placed_skill(BattleEnemyAdrayActor* self)
+void BattleEnemyAdrayActor::stop_enemy_adray_placed_skill()
 {
-    void* sequencer = (void*)(s32)self->sequencer;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
-    self->titan_fist_attack.release(0.035714287f);
+    titan_fist_attack.release(0.035714287f);
 
-    self->sea_gate_effect.release(0.083333336f);
+    sea_gate_effect.release(0.083333336f);
 }
 
 struct Battle2FABD0Object6
@@ -1329,32 +1227,6 @@ public:
     s32 unk550;
 };
 
-class Battle2FABD0Object5
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 class Battle2FABD0Object7
 {
 public:
@@ -1502,7 +1374,7 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
             {
                 flight2->unk334 = (s32)self->unkb88;
                 flight2->unk338 = self;
-                ((Battle2FABD0Object5*)&flight2->unk290)->func_slot2C();
+                ((BattleEffectOwner*)&flight2->unk290)->link_owner();
                 s32 index = self->unk561;
                 flight2->unk358 = 1;
                 flight2->unk35c = index;
@@ -1552,7 +1424,7 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
                             flight2->unk39a = 1;
                             flight2->unk290 = 2;
                             flight2->unk294 = slot3;
-                            set_hit_flash((Battle3B4160Object*)&flight2->unk290, (s8)0x26, (Battle3B4160Object2*)0);
+                            ((BattleEffectOwner*)(&flight2->unk290))->set_hit_flash((s8)0x26, (Battle3B4160Object2*)0);
                             flight2->unk4f8 = 0;
                             flight2->unk4f6 = 0;
                             self->unk2fd2 = 2;
@@ -1579,7 +1451,7 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 65.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.1f);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.1f);
             self->unk570++;
         }
 
@@ -1704,32 +1576,6 @@ public:
     s32 unk500;
 };
 
-class Battle2FB0C0Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 /**
  * @brief Run the light attack for the middle distance: turn to the target and shoot a flight from the hand.
  * @param self Enemy that acts.
@@ -1777,7 +1623,7 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 35.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.1f);
+            self->battle_actor_turn_to_actor(self->target, 0.1f);
             self->action_step++;
         }
 
@@ -1791,7 +1637,7 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
             {
                 flight->unk334 = self->target;
                 flight->unk338 = self;
-                ((Battle2FB0C0Object3*)&flight->unk290)->func_slot2C();
+                ((BattleEffectOwner*)&flight->unk290)->link_owner();
                 s32 action = self->action;
                 flight->unk358 = 1;
                 flight->unk35c = action;
@@ -1845,7 +1691,7 @@ void update_enemy_adray_middle_light_attack(Battle2FB0C0Object5* self)
                             flight->unk39a = 1;
                             flight->unk290 = 2;
                             flight->unk294 = slot;
-                            set_hit_flash((Battle3B4160Object*)&flight->unk290, 20, 0);
+                            ((BattleEffectOwner*)(&flight->unk290))->set_hit_flash(20, 0);
                             has_failed = 0;
                             resident_sound_play_at(g_sound, 530, self->sound_emitter, 0, 0, 0x7F, 0x1F40);
                         }
@@ -2006,7 +1852,7 @@ void BattleEnemyAdrayActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Create the actor with empty effect handles. */

@@ -11,6 +11,7 @@
 #include "overlays/3454-00/interface/data_read_manager.h"
 #include "overlays/3454-00/magic/magic_kernel.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/battle_script.h"
 
 struct Battle2645D0Object
 {
@@ -100,15 +101,6 @@ void update_magic_manager(Battle2645D0Object* self)
     } while (slot < 4);
 }
 
-struct Battle264740Object
-{
-    u8 unk00[0x10];
-    s32 unk10;
-    u8 unk14[0x78];
-    Battle264740Object2* unk8c[4];
-    s8 unk9c[1];
-};
-
 struct Battle264740Object2Bitsd6
 {
     u8 bit0 : 2;
@@ -128,20 +120,19 @@ struct Battle264740Object2
 
 /**
  * @brief Free a magic slot.
- * @param self Magic manager.
  * @param slot Slot to free, from 0 to 3.
  */
-void release_magic_slot(Battle264740Object* self, s32 slot)
+void BattleMagicManager::release_magic_slot(s32 slot)
 {
     if (slot > 3 || slot < 0)
     {
         return;
     }
 
-    if (self->unk10 != 0)
+    if ((s32)owner != 0)
     {
-        self->unk8c[slot]->unkd6_bits.bit2 = 0;
-        self->unk9c[slot] = 0;
+        ((Battle264740Object2*)scripts[slot])->unkd6_bits.bit2 = 0;
+        unk9c[slot] = 0;
     }
 }
 
@@ -338,7 +329,7 @@ s32 start_magic(Battle2647C0Object3* self, s32 kind, void* caster, void* targets
     if (kind == 0x11)
     {
         camera = g_battle->app->camera;
-        set_camera_mode((Battle2492C0Object6*)camera, 0x11, 0);
+        camera->set_camera_mode(0x11, 0);
         camera->mode_time_left = 540.0f;
         camera->swing_distance = 4000.0f;
     }
@@ -648,12 +639,6 @@ s32 read_magic_settings(s32 unused, s32 symbol, Battle264D50Object2* settings)
     return 1;
 }
 
-struct Battle264E00Object
-{
-    u8 unk00[0x8C];
-    Battle264E00Object2* unk8c[1];
-};
-
 struct Battle264E00Object2
 {
     u8 unk00[0xD4];
@@ -662,14 +647,13 @@ struct Battle264E00Object2
 
 /**
  * @brief Return whether none of the four magic scripts is at work.
- * @param self Magic manager.
  * @return 1 if all are idle, otherwise 0.
  */
-s32 are_magic_scripts_idle(Battle264E00Object* self)
+s32 BattleMagicManager::are_magic_scripts_idle()
 {
     for (s32 i = 0; i < 4; i++)
     {
-        u8 step = self->unk8c[i]->unkd4;
+        u8 step = ((Battle264E00Object2*)scripts[i])->unkd4;
 
         if (step != 0 && step != 4)
         {
@@ -697,70 +681,22 @@ public:
     virtual void func_slot10();
 };
 
-/**
- * @brief Destroy the four magic scripts, then the manager.
- * @param self Magic manager, or null.
- * @param should_free Positive to free the manager as well.
- * @return The manager.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_magic_manager(Battle264E50Object2* self, s16 should_free)
+/** @brief Destroy the four magic scripts, then the manager. */
+BattleMagicManager::~BattleMagicManager()
 {
-    if (self != 0)
+    Battle264E50Object2* self = (Battle264E50Object2*)this;
+    for (s32 i = 0; i < 4; i++)
     {
-        self->unk00 = (s32)D_15EF70;
+        Battle264E50Object* script = self->unk8c[i];
 
-        for (s32 i = 0; i < 4; i++)
+        if (script != 0)
         {
-            Battle264E50Object* script = self->unk8c[i];
-
-            if (script != 0)
-            {
-                lib_object_detach_owner(script);
-                self->unk8c[i]->func_slot10();
-                self->unk8c[i] = 0;
-            }
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15BE60;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE50;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE40;
-                }
-            }
-        }
-
-        if (should_free > 0)
-        {
-            operator delete(self);
+            lib_object_detach_owner(script);
+            self->unk8c[i]->func_slot10();
+            self->unk8c[i] = 0;
         }
     }
-
-    return self;
 }
-
-struct Battle264F40Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    u8 unk18[0x84];
-    s8 unk9c[4];
-    s8 unka0[1];
-};
 
 struct Battle264F40Object
 {
@@ -774,32 +710,17 @@ void* func_00100AC0(s32 value0, s32 value1);
 
 /**
  * @brief Construct the magic manager and its four scripts.
- * @param self Manager to construct.
  * @param file_reader Reader that loads the magic files.
- * @return The manager.
  */
-s32 construct_magic_manager(Battle264F40Object3* self, s32 file_reader)
+BattleMagicManager::BattleMagicManager(s32 file_reader)
 {
-    self->unk00 = (s32)D_15BE40;
-    self->unk00 = (s32)D_15BE50;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_15BE60;
-    self->unk0e = 0;
+    BattleMagicManager* self = (BattleMagicManager*)this;
     s32 base_offset = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15EF70;
-    self->unk14 = file_reader;
+    self->unk14 = (void*)file_reader;
 
     for (s32 i = 0; i < 4; i++)
     {
-        void* script = func_00100AC0(0x2E0, 0);
-
-        if (script != 0)
-        {
-            script = func_00380E40((Battle380960Object*)script);
-        }
+        void* script = new (0) BattleMagicScript;
 
         Battle264F40Object* slot = (Battle264F40Object*)((s32)self + (base_offset + i * 4));
         slot->unk8c = (s32)script;
@@ -810,5 +731,4 @@ s32 construct_magic_manager(Battle264F40Object3* self, s32 file_reader)
     }
 
     func_00121FE0(0);
-    return (s32)self;
 }

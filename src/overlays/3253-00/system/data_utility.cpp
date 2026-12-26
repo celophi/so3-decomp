@@ -66,7 +66,7 @@ struct Battle1E7F00Object12
     float unkb0;
     float unkb4;
     u8 unkb8[0x10];
-    BattleData_18* unkd0;
+    BattleApp* unkd0;
     u8 unkd4[0x8];
     s32 unkdc;
     u8 unke0[0x2C];
@@ -253,34 +253,34 @@ public:
     u8 unk531[0x2];
     u8 unk533;
     u8 unk534[0x10];
-    union
-    {
-        u8 unk544;
-        Battle1E7F00Object6Bits544 unk544_bits;
-    };
-    u8 flag545;
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 bit4 : 4;
+    u8 slows_in_air;
 
-    u8 flag546;
+    u8 is_ready;
 
-    u8 flag547;
+    u8 touches_ground;
 
-    u8 flag548;
+    u8 ignores_gravity;
 
-    u8 flag549;
+    u8 skips_state_update;
 
-    u8 flag54a;
+    u8 has_vanished;
 
-    u8 flag54b;
+    u8 unk545_2;
 
-    u8 flag54c;
+    u8 aligns_to_model;
 
-    u8 flag54d;
+    u8 is_landing;
 
-    u8 flag54e;
+    u8 fades_when_blocking_view;
 
-    u8 flag54f;
+    u8 snaps_to_standing;
 
-    u8 flag550;
+    u8 was_restarted;
     u8 unk546[0xB];
     s8 unk553;
     u8 unk554[0x4];
@@ -515,8 +515,8 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         if (actor->unkf14 != 0)
         {
             actor->unk530 = 0;
-            actor->flag548 = 1;
-            actor->flag549 = 1;
+            actor->ignores_gravity = 1;
+            actor->skips_state_update = 1;
         }
         else if (actor->unk6a8 > 0.0f)
         {
@@ -710,7 +710,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     find_face_parts((Battle2A2070Object3*)actor);
     create_actor_aura((Battle2A2190Object2*)actor);
     battle_effect_body_set_visible((BattleEffectBody*)actor, 0);
-    actor->flag546 = 1;
+    actor->is_ready = 1;
     FieldVec4A position;
     find_free_place(actor, &position, 1, 1, 0, 1, 60.0f);
     actor->unk60 = position;

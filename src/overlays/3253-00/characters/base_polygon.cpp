@@ -8,42 +8,6 @@
 #include "overlays/3253-00/characters/debug_label.h"
 #include "sdk/main/libc_guess_0013C948.h"
 
-class Battle2703A0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(void* object0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* object0);
-};
-
 /** @brief Draw the label while the debug option for it is on. */
 void BattleDebugLabel::update()
 {
@@ -64,13 +28,13 @@ void BattleModelObject::update()
 {
     if (model != 0)
     {
-        Battle2703A0Object* root = (Battle2703A0Object*)sound_emitter;
+        LibTransform* root = (LibTransform*)sound_emitter;
 
         if (root != 0)
         {
-            root->func_slot34(&rotation);
-            ((Battle2703A0Object*)sound_emitter)->func_slot44(&model_scale);
-            ((Battle2703A0Object*)sound_emitter)->func_slot20(&position);
+            root->set_orientation((const LibVector4*)&rotation);
+            ((LibTransform*)sound_emitter)->set_scale_vector((const LibVector4*)&model_scale);
+            ((LibTransform*)sound_emitter)->set_translation_vector((const LibVector4*)&position);
         }
     }
 }
@@ -115,20 +79,15 @@ class Battle2705C0Object5;
 struct Battle270810Object2;
 struct Battle270810Object7;
 struct Battle270810Object8;
-class Battle270B40Object;
-struct Battle270B40Object10;
 class Battle270B40Object6;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
 struct Battle270F90Object;
 struct Battle271160Object;
 struct Battle271330Object10;
-struct Battle271330Object2;
 struct Battle271330Object3;
 struct Battle2716B0Object;
 class Battle2716B0Object6;
-class Battle272160Object3;
-
 extern u8 D_15E450[];
 extern u8 D_3E15F0[];
 extern u8 D_51DE70[];
@@ -803,58 +762,14 @@ public:
     virtual void func_slot1C();
 
     u8 unk04[0x4C];
-    Battle270B40Object10* unk50;
+    BattleScene* unk50;
     u8 unk54[0x4];
     BattleDebugLabel* unk58;
-    Battle270B40Object* unk5c;
+    LibTransform* unk5c;
     u8 unk60[16];
     u8 unk70[32];
     u8 unk90[48];
     u8 unkc0;
-};
-
-struct Battle270B40Object10
-{
-    u8 unk00[0x24];
-    Battle270B40Object6* unk24;
-    u8 unk28[0x89];
-    s8 unkb1;
-};
-
-class Battle270B40Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
 };
 
 class Battle270B40Object6
@@ -1022,7 +937,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
             render_list->func_slot2C((s32)render_list, (s32)node, -1);
         }
 
-        self->unk50->unk24 = render_list;
+        self->unk50->renderer = (LibRenderer*)render_list;
 
         if (list != 0)
         {
@@ -1057,11 +972,11 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
         lights->ambient.z = blue;
     }
 
-    self->unk5c = (Battle270B40Object*)func_004A0D10(self->unk50, D_3E15F0);
+    self->unk5c = (LibTransform*)func_004A0D10(self->unk50, D_3E15F0);
     self->func_slot1C();
-    self->unk5c->func_slot34((s32)self->unk90);
-    self->unk5c->func_slot44((s32)self->unk70);
-    self->unk5c->func_slot20((s32)self->unk60);
+    self->unk5c->set_orientation((const LibVector4*)((s32)self->unk90));
+    self->unk5c->set_scale_vector((const LibVector4*)((s32)self->unk70));
+    self->unk5c->set_translation_vector((const LibVector4*)((s32)self->unk60));
     self->unk58 = new (303, D_3E15E0) BattleDebugLabel;
     self->unk58->followed = (void*)func_004A1120(self->unk50, 0);
     g_update_list->append_node(self->unk58, LibUpdateList::DEFAULT_NODE_KIND);
@@ -1166,7 +1081,7 @@ void release_battle_model(BattleModelObject* self)
         ((LibScene*)self->model)->lib_update_renderable_entries();
     }
 
-    BattleScene* model = (BattleScene*)self->model;
+    BattleScene* model = self->model;
 
     delete model;
 

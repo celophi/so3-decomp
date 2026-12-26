@@ -2,19 +2,29 @@
 #define SO3_OVERLAYS_3454_00_EFFECTS_LASER_OBJECT_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_emitters.h"
 
 struct Battle3A5550Object3;
 struct Battle3A5C30Object2;
 class FieldVec4A;
-class FieldVec4A;
 struct FieldArgumentStore12;
 
-/**
- * @brief Construct a laser emitter without a model.
- * @param self Emitter to construct.
- * @return The emitter.
- */
-void* func_003A4C10(FieldArgumentStore12* self);
+/** Emitter that draws laser beams, with vtable D_16EB10 in main data. */
+class BattleLaserEmitter : public BattleImageModelOwner
+{
+public:
+    BattleLaserEmitter();
+
+    virtual ~BattleLaserEmitter();
+
+    /** Create the laser model and its particle grid from the settings and add the model to the effect manager. */
+    virtual s32 create_model(const void* settings);
+
+    /** Fill in the default settings of a laser emitter. */
+    virtual void set_default_settings(void* settings);
+
+
+};
 
 /**
  * @brief Put all points of a new laser trail on its start position.

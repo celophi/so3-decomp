@@ -11,7 +11,7 @@
 
 class BattleCannonShieldEffect;
 class BattleCannonShieldMissile;
-class BattleClass170350;
+class BattleBurstEffect;
 class BattleRogerActor;
 struct Battle2C74B0Object3;
 
@@ -71,21 +71,21 @@ public:
     s32 explosion_shape_data;
     s32 explosion_shape_size;
     BattleRootParticle* trail_particles;
-    BattleClass170350* burst_effect;
+    BattleBurstEffect* burst_effect;
     BattleCannonShieldMissile* missiles[9];
     u8 unk4b8[0x8];
 };
 
 /** Battle object with vtable D_16A0E0 in main data. */
-class BattleClass170350 : public BattleModelEffect
+class BattleBurstEffect : public BattleModelEffect
 {
 public:
-    BattleClass170350()
+    BattleBurstEffect()
     {
         bursts = 0;
     }
 
-    virtual ~BattleClass170350();
+    virtual ~BattleBurstEffect();
 
     virtual void update();
 
@@ -94,10 +94,10 @@ public:
 };
 
 /** Battle list node with vtable D_15B0C0 in main data. */
-class BattleClass15FA70 : public LibListSentinel
+class BattleParticleBurst : public LibListSentinel
 {
 public:
-    BattleClass15FA70()
+    BattleParticleBurst()
     {
         unk24 = 0;
         unk30 = 0;
@@ -105,7 +105,7 @@ public:
         unk4c = 0;
     }
 
-    virtual ~BattleClass15FA70();
+    virtual ~BattleParticleBurst();
 
     FieldVec4A unk10;
     float unk20;

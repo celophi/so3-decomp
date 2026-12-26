@@ -185,22 +185,12 @@ void BattleSootieActor::update_skill_1()
     battle_enemy_update_action(this);
 }
 
-struct Battle33A8E0Object2
-{
-    u8 unk00[0x9C];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /** @brief Keep the explosion at the enemy and defeat the enemy when it goes off. The party gets no reward. */
 void BattleSootieActor::update()
 {
     FieldVec4A joint_position;
 
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8)
         {
@@ -214,10 +204,10 @@ void BattleSootieActor::update()
                 }
                 else
                 {
-                    Battle33A8E0Object2* emitter = (Battle33A8E0Object2*)sound_emitter;
-                    joint_position.x = emitter->unk9c;
-                    joint_position.y = emitter->unkac;
-                    joint_position.z = emitter->unkbc;
+                    LibTransform* emitter = (LibTransform*)sound_emitter;
+                    joint_position.x = emitter->transform.m[0][3];
+                    joint_position.y = emitter->transform.m[1][3];
+                    joint_position.z = emitter->transform.m[2][3];
                     joint_position.w = 1.0f;
                     self_destruct_attack.object->position = joint_position;
                     BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[20] + 40);

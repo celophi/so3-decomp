@@ -23,8 +23,6 @@ struct BattleIndexedDataBlock;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle2492C0Object6;
-struct Battle2E38C0Object7;
 class Battle2E5FF0Object4;
 class Battle2E6C20Object5;
 class Battle2E71A0Object4;
@@ -171,7 +169,7 @@ public:
     u8 unk04[0x4C];
     void* unk50;
     u8 unk54[0x4];
-    Battle2E38C0Object7* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[48];
     u8 unk90[352];
@@ -286,12 +284,6 @@ public:
     s8 unk458;
     u8 unk459[0x17];
     s32 unk470;
-};
-
-struct Battle2E38C0Object7
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
 };
 
 /**
@@ -423,7 +415,7 @@ void update_albel_kikousyou(Battle2E38C0Object5* self)
                     position.z = node->unkbc;
                     position.w = 1.0f;
                     palm->unk60 = position;
-                    palm->unk90 = rotation = self->unk58->unk30;
+                    palm->unk90 = rotation = *(FieldVec4A*)&self->unk58->orientation;
                     palm_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
                     shape_start = battle_get_indexed_entry((BattleIndexedData*)palm_data, 4);
                     shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)palm_data, 5) - shape_start);

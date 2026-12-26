@@ -7,6 +7,8 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
+class BattleEnchantWeaponEffect;
+
 class Battle2B4BD0Object;
 struct Battle2B54D0Object;
 class LibColorModel;
@@ -47,7 +49,7 @@ public:
     float strayer_void_timer;
     u8 unk2f00[0xC];
     LibColorModel* sword_shape;
-    void* enchant_effect;
+    BattleEnchantWeaponEffect* enchant_effect;
     s32 enchant_effect_slot;
     s32 enchant_effect_serial;
     s32 enchant_elements;

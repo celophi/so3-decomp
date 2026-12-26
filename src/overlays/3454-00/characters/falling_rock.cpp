@@ -15,15 +15,14 @@
 
 /**
  * @brief Play the sound of an item ball that hits a falling rock.
- * @param self Falling rock.
  * @param where Position of the rock.
  * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
  */
-void on_rock_hit_ball(BattleFallingRock* self, s32 where, s32 ball_kind)
+void BattleFallingRock::on_rock_hit_ball(s32 where, s32 ball_kind)
 {
     if (ball_kind == 2)
     {
-        resident_sound_play_at(g_sound, 0x255, (LibTransform*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x255, (LibTransform*)(s32)sound_emitter, 0, 0, 0x7F, 0);
     }
 }
 
@@ -58,7 +57,7 @@ void on_rock_hit_ground(Battle2662B0Object* self, FieldVec4A* position)
         FieldVec4A shake;
         FieldVec4A start = *position;
         position->y += self->unk480;
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&start, 0, self->unk480);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&start, 0, self->unk480);
 
         if (self->unk4f8 == 0)
         {
@@ -122,7 +121,7 @@ s32 on_rock_hit_actor(Battle266400Object* self, BattleActor* actor)
     s32 damage = (max_hp / 16 - 1) * percentage / 100 + 1;
     apply_item_change((s32)self->unk460, actor, damage, 0, &direction, 2, 0);
 
-    if (is_actor_invincible(actor) == 0)
+    if (actor->is_actor_invincible() == 0)
     {
         resident_sound_play_at(g_sound, 0x191, self->unk58, 0, 0, 0x7F, 0);
     }

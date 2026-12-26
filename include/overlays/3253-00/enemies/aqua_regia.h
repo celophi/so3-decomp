@@ -6,6 +6,8 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 
+struct Battle2AAA10Object;
+
 class BattleGeneralAttack;
 
 /** Battle object with vtable D_164000 in main data. */
@@ -51,7 +53,7 @@ public:
     u8 holds_actor;
     u8 phase;
     u8 unk602[0x2];
-    void* held_actor;
+    Battle2AAA10Object* held_actor;
     void* released_actor;
     void* spinning_node;
     float spin_angle;

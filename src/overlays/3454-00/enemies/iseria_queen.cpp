@@ -1,5 +1,6 @@
 #include "overlays/3454-00/enemies/iseria_queen.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -49,10 +50,7 @@ struct Battle290B90Object;
 struct Battle2AAA10Object;
 struct Battle31ADB0Object3;
 class Battle31AFF0Object;
-class Battle31AFF0Object3;
 struct Battle31AFF0Object4;
-struct Battle31AFF0Object5;
-struct Battle31AFF0Object6;
 struct Battle31B310Object3;
 class Battle31B310Object5;
 class Battle31B480Object3;
@@ -73,7 +71,6 @@ class Battle31D710Object10;
 class Battle31D710Object11;
 struct Battle31D710Object6;
 struct Battle31D710Object9;
-struct Battle3B5EA0Object;
 class Battle3C6D60Object5;
 
 extern Battle31C900Object5* D_1B6180;
@@ -176,32 +173,31 @@ void BattleIseriaQueenLaser::update()
 
 /**
  * @brief Start a skill. Binding Field is refused while the last field is still there.
- * @param self Enemy that acts.
  * @param action Action number of the skill.
  * @param target Target of the skill.
  * @param unused Not used.
  */
-void start_iseria_queen_skill(BattleIseriaQueenActor* self, s32 action, s32 target, s32 unused)
+void BattleIseriaQueenActor::start_iseria_queen_skill(s32 action, s32 target, s32 unused)
 {
     if (action == 0x13)
     {
-        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->binding_field.pool, self->binding_field.slot,
-                                      self->binding_field.serial) &
+        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, binding_field.pool, binding_field.slot,
+                                      binding_field.serial) &
               0xFF))
         {
-            self->binding_field.slot = -1;
-            self->binding_field.serial = -1;
-            self->binding_field.pool = -1;
-            self->binding_field.object = 0;
+            binding_field.slot = -1;
+            binding_field.serial = -1;
+            binding_field.pool = -1;
+            binding_field.object = 0;
         }
 
-        if (is_other_object(self->binding_field.object, 0) != 0)
+        if (is_other_object(binding_field.object, 0) != 0)
         {
             return;
         }
     }
 
-    start_enemy_skill((Battle27E740Object2*)self, action, (BattleActor*)target);
+    start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)target);
 }
 
 struct Battle31AFF0Object7
@@ -278,83 +274,6 @@ public:
     float unkbc;
 };
 
-struct Battle31AFF0Object5
-{
-    u8 unk00[0x78];
-    Battle31AFF0Object6* unk78[1];
-};
-
-struct Battle31AFF0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x21C];
-    Battle31AFF0Object3* unk28c;
-    u8 unk290[0x290];
-    float unk520;
-};
-
-class Battle31AFF0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Hit every player character near a star, measured on the ground.
  * @param self Enemy that acts.
@@ -367,9 +286,9 @@ void hit_actors_near_star(Battle31AFF0Object4* self, s32 star, s32 attack_kind, 
 {
     float radius;
     s32 star_index;
-    Battle31AFF0Object5* characters;
+    BattleCharacterManager* characters;
     s32 index;
-    Battle31AFF0Object6* actor;
+    BattleActor* actor;
     FieldVec4A node_position;
     FieldVec4A direction;
     FieldVec4A node_position2;
@@ -395,45 +314,45 @@ void hit_actors_near_star(Battle31AFF0Object4* self, s32 star, s32 attack_kind, 
     node_position.y = 0.0f;
     node_position.w = 1.0f;
 
-    characters = (Battle31AFF0Object5*)battle->app->characters;
+    characters = (BattleCharacterManager*)battle->app->characters;
 
     radius = range + self->unk520;
 
     while (index < 0xB)
     {
-        actor = characters->unk78[index];
+        actor = (BattleActor*)characters->actors[index];
 
-        if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+        if (actor != 0 && actor->battle_get_side(0) == 0 && !actor->battle_actor_is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor))
         {
-            direction = actor->unk60;
+            direction = actor->position;
             direction.y = 0.0f;
             subtract_xyz(&direction, &direction, &node_position);
             float distance = vector_length(&direction);
-            distance -= radius + actor->unk520;
+            distance -= radius + actor->radius;
 
             if (distance < 0.0f)
             {
                 func_004CF5E0(&direction);
-                float radius2 = actor->unk520;
+                float radius2 = actor->radius;
                 direction.x *= radius2;
                 direction.y *= radius2;
                 direction.z *= radius2;
                 direction.w *= radius2;
                 direction2 = direction;
-                Battle31AFF0Object3* body_node = actor->unk28c;
+                LibTransform* body_node = actor->body_joint;
 
-                if (body_node->unk61 == 0)
+                if (body_node->matrix_ready == 0)
                 {
-                    body_node->func_slot60();
+                    body_node->update_transform_matrix();
                 }
 
-                node_position2.x = body_node->unk9c;
-                node_position2.y = body_node->unkac;
-                node_position2.z = body_node->unkbc;
+                node_position2.x = body_node->transform.m[0][3];
+                node_position2.y = body_node->transform.m[1][3];
+                node_position2.z = body_node->transform.m[2][3];
                 node_position2.w = 1.0f;
                 add_xyz(&direction, &direction, &node_position2);
-                battle_apply_attack_hit(self, actor, &direction, attack_kind, attack_index, 0, 0x100, 0, 0);
+                ((BattleActor*)self)->battle_apply_attack_hit(actor, &direction, attack_kind, attack_index, 0, 0x100, 0, 0);
                 self->unk600[index]++;
                 self->unk3048[star_index] = 30.0f;
             }
@@ -530,15 +449,15 @@ void create_star_explosion(Battle31B310Object3* self, s32 star)
     ground_position.y = part->unkac;
     ground_position.z = part->unkbc;
     ground_position.w = 1.0f;
-    battle_sample_ground_height((BattleStage*)(Battle265660Object2*)(g_battle->app->stage_holder->stage), &ground_position,
+    ((BattleStage*)((Battle265660Object2*)(g_battle->app->stage_holder->stage)))->battle_sample_ground_height(&ground_position,
                                 (Battle265660Object3*)&ground_position.y);
     ground_position.y -= 10.0f;
-    BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E2F00, 4,
+    BattleGeneralAttack* attack = (BattleGeneralAttack*)((BattleEnemyActor*)self)->battle_enemy_create_attack((Battle27BF90Object6*)D_3E2F00, 4,
                                                                                    (Battle27BF90Object7*)&ground_position, 0, 0, 0, 0.0f);
 
     if (attack != 0)
     {
-        set_attack_windows_enabled(attack, 0);
+        attack->set_attack_windows_enabled(0);
         attack->window_count = 0;
         add_attack_window((Battle3C8390Object2*)attack, 4, 5.0f, 55.0f);
         set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, 0x187);
@@ -642,32 +561,6 @@ struct Battle31B480Object6
     u8 unkb8c[0x134];
     u8 unkcc0[8952];
     Battle31B480Object9 unk2fb8[1];
-};
-
-class Battle31B480Object2
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
 };
 
 struct Battle31B480Object7
@@ -774,12 +667,12 @@ s32 shoot_iseria_queen_laser(Battle31B480Object6* self, s32 from_star, s32 to_st
     {
         laser2->unk174 = self->unkb88;
         laser2->unk178 = self;
-        ((Battle31B480Object2*)&laser2->unkd0)->func_slot2C();
+        ((BattleEffectOwner*)&laser2->unkd0)->link_owner();
         laser2->unk280 = self;
         s32 action = self->unk561;
         laser2->unk198 = 1;
         laser2->unk19c = action;
-        set_hit_flash((Battle3B4160Object*)&laser2->unkd0, 0x21, 0);
+        ((BattleEffectOwner*)(&laser2->unkd0))->set_hit_flash(0x21, 0);
         laser2->unk288 = to_star;
         laser2->unk278 = 1;
         laser2->unk190 = 42.0f;
@@ -886,27 +779,6 @@ s32 shoot_iseria_queen_laser(Battle31B480Object6* self, s32 from_star, s32 to_st
 
     return (s32)laser2;
 }
-
-struct Battle31B8F0Layer
-{
-    FieldVec4A start_size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    FieldVec4A offset;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle31B8F0Particles
-{
-    Battle31B8F0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
 
 struct Battle31B8F0Shape
 {
@@ -1017,8 +889,8 @@ struct Battle31B8F0Object
 void create_star_wave(Battle31B8F0Object* self, s32 kind, s32 star, FieldVec4A* position, float first_height, float second_height)
 {
     Battle31B8F0Shapes shapes = D_3DDA80;
-    Battle31B8F0Particles particles;
-    Battle31B8F0Layer* layers = particles.layers;
+    BattleMultiWaveSettings particles;
+    BattleWaveRing* layers = particles.rings;
 
     if (star < 0)
     {
@@ -1046,41 +918,41 @@ void create_star_wave(Battle31B8F0Object* self, s32 kind, s32 star, FieldVec4A* 
     }
 
     Battle31B8F0Shape* shape = &shapes.entries[kind];
-    layers[0].offset.x = shape->unk10;
-    layers[0].offset.y = shape->unk14;
+    layers[0].alpha_speed = shape->unk10;
+    layers[0].alpha_acceleration = shape->unk14;
     layers[0].color = 0x70FFFFFF;
-    layers[0].offset.w = 0.0f;
-    layers[0].offset.z = first_height;
+    layers[0].height = 0.0f;
+    layers[0].radius = first_height;
     float first_start = shape->unk00;
-    layers[0].start_size.x = first_start;
-    layers[0].start_size.y = first_start;
-    layers[0].start_size.z = 0.0f;
-    layers[0].start_size.w = 0.0f;
+    layers[0].velocity.x = first_start;
+    layers[0].velocity.y = first_start;
+    layers[0].velocity.z = 0.0f;
+    layers[0].velocity.w = 0.0f;
     float end = shape->unk04;
-    layers[0].end_size.x = end;
-    layers[0].end_size.y = end;
-    layers[0].end_size.z = 0.0f;
-    layers[0].end_size.w = 0.0f;
-    layers[1].offset.x = shape->unk10;
-    layers[1].offset.y = shape->unk14;
+    layers[0].acceleration.x = end;
+    layers[0].acceleration.y = end;
+    layers[0].acceleration.z = 0.0f;
+    layers[0].acceleration.w = 0.0f;
+    layers[1].alpha_speed = shape->unk10;
+    layers[1].alpha_acceleration = shape->unk14;
     layers[1].color = 0x10FFFFFF;
-    layers[1].offset.w = 0.0f;
-    layers[1].offset.z = second_height;
+    layers[1].height = 0.0f;
+    layers[1].radius = second_height;
     float second_start = shape->unk08;
-    layers[1].start_size.x = second_start;
-    layers[1].start_size.y = second_start;
-    layers[1].start_size.z = 0.0f;
-    layers[1].start_size.w = 0.0f;
+    layers[1].velocity.x = second_start;
+    layers[1].velocity.y = second_start;
+    layers[1].velocity.z = 0.0f;
+    layers[1].velocity.w = 0.0f;
     float second_end = shape->unk0c;
-    layers[1].end_size.x = second_end;
-    layers[1].end_size.y = second_end;
-    layers[1].end_size.z = 0.0f;
-    layers[1].end_size.w = 0.0f;
-    particles.unkb0 = 0x24;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    battle_create_multi_wave((Battle39FAD0Object6*)&particles, 0, 0);
+    layers[1].acceleration.x = second_end;
+    layers[1].acceleration.y = second_end;
+    layers[1].acceleration.z = 0.0f;
+    layers[1].acceleration.w = 0.0f;
+    particles.segment_count = 0x24;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    battle_create_multi_wave(&particles, 0, 0);
 }
 
 /**
@@ -1097,7 +969,7 @@ void BattleIseriaQueenActor::record_damage_dealt(void* hit_actor, s32 attack_kin
 {
     if (attack_kind == 1 && attack_index == 0x13)
     {
-        if (get_actor_disable_flags((BattleActor*)(Battle290B90Object*)hit_actor) == 0)
+        if (((BattleActor*)((Battle290B90Object*)hit_actor))->get_actor_disable_flags() == 0)
         {
             if (is_guarded == 0)
             {
@@ -1118,13 +990,6 @@ void BattleIseriaQueenActor::record_damage_dealt(void* hit_actor, s32 attack_kin
         binding_result = -1;
     }
 }
-
-struct Battle31BBD0Slots
-{
-    s32 unk00[8];
-    u8 unk20[0x3];
-    u8 unk23;
-};
 
 struct Battle31BBD0Names
 {
@@ -1248,7 +1113,7 @@ void BattleIseriaQueenActor::update_skill_3()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2F20, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2F20, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -1258,8 +1123,8 @@ void BattleIseriaQueenActor::update_skill_3()
             attack->shape_follows_node = 1;
             attack->shape_node = (void*)func_00473390(attack->model, D_3E3860);
             Battle31BBD0Names node_names = D_3DDA70;
-            Battle31BBD0Slots* slots = (Battle31BBD0Slots*)this->attack.object->part_set.parts;
-            s32 animation_file = slots->unk00[slots->unk23];
+            BattlePartSet* slots = (BattlePartSet*)this->attack.object->part_set.parts;
+            s32 animation_file = (int)slots->parts[slots->index];
 
             for (s32 i = 0; i < 3; i++)
             {
@@ -1274,7 +1139,7 @@ void BattleIseriaQueenActor::update_skill_3()
                 judgment_key_times[i] = 0.0f;
             }
 
-            skill_sequencer = (s32)start_actor_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x2E));
+            skill_sequencer = (s32)start_actor_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2E));
         }
         else
         {
@@ -1287,7 +1152,7 @@ void BattleIseriaQueenActor::update_skill_3()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 
     if (is_other_object(this->attack.get(), 0) != 0)
     {
@@ -1429,8 +1294,6 @@ s32 func_00100AC0(u32 value0, s32 value1);
 
 void* func_0024FFF0(Battle24FFF0Object* self);
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Subtract one position from another; w stays the one of the first.
  */
@@ -1468,8 +1331,8 @@ void BattleIseriaQueenActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        battle_enemy_play_voice(this, 0x1613);
-        loop_motion_section(this, (s32)0x3E7, (s32)3, (s32)3, (s32)0);
+        battle_enemy_play_voice(0x1613);
+        loop_motion_section((s32)0x3E7, (s32)3, (s32)3, (s32)0);
         action_step++;
         action_counter2 = 0;
         break;
@@ -1478,7 +1341,7 @@ void BattleIseriaQueenActor::update_skill_2()
 
         if (!(marker < 3.0f))
         {
-            this->binding_field.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2F10, (s32)4,
+            this->binding_field.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2F10, (s32)4,
                                                                                         (Battle27BF90Object7*)&this->target->position, (Battle27BF90Object8*)0,
                                                                                         (s32)model, (Battle27BF90Object9*)&this->binding_field.slot, (float)0.0f);
 
@@ -1496,7 +1359,7 @@ void BattleIseriaQueenActor::update_skill_2()
             {
                 cylinder_node = (void*)func_00473390(binding_field->model, D_3E3C18);
                 wave_node = (void*)func_00473390((this->binding_field.object)->model, D_3E3C28);
-                allocate_sound_slots((Battle3B5AC0Object2*)&(this->binding_field.object)->unk290, 2);
+                ((BattleEffectOwner*)(&(this->binding_field.object)->pool))->allocate_sound_slots(2);
                 s32 sound = resident_sound_play_at(g_sound, 0x1A, (this->binding_field.object)->sound_emitter, 0, 0, 40, 0);
                 Battle31BF90Object3* sounds = (Battle31BF90Object3*)(this->binding_field.object)->sounds;
 
@@ -1531,7 +1394,7 @@ void BattleIseriaQueenActor::update_skill_2()
     case 2:
         if (binding_result != 0)
         {
-            loop_motion_section(this, (s32)0, (s32)3, (s32)3, (s32)0);
+            loop_motion_section((s32)0, (s32)3, (s32)3, (s32)0);
 
             if (binding_result == 1)
             {
@@ -1580,7 +1443,7 @@ void BattleIseriaQueenActor::update_skill_2()
 
                 if (is_other_object(binding_field3, 0) != 0)
                 {
-                    loop_motion_section((BattleActor*)binding_field3, (s32)3, (s32)1, (s32)1, (s32)0);
+                    ((BattleActor*)binding_field3)->loop_motion_section((s32)3, (s32)1, (s32)1, (s32)0);
                 }
 
                 if (binding_result == 1)
@@ -1689,7 +1552,7 @@ void BattleIseriaQueenActor::update_skill_2()
             direction.x = -1.0f;
             const void* local_direction = &direction;
             vu0_dot_matrix_rows(body_node->unk90, local_direction, &direction);
-            battle_actor_turn_to(this, &direction, 0.0f);
+            battle_actor_turn_to(&direction, 0.0f);
             float radius = 400.0f + (this->radius + this->target->radius);
             direction.x *= radius;
             direction.y *= radius;
@@ -1703,7 +1566,7 @@ void BattleIseriaQueenActor::update_skill_2()
             BattleActor* target_actor = this->target;
             this->target = 0;
 
-            if (find_reachable_place(this, &destination, 1) != 0)
+            if (find_reachable_place(&destination, 1) != 0)
             {
                 this->position = destination;
                 this->target = target_actor;
@@ -1713,12 +1576,12 @@ void BattleIseriaQueenActor::update_skill_2()
                 this->target = target_actor;
                 max_reach = 20.0f;
 
-                if (find_reachable_place(this, &destination, 1) != 0)
+                if (find_reachable_place(&destination, 1) != 0)
                 {
                     subtract_position(&direction, (const FieldVec4A*)&destination, (const FieldVec4A*)&this->position);
                     direction.y = 0.0f;
                     func_004CF5E0(&direction);
-                    battle_actor_turn_to(this, &direction, 0.0f);
+                    battle_actor_turn_to(&direction, 0.0f);
                     this->position = destination;
                 }
             }
@@ -1742,7 +1605,7 @@ void BattleIseriaQueenActor::update_skill_2()
 
         if (!(timer2 < 20.0f))
         {
-            set_model_render_mode((BattleModelObject*)this, (bool)0);
+            set_model_render_mode((bool)0);
             color2.w = 1.0f;
             battle_actor_set_state((Battle2A0720Object4*)this, 0xFF);
             set_action(20);
@@ -1772,7 +1635,7 @@ void BattleIseriaQueenActor::update_skill_2()
         return;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 struct Battle31C900Object13
@@ -1783,11 +1646,14 @@ struct Battle31C900Object13
     FieldVec4A unk60;
     u8 unk70[0x180];
     u8 unk1f0[849];
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
     u8 unk542[0x1F];
     u8 unk561;
     u8 unk562[0xE];
@@ -1870,10 +1736,6 @@ struct Battle31C900Object12
     s32 unk28c;
 };
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Run Celestial Star: darken the field, move to the center, create the stars and shoot a laser at the next star
  *        every 30 ticks. She cannot be hit meanwhile.
@@ -1897,8 +1759,8 @@ void BattleIseriaQueenActor::update_skill_1()
     switch (self->unk570)
     {
     case 0:
-        self->unk2fb4 = (s32)start_actor_sequencer((BattleEnemyActor*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, 0x2C));
-        loop_motion_section((BattleActor*)self, 0x270F, 3, 3, 0);
+        self->unk2fb4 = (s32)((BattleEnemyActor*)self)->start_actor_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, 0x2C));
+        ((BattleActor*)self)->loop_motion_section(0x270F, 3, 3, 0);
         self->unk570++;
         break;
     case 1:
@@ -1906,7 +1768,7 @@ void BattleIseriaQueenActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02 - 30.0f))
         {
-            set_field_dimmed((g_battle->app->stage_holder->stage), 1);
+            (g_battle->app->stage_holder->stage)->set_field_dimmed(1);
             self->unk570++;
         }
 
@@ -1916,7 +1778,7 @@ void BattleIseriaQueenActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk02))
         {
-            self->unk2fb0 = (BattleEffectBody*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2EF0, 0, 0, 0,
+            self->unk2fb0 = (BattleEffectBody*)((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E2EF0, 0, 0, 0,
                                                                          (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
 
             if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fac, self->unk2fa4, self->unk2fa8) == 0)
@@ -1940,10 +1802,10 @@ void BattleIseriaQueenActor::update_skill_1()
                 }
 
                 BattleEffectBody* star_effect = self->unk2fb0;
-                start_effect_sequencer((BattleGeneralAttack*)star_effect, (void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, 0x2D), 0);
+                ((BattleGeneralAttack*)star_effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, 0x2D), 0);
             }
 
-            set_model_render_mode((BattleModelObject*)self, 2);
+            ((BattleModelObject*)self)->set_model_render_mode(2);
             Battle31C900Object8* characters = (Battle31C900Object8*)g_battle->app->characters;
             s32 index2 = 0;
 
@@ -1951,7 +1813,7 @@ void BattleIseriaQueenActor::update_skill_1()
             {
                 Battle31C900Object9* actor = characters->unk78[index2];
 
-                if (actor != 0 && (void*)actor != (void*)self && !is_out_of_battle((const BattleObjectB84*)actor) && !battle_actor_is_down((BattleActor*)actor))
+                if (actor != 0 && (void*)actor != (void*)self && !is_out_of_battle((const BattleObjectB84*)actor) && !((BattleActor*)actor)->battle_actor_is_down())
                 {
                     position = actor->unk60;
                     vu0_length_squared_xyz(&position, &length_squared);
@@ -1961,11 +1823,11 @@ void BattleIseriaQueenActor::update_skill_1()
                         hit_position = position;
                         float height = actor->unk698;
                         hit_position.y -= 0.6f * height;
-                        self->unk541_bits.touches_ground = 1;
+                        self->overrides_knockback = 1;
                         self->unk734 = 120.0f;
                         self->unk738 = 45.0f;
-                        battle_apply_attack_hit(self, actor, &hit_position, 1, 0x12, 0, 0x100, 0, 0);
-                        self->unk541_bits.touches_ground = 0;
+                        ((BattleActor*)self)->battle_apply_attack_hit((BattleActor*)actor, &hit_position, 1, 0x12, 0, 0x100, 0, 0);
+                        self->overrides_knockback = 0;
                     }
                 }
 
@@ -2007,7 +1869,7 @@ void BattleIseriaQueenActor::update_skill_1()
 
         if (!(timer2 < 15.0f))
         {
-            set_model_render_mode((BattleModelObject*)self, 0);
+            ((BattleModelObject*)self)->set_model_render_mode(0);
             self->unk570++;
         }
         else
@@ -2103,8 +1965,8 @@ void BattleIseriaQueenActor::update_skill_1()
 
         if (is_equal((s32)self->unk2fb0, 0))
         {
-            set_field_dimmed((g_battle->app->stage_holder->stage), 0);
-            loop_motion_section((BattleActor*)self, 0, 3, 3, 0);
+            (g_battle->app->stage_holder->stage)->set_field_dimmed(0);
+            ((BattleActor*)self)->loop_motion_section(0, 3, 3, 0);
             self->unk570 = 100;
         }
 
@@ -2118,7 +1980,7 @@ void BattleIseriaQueenActor::update_skill_1()
         self->unk6b8 = 10.0f;
     }
 
-    battle_enemy_update_action((BattleEnemyActor*)self);
+    ((BattleEnemyActor*)self)->battle_enemy_update_action();
 }
 
 /** @brief Run the special attack: create the attack and start its sequence. */
@@ -2134,21 +1996,21 @@ void BattleIseriaQueenActor::update_special_attack_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2EE0, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2EE0, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         void* attack = (void*)(s32)this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack, (void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
+            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
         }
 
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -2181,14 +2043,14 @@ void BattleIseriaQueenActor::update_attack()
         }
 
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)settings, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&this->rotation, 0, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0 && this->action == 6)
         {
-            start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack, (void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
+            ((BattleGeneralAttack*)((Battle3B3060Object3*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
         }
 
         action_step++;
@@ -2219,7 +2081,7 @@ void BattleIseriaQueenActor::update_attack()
 
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame - 20.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object*)this, (BattleActor*)(Battle2A23E0Object2*)this->target, 0.2f);
+                ((BattleActor*)((Battle2A23E0Object*)this))->battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object2*)this->target, 0.2f);
                 action_step++;
             }
         }
@@ -2253,17 +2115,20 @@ void BattleIseriaQueenActor::update_attack()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 struct Battle31D710Object7
 {
     u8 unk00[0x544];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x1C];
     u8 unk561;
     u8 unk562[0x2A42];
@@ -2385,7 +2250,7 @@ void BattleIseriaQueenActor::update()
     float marker;
     FieldVec4A turn;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -2489,7 +2354,7 @@ void BattleIseriaQueenActor::update()
             {
                 BattleActor* bound_actor = self->unk30cc;
 
-                if (bound_actor != 0 && battle_actor_is_down(bound_actor) == 0)
+                if (bound_actor != 0 && bound_actor->battle_actor_is_down() == 0)
                 {
                     self->unk30b4->position = self->unk30cc->position;
                     func_002AAA10((Battle2AAA10Object*)self->unk30cc);
@@ -2499,7 +2364,7 @@ void BattleIseriaQueenActor::update()
             {
                 resident_sound_play_at(g_sound, 450, self->unk30b4->sound_emitter, 0, 0, 0x7F, 0);
                 resident_sound_play_at(g_sound, 0x1E2, self->unk30b4->sound_emitter, 0, 0, 90, 0x1770);
-                stop_effect_sounds((Battle3B5EA0Object*)&self->unk30b4->unk290);
+                ((BattleEffectOwner*)(&self->unk30b4->pool))->stop_effect_sounds();
                 self->unk30b4 = 0;
             }
         }
@@ -2516,8 +2381,6 @@ void BattleIseriaQueenActor::update()
     }
 }
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Bring the field and her model back after a skill and end the attack, the stars and the sequence when the
  *        state changes.
@@ -2530,8 +2393,8 @@ void BattleIseriaQueenActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 0xC)
     {
-        set_field_dimmed(g_battle->app->stage_holder->stage, 0);
-        set_model_render_mode((BattleModelObject*)this, 0);
+        g_battle->app->stage_holder->stage->set_field_dimmed(0);
+        set_model_render_mode(0);
         color.x = 1.0f;
         color.y = 1.0f;
         color.z = 1.0f;
@@ -2565,5 +2428,5 @@ void BattleIseriaQueenActor::on_state_change(u8 new_state, u8 previous_state)
         this->skill_sequencer = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }

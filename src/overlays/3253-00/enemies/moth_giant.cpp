@@ -634,7 +634,7 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  */
 void BattleMothGiantActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8 && g_battle->status->phase == 4)
         {
@@ -679,10 +679,10 @@ void BattleMothGiantActor::update()
                                                         attack_action = action;
                                                     }
 
-                                                    unk541_bits.ignores_gravity = 1;
+                                                    overrides_hit_sound = 1;
                                                     hit_sound = action_data[attack_action]->hit_sound;
                                                     battle_apply_attack_hit(this, member, &hit_position, 1, attack_action, 0, 0x100, 0, 0);
-                                                    unk541_bits.ignores_gravity = 0;
+                                                    overrides_hit_sound = 0;
                                                     particles->clear(k);
                                                     hit_delays[j] = 30.0f;
                                                     break;

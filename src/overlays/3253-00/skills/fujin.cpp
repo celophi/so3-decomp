@@ -42,10 +42,10 @@ void fade_out_fujin(BattleFujinEffect* self)
  */
 void hit_actor_with_fujin(BattleEffect* self, s32 origin, void* contact_point, void* actor)
 {
-    check_attacker(self->unk338, 243, D_3E3520);
+    check_attacker(self->attacker, 243, D_3E3520);
     check_attack_number(self->attack_kind, 244, D_3E3520);
     check_attack_number(self->attack_index, 245, D_3E3520);
-    battle_apply_attack_hit(self->unk338, actor, contact_point, self->attack_kind, self->attack_index, 0, 0x100, 0, 0);
+    battle_apply_attack_hit(self->attacker, actor, contact_point, self->attack_kind, self->attack_index, 0, 0x100, 0, 0);
 }
 
 /** @brief Find the two wind models and the three nodes that spin. */
@@ -98,13 +98,13 @@ void BattleFujinEffect::update()
     FieldVec4A color;
     FieldVec4A second_color;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     ScrollingWindShape* wind = (ScrollingWindShape*)wind_model;
 
     if (wind != 0)
@@ -144,7 +144,7 @@ void BattleFujinEffect::update()
 
     if (step < 3)
     {
-        position = ((BattleActor*)unk338)->position;
+        position = ((BattleActor*)attacker)->position;
     }
 
     if ((step & 0xFF) >= 2)
@@ -182,9 +182,9 @@ void BattleFujinEffect::update()
         }
 
         hit_position = position;
-        float height = ((BattleActor*)unk338)->height;
+        float height = ((BattleActor*)attacker)->height;
         hit_position.y -= 0.5f * height;
-        test_effect_hit((Battle3B5870Object*)&unk290, &hit_position, 3, 4);
+        test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 3, 4);
         float time = timer + g_frame_ticks;
         timer = time;
 
@@ -222,14 +222,14 @@ void BattleFujinEffect::update()
 
         if (opacity <= 0.0f)
         {
-            stop_effect_emitters(&unk290);
+            stop_effect_emitters(&pool);
             state++;
             return;
         }
 
         break;
     default:
-        if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (!has_live_particles((BattleEffectOwner*)&pool))
         {
             is_finished = 1;
 
@@ -263,7 +263,7 @@ void update_active_fujin(BattleNelActor* self)
             if (effect->is_finished != 0)
             {
                 self->ability_active = 0;
-                self->unkcda = 0;
+                self->has_placed_object = 0;
                 battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->fujin_effect.pool, self->fujin_effect.slot);
                 void* sequencer = self->sequencer;
 
@@ -277,7 +277,7 @@ void update_active_fujin(BattleNelActor* self)
         else
         {
             self->ability_active = 0;
-            self->unkcda = 0;
+            self->has_placed_object = 0;
             void* leftover_sequencer = self->sequencer;
 
             if (leftover_sequencer != 0)
@@ -321,7 +321,7 @@ void update_fujin_skill(BattleNelActor* self)
     case 0:
         stop_nel_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         void* old_sequencer = self->sequencer;
 
@@ -344,7 +344,7 @@ void update_fujin_skill(BattleNelActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
@@ -367,8 +367,8 @@ void update_fujin_skill(BattleNelActor* self)
                     {
                         has_failed = 0;
                         effect->hit_mode = 2;
-                        effect->unk290 = 2;
-                        effect->unk294 = effect_slot;
+                        effect->pool = 2;
+                        effect->slot = effect_slot;
                         self->fujin_effect.pool = 2;
                         self->fujin_effect.slot = effect_slot;
                         self->fujin_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, effect_slot);

@@ -118,7 +118,7 @@ void BattleNelActor::update_ability()
 void stop_nel_skill_effects(BattleNelActor* self)
 {
     self->ability_active = 0;
-    self->unkcda = 0;
+    self->has_placed_object = 0;
     void* sequencer = self->sequencer;
 
     if (sequencer != 0)
@@ -212,7 +212,7 @@ void update_nel_dagger_throw(BattleNelActor* self)
                 if (attack != 0)
                 {
                     attack->target = self->target;
-                    attack->unk338 = self;
+                    attack->attacker = self;
                     static_cast<BattleEffectOwner&>(*attack).link_owner();
                     set_effect_origin(attack, 1, self->action);
                     const BattleState* battle = g_battle;
@@ -235,9 +235,9 @@ void update_nel_dagger_throw(BattleNelActor* self)
 
                             if (slot >= 0)
                             {
-                                attack->unk290 = 2;
+                                attack->pool = 2;
                                 has_failed = 0;
-                                attack->unk294 = slot;
+                                attack->slot = slot;
                                 attack->hit_interval = 20.0f;
                                 add_attack_window((Battle3C8390Object2*)attack, 4, 0.0f, 23.0f);
                             }
@@ -275,7 +275,7 @@ void update_nel_dagger_throw(BattleNelActor* self)
                 hand_position.z = hand_node->transform.m[2][3];
                 hand_position.w = 1.0f;
                 BattleActor* target_actor = self->target;
-                LibTransform* target_node = (LibTransform*)target_actor->body_joint;
+                LibTransform* target_node = target_actor->body_joint;
 
                 if (!target_node->matrix_ready)
                 {
@@ -305,13 +305,13 @@ void update_nel_dagger_throw(BattleNelActor* self)
                     if (dagger != 0)
                     {
                         dagger->target = target_actor;
-                        dagger->unk338 = self;
+                        dagger->attacker = self;
                         static_cast<BattleEffectOwner&>(*dagger).link_owner();
                         set_effect_origin(dagger, 1, self->action);
                         set_skill_flight_homing(dagger, 0, 0, 0.0f);
                         get_skill_flight(dagger)->unk95 = 1;
-                        dagger->unk298 = 1;
-                        dagger->unk29c = 800.0f;
+                        dagger->end_mode = 1;
+                        dagger->end_limit = 800.0f;
                         *(FieldVec4A*)dagger->unk460 = speed;
                         func_004E6CF0(angle, &sine_cosine);
                         clear_vector((LibVector4*)&dagger_direction);
@@ -340,8 +340,8 @@ void update_nel_dagger_throw(BattleNelActor* self)
                                 get_skill_flight(dagger)->unk99 = 1;
                                 dagger->hit_mode = 2;
                                 has_dagger_failed = 0;
-                                dagger->unk290 = 2;
-                                dagger->unk294 = dagger_slot;
+                                dagger->pool = 2;
+                                dagger->slot = dagger_slot;
                             }
                         }
 
@@ -721,7 +721,7 @@ void update_nel_crowd_attack(BattleNelActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             set_effect_origin(attack, 1, self->action);
             LibTransform* hand_node = (LibTransform*)self->control_joint2;
@@ -756,9 +756,9 @@ void update_nel_crowd_attack(BattleNelActor* self)
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 2;
+                        attack->pool = 2;
                         has_failed = 0;
-                        attack->unk294 = slot;
+                        attack->slot = slot;
                         attack->hit_interval = 20.0f;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 2.0f, 14.0f);
                         resident_sound_play_at(g_sound, 382, self->sound_emitter, 0, 0, 0x7F, 0);
@@ -810,14 +810,14 @@ void update_nel_dive_attack(BattleNelActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             set_effect_origin(effect, 1, self->action);
             effect->position = self->position;
             effect->rotation = self->rotation;
             effect->follows_owner_position = 1;
             effect->follows_owner_rotation = 1;
-            effect->model->linked = (LibEntryManager*)self->model;
+            effect->model->linked = self->model;
             set_indexed_data((CachedDescriptorF2520*)&effect_record, (BattleIndexedDataBlock*)g_battle->app->characters->files[self->battle_slot]);
             bool has_failed = 1;
 
@@ -831,11 +831,11 @@ void update_nel_dive_attack(BattleNelActor* self)
                     set_motion_hold(&effect->part_set, 1);
                     effect->ends_itself = 1;
                     effect->waits_for_particles = 1;
-                    effect->unk298 = 3;
+                    effect->end_mode = 3;
                     has_failed = 0;
-                    effect->unk29c = 0.0f;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->end_limit = 0.0f;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     self->attack_effect.pool = 4;
                     self->attack_effect.slot = slot;
                     self->attack_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 4, slot);
@@ -885,7 +885,7 @@ void update_nel_dive_attack(BattleNelActor* self)
         if (can_rise)
         {
             self->position = rise_position;
-            place_transform((LibTransform*)self->sound_emitter, &rise_position);
+            place_transform(self->sound_emitter, &rise_position);
 
             if (get_motion_marker(&self->part_set, (float*)&rise_marker))
             {
@@ -914,7 +914,7 @@ void update_nel_dive_attack(BattleNelActor* self)
         float height = dive_target->height;
         goal.y -= 0.1f * height;
         goal.z -= dive_direction.z * gap;
-        turn_direction_by_yaw_pitch(&dive_position, &goal, (FieldVec4A*)&dive_direction, 0.03926991f, 0.0f);
+        turn_direction_by_yaw_pitch(&dive_position, &goal, &dive_direction, 0.03926991f, 0.0f);
         float rate = g_frame_ticks / self->unk2f40;
         float offset_x = goal.x - dive_position.x;
         float offset_z = goal.z - dive_position.z;
@@ -946,7 +946,7 @@ void update_nel_dive_attack(BattleNelActor* self)
             func_004E8EE0(&new_rotation, &angles);
             self->position = dive_position;
             self->rotation = new_rotation;
-            place_transform((LibTransform*)self->sound_emitter, &dive_position);
+            place_transform(self->sound_emitter, &dive_position);
 
             if (test_attack_hits((Battle2916B0Object4*)self))
             {
@@ -1023,7 +1023,7 @@ void update_nel_long_light_attack(BattleNelActor* self)
     case 1:
         if (battle_get_part_frame(&self->part_set) <= 50.0f)
         {
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&self->position, 2, self->radius);
+            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&self->position, 2, self->radius);
             return;
         }
 
@@ -1059,7 +1059,7 @@ s32 start_nel_crowd_attack(BattleNelActor* self)
     if (near_count >= 3)
     {
         self->action = 5;
-        func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, 5);
+        func_0027F830((Battle277C90Object4*)self, self->target, 5);
         return 1;
     }
 
@@ -1183,7 +1183,7 @@ void update_nel_short_light_attack(BattleNelActor* self)
                     if (find_reachable_place(self, &place, 1) & 0xFF)
                     {
                         self->position = place;
-                        place_transform((LibTransform*)self->sound_emitter, &place);
+                        place_transform(self->sound_emitter, &place);
                     }
 
                     func_004E7600(&self->rotation, &direction);
@@ -1196,7 +1196,7 @@ void update_nel_short_light_attack(BattleNelActor* self)
                     if (find_reachable_place(self, &place, 1) & 0xFF)
                     {
                         self->position = place;
-                        place_transform((LibTransform*)self->sound_emitter, &place);
+                        place_transform(self->sound_emitter, &place);
                     }
 
                     self->target = new_target;
@@ -1385,7 +1385,7 @@ void BattleNelActor::update()
 {
     bool has_ended;
 
-    if (flag546 != 0 && (this->BattlePlayerActor::update(), (g_battle->status->pause_flags & 0x13) == 0) && ability_active != 0)
+    if (is_ready != 0 && (this->BattlePlayerActor::update(), (g_battle->status->pause_flags & 0x13) == 0) && ability_active != 0)
     {
         switch (ability)
         {
@@ -1403,7 +1403,7 @@ void BattleNelActor::update()
                 if (!(time < raikouha_duration))
                 {
                     ability_active = 0;
-                    unkcda = 0;
+                    has_placed_object = 0;
                 }
 
                 unk2f40 = time;
@@ -1429,7 +1429,7 @@ void BattleNelActor::update()
             if (has_ended)
             {
                 ability_active = 0;
-                unkcda = 0;
+                has_placed_object = 0;
             }
 
             break;

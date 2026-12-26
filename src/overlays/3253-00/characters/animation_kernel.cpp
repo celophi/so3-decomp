@@ -162,7 +162,7 @@ void reset_battle_motion(BattleBodyPart* self, s32 is_blending)
 
     if (self->has_sections == 0)
     {
-        load_motion_sections((BattleBodyPart*)self);
+        load_motion_sections(self);
     }
 
     if (is_blending == 0)
@@ -872,42 +872,6 @@ void* destroy_motion(Battle2B0020Object2* self, s16 flags)
     return self;
 }
 
-struct Battle2B0140Object3
-{
-    u8 unk00[0x4];
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[64];
-    u8 unk50[64];
-    s32 unk90;
-    s32 unk94;
-    s32 unk98;
-    s32 unk9c;
-    u8 unka0[0x4];
-    s32 unka4;
-    u8 unka8[0x8];
-    u8 unkb0[112];
-    u8 unk120[208];
-    FieldVec4A unk1f0;
-    u8 unk200[0x1];
-    s8 unk201;
-    s8 unk202;
-    s8 unk203;
-    s8 unk204;
-    s8 unk205;
-    s8 unk206;
-    s8 unk207;
-    s8 unk208;
-    s8 unk209;
-    s8 unk20a;
-    s8 unk20b;
-    s8 unk20c;
-    s8 unk20d;
-    u8 unk20e[0x2];
-    s32 unk210;
-};
-
 struct Battle2B0140Object
 {
     s32 unk00;
@@ -924,19 +888,19 @@ struct Battle2B0140Object2
  * @return The motion.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* construct_motion(Battle2B0140Object3* self)
+void* construct_motion(BattleBodyPart* self)
 {
-    self->unk210 = (s32)D_15B038;
+    self->unk210 = (void*)((s32)D_15B038);
     func_004906D0(self->unkb0);
     func_004931F0(self->unk120);
-    self->unk90 = 0;
-    Battle2B0140Object* target2 = (Battle2B0140Object*)self->unk10;
-    self->unk94 = 0;
-    Battle2B0140Object2* target = (Battle2B0140Object2*)self->unk50;
-    self->unk98 = 0;
-    self->unk9c = 0;
-    self->unka4 = 0;
-    clear_vector((LibVector4*)&self->unk1f0);
+    self->frame = 0.0f;
+    Battle2B0140Object* target2 = (Battle2B0140Object*)self->channel_nodes;
+    self->wrapped_frame = 0;
+    Battle2B0140Object2* target = (Battle2B0140Object2*)self->channels;
+    self->marker = 0.0f;
+    self->end_frame = 0;
+    self->section_count = 0;
+    clear_vector((LibVector4*)&self->movement);
 
     for (s32 i = 0; i < 0x10; i++)
     {
@@ -946,23 +910,23 @@ void* construct_motion(Battle2B0140Object3* self)
         target2++;
     }
 
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk0c = 0;
-    self->unk202 = 1;
-    self->unk203 = 0;
-    self->unk204 = 0;
+    self->root_node = 0;
+    self->blend_time = 0;
+    self->sections = 0;
+    self->is_looping = 1;
+    self->is_finished = 0;
+    self->is_held = 0;
     self->unk201 = 1;
-    self->unk205 = 0;
-    self->unk206 = 0;
-    self->unk207 = 0;
-    self->unk208 = 0;
-    self->unk209 = 0;
-    self->unk20a = 0;
-    self->unk20b = 0;
-    self->unk20c = 0;
-    self->unk20d = 0;
-    self->unk207 = 0;
+    self->is_blending = 0;
+    self->sets_height = 0;
+    self->is_at_section_end = 0;
+    self->repeats_section = 0;
+    self->holds_at_section_end = 0;
+    self->ignores_sections = 0;
+    self->skips_movement = 0;
+    self->has_sections = 0;
+    self->is_loaded = 0;
+    self->is_at_section_end = 0;
     return self;
 }
 

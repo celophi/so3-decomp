@@ -11,22 +11,21 @@
 
 /**
  * @brief Fade out the burst and leave its loop.
- * @param self Burst effect.
  */
-void fade_out_burst_emission(BattleSouffleDanceEffect* self)
+void BattleSouffleDanceEffect::fade_out_burst_emission()
 {
-    fade_out_effect((Battle3B24E0Object6*)self);
+    fade_out_effect((Battle3B24E0Object6*)this);
 
-    if (self->has_started_fading != 0)
+    if (has_started_fading != 0)
     {
-        set_motion_repeat(&self->part_set, 0);
-        self->state = 2;
+        set_motion_repeat(&part_set, 0);
+        state = 2;
     }
 
-    if (self->is_finished != 0)
+    if (is_finished != 0)
     {
-        self->advances_motion = 0;
-        self->state = 3;
+        advances_motion = 0;
+        state = 3;
     }
 }
 
@@ -122,7 +121,7 @@ void hit_actor_with_burst_emission(Battle2D5310Object2* self, FieldVec4A* origin
     float actor_radius = actor->unk520;
     hit_position.x += x * actor_radius;
     hit_position.z += z * actor_radius;
-    battle_apply_attack_hit(self->unk338, actor, &hit_position, self->unk358, self->unk35c, origin, self->unk394 * self->unk390, 0, 0);
+    ((BattleActor*)self->unk338)->battle_apply_attack_hit((BattleActor*)actor, &hit_position, self->unk358, self->unk35c, origin, self->unk394 * self->unk390, 0, 0);
     Battle2D5310Object* particles = self->unk470;
 
     if (particles != 0)

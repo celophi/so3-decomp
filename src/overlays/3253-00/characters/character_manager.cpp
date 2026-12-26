@@ -3,6 +3,7 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/outside_functions.h"
+#include "overlays/3454-00/battle_actor_distance.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
@@ -271,11 +272,11 @@ s32 get_attack_contacts(Battle2725E0Object* manager, s32 attacker, s32 shape, s3
     manager->unk11c = center;
     manager->unk12b = uses_ground_shape;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         test_attack_on_actor_on_scratchpad((s32)manager);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -541,11 +542,11 @@ s32 find_attack_targets(Battle272A10Object* manager, void* attacker, void* shape
     manager->unk11c = (s32)center;
     manager->unk12b = uses_ground_shape;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         collect_attack_targets_on_scratchpad(manager);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -559,7 +560,7 @@ struct Battle272AD0Object3
 {
     u8 unk00[0x78];
     BattleActor* unk78[33];
-    s32 unkfc;
+    BattleActor* unkfc;
     u8 unk100[0x4];
     Battle272AD0Object* unk104;
     u8 unk108[0x8];
@@ -584,7 +585,7 @@ struct Battle272AD0Object
  */
 void search_actor_on_segment(Battle272AD0Object3* self)
 {
-    BattleActor* source = (BattleActor*)self->unkfc;
+    BattleActor* source = self->unkfc;
     void* start = (void*)self->unk114;
     void* end = (void*)self->unk118;
     Battle272AD0Object* result = self->unk104;
@@ -669,11 +670,11 @@ u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start,
     manager->unk12b = uses_ground_shape;
     manager->unk110 = side;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         search_actor_on_segment_on_scratchpad(manager);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -883,11 +884,11 @@ s32 find_touching_actors(void* owner, void* actor, void* results, s32 finds_all,
     manager->unk104 = (s32)results;
     manager->unk108 = finds_all;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         collect_touching_actors_on_scratchpad(manager);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -895,42 +896,6 @@ s32 find_touching_actors(void* owner, void* actor, void* results, s32 finds_all,
     }
 
     return manager->unk10c;
-}
-
-struct Battle273110Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-};
-
-struct Battle273110Object5
-{
-    BattleActor* unk00;
-};
-
-/**
- * @brief Horizontal distance between two actors, less both radii.
- * @param self First actor.
- * @param other Second actor.
- * @return Distance, or the largest float without a second actor.
- */
-static inline float get_gap(Battle273110Object4* self, BattleActor* other)
-{
-    if (other == 0)
-    {
-        return 3.4028235e38f;
-    }
-
-    FieldVec4A offset = self->unk60;
-    const FieldVec4A* position = &other->position;
-    offset.x -= position->x;
-    offset.y = 0.0f;
-    offset.z -= position->z;
-    float radius = other->radius;
-    float own_radius = self->unk520;
-    return vector_length(&offset) - radius - own_radius;
 }
 
 /**
@@ -941,7 +906,7 @@ static inline float get_gap(Battle273110Object4* self, BattleActor* other)
  * @param side 0 for any side, or the side plus one.
  * @return Free distance to it, or -1 if there is none.
  */
-float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* actor, Battle273110Object5* result, u8 side)
+float find_nearest_actor(BattleCharacterManager* self, BattleActor* actor, BattleActor** result, u8 side)
 {
     float distance;
     float nearest_distance = 3.4028235e38f;
@@ -953,7 +918,7 @@ float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* acto
 
         if (other != 0)
         {
-            if ((void*)other != (void*)actor)
+            if (other != actor)
             {
                 s32 wanted_side = side;
 
@@ -965,7 +930,7 @@ float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* acto
 
                         if (distance < nearest_distance)
                         {
-                            result->unk00 = other;
+                            *result = other;
                             nearest_distance = distance;
                         }
                     }
@@ -978,7 +943,7 @@ float find_nearest_actor(BattleCharacterManager* self, Battle273110Object4* acto
 
     if (nearest_distance == 3.4028235e38f)
     {
-        result->unk00 = 0;
+        *result = 0;
         nearest_distance = -1.0f;
     }
 

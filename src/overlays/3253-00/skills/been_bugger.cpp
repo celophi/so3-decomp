@@ -32,35 +32,35 @@
 void hit_actor_with_been_bugger(BattleBeenBuggerEffect* self, void* origin, const LibVector4* point, void* hit_actor)
 {
     FieldVec4A position = *(const FieldVec4A*)point;
-    BattleActor* attacker = (BattleActor*)self->unk338;
-    attacker->unk542_bits.overrides_silent_hit = 1;
+    BattleActor* attacker = (BattleActor*)self->attacker;
+    attacker->overrides_knockback_resistance = 1;
     attacker->knockback_resistance = (void*)0x20;
     bool enabled = 1;
 
     switch (self->window_index)
     {
     case 1:
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk541_bits.ignores_gravity = enabled;
+        attacker->overrides_knockback = enabled;
+        attacker->overrides_hit_sound = enabled;
         attacker->knockback_forward = 0.0f;
         attacker->knockback_up = 65.0f;
         attacker->hit_sound = 0x136;
         break;
     case 2:
-        attacker->unk541_bits.touches_ground = enabled;
+        attacker->overrides_knockback = enabled;
         attacker->knockback_forward = 0.0f;
         attacker->knockback_up = 62.0f;
         break;
     case 3:
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk541_bits.ignores_gravity = enabled;
+        attacker->overrides_knockback = enabled;
+        attacker->overrides_hit_sound = enabled;
         attacker->knockback_forward = 0.0f;
         attacker->knockback_up = 10.0f;
         attacker->hit_sound = 0x136;
         break;
     case 4:
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk541_bits.ignores_gravity = enabled;
+        attacker->overrides_knockback = enabled;
+        attacker->overrides_hit_sound = enabled;
         attacker->knockback_forward = 0.0f;
         attacker->knockback_up = 70.0f;
         attacker->hit_sound = 0x137;
@@ -73,9 +73,9 @@ void hit_actor_with_been_bugger(BattleBeenBuggerEffect* self, void* origin, cons
     battle_apply_attack_hit(attacker, hit_actor, &position, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
     self->is_finished = 1;
     self->has_hit = 1;
-    attacker->unk541_bits.touches_ground = 0;
-    attacker->unk541_bits.ignores_gravity = 0;
-    attacker->unk542_bits.overrides_silent_hit = 0;
+    attacker->overrides_knockback = 0;
+    attacker->overrides_hit_sound = 0;
+    attacker->overrides_knockback_resistance = 0;
 }
 
 /**
@@ -262,29 +262,29 @@ public:
     FieldVec4A unk90;
     u8 unka0[0x150];
     u8 unk1f0[853];
-    u8 flag545;
+    u8 slows_in_air;
 
-    u8 flag546;
+    u8 is_ready;
 
-    u8 flag547;
+    u8 touches_ground;
 
-    u8 flag548;
+    u8 ignores_gravity;
 
-    u8 flag549;
+    u8 skips_state_update;
 
-    u8 flag54a;
+    u8 has_vanished;
 
-    u8 flag54b;
+    u8 unk545_2;
 
-    u8 flag54c;
+    u8 aligns_to_model;
 
-    u8 flag54d;
+    u8 is_landing;
 
-    u8 flag54e;
+    u8 fades_when_blocking_view;
 
-    u8 flag54f;
+    u8 snaps_to_standing;
 
-    u8 flag550;
+    u8 was_restarted;
     u8 unk546[0x28];
     u8 unk570;
     u8 unk571;
@@ -459,8 +459,8 @@ void update_cliff_been_bugger(BattleCliffActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
                     effect->shape_node = lib_find_named_entry(effect->model, (const char*)D_3E3390);
@@ -627,8 +627,8 @@ void update_cliff_been_bugger(BattleCliffActor* self)
                 }
                 else
                 {
-                    self->flag54b = 1;
-                    self->flag54c = 1;
+                    self->unk545_2 = 1;
+                    self->aligns_to_model = 1;
                     battle_actor_set_state((Battle2A0720Object4*)self, 0);
                     self->ability_active = 0;
 
@@ -658,8 +658,8 @@ void update_cliff_been_bugger(BattleCliffActor* self)
             }
             else
             {
-                self->flag54b = 1;
-                self->flag54c = 1;
+                self->unk545_2 = 1;
+                self->aligns_to_model = 1;
                 self->ability_active = 0;
                 battle_actor_set_state((Battle2A0720Object4*)self, 0);
 

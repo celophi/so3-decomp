@@ -13,6 +13,7 @@
 #include "overlays/lib/text_widget.h"
 #include "overlays/lib/tooltip_frame.h"
 #include "overlays/lib/widget_aggregate.h"
+#include "overlays/lib/clip_region.h"
 
 /** Widget that steps an array of image animations, with vtable D_15E230 in main data. */
 class BattleAnimatedWidget : public LibWidget
@@ -183,7 +184,7 @@ public:
     BattleResultFrame frame;
     BattleImageLabel heading;
     LibTextWidget text;
-    s32 x;
+    float x;
     float y;
     u8 unk308[0x10];
     s8 moves_down;
@@ -211,14 +212,14 @@ public:
 };
 
 /** Container with vtable D_15E260 in main data. */
-class BattleClass15E260 : public LibContainer
+class BattleResultBonus : public LibContainer
 {
 public:
-    BattleClass15E260()
+    BattleResultBonus()
     {
     }
 
-    virtual ~BattleClass15E260();
+    virtual ~BattleResultBonus();
 
     virtual void update_state();
 
@@ -513,10 +514,26 @@ public:
     u8 state;
 };
 
-/** Battle object that owns six windows and names the text resource they read. */
-struct BattleMenuWindows
+class BattleCampItemList;
+class BattleCommandList;
+class BattleEquipmentList;
+class BattleFactorTooltip;
+class BattleTacticalSkillWindow;
+class BattleTextList;
+
+/** Windows of the battle menu, with vtable D_15DA90 in main data. */
+class BattleMenuWindows : public LibListObject
 {
-    u8 unk00[0x1334];
+public:
+    virtual ~BattleMenuWindows();
+
+    /** Report the list kind of the camp menu object. */
+    virtual s32 get_default_list_kind();
+
+    /** Read the first controller and run the page of the battle menu that is open. */
+    virtual void update();
+
+    u8 unk14[0x1320];
     void* remembered_positions;
     BattleCommandList* commands;
     BattleTextList* text_list;
@@ -536,7 +553,7 @@ struct BattleMenuWindows
     s8 unk1399;
     s8 unk139a;
     u8 blocked_for_all[6];
-    s8 is_closed;
+    u8 is_closed;
 };
 
 /**

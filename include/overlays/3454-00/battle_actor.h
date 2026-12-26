@@ -4,6 +4,9 @@
 #include "types.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_tint.h"
+
+struct Battle3A8F80Object10;
 
 struct Battle292CD0Object;
 class Battle293FB0Object;
@@ -73,74 +76,83 @@ public:
     u8 unk534[0xC];
 #endif
 
-    union
-    {
-        u8 unk540;
-        BattleFlagBits unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
 
-    union
-    {
-        u8 unk541;
-        BattleFlagBits unk541_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
 
-    union
-    {
-        u8 unk542;
-        BattleFlagBits unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 overrides_down_chance : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
 
-    union
-    {
-        u8 unk543;
-        BattleFlagBits unk543_bits;
-    };
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
 
-    union
-    {
-        u8 unk544;
-        BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
 
 #ifdef SO3_BATTLE_3253
-    u8 flag545;
-
-    u8 flag546;
-
-    u8 flag547;
-
-    u8 flag548;
-
-    u8 flag549;
-
-    u8 flag54a;
-
-    u8 flag54b;
-
-    u8 flag54c;
-
-    u8 flag54d;
-
-    u8 flag54e;
-
-    u8 flag54f;
-
-    u8 flag550;
+    u8 slows_in_air;
+    u8 is_ready;
+    u8 touches_ground;
+    u8 ignores_gravity;
+    u8 skips_state_update;
+    u8 has_vanished;
+    u8 unk545_2;
+    u8 aligns_to_model;
+    u8 is_landing;
+    u8 fades_when_blocking_view;
+    u8 snaps_to_standing;
+    u8 was_restarted;
 #else
-    union
-    {
-        u8 unk545;
-        BattleFlagBits unk545_bits;
-    };
-#endif
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
 
-#ifndef SO3_BATTLE_3253
-    union
-    {
-        u8 unk546;
-        BattleFlagBits unk546_bits;
-    };
+    u8 skips_state_update : 1;
+    u8 has_vanished : 1;
+    u8 unk545_2 : 1;
+    u8 aligns_to_model : 1;
+    u8 is_landing : 1;
+    u8 fades_when_blocking_view : 1;
+    u8 snaps_to_standing : 1;
+    u8 was_restarted : 1;
+
+    u8 ignores_invincibility : 1;
+    u8 has_dodge_invincibility : 1;
+    u8 unk546_2 : 1;
+    u8 unk546_3 : 1;
+    u8 unk546_4 : 1;
+    u8 unk546_5 : 1;
+    u8 unk546_6 : 1;
+    u8 unk546_7 : 1;
 #endif
 
     union
@@ -227,13 +239,13 @@ public:
     s32 hit_sound;
     void* knockback_power;
     void* knockback_resistance;
-    s32 unk5c8;
+    s32 down_chance;
     s32 disable_flags;
     s32 attack_bonus;
     s32 defense_bonus;
     s32 agility_bonus;
     s32 hit_bonus;
-    s32 unk5e0;
+    s32 intelligence_factors;
     s32 stamina_bonus;
     s32 luck_bonus;
     s32 item_effect_flags;
@@ -340,6 +352,33 @@ public:
     FieldVec4A look_direction;
     FieldVec4A model_direction;
     FieldVec4A dodge_velocity;
+
+    /**
+     * @brief Return the height.
+     * @return Current value.
+     */
+    float get_height() const
+    {
+        return height;
+    }
+
+    /**
+     * @brief Return the status resistance.
+     * @return Current value.
+     */
+    u8 get_status_resistance() const
+    {
+        return status_resistance;
+    }
+
+    /**
+     * @brief Return the radius.
+     * @return Current value.
+     */
+    float get_radius() const
+    {
+        return radius;
+    }
 };
 
 /** Battle effect body with 0xCD0 bytes of character state, with vtable D_15F8D0 in main data. */
@@ -474,16 +513,14 @@ public:
     u8 unkb14[0xC];
     s32 ground_path;
     u8 unkb24[0x20];
-    s32 tint_palette_count;
-    void* unkb48;
-    s32 unkb4c[14];
+    BattleTintTexture tint_textures[8];
     LibCharacterRecord* record;
     BattleActor* target;
     void* item_thief;
     Battle2A1CA0Object2* eyelid_shape;
     s32 face_shape;
     Battle2A1CA0Object4* mouth_shape;
-    void* aura_effect;
+    Battle3A8F80Object10* aura_effect;
     s32 cast_effect;
     Battle3BC5C0Object4* stun_effect;
     Battle2944F0Object* paralysis_effect;
@@ -524,6 +561,24 @@ public:
 #else
     u8 unkcb4[0xC];
 #endif
+
+    /**
+     * @brief Return the target.
+     * @return Current value.
+     */
+    BattleActor* get_target() const
+    {
+        return target;
+    }
+
+    /**
+     * @brief Return the record.
+     * @return Current value.
+     */
+    LibCharacterRecord* get_record()
+    {
+        return record;
+    }
 };
 
 class LibTransform;

@@ -10,7 +10,6 @@ class BattleObject;
 struct Battle32A420Object5;
 struct Battle32A420Object6;
 class FieldVec4A;
-class FieldVec4A;
 /** BattleFollowUpFlightModel with a different last value, with vtable D_164DB0 in main data. */
 class BattleLobbedFlightModel : public BattleFollowUpFlightModel
 {

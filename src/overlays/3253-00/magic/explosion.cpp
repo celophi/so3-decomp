@@ -80,7 +80,7 @@ void create_explosion(BattleMagicScript* self)
     {
         BattleModelObject* target_actor = self->targets[0];
         effect->target = target_actor;
-        effect->unk338 = self->caster;
+        effect->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 0xC;
@@ -98,7 +98,7 @@ void create_explosion(BattleMagicScript* self)
 
             if (slot >= 0)
             {
-                if (self->unkd6_bits.touches_ground != 0)
+                if (self->state.is_chained != 0)
                 {
                 }
 
@@ -135,7 +135,7 @@ void create_explosion(BattleMagicScript* self)
 
     if (sequencer != 0 && effect != 0)
     {
-        sequencer->transform = (LibTransform*)effect->sound_emitter;
+        sequencer->transform = effect->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }
@@ -151,13 +151,13 @@ void update_explosion_spell(BattleMagicScript* self)
         switch (self->step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (self->state.is_file_borrowed == 0)
             {
                 create_magic_start_rings(self, 2.0f);
             }
             else
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             create_explosion(self);
@@ -184,11 +184,11 @@ void update_explosion_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
@@ -197,7 +197,7 @@ void update_explosion_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer;
             time += g_frame_ticks;
@@ -205,7 +205,7 @@ void update_explosion_spell(BattleMagicScript* self)
 
             if (!(new_time < 120.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             self->timer = new_time;

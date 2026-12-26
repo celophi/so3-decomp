@@ -3,19 +3,6 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/interface/result_widgets.h"
 
-/** @brief Entry of the choice window. */
-struct Battle22B230Entry
-{
-    u8 unk00[0x3C];
-    u8 unk3c;
-    u8 unk3d;
-    u8 unk3e[0x56];
-    s32 unk94;
-    u8 unk98[0x58];
-    float unkf0;
-    u8 unkf4[0x20];
-};
-
 struct Battle22B230Object2
 {
     u8 unk00[0xCB];
@@ -40,7 +27,7 @@ struct Battle22B230Object2
     u8 unk23c;
     u8 unk23d;
     u8 unk23e[0x1A];
-    Battle22B230Entry unk258[2];
+    LibTextWidget unk258[2];
     s32 unk480;
     s32 unk484;
     s32 unk488;
@@ -60,8 +47,8 @@ static inline void place_marker(Battle22B230Object2* self)
     self->unk23c = 1;
     self->unk148 = 30.0f + offset;
     self->unk130 = 1;
-    const Battle22B230Entry& entry = self->unk258[index];
-    self->unk220 = entry.unkf0;
+    const LibTextWidget& entry = self->unk258[index];
+    self->unk220 = entry.extent.width;
     func_00420D20(self->unk200, self->unk48c[index] != 0 ? 0x288080L : 0x505050L);
 }
 
@@ -83,8 +70,8 @@ static inline void finish(Battle22B230Object2* self, s32 result)
  */
 static inline void set_highlighted(Battle22B230Object2* self, u8 shown)
 {
-    self->unk258[0].unk3d = shown;
-    self->unk258[1].unk3d = shown;
+    self->unk258[0].enabled = shown;
+    self->unk258[1].enabled = shown;
     self->unk23d = shown;
     self->unk131 = shown;
 }
@@ -101,8 +88,8 @@ void update_card_slot_window(Battle22B230Object2* self)
     {
         u8 usable = allowed & 1;
         self->unk48c[i] = usable;
-        self->unk258[i].unk94 = usable != 0 ? 0x288080L : 0x505050L;
-        self->unk258[i].unk3c = 1;
+        self->unk258[i].tint = usable != 0 ? 0x288080L : 0x505050L;
+        self->unk258[i].needs_redraw = 1;
     }
 
     if (self->unk488 == 0)
@@ -607,7 +594,7 @@ bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 lev
     lib_container_init((LibContainer*)self, 0, (g_field_runtime->unk524), y, 9, 0.0f, layer);
     self->unk8c = 0x7FFA;
 
-    if (!init_growing_quad((Battle230080Object*)self->unkf0, (Battle230080Object2*)D_3DF920, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
+    if (!init_growing_quad((BattleResultFrame*)self->unkf0, (Battle230080Object2*)D_3DF920, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
     {
         return false;
     }
@@ -982,7 +969,7 @@ bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text
     lib_container_init((LibContainer*)self, 0, 0.0f, y, 9, 0.0f, layer);
     self->unk8c = 0x7FF9;
 
-    if (!init_growing_quad((Battle230080Object*)self->unkf4, (Battle230080Object2*)D_3DF930, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
+    if (!init_growing_quad((BattleResultFrame*)self->unkf4, (Battle230080Object2*)D_3DF930, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
     {
         return false;
     }
@@ -1277,7 +1264,7 @@ bool init_result_number(Battle22C790Object2* self, float y, s32 layer, s32 label
     lib_container_init((LibContainer*)self, 0, 0.0f, y, 9, 0.0f, layer);
     self->unk8c = 0x7FF8;
 
-    if (!init_growing_quad((Battle230080Object*)self->unkf4, (Battle230080Object2*)D_3DF940, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
+    if (!init_growing_quad((BattleResultFrame*)self->unkf4, (Battle230080Object2*)D_3DF940, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
     {
         return false;
     }

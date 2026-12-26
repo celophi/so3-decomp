@@ -54,7 +54,6 @@ class BattleActor;
 
 struct Battle290590Object3;
 struct Battle36DCC0Object3;
-struct Battle36EC70Object2;
 float func_004CCBE0(void* object0, void* object1);
 
 /**
@@ -270,7 +269,7 @@ void BattleEnemyAlbelActor::update_skill_4()
             s32 second_window = add_attack_window((Battle3C8390Object2*)new_attack, 4, 69.0f, 75.0f);
             s32 third_window = add_attack_window((Battle3C8390Object2*)new_attack, 8, 92.0f, 101.0f);
             s32 fourth_window = add_attack_window((Battle3C8390Object2*)new_attack, 8, 114.0f, 124.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)new_attack, (s32)0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)new_attack, (s32)0x20);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)new_attack, first_window, (float)60.0f, (float)0.0f);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)new_attack, second_window, (float)60.0f, (float)0.0f);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)new_attack, third_window, (float)46.0f, (float)20.0f);
@@ -414,7 +413,7 @@ void BattleEnemyAlbelActor::update_skill_3()
             add_attack_window((Battle3C8390Object2*)new_attack, 4, 145.0f, 175.0f);
             add_attack_window((Battle3C8390Object2*)new_attack, 4, 185.0f, 220.0f);
             add_attack_window((Battle3C8390Object2*)new_attack, 4, 226.0f, 260.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)new_attack, 0x20);
+            set_all_attack_windows_resistance(new_attack, 0x20);
             skill_attack.pool = settings.unk3a;
             skill_attack.slot = settings.unk38;
             skill_attack.serial = settings.unk3c;
@@ -670,16 +669,6 @@ void create_enemy_albel_dash_effect(Battle36DCC0Object3* self)
     self->unk2fc0 = effect;
 }
 
-struct Battle36DF70Object
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-    u8 unk3aa[0xCC];
-    s8 unk476;
-};
-
 void battle_set_part_frame(BattlePartSet* object, float value);
 
 /** @brief Run skill 2: dash forward inside an effect until something blocks the way or 25 ticks are over. */
@@ -712,7 +701,7 @@ void BattleEnemyAlbelActor::update_skill_2()
 
         break;
     case 2:
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&position, 2, radius);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&position, 2, radius);
         action_timer += g_frame_ticks;
         float speed_x = ee_abs(this->velocity.x);
         float speed_z = ee_abs(this->velocity.z);
@@ -723,7 +712,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             battle_set_part_frame((BattlePartSet*)part_set.parts, 23.0f);
             set_motion_hold((BattlePartSet*)part_set.parts, 0);
             resume_motion((BattlePartSet*)part_set.parts);
-            Battle36DF70Object* effect = dash_effect.object;
+            BattleDashEffect* effect = dash_effect.object;
 
             if (effect != 0)
             {
@@ -731,9 +720,9 @@ void BattleEnemyAlbelActor::update_skill_2()
 
                 if (is_loaded)
                 {
-                    effect->unk3a9 = 1;
-                    effect->unk360 = 0x3D124925;
-                    effect->unk476 = 1;
+                    effect->is_fading = 1;
+                    effect->fade_rate = 0.035714287f;
+                    effect->is_stopped = 1;
                 }
 
                 dash_effect.object = 0;
@@ -776,65 +765,6 @@ void BattleEnemyAlbelActor::update_skill_2()
         break;
     }
 }
-
-class Battle36E270Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
 
 struct Battle36E270Object4
 {
@@ -968,17 +898,17 @@ void BattleEnemyAlbelActor::update_skill_1()
 
         if (!(marker < 1.0f))
         {
-            Battle36E270Object* node = (Battle36E270Object*)control_joint2;
+            LibTransform* node = (LibTransform*)control_joint2;
 
-            if (node->unk61 == 0)
+            if (node->matrix_ready == 0)
             {
-                node->func_slot60();
+                node->update_transform_matrix();
             }
 
             void* records = (void*)((s32)this + 0xCC0);
-            start.x = node->unk9c;
-            start.y = node->unkac;
-            start.z = node->unkbc;
+            start.x = node->transform.m[0][3];
+            start.y = node->transform.m[1][3];
+            start.z = node->transform.m[2][3];
             start.w = 1.0f;
             rotation = this->rotation;
             settings.unk1c = 0;
@@ -1009,7 +939,7 @@ void BattleEnemyAlbelActor::update_skill_1()
             if (shot != 0)
             {
                 shot->target = this->target;
-                shot->unk338 = this;
+                shot->attacker = this;
                 static_cast<BattleEffectOwner&>(*shot).link_owner();
                 s32 action = this->action;
                 shot->attack_kind = 1;
@@ -1034,8 +964,8 @@ void BattleEnemyAlbelActor::update_skill_1()
                     {
                         start_model_effect_sequencer((BattleFireBoltEffect*)shot, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x2B), 0);
                         has_failed = 0;
-                        shot->unk290 = 2;
-                        shot->unk294 = slot;
+                        shot->pool = 2;
+                        shot->slot = slot;
                     }
                 }
 
@@ -1098,11 +1028,14 @@ public:
     u8 unk530;
     u8 unk531;
     u8 unk532[0x14];
-    union
-    {
-    u8 unk546;
-    BattleFlagBits unk546_bits;
-    };
+    u8 ignores_invincibility : 1;
+    u8 has_dodge_invincibility : 1;
+    u8 unk546_2 : 1;
+    u8 unk546_3 : 1;
+    u8 unk546_4 : 1;
+    u8 unk546_5 : 1;
+    u8 unk546_6 : 1;
+    u8 unk546_7 : 1;
     u8 unk547[0x29];
     u8 unk570;
     u8 unk571[0xEB];
@@ -1137,7 +1070,7 @@ s32 update_enemy_albel_side_step(Battle36E620Object* self)
         if (self->unk6b4 < 15.0f)
         {
             self->unk6b4 = 15.0f;
-            self->unk546_bits.overrides_silent_hit = 0;
+            self->has_dodge_invincibility = 0;
         }
 
         if (!(0.0625f * self->unkb84->scaled_fury < 100.0f))
@@ -1362,20 +1295,6 @@ u8 update_enemy_albel_zigzag_attack(Battle36E800Object* self)
     return 0;
 }
 
-struct Battle36EC70Object2
-{
-    u8 unk00[0x520];
-    float unk520;
-
-    float get_unk520() const
-    {
-    return unk520;
-    }
-
-    u8 unk524[0x3A];
-    u8 unk55e;
-};
-
 /**
  * @brief Run attack 6: if the target attacks him, Albel steps to its side and strikes at once.
  * @param self Albel who attacks.
@@ -1388,10 +1307,10 @@ u8 update_enemy_albel_counter_attack(BattleEnemyAlbelActor* self)
     switch (self->action_counter4)
     {
     case 0:
-        s32 target_state = ((Battle36EC70Object2*)self->target)->unk55e;
+        s32 target_state = ((BattleActor*)self->target)->state;
 
         if ((target_state == 5 || target_state == 10) &&
-            battle_get_angle_to((Battle3AD460Object*)(Battle36EC70Object2*)self->target, (Battle3AD460Object2*)self) <= 0.43633232f)
+            battle_get_angle_to((Battle3AD460Object*)(BattleActor*)self->target, (Battle3AD460Object2*)self) <= 0.43633232f)
         {
             if (choose_open_side(self, &step, 0.7853982f) == 0)
             {
@@ -1404,7 +1323,7 @@ u8 update_enemy_albel_counter_attack(BattleEnemyAlbelActor* self)
                 self->action_counter4 = 100;
             }
 
-            float speed = 0.6f * ((Battle36EC70Object2*)self->target)->get_unk520();
+            float speed = 0.6f * ((BattleActor*)self->target)->get_radius();
             speed = ee_max(speed, 20.0f);
             speed = ee_min(speed, 30.0f);
             step.x *= speed;
@@ -1415,7 +1334,7 @@ u8 update_enemy_albel_counter_attack(BattleEnemyAlbelActor* self)
             if (self->brief_invincibility_timer < 60.0f)
             {
                 self->brief_invincibility_timer = 60.0f;
-                self->unk546_bits.overrides_silent_hit = 0;
+                self->has_dodge_invincibility = 0;
             }
 
             func_002709E0(self, 0, 0);
@@ -1431,7 +1350,7 @@ u8 update_enemy_albel_counter_attack(BattleEnemyAlbelActor* self)
             self->action = 0;
             self->part_index = -1;
             self->set_motion(40, 0.0f, 0, 0);
-            battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object*)self, (BattleActor*)(Battle2A23E0Object2*)(Battle36EC70Object2*)self->target, 0.1f);
+            battle_actor_turn_to_actor((BattleActor*)(Battle2A23E0Object*)self, (BattleActor*)(Battle2A23E0Object2*)(BattleActor*)self->target, 0.1f);
             self->action_step = 0;
             self->action_counter2 = 0;
             self->action_counter3 = 0;
@@ -1767,7 +1686,7 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
         this->sequencer = 0;
     }
 
-    Battle36DF70Object* dash_effect = this->dash_effect.object;
+    BattleDashEffect* dash_effect = this->dash_effect.object;
 
     if (dash_effect != 0)
     {
@@ -1775,9 +1694,9 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
 
         if (is_loaded)
         {
-            dash_effect->unk3a9 = 1;
-            dash_effect->unk360 = 0x3D124925;
-            dash_effect->unk476 = 1;
+            dash_effect->is_fading = 1;
+            dash_effect->fade_rate = 0.035714287f;
+            dash_effect->is_stopped = 1;
         }
 
         this->dash_effect.object = 0;

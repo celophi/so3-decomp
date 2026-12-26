@@ -27,12 +27,4 @@ void fill_tactical_skills(Battle22AC90Object5* self);
  */
 void set_tactical_skills_shown(Battle22AE30Object2* self, s8 is_shown);
 
-/**
- * @brief Set the tactical skill window up with the skills on the left and the options on the right, all hidden.
- * @param self Tactical skill window.
- * @param windows Menu windows that own it.
- * @return One on success, else zero.
- */
-s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows);
-
 #endif

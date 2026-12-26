@@ -8,10 +8,10 @@ class BattleEnemyActor;
 struct Battle28AC40Object2;
 struct Battle28AE20Object2;
 struct Battle28B4F0Object3;
-struct Battle28BBD0Object2;
+class BattleActor;
 struct Battle28BEC0Object18;
 class BattleActor;
-class Battle28C440Object4;
+class BattleEnemyActor;
 class BattleActor;
 class Battle28C690Object10;
 class BattleActor;
@@ -58,7 +58,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self);
  * @return Whether it does.
  * TODO: My guess is that this is behind the enemy, because the target lies against its direction.
  */
-bool is_behind_in_reach(Battle28BBD0Object2* self, BattleActor* target);
+bool is_behind_in_reach(BattleActor* self, BattleActor* target);
 
 /**
  * @brief Remember what an attacker did to an enemy.
@@ -81,7 +81,7 @@ void record_enemy_damage(Battle28BEC0Object18* self, BattleActor* attacker, s32 
  * @param target Opponent.
  * @return 1 if an attack started.
  */
-s32 start_planned_special_attack(Battle28C440Object4* self, BattleActor* target);
+s32 start_planned_special_attack(BattleEnemyActor* self, BattleActor* target);
 
 /**
  * @brief Start an attack that connects before the target can act, or walk up to the target first.

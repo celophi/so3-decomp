@@ -332,7 +332,7 @@ void BattleChameleonActor::on_state_change(u8 new_state, u8 previous_state)
             if (brief_invincibility_timer < 300.0f)
             {
                 brief_invincibility_timer = 300.0f;
-                unk546_bits.overrides_silent_hit = 0;
+                has_dodge_invincibility = 0;
             }
         }
     }
@@ -350,7 +350,7 @@ void BattleChameleonActor::update()
     s32 next_action;
     float next_opacity;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -416,7 +416,7 @@ void BattleChameleonActor::update()
                     if (brief_invincibility_timer < 2.0f)
                     {
                         brief_invincibility_timer = 2.0f;
-                        unk546_bits.overrides_silent_hit = 0;
+                        has_dodge_invincibility = 0;
                     }
                 }
 

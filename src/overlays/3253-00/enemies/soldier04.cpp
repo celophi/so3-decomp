@@ -26,7 +26,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-class Battle3B2750Object11;
 class Battle3B31B0Object2;
 struct Battle3B5210Object;
 
@@ -110,7 +109,7 @@ void BattleSoldier04Effect::update()
     switch (phase)
     {
     case 2:
-        if (has_live_particles((Battle3B5CC0Object7*)self->unk290) == 0)
+        if (has_live_particles((BattleEffectOwner*)self->unk290) == 0)
         {
             self->unk36c = 4;
         }
@@ -384,7 +383,7 @@ void BattleSoldier04Actor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
         {
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6250, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
+            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6250, &position, &rotation, (s32)model, 0,
                                       0.0f);
             action_step++;
         }
@@ -536,8 +535,8 @@ void BattleSoldier04Actor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 13)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);

@@ -1,6 +1,8 @@
 #include "overlays/3253-00/characters/character_damage.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_packets.h"
+#include "overlays/3454-00/battle_tutorial.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -42,7 +44,6 @@ class BattleEnemyActor;
 struct BattleIndexedDataBlock;
 class BattlePlayerActor;
 
-class Battle249560Object;
 struct Battle24FE90Object;
 struct Battle24FFF0Object;
 struct Battle2510E0Object6;
@@ -85,61 +86,6 @@ struct Battle294E40Object2
     s32 unk00[1];
 };
 
-/**
- * @brief Destroy a pooled effect and stop the sounds it still plays.
- * @param self Object to destroy.
- * @param free_memory Positive to free the memory.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_0029B6E0(Battle294E40Object* self, s16 free_memory)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_15ED70;
-
-        if (self->unk1c != 0)
-        {
-            for (s32 i = 0; i < self->unk20; i++)
-            {
-                s32 voice = self->unk1c->unk00[i];
-
-                if (voice >= 0 && resident_sound_is_active(g_sound, voice) != 0)
-                {
-                    resident_sound_stop(g_sound, voice, 0);
-                    self->unk1c->unk00[i] = -1;
-                }
-            }
-
-            operator delete[](self->unk1c);
-            self->unk1c = 0;
-        }
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_157610;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_157600;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_1575F0;
-                }
-            }
-        }
-
-        if (free_memory > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
-}
-
 struct Battle294F80ObjectBits2c
 {
     u8 bit0 : 6;
@@ -150,7 +96,7 @@ struct Battle294F80ObjectBits2c
 struct Battle294F80Object
 {
     u8 unk00[0x18];
-    BattleData_18* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x10];
     union
     {
@@ -228,19 +174,19 @@ u8 try_dark_circle_defeat(BattleActor* target, BattleActor* attacker)
         return 0;
     }
 
-    if (try_instant_defeat((BattleActor*)target, 1, 1.0f) != 0)
+    if (try_instant_defeat(target, 1, 1.0f) != 0)
     {
-        if (try_survive_defeat((BattleActor*)target) != 0)
+        if (try_survive_defeat(target) != 0)
         {
             return 0;
         }
 
-        ((Battle294F80Object*)g_battle)->unk18->result_actor = (BattleData_18_118*)attacker;
+        ((Battle294F80Object*)g_battle)->unk18->result_actor = (BattleActor*)attacker;
 
-        if (((BattleActor*)attacker)->is_enemy == 0)
+        if (attacker->is_enemy == 0)
         {
-            check_damage_trophies(g_battle->status->trophies, 0x5F5E0FF, 0, 0, 0xE, (BattleActor*)attacker, (BattleActor*)target, (FieldVec4A*)&target->position,
-                                  target->unk543_bits.is_countered != 0);
+            check_damage_trophies(g_battle->status->trophies, 0x5F5E0FF, 0, 0, 0xE, attacker, target, &target->position,
+                                  target->is_countered != 0);
         }
 
         return 1;
@@ -473,7 +419,7 @@ void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32
     if (self->get_tactical_skill_state(4) != 0 && (character_status_flags(target->record) & 1))
     {
         state3 = 1;
-        target->unk541_bits.has_experience_bonus = 1;
+        target->has_experience_bonus = 1;
     }
     else
     {
@@ -507,7 +453,7 @@ void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32
                 {
                     FieldVec4A* position = &target->position;
                     check_damage_trophies(trophies, hp_damage, mp_damage, 4, 0, self, target, position,
-                                          (target->unk543_bits.is_countered & 0xFF) != 0);
+                                          (target->is_countered & 0xFF) != 0);
                 }
             }
             else
@@ -515,10 +461,10 @@ void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32
                 count_damage_taken(trophies, target, hp_damage, mp_damage);
             }
 
-            ((BattleData_18*)g_battle->app)->result_actor = (BattleData_18_118*)self;
+            ((BattleApp*)g_battle->app)->result_actor = (BattleActor*)self;
         }
 
-        target->unk543_bits.is_countered = 0;
+        target->is_countered = 0;
     }
 }
 
@@ -532,7 +478,7 @@ static inline bool mark_down(BattleActor* self, BattleActor* target)
 {
     if (self->get_tactical_skill_state(4) != 0 && (character_status_flags(target->record) & CHARACTER_STATUS_DOWN))
     {
-        target->unk541_bits.has_experience_bonus = 1;
+        target->has_experience_bonus = 1;
         return true;
     }
 
@@ -554,7 +500,7 @@ static inline bool mark_down(BattleActor* self, BattleActor* target)
  */
 void apply_item_hit(BattleActor* self, BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center)
 {
-    if (battle_actor_is_down((BattleActor*)self) || is_out_of_battle((const BattleObjectB84*)self))
+    if (battle_actor_is_down(self) || is_out_of_battle((const BattleObjectB84*)self))
     {
         return;
     }
@@ -588,7 +534,7 @@ void apply_item_hit(BattleActor* self, BattleActor* target, s32 kind, s32 damage
 
         if ((s32)((u32)func_0010DA50() & 0xFFFF) <= chance)
         {
-            stun_actor((BattleActor*)target, 1, 0);
+            stun_actor(target, 1, 0);
             play_sound(0x1EC, (s32)target->sound_emitter);
         }
 
@@ -652,14 +598,14 @@ void apply_item_hit(BattleActor* self, BattleActor* target, s32 kind, s32 damage
                 {
                     BattleTrophies* trophies = g_battle->status->trophies;
                     FieldVec4A* position = &target->position;
-                    check_damage_trophies(trophies, damage, mp_damage, 3, kind, (BattleActor*)self, target, position,
-                                          (target->unk543_bits.is_countered & 0xFF) != 0);
+                    check_damage_trophies(trophies, damage, mp_damage, 3, kind, self, target, position,
+                                          (target->is_countered & 0xFF) != 0);
                 }
 
-                g_battle->app->result_actor = (BattleData_18_118*)self;
+                g_battle->app->result_actor = (BattleActor*)self;
             }
 
-            target->unk543_bits.is_countered = false;
+            target->is_countered = false;
         }
 
         play_sound(0x1EC, (s32)target->sound_emitter);
@@ -767,7 +713,7 @@ static inline s32 scale_by_cost(s32 skill, BattleActor* actor, s32 power)
  */
 static inline u8 is_countered(const BattleActor* actor)
 {
-    return actor->unk543_bits.is_countered;
+    return actor->is_countered;
 }
 
 /**
@@ -914,7 +860,7 @@ static inline bool mark_defeated(BattleActor* attacker, BattleActor* target)
 {
     if (attacker->get_tactical_skill_state(4) != 0 && (read_character_flags(target->record) & CHARACTER_STATUS_DOWN))
     {
-        target->unk541_bits.has_experience_bonus = 1;
+        target->has_experience_bonus = 1;
         return true;
     }
 
@@ -944,7 +890,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
 
     if (target->is_enemy == 1)
     {
-        if (battle_actor_is_down(target) || target->flag549)
+        if (battle_actor_is_down(target) || target->skips_state_update)
         {
             return;
         }
@@ -1000,7 +946,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
     float forward;
     float up;
 
-    if (attacker->unk541_bits.touches_ground)
+    if (attacker->overrides_knockback)
     {
         forward = attacker->knockback_forward;
         up = attacker->knockback_up;
@@ -1014,7 +960,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
     s32 effect = motion.effect;
     s32 sound = motion.sound;
 
-    if (attacker->unk541_bits.ignores_gravity)
+    if (attacker->overrides_hit_sound)
     {
         sound = attacker->hit_sound;
     }
@@ -1135,10 +1081,10 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
                     remove_character_flags(record, CHARACTER_STATUS_04);
                     play_sound(0x17B, target->sound_emitter, 0);
 
-                    if (target->unk544_bits.overrides_silent_hit)
+                    if (target->has_petrify_tint)
                     {
-                        start_condition_tint((Battle280310Object4*)target, 3, 45.0f);
-                        target->unk544_bits.overrides_silent_hit = 0;
+                        start_condition_tint((BattleActor*)target, 3, 45.0f);
+                        target->has_petrify_tint = 0;
                     }
                 }
             }
@@ -1424,8 +1370,8 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         FieldVec4A heading;
         push = target->position;
         LibCharacterRecord* record = target->record;
-        s32 strength = attacker->unk542_bits.ignores_invincibility ? (s32)attacker->knockback_power : 0x10;
-        s32 resistance = attacker->unk542_bits.overrides_silent_hit ? (s32)attacker->knockback_resistance : character_knockback_resistance(record);
+        s32 strength = attacker->overrides_knockback_power ? (s32)attacker->knockback_power : 0x10;
+        s32 resistance = attacker->overrides_knockback_resistance ? (s32)attacker->knockback_resistance : character_knockback_resistance(record);
         float scale = knockback_scale(strength, resistance);
         scale *= 0.5f;
         forward *= scale;
@@ -1462,7 +1408,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             check_hit_trophies(g_battle->status->trophies, hits, target);
         }
 
-        g_battle->app->result_actor = (BattleData_18_118*)attacker;
+        g_battle->app->result_actor = (BattleActor*)attacker;
     }
 
     if (power != 0 || damage != 0)
@@ -1480,7 +1426,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         apply_damage(target, damage, mp_damage, result, &push, critical, (FieldVec4A*)hit, 1, (u8)1);
     }
 
-    target->unk543_bits.is_countered = 0;
+    target->is_countered = 0;
     attacker->func_slot30((void*)hit);
 
     if (mark_defeated(attacker, target) && attacker->is_player_controlled() != 0)
@@ -1879,7 +1825,7 @@ static inline void shake_view(void* view, float x, float y, float z, float amoun
     strength.y = y;
     strength.z = z;
     strength.w = 1.0f;
-    start_battle_camera_shake_at(view, (void*)place, (Battle249560Object*)0, amount, amount2);
+    start_battle_camera_shake_at(view, (void*)place, (LibTransform*)0, amount, amount2);
 }
 
 /**
@@ -1947,7 +1893,7 @@ static inline void push_echo(BattleActor* self, BattleActor* target, s32 damage,
  */
 static inline void set_countered(BattleActor* actor, u8 value)
 {
-    actor->unk543_bits.is_countered = value;
+    actor->is_countered = value;
 }
 
 /**
@@ -2044,7 +1990,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
         target->battle_time = 0.0f;
 
-        if (target->flag549 || battle_actor_is_down(target))
+        if (target->skips_state_update || battle_actor_is_down(target))
         {
             return;
         }
@@ -2197,9 +2143,9 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             extra = 0;
         }
 
-        if (self->unk543_bits.overrides_silent_hit)
+        if (self->overrides_silent_hit)
         {
-            silent = self->unk543_bits.silent_hit;
+            silent = self->silent_hit;
         }
 
         if (is_actor_invincible(target) != 0)
@@ -2212,7 +2158,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             return;
         }
 
-        if (self->unk541_bits.ignores_gravity)
+        if (self->overrides_hit_sound)
         {
             sound = self->hit_sound;
         }
@@ -2253,9 +2199,9 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             critical = true;
         }
 
-        if (self->unk542_bits.silent_hit)
+        if (self->overrides_down_chance)
         {
-            down_chance = self->unk5c8;
+            down_chance = self->down_chance;
         }
 
         if (func_0010D570(0xFF) < down_chance)
@@ -2371,7 +2317,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 }
             }
 
-            self->unk543_bits.slows_in_air = 1;
+            self->has_attack_connected = 1;
 
             calculate_damage(self, target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
 
@@ -2518,7 +2464,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             if (damage > 0 || mp_damage > 0)
             {
-                float rate = get_element_damage_rate(self, (BattleActor*)target, element);
+                float rate = get_element_damage_rate(self, target, element);
 
                 if (rate == 10.0f)
                 {
@@ -2565,7 +2511,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             u8 guarded = false;
 
-            if (answer_hit_with_aura((BattleActor*)target, (FieldVec4A*)hit, self, damage, mp_damage, heavy) != 0)
+            if (answer_hit_with_aura(target, (FieldVec4A*)hit, self, damage, mp_damage, heavy) != 0)
             {
                 critical = false;
                 guarded = true;
@@ -2602,7 +2548,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
                 if (!silent && !freezes && !(element & 4) && !(element & 2))
                 {
-                    end_freeze((BattleActor*)target, 1, 0);
+                    end_freeze(target, 1, 0);
                     bool shatters = true;
 
                     if (g_battle->unk2c_bits.bit6)
@@ -2627,14 +2573,14 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                         {
                             BattleTrophies* numbers = g_battle->status->trophies;
                             FieldVec4A* position = &target->position;
-                            check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position, ((target->unk543_bits.is_countered & 0xFF) != 0));
+                            check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position, ((target->is_countered & 0xFF) != 0));
                         }
                     }
                 }
 
                 if (!battle_actor_is_down(target) && ((element & 4) || (u16)(u32)func_0010DA50() < 0x2000))
                 {
-                    end_freeze((BattleActor*)target, 0, 0);
+                    end_freeze(target, 0, 0);
                 }
             }
 
@@ -2662,7 +2608,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     {
                         BattleTrophies* numbers = g_battle->status->trophies;
                         FieldVec4A* position = &target->position;
-                        check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position, ((target->unk543_bits.is_countered & 0xFF) != 0));
+                        check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position, ((target->is_countered & 0xFF) != 0));
                     }
 
                     if (try_survive_defeat(target) == 0)
@@ -2741,7 +2687,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                                             BattleTrophies* numbers = g_battle->status->trophies;
                                             FieldVec4A* position = &target->position;
                                             check_damage_trophies(numbers, 99999999, 0, kind, index, self, target, position,
-                                                                  ((target->unk543_bits.is_countered & 0xFF) != 0));
+                                                                  ((target->is_countered & 0xFF) != 0));
                                         }
 
                                         if (try_survive_defeat(target) == 0)
@@ -2752,7 +2698,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
                                     if (effects & 2)
                                     {
-                                        paralyze_actor((BattleActor*)target, 0);
+                                        paralyze_actor(target, 0);
                                     }
 
                                     if (effects & 4)
@@ -2762,17 +2708,17 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
                                     if (effects & 8)
                                     {
-                                        poison_actor((BattleActor*)target, 0);
+                                        poison_actor(target, 0);
                                     }
 
                                     if (effects & 0x10)
                                     {
-                                        confuse_actor((BattleActor*)target);
+                                        confuse_actor(target);
                                     }
 
                                     if (effects & 0x20)
                                     {
-                                        freeze_actor((BattleActor*)target, 0);
+                                        freeze_actor(target, 0);
                                     }
 
                                     if (effects & 0x40)
@@ -2793,12 +2739,12 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
                         if (gifts & 0x800000)
                         {
-                            poison_actor((BattleActor*)target, 0);
+                            poison_actor(target, 0);
                         }
 
                         if (gifts & 0x1000000)
                         {
-                            paralyze_actor((BattleActor*)target, 0);
+                            paralyze_actor(target, 0);
                         }
 
                         if (gifts & 0x2000000)
@@ -2808,12 +2754,12 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
                         if (gifts & 0x4000000)
                         {
-                            confuse_actor((BattleActor*)target);
+                            confuse_actor(target);
                         }
 
                         if (gifts & 0x8000000)
                         {
-                            freeze_actor((BattleActor*)target, 0);
+                            freeze_actor(target, 0);
                         }
 
                         if (gifts & 0x10000000)
@@ -2965,7 +2911,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             if (!counter && target != 0 && target->record != 0)
             {
-                start_added_attack(self, target, (s32)((const void*)hit), kind, index, damage, mp_damage);
+                start_added_attack(self, target, hit, kind, index, damage, mp_damage);
             }
 
             self->record_damage_dealt(target, kind, index, damage, mp_damage, guarded);
@@ -2977,14 +2923,14 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 FieldVec4A* position = &target->position;
                 check_damage_trophies(numbers, damage, mp_damage, kind, index,
                                       self, target,
-                                      position, ((target->unk543_bits.is_countered & 0xFF) != 0));
+                                      position, ((target->is_countered & 0xFF) != 0));
             }
 
             FieldVec4A push = target->position;
             float forward;
             float up;
 
-            if (self->unk541_bits.touches_ground)
+            if (self->overrides_knockback)
             {
                 forward = self->knockback_forward;
                 up = self->knockback_up;
@@ -3002,8 +2948,8 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             LibCharacterRecord* record = self->record;
             LibCharacterRecord* target_record = target->record;
-            s32 strength = self->unk542_bits.ignores_invincibility ? (s32)self->knockback_power : character_knockback_power(record);
-            s32 resistance = self->unk542_bits.overrides_silent_hit ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
+            s32 strength = self->overrides_knockback_power ? (s32)self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->overrides_knockback_resistance ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
             float scale = knockback_scale(strength, resistance);
             scale *= 0.5f;
             forward *= scale;
@@ -3047,7 +2993,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 {
                     if (reaction == 1 && push.y <= -15.0f)
                     {
-                        BattleData_18_98* hits = g_battle->app->hit_counter;
+                        BattleHitCounter* hits = g_battle->app->hit_counter;
                         hits->hit_count++;
                         hits->keeps_longer = 1;
                     }
@@ -3148,7 +3094,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                         announce_ability(target, 0x84);
                         BattleCommonSkillEffect* effect = new (5222, D_3E1B48) BattleCommonSkillEffect;
 
-                        if (effect != 0 && start_common_skill_effect((BattleCommonSkillEffect*)effect, target) == 0)
+                        if (effect != 0 && start_common_skill_effect(effect, target) == 0)
                         {
                             delete effect;
                         }
@@ -3182,7 +3128,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             if (damage > 0 || mp_damage > 0)
             {
-                g_battle->app->result_actor = (BattleData_18_118*)self;
+                g_battle->app->result_actor = (BattleActor*)self;
             }
 
             self->func_slot30((void*)hit);
@@ -3214,7 +3160,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 push.y = 0.0f;
                 push.x *= -30.0f;
                 push.z *= -30.0f;
-                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&push, 2, 1);
+                knock_back_actor((Battle2928D0Object2*)self, &push, 2, 1);
                 play_damage_voice(self, 0);
             }
 
@@ -3222,7 +3168,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             {
                 if (func_0010D8D0() <= critical_chance && (damage > 0 || mp_damage > 0))
                 {
-                    stun_actor((BattleActor*)target, 0, 0);
+                    stun_actor(target, 0, 0);
                 }
 
                 play_emitter_sound(target->sound_emitter, 0x147, 0x7F, 0);
@@ -3258,7 +3204,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                         effect->func_slot08(1);
                     }
 
-                    stun_actor((BattleActor*)target, 0, 0);
+                    stun_actor(target, 0, 0);
                 }
             }
         }
@@ -3309,12 +3255,12 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             }
 
             calculate_damage(self, target, (Battle29D5B0Object6*)&damage, (Battle29D5B0Object7*)&mp_damage, hp_rate, mp_rate, 1, 0);
-            start_counter_attack(target, (s32)((void*)self), damage, mp_damage);
+            start_counter_attack(target, self, damage, mp_damage);
             FieldVec4A push = target->position;
             float forward;
             float up;
 
-            if (self->unk541_bits.touches_ground)
+            if (self->overrides_knockback)
             {
                 forward = self->knockback_forward;
                 up = self->knockback_up;
@@ -3332,8 +3278,8 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             LibCharacterRecord* record = self->record;
             LibCharacterRecord* target_record = target->record;
-            s32 strength = self->unk542_bits.ignores_invincibility ? (s32)self->knockback_power : character_knockback_power(record);
-            s32 resistance = self->unk542_bits.overrides_silent_hit ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
+            s32 strength = self->overrides_knockback_power ? (s32)self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->overrides_knockback_resistance ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
             float scale = knockback_scale(strength, resistance);
             scale *= 0.25f;
             forward *= scale;
@@ -3366,7 +3312,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             }
 
             set_countered(target, 0);
-            g_battle->app->result_actor = (BattleData_18_118*)self;
+            g_battle->app->result_actor = (BattleActor*)self;
             self->attack_recovery_timer = recovery;
         }
 
@@ -3811,7 +3757,7 @@ s32 answer_hit_with_aura(BattleActor* self, FieldVec4A* hit, BattleActor* attack
 
     float aura_time = self->aura_timer;
 
-    if (!(0.0625f * self->record->scaled_fury < 100.0f) && self->unk541_bits.slows_in_air != 0)
+    if (!(0.0625f * self->record->scaled_fury < 100.0f) && self->has_aura != 0)
     {
         u8 result_kind = 0;
 
@@ -4003,11 +3949,11 @@ void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, Fi
 {
     FieldVec4A vector;
     FieldVec4A vector2;
-    BattleData_18_108* target = g_battle->app->tutorial;
+    BattleTutorial* target = g_battle->app->tutorial;
 
-    if (target != 0 && target->unk16 == 7)
+    if (target != 0 && target->awaited_action == 7)
     {
-        target->unk16 = 0;
+        target->awaited_action = 0;
     }
 
     if (flags & 1)
@@ -4024,7 +3970,7 @@ void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, Fi
                 vector.y -= 0.5f * self->height;
             }
 
-            show_hit_mark((Battle3A5F90Object2*)g_battle->app->hit_marks, (FieldVec4A*)&vector, 0);
+            show_hit_mark((Battle3A5F90Object2*)g_battle->app->hit_marks, &vector, 0);
         }
 
         if (shows_number != 0)
@@ -4047,7 +3993,7 @@ void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, Fi
                 vector2.y -= 0.5f * self->height;
             }
 
-            show_hit_mark((Battle3A5F90Object2*)g_battle->app->hit_marks, (FieldVec4A*)&vector2, 1);
+            show_hit_mark((Battle3A5F90Object2*)g_battle->app->hit_marks, &vector2, 1);
         }
 
         if (shows_number != 0)
@@ -4072,7 +4018,7 @@ void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, Fi
 
         if (velocity != 0)
         {
-            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)velocity, reaction, 1);
+            knock_back_actor((Battle2928D0Object2*)self, velocity, reaction, 1);
         }
     }
 }
@@ -4133,7 +4079,7 @@ void lose_mp(BattleActor* self, s32 amount, s32 shows_number)
 
     const LibCharacterRecord* status = target2;
 
-    if (self->unk541_bits.overrides_silent_hit != 0 || character_status_flags(status) & 1)
+    if (self->is_defeat_handled != 0 || character_status_flags(status) & 1)
     {
         return;
     }
@@ -4237,7 +4183,7 @@ void lose_hp(BattleActor* self, s32 amount, s32 shows_number)
 
     const LibCharacterRecord* status = target2;
 
-    if (self->unk541_bits.overrides_silent_hit != 0 || character_status_flags(status) & 1)
+    if (self->is_defeat_handled != 0 || character_status_flags(status) & 1)
     {
         return;
     }

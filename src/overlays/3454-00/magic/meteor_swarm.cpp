@@ -22,7 +22,6 @@ class LibTransform;
 
 struct Battle3857B0Object6;
 struct Battle3B41F0Object2;
-struct Battle3B5AC0Object2;
 struct Battle3B60D0Object2;
 struct Battle3C9A30Object;
 struct Battle3C9DF0Object;
@@ -146,32 +145,6 @@ public:
     s32 unk2c0;
     u8 unk2c4[0xC];
     s32 unk2d0;
-};
-
-class Battle3857B0Object4
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
 };
 
 struct Battle3857B0Object6
@@ -336,7 +309,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
                 {
                     meteor->unk174 = self->unk58;
                     meteor->unk178 = self->unk54;
-                    ((Battle3857B0Object4*)&meteor->unkd0)->func_slot2C();
+                    ((BattleEffectOwner*)&meteor->unkd0)->link_owner();
                     meteor->unk198 = 0;
                     meteor->unk19c = 0x11;
                     set_flight_homing((Battle3C9A30Object*)&meteor->unk220, 0, 0, 0.0f);
@@ -359,10 +332,10 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
                     meteor->unk1e2 = 0;
                     vu0_load_vf2(&direction);
                     BattleStage* stage = g_battle->app->stage_holder->stage;
-                    float left = stage->unk1b4;
-                    float right = stage->unk1b8;
-                    float top = stage->unk1bc;
-                    float bottom = stage->unk1c0;
+                    float left = stage->min_x;
+                    float right = stage->max_x;
+                    float top = stage->min_z;
+                    float bottom = stage->max_z;
                     float width = 0.5f * (right - left);
                     float depth = 0.5f * (bottom - top);
                     FieldVec4A landing_position;
@@ -429,7 +402,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
                             meteor->unkd0 = 2;
                             meteor->unkd4 = slot;
 
-                            if (allocate_sound_slots((Battle3B5AC0Object2*)&meteor->unkd0, 1) != 0)
+                            if (allocate_sound_slots((BattleEffectOwner*)&meteor->unkd0, 1) != 0)
                             {
                                 s32 sound_emitter = meteor->unk58;
                                 s32 sound = resident_sound_play_at(g_sound, 0x1DB, (LibTransform*)sound_emitter, 0, 0, 0x7F, 0);
@@ -568,7 +541,7 @@ void BattleMeteorSwarmMeteor::update()
     FieldVec4A shake;
     Battle3860A0Object4 settings;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C9480((Battle3C9480Object4*)this);
 
@@ -595,7 +568,7 @@ void BattleMeteorSwarmMeteor::update()
                 settings.unk08 = 4;
                 settings.unk0c = 3;
                 settings.unk10 = (s32)&position;
-                settings.unk24 = (s32)unk338;
+                settings.unk24 = (s32)attacker;
                 settings.unk28 = (s32)this->target;
                 settings.unk2c = attack_kind;
                 settings.unk30 = attack_index;
@@ -607,7 +580,7 @@ void BattleMeteorSwarmMeteor::update()
                     explosion->power_rate = power_rate;
                     add_attack_window((Battle3C8390Object2*)explosion, 4, 0.0f, 50.0f);
 
-                    if (allocate_sound_slots((Battle3B5AC0Object2*)&explosion->unk290, 1) != 0)
+                    if (allocate_sound_slots((BattleEffectOwner*)&explosion->pool, 1) != 0)
                     {
                         s32 sound = resident_sound_play_at(g_sound, 0x1BE, explosion->sound_emitter, 0, 0, 0x7F, 0);
                         Battle3860A0Object2* sounds = (Battle3860A0Object2*)explosion->sounds;

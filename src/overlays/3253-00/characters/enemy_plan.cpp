@@ -1,6 +1,7 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_actor_distance.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -19,12 +20,7 @@ class BattleEnemyActor;
 struct Battle28AC40Object2;
 struct Battle28AE20Object2;
 struct Battle28B4F0Object3;
-struct Battle28B4F0Object4;
-struct Battle28BBD0Object;
-struct Battle28BBD0Object2;
 struct Battle28C440Object2;
-struct Battle28C440Object3;
-class Battle28C440Object4;
 class Battle28C690Object10;
 class Battle28CC60Object10;
 extern float D_1B6470;
@@ -204,7 +200,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
     bool can_silence = false;
     bool can_guard_magic = false;
     bool can_lower_defense = false;
-    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
+    BattleCharacterManager* characters = g_battle->app->characters;
 
     if (self->unk2f0c >= 0)
     {
@@ -267,7 +263,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->attack_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x15;
@@ -285,7 +281,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->defense_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x16;
@@ -303,7 +299,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->all_boost_timer == 0.0f)
                 {
                     self->unk2f60 = 0x17;
@@ -321,7 +317,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && opponent_side == other->is_enemy && !battle_actor_is_down(other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->slow_timer == 0.0f)
                 {
                     self->unk2f60 = 0x18;
@@ -339,7 +335,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && opponent_side == other->is_enemy && !battle_actor_is_down(other) &&
                     !is_out_of_battle((const BattleObjectB84*)other))
                 {
                     LibCharacterRecord* record = other->record;
@@ -362,7 +358,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && ally_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && ally_side == other->is_enemy && !battle_actor_is_down(other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->magic_guard_timer == 0.0f)
                 {
                     self->unk2f60 = 0x1A;
@@ -380,7 +376,7 @@ s32 plan_enemy_support_spell(Battle28AE20Object2* self)
             {
                 BattleActor* other = characters->actors[i];
 
-                if (other != 0 && opponent_side == ((BattleActor*)other)->is_enemy && !battle_actor_is_down((BattleActor*)other) &&
+                if (other != 0 && opponent_side == other->is_enemy && !battle_actor_is_down(other) &&
                     !is_out_of_battle((const BattleObjectB84*)other) && other->debuff_resistance < 0x80 && other->defense_down_timer == 0.0f)
                 {
                     self->unk2f60 = 0x1C;
@@ -425,12 +421,6 @@ struct Battle28B4F0Object3
     u8 unk2f20[0x40];
     s32 unk2f60;
     s16 unk2f64;
-};
-
-struct Battle28B4F0Object4
-{
-    u8 unk00[0x78];
-    Battle284220Actor* unk78[11];
 };
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -489,7 +479,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
     s32 side = self->unk559 != 0;
     bool can_heal = false;
     bool can_cure_poison = false;
-    Battle28B4F0Object4* characters = (Battle28B4F0Object4*)g_battle->app->characters;
+    BattleCharacterManager* characters = g_battle->app->characters;
 
     if (self->unk2f0c >= 0)
     {
@@ -532,7 +522,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
 
             for (s32 i = 0; i < 0xB; i++)
             {
-                Battle284220Actor* actor = characters->unk78[i];
+                Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
                 if (actor == 0 || side != ((BattleActor*)actor)->is_enemy || battle_actor_is_down((BattleActor*)actor) ||
                     is_out_of_battle((const BattleObjectB84*)actor))
@@ -574,7 +564,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
         {
             for (s32 i = 0; i < 0xB; i++)
             {
-                Battle284220Actor* actor = characters->unk78[i];
+                Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
                 if (actor != 0 && side == ((BattleActor*)actor)->is_enemy && !battle_actor_is_down((BattleActor*)actor) &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && (character_flags(actor->unkb84) & 8))
@@ -589,7 +579,7 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
         {
             for (s32 i = 0; i < 0xB; i++)
             {
-                Battle284220Actor* actor = characters->unk78[i];
+                Battle284220Actor* actor = (Battle284220Actor*)characters->actors[i];
 
                 if (actor != 0 && side == ((BattleActor*)actor)->is_enemy && !is_out_of_battle((const BattleObjectB84*)actor) &&
                     (character_flags(get_record(actor)) & 0xE) && !(character_flags(get_record(actor)) & 1))
@@ -604,48 +594,6 @@ s32 plan_enemy_healing_spell(Battle28B4F0Object3* self)
     return 0;
 }
 #pragma pop
-
-struct Battle28BBD0Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x480];
-    float unk520;
-    u8 unk524[0x6D4];
-    Battle28BBD0Object* unkbf8[36];
-};
-
-struct Battle28BBD0Object
-{
-    u8 unk00[0x14];
-    u16 unk14;
-    u16 unk16;
-};
-
-/**
- * @brief Horizontal distance between two actors, less both radii.
- * @param self First actor.
- * @param other Second actor.
- * @return Distance, or the largest float without a second actor.
- */
-static inline float get_gap(Battle28BBD0Object2* self, BattleActor* other)
-{
-    if (other == 0)
-    {
-        return 3.4028235e38f;
-    }
-
-    FieldVec4A offset = self->unk60;
-    const FieldVec4A* position = &other->position;
-    offset.x -= position->x;
-    offset.y = 0.0f;
-    offset.z -= position->z;
-    float radius = other->radius;
-    float own_radius = self->unk520;
-    return vector_length(&offset) - radius - own_radius;
-}
 
 /**
  * @brief Subtract two vectors.
@@ -671,21 +619,21 @@ static inline FieldDelta make_delta(const FieldVec4A& vector, const FieldVec4A& 
  * @return Whether it does.
  * TODO: My guess is that this is behind the enemy, because the target lies against its direction.
  */
-bool is_behind_in_reach(Battle28BBD0Object2* self, BattleActor* target)
+bool is_behind_in_reach(BattleActor* self, BattleActor* target)
 {
     s32 i;
 
     for (i = 0xF; i <= 0x11; i++)
     {
-        Battle28BBD0Object* skill = self->unkbf8[i];
+        BattleActionData* skill = (BattleActionData*)self->action_data[i];
 
         if (skill == 0)
         {
             continue;
         }
 
-        float min_distance = skill->unk14 * 8;
-        float max_distance = skill->unk16 * 8;
+        float min_distance = skill->min_range * 8;
+        float max_distance = skill->max_range * 8;
         float gap = get_gap(self, target);
 
         if (gap <= max_distance && !(gap < min_distance))
@@ -700,9 +648,9 @@ bool is_behind_in_reach(Battle28BBD0Object2* self, BattleActor* target)
     }
 
     FieldVec4A direction;
-    func_004E7600(&self->unk90, &direction);
+    func_004E7600(&self->rotation, &direction);
     FieldDelta offset;
-    offset = make_delta(target->position, self->unk60);
+    offset = make_delta(target->position, self->position);
 
     return (direction.x * offset.x + direction.y * offset.y + direction.z * offset.z < -0.7f) ? true : false;
 }
@@ -949,195 +897,6 @@ struct Battle28C440Object2
     BattleActor* unk78[11];
 };
 
-class Battle28C440Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84(s32 value0);
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual void func_slot100();
-
-    virtual void func_slot104();
-
-    virtual void func_slot108();
-
-    virtual void func_slot10C();
-
-    virtual void func_slot110();
-
-    virtual void func_slot114();
-
-    virtual void func_slot118();
-
-    virtual void func_slot11C();
-
-    virtual void func_slot120();
-
-    virtual void func_slot130();
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x664];
-    BattleActor* unkb88;
-    u8 unkb8c[0x6C];
-    Battle28C440Object3* unkbf8[36];
-    u8 unkc88[0x22EC];
-    s16 unk2f64;
-};
-
-struct Battle28C440Object3
-{
-    u8 unk00[0x14];
-    u16 unk14;
-    u16 unk16;
-};
-
-/**
- * @brief Horizontal distance between two actors, less both radii.
- * @param self First actor.
- * @param other Second actor.
- * @return Distance, or the largest float without a second actor.
- */
-static inline float get_gap(Battle28C440Object4* self, BattleActor* other)
-{
-    if (other == 0)
-    {
-        return 3.4028235e38f;
-    }
-
-    FieldVec4A offset = self->unk60;
-    const FieldVec4A* position = &other->position;
-    offset.x -= position->x;
-    offset.y = 0.0f;
-    offset.z -= position->z;
-    float radius = other->radius;
-    float own_radius = self->unk520;
-    return vector_length(&offset) - radius - own_radius;
-}
-
 /**
  * @brief Find an actor in a list.
  * @param list Actor list.
@@ -1167,7 +926,7 @@ static inline s32 find_actor(const Battle28C440Object2* list, const BattleActor*
  * @param target Opponent.
  * @return 1 if an attack started.
  */
-s32 start_planned_special_attack(Battle28C440Object4* self, BattleActor* target)
+s32 start_planned_special_attack(BattleEnemyActor* self, BattleActor* target)
 {
     s32 fury_cost;
     s32 choices[36];
@@ -1178,7 +937,7 @@ s32 start_planned_special_attack(Battle28C440Object4* self, BattleActor* target)
         return 0;
     }
 
-    if (func_0010D570(100) < self->unk2f64)
+    if (func_0010D570(100) < self->hesitation_chance)
     {
         return 0;
     }
@@ -1188,15 +947,15 @@ s32 start_planned_special_attack(Battle28C440Object4* self, BattleActor* target)
 
     for (s32 i = 0xF; i <= 0x11; i++)
     {
-        Battle28C440Object3* skill = self->unkbf8[i];
+        BattleActionData* skill = (BattleActionData*)self->action_data[i];
 
         if (skill == 0)
         {
             continue;
         }
 
-        float min_distance = skill->unk14 * 8;
-        float max_distance = skill->unk16 * 8;
+        float min_distance = skill->min_range * 8;
+        float max_distance = skill->max_range * 8;
 
         if (gap <= max_distance && !(gap < min_distance) && can_pay_attack_fury((Battle290590Object3*)self, i, 0, &fury_cost, 1.0f) != 0)
         {
@@ -1210,10 +969,10 @@ s32 start_planned_special_attack(Battle28C440Object4* self, BattleActor* target)
     }
 
     u8 choice = choices[func_0010D570(count)];
-    self->unkb88 = target;
-    self->func_slot84(choice);
+    self->target = target;
+    self->set_action(choice);
     battle_actor_set_state((Battle2A0720Object4*)self, 0xD);
-    self->func_slot130();
+    self->begin_special_attack();
     return 1;
 }
 
@@ -2724,7 +2483,7 @@ s32 start_enemy_plan(Battle28D2C0Object10* self)
     {
         float target_fury = 0.0625f * self->unk2f1c->record->scaled_fury;
 
-        if (start_planned_special_attack((Battle28C440Object4*)self, (BattleActor*)self->unk2f1c) != 0)
+        if (start_planned_special_attack((BattleEnemyActor*)self, (BattleActor*)self->unk2f1c) != 0)
         {
             started = true;
         }
@@ -2790,31 +2549,38 @@ struct Battle28DAA0Actor
     u8 unkb0[0x470];
     float radius;
     u8 unk524[0x1D];
-    BattleFlagBits unk541;
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
     u8 unk542[0x3];
-    u8 flag545;
+    u8 slows_in_air;
 
-    u8 flag546;
+    u8 is_ready;
 
-    u8 flag547;
+    u8 touches_ground;
 
-    u8 flag548;
+    u8 ignores_gravity;
 
-    u8 flag549;
+    u8 skips_state_update;
 
-    u8 flag54a;
+    u8 has_vanished;
 
-    u8 flag54b;
+    u8 unk545_2;
 
-    u8 flag54c;
+    u8 aligns_to_model;
 
-    u8 flag54d;
+    u8 is_landing;
 
-    u8 flag54e;
+    u8 fades_when_blocking_view;
 
-    u8 flag54f;
+    u8 snaps_to_standing;
 
-    u8 flag550;
+    u8 was_restarted;
     u8 unk546[0x16];
     u8 state;
     u8 unk55f[0x2];
@@ -2909,8 +2675,8 @@ static inline float get_gap(Battle28DAA0Actor* self, Battle28DAA0Actor* other)
  */
 static inline u8 set_restarted(Battle28DAA0Actor* actor, u8 restarted)
 {
-    u8 previous = actor->flag550;
-    actor->flag550 = restarted;
+    u8 previous = actor->was_restarted;
+    actor->was_restarted = restarted;
     return previous;
 }
 
@@ -3164,7 +2930,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
                 if (kind == 0)
                 {
-                    if ((!(fury + 66.0f * remaining < 100.0f) || !(fury < 100.0f)) && self->unk541.slows_in_air != 0)
+                    if ((!(fury + 66.0f * remaining < 100.0f) || !(fury < 100.0f)) && self->has_aura != 0)
                     {
                         if (priority < self->threats[action].entries[i].priority)
                         {
@@ -3182,7 +2948,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
                             priority = self->threats[action].entries[i].priority;
                             set_plan(self, BATTLE_PLAN_DODGE_LIGHT, action, enemy);
                         }
-                        else if (has_guard_skill(self) && is_behind_in_reach((Battle28BBD0Object2*)self, (BattleActor*)enemy) &&
+                        else if (has_guard_skill(self) && is_behind_in_reach((BattleActor*)self, (BattleActor*)enemy) &&
                                  func_0010D570(100) < self->guard_skill_chance)
                         {
                             priority = self->threats[action].entries[i].priority;
@@ -3270,7 +3036,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
     if (nearest != 0 && self->unk2f5c > 5 && character_fury(self->record) < 90.0f)
     {
-        if (has_guard_skill(self) && is_behind_in_reach((Battle28BBD0Object2*)self, (BattleActor*)nearest))
+        if (has_guard_skill(self) && is_behind_in_reach((BattleActor*)self, (BattleActor*)nearest))
         {
             start_plan(self, BATTLE_PLAN_GUARD_SKILL, nearest);
         }
@@ -3349,7 +3115,7 @@ void plan_enemy_action(Battle28DAA0Actor* self)
 
                 if (priority == 0)
                 {
-                    if (has_guard_skill(self) && is_behind_in_reach((Battle28BBD0Object2*)self, (BattleActor*)target) && func_0010D570(100) < 50 &&
+                    if (has_guard_skill(self) && is_behind_in_reach((BattleActor*)self, (BattleActor*)target) && func_0010D570(100) < 50 &&
                         character_fury(target->record) < 95.0f)
                     {
                         start_plan(self, BATTLE_PLAN_GUARD_SKILL, target);

@@ -30,7 +30,7 @@ public:
     u8 unk2ed0[0x8];
     BattleEffectHandle<BattleEffect> combo_attack;
     u8 unk2ee4[0xC];
-    FieldVec4A unk2ef0;
+    FieldVec4A last_position;
     float rush_speed;
     float rush_turn_angle;
     float rush_time;

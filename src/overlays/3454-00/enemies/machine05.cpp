@@ -30,25 +30,12 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
-class Battle3318B0Object4;
 class Battle331CD0Object3;
 class Battle332200Object3;
-class Battle3325D0Object10;
-class Battle332A10Object5;
-struct Battle333280Object2;
-struct Battle333280Object3;
 struct Battle333280Object6;
-struct Battle3334A0Object5;
 struct Battle333C10Object2;
-class Battle333C10Object3;
-class Battle333C10Object4;
-struct Battle334570Object2;
-struct Battle334570Object3;
 struct Battle334570Object6;
-struct Battle334790Object6;
 class Battle335A80Object3;
-struct Battle336000Object3;
-struct Battle336000Object4;
 struct Battle3368F0Object;
 struct Battle39FAD0Object7;
 struct Battle3B41F0Object2;
@@ -69,59 +56,6 @@ extern u8 D_3E25C0[];
 extern u8 D_3E3DA0[];
 
 float func_004CCBE0(void* object0, void* object1);
-
-class Battle3318B0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
 
 float func_004CE4C0(void* object0, const void* object1);
 
@@ -182,11 +116,11 @@ void BattleMachine05Actor::update_skill_3()
         {
             action_step++;
             this->move_time = 0.0f;
-            Battle3318B0Object4* joint = (Battle3318B0Object4*)control_joint3;
+            LibTransform* joint = control_joint3;
 
-            if (joint->unk61 == 0)
+            if (joint->matrix_ready == 0)
             {
-                joint->func_slot60();
+                joint->update_transform_matrix();
             }
 
             muzzle_position = func_004DA6F0(joint);
@@ -201,7 +135,7 @@ void BattleMachine05Actor::update_skill_3()
                 i++;
             }
 
-            resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)joint, 0, 0, 90, -0x7D0);
+            resident_sound_play_at(g_sound, 0x1A9, joint, 0, 0, 90, -0x7D0);
         }
 
         break;
@@ -613,36 +547,6 @@ void BattleMachine05Actor::update_skill_1()
     battle_enemy_update_action(this);
 }
 
-class Battle3325D0Object10
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
-};
-
 /** @brief Run the special attack: rise high, attack the ground below and land. */
 void BattleMachine05Actor::update_special_attack_1()
 {
@@ -667,7 +571,7 @@ void BattleMachine05Actor::update_special_attack_1()
         {
             action_step++;
             move_end = move_start = this->position;
-            move_end.y = ((Battle3325D0Object10*)g_battle->app->stage_holder->stage)->func_slot38((s32)&move_end, 0) - 1000.0f;
+            move_end.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&move_end), 0) - 1000.0f;
             this->move_time = 0.0f;
         }
 
@@ -702,7 +606,7 @@ void BattleMachine05Actor::update_special_attack_1()
             this->move_time = 0.0f;
             BattleState* battle = g_battle;
             position = this->position;
-            battle_sample_ground_height((BattleStage*)(Battle3325D0Object10*)battle->app->stage_holder->stage, &position, (Battle265660Object3*)&position.y);
+            battle_sample_ground_height((BattleStage*)(BattleStage*)battle->app->stage_holder->stage, &position, (Battle265660Object3*)&position.y);
             attack.object =
                 (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2590, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
@@ -755,59 +659,6 @@ void BattleMachine05Actor::update_special_attack_1()
 
     battle_enemy_update_action(this);
 }
-
-class Battle332A10Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
 
 struct Battle332A10Object8
 {
@@ -945,11 +796,11 @@ void BattleMachine05Actor::update_attack()
             {
                 action_step++;
                 this->move_time = 0.0f;
-                Battle332A10Object5* joint = (Battle332A10Object5*)control_joint3;
+                LibTransform* joint = control_joint3;
 
-                if (joint->unk61 == 0)
+                if (joint->matrix_ready == 0)
                 {
-                    joint->func_slot60();
+                    joint->update_transform_matrix();
                 }
 
                 muzzle_position = func_004DA6F0(joint);
@@ -958,7 +809,7 @@ void BattleMachine05Actor::update_attack()
                 vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
                 battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E2560, 700.0f, &muzzle_position,
                                            &rotation, (const FieldVec4A*)D_3E2580, 0);
-                resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)joint, 0, 0, 80, -0x7D0);
+                resident_sound_play_at(g_sound, 0x1A9, joint, 0, 0, 80, -0x7D0);
             }
 
             break;
@@ -1015,7 +866,7 @@ float func_004CE4C0(void* object0, const void* object1);
 /** @brief Turn the machine to its target once when asked to. */
 void BattleMachine05Actor::update()
 {
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

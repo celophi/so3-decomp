@@ -382,7 +382,7 @@ public:
 /**
  * @brief Slide the counter in from two hits on, animate each new hit, and slide it out when no hit follows in time.
  */
-void BattleClass15C230::update()
+void BattleHitCounter::update()
 {
     Battle1FD960Object2* self = (Battle1FD960Object2*)this;
     float frames = g_battle->frame_ticks;
@@ -589,45 +589,35 @@ void BattleClass15C230::update()
     }
 }
 
-struct Battle1FDF60Object
-{
-    u8 unk00[0x120];
-    s32 unk120;
-    u8 unk124[0x30];
-    s8 unk154;
-};
-
 /**
  * @brief Raise the hit counter and mark the change, except in a versus battle.
- * @param self Hit counter.
  * @param count Hits to add.
  */
-void add_combo_hits(Battle1FDF60Object* self, s32 count)
+void BattleHitCounter::add_combo_hits(s32 count)
 {
     if (g_battle->unk2c_bits.is_versus == 0)
     {
-        self->unk120 += count;
-        self->unk154 = 1;
+        hit_count += count;
+        keeps_longer = 1;
     }
 }
 
 /**
  * @brief Raise the hit counter, except in a versus battle.
- * @param self Hit counter.
  * @param count Hits to add.
  */
-void add_hits(BattleData_18_98* self, s32 count)
+void BattleHitCounter::add_hits(s32 count)
 {
     if (g_battle->unk2c_bits.is_versus == 0)
     {
-        self->hit_count += count;
+        hit_count += count;
     }
 }
 
 /** @brief Create the packets and place the counter outside of the screen. */
-BattleClass15C230::BattleClass15C230() : BattleScreenCallbackPass(1)
+BattleHitCounter::BattleHitCounter() : BattleScreenCallbackPass(1)
 {
-    BattleClass15C230* self = this;
+    BattleHitCounter* self = this;
     type_id = 0x400B;
     self->step = 0;
     self->unke1 = 0;

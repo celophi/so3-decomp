@@ -30,19 +30,14 @@ struct Battle270F90Object2;
 struct Battle2AEAA0Object;
 struct Battle389DD0Object11;
 struct Battle389DD0Object3;
-class Battle389DD0Object4;
 struct Battle38A980Object2;
 struct Battle38AE30Object12;
 struct Battle38AE30Object3;
-class Battle38AE30Object4;
 struct Battle38BBC0Object2;
 struct Battle3AD460Object;
 struct Battle3AD460Object2;
-struct Battle3B5A00Object;
 struct Battle3BCBE0Object2;
 struct Battle3BCBE0Object3;
-class Battle3BE670Object2;
-
 extern u8 D_3E4100[];
 extern u8 D_3E4108[];
 
@@ -52,17 +47,16 @@ float func_004CCBE0(void* object0, void* object1);
 
 /**
  * @brief Find the joints of the rabbit in its new model.
- * @param self Rabbit to work on.
  */
-void find_gremlin_rabbit_joints(BattleEffect* self)
+void BattleEffect::find_gremlin_rabbit_joints()
 {
-    void* model = self->model;
+    void* model = this->model;
 
     if (model != 0)
     {
-        self->position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4100);
-        self->body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4108);
-        self->BattleEffectBody::on_model_created();
+        position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4100);
+        body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4108);
+        BattleEffectBody::on_model_created();
     }
 }
 
@@ -92,7 +86,7 @@ public:
     u8 unk70[0x20];
     u8 unk90[352];
     u8 unk1f0[156];
-    Battle389DD0Object4* unk28c;
+    LibTransform* unk28c;
     u8 unk290[20];
     u8 unk2a4;
     u8 unk2a5[0xB];
@@ -150,65 +144,6 @@ struct Battle389DD0Object3
     s32 unk00[1];
 };
 
-class Battle389DD0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle389DD0Object7
 {
     float unk00;
@@ -233,7 +168,7 @@ struct Battle389DD0Object7
     float unk40;
     s32 unk44;
     u8 unk48[0x8];
-    Battle389DD0Object4* unk50;
+    LibTransform* unk50;
     u8 unk54[0x1C];
 };
 
@@ -315,8 +250,8 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             {
                 vector.y = value468;
                 self->unk36c = 1;
-                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector, 1, 3.0f);
-                s32 result = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector, 1, 3.0f);
+                s32 result = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                 if (result >= 0)
                 {
@@ -333,19 +268,19 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             self->unk60 = vector;
             break;
         case 1:
-            Battle389DD0Object4* target8 = self->unk28c;
+            LibTransform* target8 = self->unk28c;
 
-            if (target8->unk61 == 0)
+            if (target8->matrix_ready == 0)
             {
-                target8->func_slot60();
+                target8->update_transform_matrix();
             }
 
             BattleState* battle = g_battle;
-            vector3.x = target8->unk9c;
-            vector3.y = target8->unkac;
-            vector3.z = target8->unkbc;
+            vector3.x = target8->transform.m[0][3];
+            vector3.y = target8->transform.m[1][3];
+            vector3.z = target8->transform.m[2][3];
             vector3.w = 1.0f;
-            battle_sample_ground_height(battle->app->stage_holder->stage, &vector3, (Battle265660Object3*)&scale);
+            battle->app->stage_holder->stage->battle_sample_ground_height(&vector3, (Battle265660Object3*)&scale);
             vector3.y = scale;
             self->unk60 = vector3;
 
@@ -390,7 +325,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
         case 3:
             BattleActor* target5 = self->unk334;
 
-            if (battle_actor_is_down(target5) || is_out_of_battle((const BattleObjectB84*)target5) || g_battle->status->phase >= 6)
+            if (target5->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)target5) || g_battle->status->phase >= 6)
             {
                 self->unk36c = 5;
             }
@@ -408,14 +343,14 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 scale5 = ee_min(scale5, self->unk478);
                 self->unk47c = scale5;
                 vu0_move_along_xyz(&vector4, &vector4, &vector6, scale5);
-                battle_sample_ground_height(g_battle->app->stage_holder->stage, &vector4, (Battle265660Object3*)&scale2);
+                g_battle->app->stage_holder->stage->battle_sample_ground_height(&vector4, (Battle265660Object3*)&scale2);
                 vector4.y = scale2;
                 self->unk60 = vector4;
 
                 if (!(scale11 < 5.0f))
                 {
                     scale11 = 0.0f;
-                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector4, 2, 3.0f);
+                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector4, 2, 3.0f);
                 }
 
                 self->unk488 += D_1B6688;
@@ -444,7 +379,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                     self->unk36c = 4;
                     scale11 = 0.0f;
                     self->unk46c = vector4.y;
-                    s32 result3 = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+                    s32 result3 = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                     if (result3 >= 0)
                     {
@@ -459,7 +394,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
 
                     if (g_battle->status->phase < 6)
                     {
-                        BattleData_18_c0* target = g_battle->app->tail_lines;
+                        BattleTailLines* target = g_battle->app->tail_lines;
 
                         if (target != 0)
                         {
@@ -479,7 +414,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                                 target7->unk20 = 10.0f;
                                 target7->unk24 = 3.0f;
                                 target7->unk28 = 0x12;
-                                self->unk490 = add_tail_line(target->unk00, (Battle3BE670Object2*)target7);
+                                self->unk490 = add_tail_line(target->unk00, (BattleCellTailSource*)target7);
                             }
                         }
                     }
@@ -491,14 +426,14 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             vu0_move_along_xyz(&vector8, &self->unk60, &self->unk2b0, 10.0f);
             float scale10 = 0.016666668f * scale11;
             vector8.y = self->unk46c - self->unk480 * scale10 + 490.0f * scale10 * scale10;
-            battle_sample_ground_height(g_battle->app->stage_holder->stage, &vector8, (Battle265660Object3*)&scale3);
+            g_battle->app->stage_holder->stage->battle_sample_ground_height(&vector8, (Battle265660Object3*)&scale3);
 
             if (!(vector8.y < scale3))
             {
                 vector8.y = scale3;
-                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector8, 1, 3.0f);
+                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector8, 1, 3.0f);
                 self->unk36c = 5;
-                s32 result5 = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+                s32 result5 = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                 if (result5 >= 0)
                 {
@@ -515,7 +450,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
 
                 if (value490 >= 0)
                 {
-                    BattleData_18_c0* target9 = g_battle->app->tail_lines;
+                    BattleTailLines* target9 = g_battle->app->tail_lines;
 
                     if (target9 != 0)
                     {
@@ -529,14 +464,14 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             {
                 BattleActor* target6 = self->unk334;
 
-                if (!battle_actor_is_down(target6) && !is_out_of_battle((const BattleObjectB84*)target6) && is_actor_in_range(&vector8, target6, 20.0f))
+                if (!target6->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target6) && is_actor_in_range(&vector8, target6, 20.0f))
                 {
                     vector9 = target6->position;
                     float height = target6->height;
 
                     if ((!(vector9.y < vector8.y) && vector9.y - height <= 20.0f + vector8.y) || (!(vector8.y <= vector9.y) && vector8.y - 20.0f <= vector9.y))
                     {
-                        battle_apply_attack_hit(self->unk338, target6, &vector8, self->unk358, self->unk35c, &vector8, (s32)(self->unk394 * self->unk390), 0,
+                        ((BattleActor*)self->unk338)->battle_apply_attack_hit(target6, &vector8, self->unk358, self->unk35c, &vector8, (s32)(self->unk394 * self->unk390), 0,
                                                 0);
                         self->unk36d++;
                     }
@@ -548,7 +483,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
         case 6:
         case 5:
             vu0_move_along_xyz(&vector10, &self->unk60, &self->unk2b0, self->unk478);
-            s32 state = battle_sample_ground_height(g_battle->app->stage_holder->stage, &vector10, (Battle265660Object3*)&scale4) & 0xFF;
+            s32 state = g_battle->app->stage_holder->stage->battle_sample_ground_height(&vector10, (Battle265660Object3*)&scale4) & 0xFF;
             vector10.y = scale4;
             self->unk60 = vector10;
 
@@ -560,7 +495,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 {
                     if (!(scale12 < 45.0f))
                     {
-                        set_model_render_mode((BattleModelObject*)self, 2);
+                        ((BattleModelObject*)self)->set_model_render_mode(2);
                         scale12 = 0.0f;
                         self->unk36e++;
                     }
@@ -592,7 +527,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             if (!(scale11 < 5.0f))
             {
                 scale11 = 0.0f;
-                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector10, 2, 3.0f);
+                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector10, 2, 3.0f);
             }
 
             break;
@@ -666,8 +601,6 @@ struct Battle38A980Object2
 
 u8 create_battle_model(void* object0, void* object1, void* object2, void* object3, void* object4, void* object5, s32 value6, s32 value7, s32 value8);
 
-u8 load_motion(void* object0, s32 value1, s32 value2, s32 value3, s32 value4);
-
 /**
  * @brief Load the rabbit with its three animations and give it a random speed. The jump depends on the height of the target.
  * @param rabbit Rabbit to work on.
@@ -692,23 +625,23 @@ s32 load_gremlin_rabbit(void* rabbit, void* model_data)
     start_position.y += 138.849f;
     self->unk60 = start_position;
 
-    if (allocate_motions((BattleEffectBody*)(Battle2AEAA0Object*)self, 3) == 0)
+    if (((BattleEffectBody*)((Battle2AEAA0Object*)self))->allocate_motions(3) == 0)
     {
         return 0;
     }
 
     void* file_index = (void*)self->unk460;
 
-    if (load_motion(self, battle_get_indexed_entry((BattleIndexedData*)file_index, 10), 0, 0, 1) == 0 ||
-        load_motion(self, battle_get_indexed_entry((BattleIndexedData*)file_index, 9), 1, 1, 1) == 0 ||
-        load_motion(self, battle_get_indexed_entry((BattleIndexedData*)file_index, 0xB), 2, 2, 1) == 0)
+    if (((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 10), 0, 0, 1) == 0 ||
+        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 9), 1, 1, 1) == 0 ||
+        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 0xB), 2, 2, 1) == 0)
     {
         return 0;
     }
 
     self->unkeb = 1;
     self->func_slot20(0, 0.0f, 0, 0);
-    set_model_fog((BattleEffectBody*)(Battle270410Object*)self, self->unk3a3);
+    ((BattleEffectBody*)((Battle270410Object*)self))->set_model_fog(self->unk3a3);
 
     if (self->unk3a2 != 0)
     {
@@ -716,7 +649,7 @@ s32 load_gremlin_rabbit(void* rabbit, void* model_data)
     }
 
     position = self->unk60;
-    battle_sample_ground_height((BattleStage*)(Battle265660Object2*)(g_battle->get_unk18()->stage_holder->stage), &position,
+    ((BattleStage*)((Battle265660Object2*)(g_battle->get_unk18()->stage_holder->stage)))->battle_sample_ground_height(&position,
                                 (Battle265660Object3*)self->unk468);
     self->unk474 = 6.0f * battle_random_fraction();
     self->unk47c = 5.0f + 5.0f * battle_random_fraction();
@@ -731,7 +664,7 @@ s32 load_gremlin_rabbit(void* rabbit, void* model_data)
         self->unk480 = ee_max(3.3333333f * self->unk334->unk698, 300.0f);
     }
 
-    allocate_sound_slots((Battle3B5AC0Object2*)self->unk290, 2);
+    ((BattleEffectOwner*)self->unk290)->allocate_sound_slots(2);
     self->unk48c += 0.10471976f * resident_random_fraction();
     self->unk390 = 0x300;
     return 1;
@@ -749,8 +682,8 @@ struct Battle38ACD0Object
     s32 unk494;
 };
 
-/** First 0x34 bytes of BattleClass16C5F0: its data ahead of the vtable pointer. */
-struct BattleClass16C5F0Data
+/** First 0x34 bytes of BattleTailLineHandle: its data ahead of the vtable pointer. */
+struct BattleTailLineHandleData
 {
     void* unk460;
     void* unk464;
@@ -768,10 +701,10 @@ struct BattleClass16C5F0Data
 };
 
 /** Handle of a tail line that is released with its owner, with vtable D_16C5F0 in main data. */
-class BattleClass16C5F0 : public BattleClass16C5F0Data
+class BattleTailLineHandle : public BattleTailLineHandleData
 {
 public:
-    BattleClass16C5F0()
+    BattleTailLineHandle()
     {
     unk484 = 0.0f;
     unk488 = 0.0f;
@@ -779,11 +712,11 @@ public:
     unk48c = 0.06981317f;
     }
 
-    virtual ~BattleClass16C5F0()
+    virtual ~BattleTailLineHandle()
     {
     if (unk490 >= 0)
     {
-        BattleData_18_c0* target = g_battle->app->tail_lines;
+        BattleTailLines* target = g_battle->app->tail_lines;
 
         if (target != 0)
         {
@@ -796,16 +729,16 @@ public:
 };
 
 /** One of the two summoned beasts, with vtable D_16C580 in main data. */
-class BattleClass16C580 : public BattleEffect, public BattleClass16C5F0
+class BattleGremlinHamster : public BattleEffect, public BattleTailLineHandle
 {
 public:
-    BattleClass16C580()
+    BattleGremlinHamster()
     {
     state = 0;
     unk490 = -1;
     }
 
-    virtual ~BattleClass16C580();
+    virtual ~BattleGremlinHamster();
 
     virtual void update();
 
@@ -819,15 +752,15 @@ public:
 };
 
 /** One of the two summoned beasts, with vtable D_16C510 in main data. */
-class BattleClass16C510 : public BattleEffect, public BattleClass16C5F0
+class BattleGremlinRabbit : public BattleEffect, public BattleTailLineHandle
 {
 public:
-    BattleClass16C510()
+    BattleGremlinRabbit()
     {
     state = 0;
     }
 
-    virtual ~BattleClass16C510();
+    virtual ~BattleGremlinRabbit();
 
     virtual void update();
 
@@ -841,12 +774,12 @@ public:
 };
 
 /** @brief Release the tail line, then the effect. */
-BattleClass16C510::~BattleClass16C510()
+BattleGremlinRabbit::~BattleGremlinRabbit()
 {
 }
 
 /** @brief Find the joints of the hamster in its new model. */
-void BattleClass16C580::on_model_created()
+void BattleGremlinHamster::on_model_created()
 {
     void* model = this->model;
 
@@ -884,7 +817,7 @@ public:
     u8 unk70[0x20];
     u8 unk90[352];
     u8 unk1f0[156];
-    Battle38AE30Object4* unk28c;
+    LibTransform* unk28c;
     u8 unk290[20];
     u8 unk2a4;
     u8 unk2a5[0xB];
@@ -946,65 +879,6 @@ struct Battle38AE30Object3
     s32 unk00[1];
 };
 
-class Battle38AE30Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 struct Battle38AE30Object9
 {
     u8 unk00[0x8];
@@ -1036,7 +910,7 @@ struct Battle38AE30Object7
     float unk40;
     s32 unk44;
     u8 unk48[0x8];
-    Battle38AE30Object4* unk50;
+    LibTransform* unk50;
     u8 unk54[0x1C];
 };
 
@@ -1068,7 +942,7 @@ struct Battle38AE30Object7Made : Battle38AE30Object7Init
 /**
  * @brief Update the hamster. It drops out of the gate, looks around, runs to its target, some of them weaving, jumps at it, runs on and fades away.
  */
-void BattleClass16C580::update()
+void BattleGremlinHamster::update()
 {
     Battle38AE30Object8* self = (Battle38AE30Object8*)this;
     float scale;
@@ -1123,8 +997,8 @@ void BattleClass16C580::update()
                 set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
                 battle_set_part_frame((BattlePartSet*)self->unk1f0, 30.0f);
                 self->unk36c = 1;
-                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector, 1, 3.0f);
-                s32 result3 = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector, 1, 3.0f);
+                s32 result3 = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                 if (result3 >= 0)
                 {
@@ -1141,19 +1015,19 @@ void BattleClass16C580::update()
             self->unk60 = vector;
             break;
         case 1:
-            Battle38AE30Object4* target8 = self->unk28c;
+            LibTransform* target8 = self->unk28c;
 
-            if (target8->unk61 == 0)
+            if (target8->matrix_ready == 0)
             {
-                target8->func_slot60();
+                target8->update_transform_matrix();
             }
 
             BattleState* battle = g_battle;
-            vector3.x = target8->unk9c;
-            vector3.y = target8->unkac;
-            vector3.z = target8->unkbc;
+            vector3.x = target8->transform.m[0][3];
+            vector3.y = target8->transform.m[1][3];
+            vector3.z = target8->transform.m[2][3];
             vector3.w = 1.0f;
-            battle_sample_ground_height(battle->app->stage_holder->stage, &vector3, (Battle265660Object3*)&scale);
+            battle->app->stage_holder->stage->battle_sample_ground_height(&vector3, (Battle265660Object3*)&scale);
             vector3.y = scale;
             self->unk60 = vector3;
 
@@ -1210,7 +1084,7 @@ void BattleClass16C580::update()
         case 3:
             BattleActor* target5 = self->unk334;
 
-            if (battle_actor_is_down(target5) || is_out_of_battle((const BattleObjectB84*)target5) || g_battle->status->phase >= 6)
+            if (target5->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)target5) || g_battle->status->phase >= 6)
             {
                 self->unk36c = 5;
             }
@@ -1240,14 +1114,14 @@ void BattleClass16C580::update()
                 float result = ee_min(self->unk47c + 0.2f * D_1B6688, self->unk478);
                 self->unk47c = result;
                 vu0_move_along_xyz(&vector4, &vector4, &vector6, result);
-                battle_sample_ground_height(g_battle->app->stage_holder->stage, &vector4, (Battle265660Object3*)&scale2);
+                g_battle->app->stage_holder->stage->battle_sample_ground_height(&vector4, (Battle265660Object3*)&scale2);
                 vector4.y = scale2;
                 self->unk60 = vector4;
 
                 if (!(scale9 < 5.0f))
                 {
                     scale9 = 0.0f;
-                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector4, 2, 3.0f);
+                    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector4, 2, 3.0f);
                 }
 
                 self->unk488 += D_1B6688;
@@ -1276,7 +1150,7 @@ void BattleClass16C580::update()
                     self->unk36c = 4;
                     scale9 = 0.0f;
                     self->unk46c = vector4.y;
-                    s32 result5 = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+                    s32 result5 = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                     if (result5 >= 0)
                     {
@@ -1291,7 +1165,7 @@ void BattleClass16C580::update()
 
                     if (g_battle->status->phase < 6)
                     {
-                        BattleData_18_c0* target = g_battle->app->tail_lines;
+                        BattleTailLines* target = g_battle->app->tail_lines;
 
                         if (target != 0)
                         {
@@ -1311,7 +1185,7 @@ void BattleClass16C580::update()
                                 target7->unk20 = 6.0f;
                                 target7->unk24 = 2.0f;
                                 target7->unk28 = 0x10;
-                                self->unk490 = add_tail_line(target->unk00, (Battle3BE670Object2*)target7);
+                                self->unk490 = add_tail_line(target->unk00, (BattleCellTailSource*)target7);
                             }
                         }
                     }
@@ -1323,14 +1197,14 @@ void BattleClass16C580::update()
             vu0_move_along_xyz(&vector9, &self->unk60, &self->unk2b0, 8.0f);
             float scale8 = 0.016666668f * scale9;
             vector9.y = self->unk46c - self->unk480 * scale8 + 490.0f * scale8 * scale8;
-            battle_sample_ground_height(g_battle->app->stage_holder->stage, &vector9, (Battle265660Object3*)&scale3);
+            g_battle->app->stage_holder->stage->battle_sample_ground_height(&vector9, (Battle265660Object3*)&scale3);
 
             if (!(vector9.y < scale3))
             {
                 vector9.y = scale3;
-                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector9, 1, 3.0f);
+                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector9, 1, 3.0f);
                 self->unk36c = 5;
-                s32 result7 = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
+                s32 result7 = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                 if (result7 >= 0)
                 {
@@ -1347,7 +1221,7 @@ void BattleClass16C580::update()
 
                 if (value490 >= 0)
                 {
-                    BattleData_18_c0* target9 = g_battle->app->tail_lines;
+                    BattleTailLines* target9 = g_battle->app->tail_lines;
 
                     if (target9 != 0)
                     {
@@ -1361,7 +1235,7 @@ void BattleClass16C580::update()
             {
                 BattleActor* target6 = self->unk334;
 
-                if (!battle_actor_is_down(target6) && !is_out_of_battle((const BattleObjectB84*)target6) && is_actor_in_range(&vector9, target6, 20.0f))
+                if (!target6->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target6) && is_actor_in_range(&vector9, target6, 20.0f))
                 {
                     vector10 = target6->position;
                     float height = target6->height;
@@ -1369,7 +1243,7 @@ void BattleClass16C580::update()
                     if ((!(vector10.y < vector9.y) && vector10.y - height <= 20.0f + vector9.y) ||
                         (!(vector9.y <= vector10.y) && vector9.y - 20.0f <= vector10.y))
                     {
-                        battle_apply_attack_hit(self->unk338, target6, &vector9, self->unk358, self->unk35c, &vector9, (s32)(self->unk394 * self->unk390), 0,
+                        ((BattleActor*)self->unk338)->battle_apply_attack_hit(target6, &vector9, self->unk358, self->unk35c, &vector9, (s32)(self->unk394 * self->unk390), 0,
                                                 0);
                         self->unk36d++;
 
@@ -1383,7 +1257,7 @@ void BattleClass16C580::update()
 
                             if (value4902 >= 0)
                             {
-                                BattleData_18_c0* target10 = g_battle->app->tail_lines;
+                                BattleTailLines* target10 = g_battle->app->tail_lines;
 
                                 if (target10 != 0)
                                 {
@@ -1407,7 +1281,7 @@ void BattleClass16C580::update()
             self->unk36c = 6;
         case 6:
             vu0_move_along_xyz(&vector12, &self->unk60, &self->unk2b0, self->unk478);
-            s32 state = battle_sample_ground_height(g_battle->app->stage_holder->stage, &vector12, (Battle265660Object3*)&scale4) & 0xFF;
+            s32 state = g_battle->app->stage_holder->stage->battle_sample_ground_height(&vector12, (Battle265660Object3*)&scale4) & 0xFF;
             vector12.y = scale4;
             self->unk60 = vector12;
 
@@ -1419,7 +1293,7 @@ void BattleClass16C580::update()
                 {
                     if (!(scale10 < 45.0f))
                     {
-                        set_model_render_mode((BattleModelObject*)self, 2);
+                        ((BattleModelObject*)self)->set_model_render_mode(2);
                         scale10 = 0.0f;
                         self->unk36e++;
                     }
@@ -1451,7 +1325,7 @@ void BattleClass16C580::update()
             if (!(scale9 < 5.0f))
             {
                 scale9 = 0.0f;
-                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&vector12, 2, 3.0f);
+                func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector12, 2, 3.0f);
             }
 
             break;
@@ -1534,7 +1408,7 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
         return 0;
     }
 
-    if (allocate_motions((BattleEffectBody*)(Battle2AEAA0Object*)self, 3) == 0)
+    if (((BattleEffectBody*)((Battle2AEAA0Object*)self))->allocate_motions(3) == 0)
     {
         return 0;
     }
@@ -1560,9 +1434,9 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
 
     void* file_index = (void*)self->unk460;
 
-    if (load_motion(self, battle_get_indexed_entry((BattleIndexedData*)file_index, drop_animation), 0, 0, 1) == 0 ||
-        load_motion(self, battle_get_indexed_entry((BattleIndexedData*)file_index, 4), 1, 1, 1) == 0 ||
-        load_motion(self, battle_get_indexed_entry((BattleIndexedData*)file_index, 7), 2, 2, 1) == 0)
+    if (((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, drop_animation), 0, 0, 1) == 0 ||
+        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 4), 1, 1, 1) == 0 ||
+        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 7), 2, 2, 1) == 0)
     {
         return 0;
     }
@@ -1570,7 +1444,7 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
     self->unkeb = 1;
     self->func_slot20(0, 0.0f, 0, 0);
     set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
-    set_model_fog((BattleEffectBody*)(Battle270410Object*)self, self->unk3a3);
+    ((BattleEffectBody*)((Battle270410Object*)self))->set_model_fog(self->unk3a3);
 
     if (self->unk3a2 != 0)
     {
@@ -1578,7 +1452,7 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
     }
 
     position = self->unk60;
-    battle_sample_ground_height((BattleStage*)(Battle265660Object2*)(g_battle->get_unk18()->stage_holder->stage), &position,
+    ((BattleStage*)((Battle265660Object2*)(g_battle->get_unk18()->stage_holder->stage)))->battle_sample_ground_height(&position,
                                 (Battle265660Object3*)self->unk468);
     self->unk474 = 6.0f * battle_random_fraction();
     self->unk47c = 5.0f + 5.0f * battle_random_fraction();
@@ -1593,7 +1467,7 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
         self->unk480 = ee_max(3.2f * self->unk334->unk698, 160.0f);
     }
 
-    allocate_sound_slots((Battle3B5AC0Object2*)self->unk290, 2);
+    ((BattleEffectOwner*)self->unk290)->allocate_sound_slots(2);
     self->unk48c += 0.10471976f * resident_random_fraction();
     return 1;
 }
@@ -1611,7 +1485,7 @@ struct Battle38BFD0Object
 };
 
 /** @brief Release the tail line, then the effect. */
-BattleClass16C580::~BattleClass16C580()
+BattleGremlinHamster::~BattleGremlinHamster()
 {
 }
 
@@ -1783,9 +1657,8 @@ static inline void set_piece_values(Battle38C150Object2* target, s32 first, s32 
 
 /**
  * @brief Let one creature out of the gate in a random direction. The last ones have a small chance to be a rabbit, all others are hamsters.
- * @param self Gate to work on.
  */
-void release_gremlin(BattleGremlinLairGate* self)
+void BattleGremlinLairGate::release_gremlin()
 {
     void* hamster_file_index;
     bool rabbit_failed;
@@ -1796,7 +1669,7 @@ void release_gremlin(BattleGremlinLairGate* self)
 
     if (g_battle->status->phase <= 5)
     {
-        position = self->position;
+        position = this->position;
         clear_vector((LibVector4*)&direction);
         direction.w = 1.0f;
         direction.x = 1.0f - 2.0f * battle_random_unit();
@@ -1804,28 +1677,28 @@ void release_gremlin(BattleGremlinLairGate* self)
         func_004CF5E0(&direction);
         clear_vector((LibVector4*)&angles);
         func_004CEE30(&angles, &direction, 0.0f);
-        float run_delay = 215.0f - 5.0f * self->unk36d;
-        self->unk36d++;
+        float run_delay = 215.0f - 5.0f * second_step;
+        second_step++;
 
-        if (self->unk36d < self->creature_count || (u8)func_0010CF80() < 0xE0U)
+        if (second_step < creature_count || (u8)func_0010CF80() < 0xE0U)
         {
-            Battle38C150Object2* hamster = (Battle38C150Object2*)new (0) BattleClass16C580;
+            Battle38C150Object2* hamster = (Battle38C150Object2*)new (0) BattleGremlinHamster;
 
             if (hamster != 0)
             {
-                hamster->unk334 = (s32)self->target;
-                hamster->unk338 = (s32)self->unk338;
+                hamster->unk334 = (s32)target;
+                hamster->unk338 = (s32)attacker;
                 ((Battle38C150Object3*)&hamster->unk290)->func_slot2C();
-                set_piece_values(hamster, self->attack_kind, self->attack_index);
+                set_piece_values(hamster, attack_kind, attack_index);
                 hamster->unk60 = position;
                 func_004CE4C0(hamster->unk90, &angles);
                 hamster->unk2b0 = direction;
                 hamster->unk3a2 = 0;
                 hamster->unk470 = run_delay;
-                hamster_file_index = (void*)self->file_index;
+                hamster_file_index = (void*)file_index;
                 hamster->unk460 = (s32)hamster_file_index;
-                hamster->unk464 = self->living_count;
-                (self->living_count)->unk00++;
+                hamster->unk464 = living_count;
+                (living_count)->unk00++;
                 s32 model_index = (u8)func_0010CF80() < 0x80U ? 2 : 3;
                 hamster_failed = 1;
 
@@ -1836,7 +1709,7 @@ void release_gremlin(BattleGremlinLairGate* self)
                     if (hamster_slot >= 0)
                     {
                         hamster_failed = 0;
-                        hamster->unk394 = self->power_rate;
+                        hamster->unk394 = power_rate;
                         hamster->unk290 = 2;
                         hamster->unk294 = hamster_slot;
                     }
@@ -1851,24 +1724,24 @@ void release_gremlin(BattleGremlinLairGate* self)
         }
         else
         {
-            Battle38C150Object2* rabbit = (Battle38C150Object2*)new (0) BattleClass16C510;
+            Battle38C150Object2* rabbit = (Battle38C150Object2*)new (0) BattleGremlinRabbit;
 
             if (rabbit != 0)
             {
-                rabbit->unk334 = (s32)self->target;
-                rabbit->unk338 = (s32)self->unk338;
+                rabbit->unk334 = (s32)target;
+                rabbit->unk338 = (s32)attacker;
                 ((Battle38C150Object3*)&rabbit->unk290)->func_slot2C();
-                set_piece_values(rabbit, self->attack_kind, self->attack_index);
+                set_piece_values(rabbit, attack_kind, attack_index);
                 rabbit->unk60 = position;
                 func_004CE4C0(rabbit->unk90, &angles);
                 rabbit_failed = 1;
                 rabbit->unk2b0 = direction;
                 rabbit->unk3a2 = 0;
                 rabbit->unk470 = run_delay;
-                void* rabbit_file_index = (void*)self->file_index;
+                void* rabbit_file_index = (void*)file_index;
                 rabbit->unk460 = (s32)rabbit_file_index;
-                rabbit->unk464 = self->living_count;
-                (self->living_count)->unk00++;
+                rabbit->unk464 = living_count;
+                (living_count)->unk00++;
 
                 if (rabbit->func_slot54(battle_get_indexed_entry((BattleIndexedData*)rabbit_file_index, (s32)8), 0, 0, 0) & 0xFF)
                 {
@@ -1877,7 +1750,7 @@ void release_gremlin(BattleGremlinLairGate* self)
                     if (rabbit_slot >= 0)
                     {
                         rabbit_failed = 0;
-                        rabbit->unk394 = self->power_rate;
+                        rabbit->unk394 = power_rate;
                         rabbit->unk290 = 2;
                         rabbit->unk294 = rabbit_slot;
                     }
@@ -1911,7 +1784,7 @@ public:
  */
 void BattleGremlinLairGate::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003B2750((Battle3B2750Object11*)this);
 
@@ -1931,7 +1804,7 @@ void BattleGremlinLairGate::update()
             if (delay <= 0.0f)
             {
                 delay = release_interval;
-                release_gremlin(this);
+                release_gremlin();
             }
 
             timer = delay;
@@ -1946,7 +1819,7 @@ void BattleGremlinLairGate::update()
         default:
             if (battle_part_is_finished(&part_set))
             {
-                ((Battle38C660Object*)&unk290)->func_slot0C();
+                ((Battle38C660Object*)&pool)->func_slot0C();
                 (living_count)->unk00--;
             }
 

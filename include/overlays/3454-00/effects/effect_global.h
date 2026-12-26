@@ -86,14 +86,6 @@ void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* dir
 BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data, s32 owns_transform);
 
 /**
- * @brief Start a sequence at an actor.
- * @param self Actor to work on.
- * @param data Sequence data.
- * @return The sequencer, or null if it could not start.
- */
-void* start_actor_sequencer(BattleEnemyActor* self, void* data);
-
-/**
  * @brief Create a sequencer for an actor and add it to the sequencer manager.
  * @param actor Actor the commands work on.
  * @param data Sequence data. Null creates nothing.
@@ -173,14 +165,6 @@ void* create_effect_from_settings(Battle3AC3F0Object5* self);
  * @return The attack, or zero if it could not be made.
  */
 s32 create_attack_from_settings(Battle3AC5F0Object5* self);
-
-/**
- * @brief Report whether a player controls the actor.
- * @param self Actor to work on.
- * @return True for a player, false for the computer.
- * TODO: My guess is that the other control kind is the computer, because versus battles compare it with that one value only.
- */
-bool func_003AC860(BattleActor* self);
 
 /**
  * @brief Find out on which side of an actor there is more room.

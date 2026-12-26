@@ -1,5 +1,6 @@
 #include "overlays/3454-00/enemies/iron_golem.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -27,7 +28,6 @@ class BattleIronGolemActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle352390Object3;
 struct Battle352390Object4;
 
 extern const float D_3DD9A0[];
@@ -53,16 +53,22 @@ struct Battle352390Object2Bits542
 struct Battle352390Object2
 {
     u8 unk00[0x541];
-    union
-    {
-    u8 unk541;
-    Battle352390Object2Bits541 unk541_bits;
-    };
-    union
-    {
-    u8 unk542;
-    Battle352390Object2Bits542 unk542_bits;
-    };
+    u8 has_played_escape_voice : 1;
+    u8 is_defeat_handled : 1;
+    u8 tracks_with_head : 1;
+    u8 has_experience_bonus : 1;
+    u8 has_aura : 1;
+    u8 unk541_5 : 1;
+    u8 overrides_knockback : 1;
+    u8 overrides_hit_sound : 1;
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x1E];
     u8 unk561;
     u8 unk562[0x66];
@@ -74,12 +80,6 @@ struct Battle352390Object2
     BattleActor* unkb88;
     u8 unkb8c[0x2424];
     FieldVec4A unk2fb0;
-};
-
-struct Battle352390Object3
-{
-    u8 unk00[0x78];
-    Battle352390Object4* unk78[1];
 };
 
 struct Battle352390Object4
@@ -123,8 +123,6 @@ struct Battle352390Object4
     }
 };
 
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Copy the position of an actor.
  * @param object Actor to read.
@@ -155,7 +153,7 @@ static inline float part_of(const float& height, float rate)
  */
 void hit_actors_near_iron_golem_impact(void* golem)
 {
-    Battle352390Object3* characters;
+    BattleCharacterManager* characters;
     s32 i;
     Battle352390Object4* actor;
     s32 side;
@@ -166,17 +164,17 @@ void hit_actors_near_iron_golem_impact(void* golem)
     FieldVec4A unused_copy;
     FieldVec4A contact;
     self = (Battle352390Object2*)golem;
-    target_side = battle_get_side(self->unkb88, 0) & 0xFF;
+    target_side = self->unkb88->battle_get_side(0) & 0xFF;
     impact = self->unk2fb0;
     BattleState* world = g_battle;
-    characters = (Battle352390Object3*)world->app->characters;
+    characters = (BattleCharacterManager*)world->app->characters;
     i = 0;
 
     while (i < 0xB)
     {
-        actor = characters->unk78[i];
+        actor = (Battle352390Object4*)characters->actors[i];
 
-        if (actor != 0 && (side = target_side & 0xFF) == (battle_get_side((BattleActor*)actor, 0) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
+        if (actor != 0 && (side = target_side & 0xFF) == (((BattleActor*)actor)->battle_get_side(0) & 0xFF) && !((BattleActor*)actor)->battle_actor_is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range((FieldVec4A*)&impact, (BattleActor*)((s32)actor), 500.0f))
         {
             __int128 packed_position = *(const __int128*)&actor->unk60;
@@ -194,14 +192,14 @@ void hit_actors_near_iron_golem_impact(void* golem)
             float radius = widen * width;
             contact.x += dx * radius;
             contact.z += dz * radius;
-            self->unk542_bits.bit2 = 1;
+            self->unk542_2 = 1;
             self->unk5c8 = 0x80;
-            self->unk541_bits.bit6 = 1;
+            self->overrides_knockback = 1;
             self->unk734 = 30.0f;
             self->unk738 = 20.0f;
-            battle_apply_attack_hit(self, actor, &contact, 1, self->unk561, &impact, 0xC0, 0, 0);
-            self->unk542_bits.bit2 = 0;
-            self->unk541_bits.bit6 = 0;
+            ((BattleActor*)self)->battle_apply_attack_hit((BattleActor*)actor, &contact, 1, self->unk561, &impact, 0xC0, 0, 0);
+            self->unk542_2 = 0;
+            self->overrides_knockback = 0;
         }
 
         i++;
@@ -275,42 +273,17 @@ struct Battle3525E0Object4
     float unk0c;
 };
 
-struct Battle3525E0Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle3525E0Particles
-{
-    Battle3525E0Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Let a limb hit the ground: remember the place and make dust, a sound, two rings and a camera shake.
- * @param self Enemy that acts.
  * @param node_name Name of the node that hits the ground.
  * @param dust_size Size of the dust.
  * @param unused Unused.
  */
-void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float dust_size, float unused)
+void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_size, float unused)
 {
     FieldVec4A impact;
 
-    Battle3525E0Object* node = (Battle3525E0Object*)func_00473390(self->model, node_name);
+    Battle3525E0Object* node = (Battle3525E0Object*)func_00473390(model, node_name);
 
     if (node->unk61 == 0)
     {
@@ -321,39 +294,39 @@ void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float 
     impact.y = node->unkac;
     impact.z = node->unkbc;
     impact.w = 1.0f;
-    battle_sample_ground_height((g_battle->app->stage_holder->stage), &impact, (Battle265660Object3*)&impact.y);
-    self->impact_position = impact;
-    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&impact, 0, dust_size);
+    (g_battle->app->stage_holder->stage)->battle_sample_ground_height(&impact, (Battle265660Object3*)&impact.y);
+    impact_position = impact;
+    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&impact, 0, dust_size);
     resident_sound_play_at(g_sound, 0x19D, (LibTransform*)node, 0, 0, 0x7F, 0);
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle3525E0Particles particles;
+    BattleMultiWaveSettings particles;
     clear_vector((LibVector4*)&size);
     clear_vector((LibVector4*)&end_size);
-    particles.layers[0].color = 0xA0FFFFFF;
-    particles.layers[0].unk30 = -450.0f;
-    particles.layers[0].unk34 = -260.0f;
-    particles.layers[0].unk38 = 150.0f;
-    particles.layers[0].unk3c = 0;
+    particles.rings[0].color = 0xA0FFFFFF;
+    particles.rings[0].alpha_speed = -450.0f;
+    particles.rings[0].alpha_acceleration = -260.0f;
+    particles.rings[0].radius = 150.0f;
+    particles.rings[0].height = 0;
     size.x = size.y = 1500.0f;
     end_size.x = end_size.y = 2000.0f;
-    particles.layers[1].unk30 = -450.0f;
-    particles.layers[1].unk34 = -260.0f;
-    particles.layers[1].unk38 = 0.0f;
-    particles.layers[1].unk3c = 0;
-    particles.layers[1].color = 0x10FFFFFF;
-    particles.layers[0].size = size;
-    particles.layers[0].end_size = end_size;
+    particles.rings[1].alpha_speed = -450.0f;
+    particles.rings[1].alpha_acceleration = -260.0f;
+    particles.rings[1].radius = 0.0f;
+    particles.rings[1].height = 0;
+    particles.rings[1].color = 0x10FFFFFF;
+    particles.rings[0].velocity = size;
+    particles.rings[0].acceleration = end_size;
     size.x = size.y = 400.0f;
     end_size.x = end_size.y = 800.0f;
-    particles.layers[1].size = size;
-    particles.layers[1].end_size = end_size;
+    particles.rings[1].velocity = size;
+    particles.rings[1].acceleration = end_size;
     particles.position = impact;
-    particles.unkb0 = 0x18;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+    particles.segment_count = 0x18;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    (s32) battle_create_multi_wave(&particles, 1, 0);
     Battle3525E0Object4 amplitude;
     amplitude.unk00 = 20.0f;
     amplitude.unk08 = 0.0f;
@@ -365,9 +338,8 @@ void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float 
 /**
  * @brief Run a smash of the golem: when the fist or foot comes down, hit the ground and everyone near it. Skill 2 hits with both sides and an attack of its
  * own.
- * @param self Enemy that acts.
  */
-void update_iron_golem_smash(BattleIronGolemActor* self)
+void BattleIronGolemActor::update_iron_golem_smash()
 {
     s32 unset_name;
     float unset_size;
@@ -378,19 +350,19 @@ void update_iron_golem_smash(BattleIronGolemActor* self)
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        if (self->action == 0x13)
+        if (action == 0x13)
         {
-            self->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(self, (Battle27BF90Object6*)D_3E1870, 4,
-                                                                                   (Battle27BF90Object7*)&self->position, (Battle27BF90Object8*)&self->rotation,
-                                                                                   (s32)self->model, (Battle27BF90Object9*)&self->attack.slot, 0.0f);
+            this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1870, 4,
+                                                                                   (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation,
+                                                                                   (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-            BattleGeneralAttack* attack = self->attack.get();
+            BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
@@ -399,10 +371,10 @@ void update_iron_golem_smash(BattleIronGolemActor* self)
             }
         }
 
-        self->action_step++;
+        action_step++;
         break;
     case 1:
-        switch (self->action)
+        switch (action)
         {
         case 0:
             dust_size = 85.0f;
@@ -426,27 +398,27 @@ void update_iron_golem_smash(BattleIronGolemActor* self)
             break;
         }
 
-        if (!(battle_get_part_frame(&self->part_set) < impact_frame))
+        if (!(battle_get_part_frame(&part_set) < impact_frame))
         {
-            start_iron_golem_impact(self, node_name, dust_size, 0.0f);
+            start_iron_golem_impact(node_name, dust_size, 0.0f);
 
-            if (self->action == 0x13)
+            if (action == 0x13)
             {
-                start_iron_golem_impact(self, D_3E3E90, dust_size, 0.0f);
-                resident_sound_play_at(g_sound, 0x1BE, self->sound_emitter, 0, 0, 100, 0x800);
+                start_iron_golem_impact(D_3E3E90, dust_size, 0.0f);
+                resident_sound_play_at(g_sound, 0x1BE, sound_emitter, 0, 0, 100, 0x800);
             }
             else
             {
-                hit_actors_near_iron_golem_impact(self);
+                hit_actors_near_iron_golem_impact(this);
             }
 
-            self->action_step++;
+            action_step++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(self);
+    battle_enemy_update_action();
 }
 
 /**
@@ -463,15 +435,15 @@ void BattleIronGolemActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1860, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1860, 4, (Battle27BF90Object7*)&position,
                                                                   (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            loop_motion_section((BattleActor*)attack, 2, 1, 1, 0);
-            loop_motion_section(this, 2, 1, 1, 0);
+            ((BattleActor*)attack)->loop_motion_section(2, 1, 1, 0);
+            loop_motion_section(2, 1, 1, 0);
         }
 
         action_step++;
@@ -482,7 +454,7 @@ void BattleIronGolemActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < D_3DD9A0[(action_step - 1) / 3]))
         {
-            battle_actor_turn_to_actor(this, this->target, 0.1f);
+            battle_actor_turn_to_actor(this->target, 0.1f);
             action_step++;
         }
 
@@ -525,7 +497,7 @@ void BattleIronGolemActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -544,7 +516,7 @@ void BattleIronGolemActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character id, then look up the joints. */

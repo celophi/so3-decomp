@@ -14,7 +14,6 @@ struct Battle268550Object8;
 struct Battle2686C0Object2;
 struct Battle2686C0Object3;
 struct Battle272A10Object;
-class Battle3B2750Object11;
 class Battle3B31B0Object2;
 
 extern u8 D_15A670[];
@@ -567,7 +566,7 @@ inline void unregister_ball(void* self)
 #pragma inline_depth(7)
 #pragma auto_inline on
 /** @brief Destroy the object. */
-BattleClass15F0C0::~BattleClass15F0C0()
+BattleContactEffect::~BattleContactEffect()
 {
 }
 #pragma pop
@@ -929,10 +928,10 @@ s32 func_0026FEB0(void* self)
 }
 
 /** @brief Advance the effect unless the battle is paused or over. */
-void BattleClass15F0C0::update()
+void BattleContactEffect::update()
 {
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
-    u8 pause_mask = unk2a4;
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -940,5 +939,5 @@ void BattleClass15F0C0::update()
         return;
     }
 
-    func_003AD2A0((Battle3B2750Object11*)this);
+    func_003AD2A0((BattleEffect*)this);
 }

@@ -43,7 +43,7 @@ void BattleAntidoteEffect::update()
 {
     BattleStatus* status = g_battle->status;
 
-    if (has_missing_bits(status->pause_flags, unk2a4) || status->phase >= 9)
+    if (has_missing_bits(status->pause_flags, effect_pause_mask) || status->phase >= 9)
     {
         return;
     }
@@ -52,14 +52,14 @@ void BattleAntidoteEffect::update()
 
     if (!battle_part_is_finished(&part_set))
     {
-        func_003AD2A0((Battle3B2750Object11*)this);
+        func_003AD2A0((BattleEffect*)this);
 
         if (!!battle_part_is_finished(&part_set))
         {
-            stop_effect_emitters(((u8*)&unk290));
+            stop_effect_emitters(((u8*)&pool));
         }
     }
-    else if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+    else if (!has_live_particles((BattleEffectOwner*)&pool))
     {
         is_finished = 1;
     }
@@ -85,7 +85,7 @@ s32 load_antidote(BattleAntidoteEffect* self, void* model_data, s32 animation_da
         return 0;
     }
 
-    get_target_scale((Battle3B5900Object2*)&self->unk290, &scale, 2);
+    get_target_scale((BattleEffectOwner*)&self->pool, &scale, 2);
     self->model_scale = scale;
     return 1;
 }
@@ -109,7 +109,7 @@ void create_antidote_effects(BattleMagicScript* self)
         if (effect != 0)
         {
             effect->target = target_actor;
-            effect->unk338 = self->caster;
+            effect->attacker = self->caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->attack_kind = 0;
             effect->attack_index = 0x13;
@@ -197,11 +197,11 @@ void update_antidote_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
@@ -210,14 +210,14 @@ void update_antidote_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer;
             time += g_frame_ticks;
 
             if (!(time < 60.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             self->timer = time;

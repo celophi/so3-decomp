@@ -486,7 +486,7 @@ void update_sg_burst_attack(BattleSgActor* self)
 
         if (!(frame < (float)(u32)timing->unk02 - 5.0f))
         {
-            get_direction_between_nodes(self, (Battle27C5C0Object*)self->control_joint3, (Battle27C5C0Object2*)self->target->body_joint,
+            get_direction_between_nodes(self, self->control_joint3, self->target->body_joint,
                                         (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(self, &direction, 0.25f);
@@ -562,7 +562,7 @@ void BattleSgActor::update_attack()
             if (!(frame < (float)(u32)timing->unk02 - 5.0f))
             {
                 Battle351510Object4 direction;
-                get_direction_between_nodes(this, (Battle27C5C0Object*)control_joint3, (Battle27C5C0Object2*)this->target->body_joint, (FieldVec4A*)&direction);
+                get_direction_between_nodes(this, control_joint3, this->target->body_joint, (FieldVec4A*)&direction);
                 direction.unk04 = 0;
                 battle_actor_turn_to(this, &direction, 0.25f);
 
@@ -785,7 +785,7 @@ void BattleSgActor::update_skill_1()
 
         if (!(frame < (float)(u32)timing->start_frame - 5.0f))
         {
-            get_direction_between_nodes(this, (Battle27C5C0Object*)control_joint3, (Battle27C5C0Object2*)this->target->body_joint, (FieldVec4A*)&direction);
+            get_direction_between_nodes(this, control_joint3, this->target->body_joint, (FieldVec4A*)&direction);
             direction.unk04 = 0;
             battle_actor_turn_to(this, &direction, 0.25f);
 

@@ -25,7 +25,7 @@ void create_gravitation_effect(BattleMagicScript* self)
     if (effect != 0)
     {
         effect->target = target_actor;
-        effect->unk338 = self->caster;
+        effect->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 24;
@@ -47,8 +47,8 @@ void create_gravitation_effect(BattleMagicScript* self)
                 if (slot >= 0)
                 {
                     has_failed = false;
-                    effect->unk290 = 2;
-                    effect->unk294 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                 }
             }
         }
@@ -99,7 +99,7 @@ void update_gravitation_spell(BattleMagicScript* self)
         case 1:
             if (!(self->timer < 120.0f) || status->phase >= 6)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
                 self->step = 2;
             }
 
@@ -107,9 +107,9 @@ void update_gravitation_spell(BattleMagicScript* self)
         case 2:
             if (!(self->timer < 720.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;

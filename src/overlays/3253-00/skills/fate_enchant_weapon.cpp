@@ -22,62 +22,6 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-class Battle2B2AF0Object2
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual void func_slot1C();
-
-        virtual void func_slot20();
-
-        virtual void func_slot24();
-
-        virtual void func_slot28();
-
-        virtual void func_slot2C();
-
-        virtual void func_slot30();
-
-        virtual void func_slot34();
-
-        virtual void func_slot38();
-
-        virtual void func_slot3C();
-
-        virtual void func_slot40();
-
-        virtual void func_slot44();
-
-        virtual void func_slot48();
-
-        virtual void func_slot4C();
-
-        virtual void func_slot50();
-
-        virtual void func_slot54();
-
-        virtual void func_slot58();
-
-        u8 unk04[0x28C];
-        u8 unk290[20];
-        u8 unk2a4;
-        u8 unk2a5[0xC3];
-        float unk368;
-        u8 unk36c[0x25];
-        u8 unk39d;
-        u8 unk39e[0xBE];
-        u8 unk460;
-};
-
 struct Battle2B2AF0ObjectBase
 {
     u8 unk00[0x18];
@@ -94,23 +38,23 @@ class Battle2B2AF0Object : public Battle2B2AF0ObjectBase
 /** @brief Update the angel of the divine weapon, and fade it out once it was told to end. */
 void BattleDivineWeaponAngel::update()
 {
-    Battle2B2AF0Object2* self = (Battle2B2AF0Object2*)this;
+    BattleDivineWeaponAngel* self = (BattleDivineWeaponAngel*)this;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        func_003AD2A0((Battle3B2750Object11*)self);
+        func_003AD2A0((BattleEffect*)self);
 
-        if (self->unk460 == 1 && self->unk39d == 0)
+        if (self->is_ending == 1 && self->is_finished == 0)
         {
-            self->func_slot58();
+            self->fade_out();
 
-            if (self->unk39d != 0)
+            if (self->is_finished != 0)
             {
-                ((Battle2B2AF0Object*)self->unk290)->func_slot0C();
+                ((Battle2B2AF0Object*)&self->pool)->func_slot0C();
             }
         }
 
-        self->unk368 += g_frame_ticks;
+        self->timer += g_frame_ticks;
     }
 }
 
@@ -133,7 +77,7 @@ void update_enchant_emission(BattleEnchantWeaponEffect* self)
     {
         float current_scale = self->emission_scale;
 
-        if (((BattleActor*)self->unk338)->state == 5)
+        if (((BattleActor*)self->attacker)->state == 5)
         {
             new_scale = current_scale;
             new_scale += 0.2f;
@@ -218,7 +162,7 @@ void BattleEnchantWeaponEffect::update()
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
     {
-        func_003AD2A0((Battle3B2750Object11*)self);
+        func_003AD2A0((BattleEffect*)self);
 
         if (g_battle->status->phase >= 6 && self->unk36c != 3)
         {
@@ -376,7 +320,6 @@ struct Battle3AC3F0Object5;
 struct Battle3B2F80Object;
 struct Battle3B5870Object;
 struct Battle3B5BE0Object3;
-struct Battle3B5CC0Object7;
 struct Battle3BCBE0Object2;
 struct Battle3BCBE0Object3;
 struct Battle3C83D0Object6;
@@ -421,12 +364,6 @@ class Battle2B2F50Object2
         virtual void func_slot2C();
 };
 
-struct Battle2B2F50Object3
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-};
-
 /**
  * @brief Create the angel that appears while the divine weapon is cast.
  * @param self Fayt.
@@ -440,7 +377,7 @@ void create_divine_weapon_angel(BattleFaytActor* self)
     if (effect != 0)
     {
         effect->target = self->target;
-        effect->unk338 = self;
+        effect->attacker = self;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         s32 ability = self->ability;
         effect->attack_kind = 2;
@@ -448,7 +385,7 @@ void create_divine_weapon_angel(BattleFaytActor* self)
         effect->unk458[0] = 0;
         position = self->position;
         effect->position = position;
-        rotation = ((Battle2B2F50Object3*)self->sound_emitter)->unk30;
+        rotation = *(FieldVec4A*)&self->sound_emitter->orientation;
         effect->rotation = rotation;
         BattleIndexedData* record = &self->ability_data[find_ability_slot(self, self->ability)];
         bool has_failed = 1;
@@ -461,11 +398,11 @@ void create_divine_weapon_angel(BattleFaytActor* self)
             {
                 effect->ends_itself = 1;
                 effect->waits_for_particles = 1;
-                effect->unk298 = 3;
-                effect->unk29c = 0;
-                effect->unk290 = 2;
+                effect->end_mode = 3;
+                effect->end_limit = 0;
+                effect->pool = 2;
                 has_failed = 0;
-                effect->unk294 = slot;
+                effect->slot = slot;
             }
         }
 
@@ -600,24 +537,18 @@ void emit_enchant_particles(BattleFaytActor* self, void* position)
     }
 }
 
-struct Battle2B3260Object2
-{
-    u8 unk00[0x450];
-    s8 unk460;
-};
-
 /**
  * @brief Cancel an enchantment that was interrupted before it took hold. The element is taken away from the attacks again.
  * @param self Fayt.
  */
 void cancel_enchant_weapon(BattleFaytActor* self)
 {
-    BattleEnchantWeaponEffect* enchant_effect = (BattleEnchantWeaponEffect*)self->enchant_effect;
+    BattleEnchantWeaponEffect* enchant_effect = self->enchant_effect;
 
     if (enchant_effect != 0 && enchant_effect->is_active == 0)
     {
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = (void*)(s32)self->sequencer;
 
         if (sequencer != 0)
@@ -630,21 +561,21 @@ void cancel_enchant_weapon(BattleFaytActor* self)
 
         if (g_battle->status->phase < 6)
         {
-            BattleEnchantWeaponEffect* fading_effect = (BattleEnchantWeaponEffect*)self->enchant_effect;
+            BattleEnchantWeaponEffect* fading_effect = self->enchant_effect;
             fading_effect->is_fading = 1;
             fading_effect->fade_rate = 0.035714287f;
-            ((BattleEnchantWeaponEffect*)self->enchant_effect)->ends_itself = 1;
-            ((BattleEnchantWeaponEffect*)self->enchant_effect)->waits_for_particles = 1;
+            (self->enchant_effect)->ends_itself = 1;
+            (self->enchant_effect)->waits_for_particles = 1;
         }
 
         self->enchant_effect = 0;
         self->enchant_effect_slot = -1;
         self->enchant_effect_serial = -1;
-        Battle2B3260Object2* angel = (Battle2B3260Object2*)self->divine_weapon_angel;
+        BattleDivineWeaponAngel* angel = (BattleDivineWeaponAngel*)self->divine_weapon_angel;
 
         if (angel != 0)
         {
-            angel->unk460 = 1;
+            angel->is_ending = 1;
             self->divine_weapon_angel = 0;
         }
     }
@@ -656,13 +587,13 @@ void cancel_enchant_weapon(BattleFaytActor* self)
  */
 void end_enchant_weapon(BattleFaytActor* self)
 {
-    if ((BattleEnchantWeaponEffect*)self->enchant_effect != 0)
+    if (self->enchant_effect != 0)
     {
         bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, 4, self->enchant_effect_slot, self->enchant_effect_serial);
 
         if (is_loaded != 0)
         {
-            BattleEnchantWeaponEffect* enchant_effect = (BattleEnchantWeaponEffect*)self->enchant_effect;
+            BattleEnchantWeaponEffect* enchant_effect = self->enchant_effect;
 
             if (enchant_effect->state != 3)
             {
@@ -690,7 +621,7 @@ void end_enchant_weapon(BattleFaytActor* self)
     }
 
     self->ability_active = 0;
-    self->unkcda = 0;
+    self->has_placed_object = 0;
     void* sequencer = (void*)(s32)self->sequencer;
 
     if (sequencer != 0)
@@ -719,7 +650,7 @@ void update_active_enchant(BattleFaytActor* self)
         }
 
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -732,18 +663,18 @@ void update_active_enchant(BattleFaytActor* self)
         return;
     }
 
-    if ((BattleEnchantWeaponEffect*)self->enchant_effect != 0)
+    if (self->enchant_effect != 0)
     {
         bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, 4, self->enchant_effect_slot, self->enchant_effect_serial);
 
         if (is_loaded)
         {
-            if ((s32)self->divine_weapon_angel != 0 && ((BattleEnchantWeaponEffect*)self->enchant_effect)->is_active != 0)
+            if ((s32)self->divine_weapon_angel != 0 && (self->enchant_effect)->is_active != 0)
             {
                 self->divine_weapon_angel = 0;
             }
 
-            if (((BattleEnchantWeaponEffect*)self->enchant_effect)->has_ended != 0)
+            if ((self->enchant_effect)->has_ended != 0)
             {
                 self->enchant_effect = 0;
                 self->enchant_effect_slot = -1;
@@ -757,7 +688,7 @@ void update_active_enchant(BattleFaytActor* self)
                 }
 
                 self->ability_active = 0;
-                self->unkcda = 0;
+                self->has_placed_object = 0;
                 void* last_sequencer = self->sequencer;
 
                 if (last_sequencer != 0)
@@ -774,7 +705,7 @@ void update_active_enchant(BattleFaytActor* self)
     else
     {
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer3 = self->sequencer;
 
         if (sequencer3 != 0)
@@ -949,12 +880,12 @@ void update_enchant_weapon(BattleFaytActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
             effect->attack_index = ability;
-            effect->model->linked = (LibEntryManager*)self->model;
+            effect->model->linked = self->model;
             effect->follows_owner_position = 1;
             effect->follows_owner_rotation = 1;
             position = self->position;
@@ -1023,11 +954,11 @@ void update_enchant_weapon(BattleFaytActor* self)
 
                 if (slot >= 0)
                 {
-                    effect->unk298 = 3;
-                    effect->unk29c = 0;
+                    effect->end_mode = 3;
+                    effect->end_limit = 0;
                     effect->enchant_kind = kind;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     self->enchant_effect_slot = slot;
                     self->enchant_effect_serial = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)4, slot);
                     has_failed = 0;
@@ -1058,9 +989,9 @@ void update_enchant_weapon(BattleFaytActor* self)
 
             if (is_loaded)
             {
-                if (((BattleEnchantWeaponEffect*)self->enchant_effect)->is_active != 0)
+                if ((self->enchant_effect)->is_active != 0)
                 {
-                    self->unkcda = 1;
+                    self->has_placed_object = 1;
                     self->action_step++;
                 }
             }

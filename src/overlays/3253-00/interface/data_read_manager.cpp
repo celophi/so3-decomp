@@ -12,7 +12,6 @@ struct Battle258A30Object5;
 struct Battle258B80Object4;
 struct Battle258DB0Object4;
 struct Battle258F80Object3;
-struct Battle259260Object2;
 struct Battle259260Object4;
 struct Battle2705C0Object6;
 
@@ -108,7 +107,7 @@ static inline void release_buffer(Battle257FD0Buffers* buffers, s32 index)
 
     if (get_buffer(buffers, index)->unk00_2 && get_buffer(buffers, index)->unk08 != 0)
     {
-        free_debug_block((s32)get_buffer(buffers, index)->unk08, D_3E11A0, 65);
+        free_debug_block(get_buffer(buffers, index)->unk08, D_3E11A0, 65);
         func_0013DAA0(0);
         get_buffer(buffers, index)->unk08 = 0;
         get_buffer(buffers, index)->unk00_2 = 0;
@@ -974,7 +973,7 @@ void cancel_file_read(Battle258B80Object3* self, s32 index)
         {
             if (request->unk00_bits.bit3 != 0 && request->unk0c != 0)
             {
-                free_debug_block((s32)request->unk0c, D_3E1200, 65);
+                free_debug_block(request->unk0c, D_3E1200, 65);
                 request->unk0c = 0;
 
                 if (request->unk00_bits.bit4 != 0)
@@ -993,7 +992,7 @@ void cancel_file_read(Battle258B80Object3* self, s32 index)
                             {
                                 if (entry->unk00_bits.bit2 != 0 && entry->unk08 != 0)
                                 {
-                                    free_debug_block((s32)entry->unk08, D_3E11A0, 65);
+                                    free_debug_block(entry->unk08, D_3E11A0, 65);
                                     func_0013DAA0(0);
                                     entry->unk08 = 0;
                                     entry->unk00_bits.bit2 = 0;
@@ -1087,8 +1086,6 @@ struct Battle258DB0Object4
     s32 unk854;
 };
 
-s32 memset_guess(void* value0, s32 value1, s32 value2);
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -1145,7 +1142,7 @@ void reset_file_reader(Battle258DB0Object* self)
 
         if (request->unk00_bits.bit3 != 0 && request->unk0c != 0)
         {
-            free_debug_block((s32)request->unk0c, D_3E1200, 65);
+            free_debug_block(request->unk0c, D_3E1200, 65);
             request->unk0c = 0;
 
             if (request->unk00_bits.bit4 != 0)
@@ -1160,7 +1157,7 @@ void reset_file_reader(Battle258DB0Object* self)
         }
     }
 
-    memset_guess(self->unk18, 0, 0x620);
+    memset(self->unk18, 0, 0x620);
     self->unk644 = -1;
     self->unk63c = 0;
     self->unk64a = 0;
@@ -1319,12 +1316,6 @@ BattleDataReadManager::BattleDataReadManager(BattleDecompressor* decompressor)
     this->decompressor = decompressor;
 }
 
-struct Battle259260Object2
-{
-    u8 unk00[0x78];
-    Battle259260Object4* unk78[1];
-};
-
 struct Battle259260Object5
 {
     u8 unk00[0x20];
@@ -1347,11 +1338,14 @@ struct Battle259260Object4
     FieldVec4A unk20;
     u8 unk30[0x264];
     u8 unk294[686];
-    union
-    {
-        u8 unk542;
-        Battle259260Object4Bits542 unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0xB];
     u8 unk54e;
     u8 unk54f[0x11];
@@ -1374,7 +1368,7 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
  * @param battle Battle root.
  * @return Scene.
  */
-static inline BattleData_18* get_scene(const BattleState* battle)
+static inline BattleApp* get_scene(const BattleState* battle)
 {
     return battle->app;
 }
@@ -1406,7 +1400,7 @@ void FieldLinkFastForwardRequest::update()
         return;
     }
 
-    Battle259260Object2* characters = (Battle259260Object2*)battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)battle->app->characters;
     BattleCamera* camera = get_scene(battle)->camera;
 
     if (camera == 0 || characters == 0)
@@ -1416,14 +1410,14 @@ void FieldLinkFastForwardRequest::update()
 
     if (g_hidden_actor_count > 0)
     {
-        if (camera->occlusion_step == 0)
+        if (camera->filter_step == 0)
         {
-            camera->occlusion_step = 1;
+            camera->filter_step = 1;
         }
     }
-    else if (camera->occlusion_step == 2)
+    else if (camera->filter_step == 2)
     {
-        camera->occlusion_step = 3;
+        camera->filter_step = 3;
     }
 
     float radius = 78.0f * camera->distance_scale;
@@ -1446,9 +1440,9 @@ void FieldLinkFastForwardRequest::update()
 
     do
     {
-        Battle259260Object4* actor = characters->unk78[index];
+        Battle259260Object4* actor = (Battle259260Object4*)characters->actors[index];
 
-        if (actor != 0 && actor->unk0f == 0 && actor->unk542_bits.bit5 == 0 && actor->unk54e != 0)
+        if (actor != 0 && actor->unk0f == 0 && actor->is_changing_equipment == 0 && actor->unk54e != 0)
         {
             if (func_00470C70(actor->unk294, self->unk20, &projection, transform_scale) != 0)
             {

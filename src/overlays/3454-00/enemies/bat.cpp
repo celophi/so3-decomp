@@ -27,8 +27,6 @@ struct Obj27E060;
 struct Battle34FBC0Object5;
 struct Battle350230Object;
 struct Battle350230Object5;
-class Battle350230Object9;
-
 extern u8 D_3E19D0[];
 extern FieldVec4A D_3E19E0[];
 extern float D_3E19F0[];
@@ -339,7 +337,7 @@ void BattleBatActor::update_skill_1()
                 action_step++;
             }
 
-            LibTransform* node = (LibTransform*)body_joint;
+            LibTransform* node = body_joint;
 
             if (!node->matrix_ready)
             {
@@ -398,36 +396,6 @@ struct Battle350230Object2
     u8 unk00[0x2];
     u16 unk02;
     u16 unk04;
-};
-
-class Battle350230Object9
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
 };
 
 /**
@@ -494,7 +462,7 @@ void update_bat_dive(Battle350230Object5* self, s32 sound, s32 volume, s32 is_hi
             if (!(frame < rise_start))
             {
                 self->unk570 = step + 1;
-                self->unk2fa8 = (((Battle350230Object9*)g_battle->app->stage_holder->stage)->func_slot38((s32)self->unk60, 0) - self->unk6a4 - self->unk64) /
+                self->unk2fa8 = (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)self->unk60), 0) - self->unk6a4 - self->unk64) /
                                 (rise_end - frame);
             }
 

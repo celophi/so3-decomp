@@ -26,14 +26,14 @@ void operator delete(void* object);
 /** One byte of independent flags. */
 struct BattleFlagBits
 {
-    u8 ignores_invincibility : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
-    u8 has_experience_bonus : 1;
-    u8 slows_in_air : 1;
-    u8 is_countered : 1;
-    u8 touches_ground : 1;
-    u8 ignores_gravity : 1;
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
 };
 
 /** Scene of one battle model, with vtable D_15E450 in main data. */
@@ -114,6 +114,15 @@ public:
     u8 unkc0;
     u8 has_part_flag;
     u8 unkc2[0xE];
+
+    /**
+     * @brief Set the model scale.
+     * @param value New value.
+     */
+    void set_unk7set_model_scale(const FieldVec4A& value)
+    {
+        model_scale = value;
+    }
 };
 
 /** Shape of a battle body: attributes, one descriptor and its records. */

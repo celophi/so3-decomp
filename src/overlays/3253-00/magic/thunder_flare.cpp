@@ -116,7 +116,7 @@ void create_thunder_flare(BattleMagicScript* self)
     if (effect != 0)
     {
         effect->target = self->targets[0];
-        effect->unk338 = self->caster;
+        effect->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 2;
@@ -165,7 +165,7 @@ void create_thunder_flare(BattleMagicScript* self)
 
     if (sequencer != 0 && effect != 0)
     {
-        sequencer->transform = (LibTransform*)effect->sound_emitter;
+        sequencer->transform = effect->sound_emitter;
         sequencer->owns_transform = 0;
     }
 }
@@ -204,24 +204,24 @@ void update_thunder_flare_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (!(self->unkd6_bits.overrides_silent_hit == 0) || g_battle->status->phase >= 6)
+            if (!(self->state.is_caster_free == 0) || g_battle->status->phase >= 6)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer + g_frame_ticks;
             self->timer = time;
 
             if (!(time < 150.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
         }
     }

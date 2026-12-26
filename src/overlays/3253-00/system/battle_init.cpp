@@ -147,11 +147,14 @@ struct Battle1E1180Object3Bits540
 struct Battle1E1180Object3
 {
     u8 unk00[0x540];
-    union
-    {
-    u8 unk540;
-    Battle1E1180Object3Bits540 unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
 };
 
 struct Battle1E1320Object2
@@ -404,11 +407,14 @@ struct Battle1E1630Object3
 struct Battle1E1630Object4
 {
     u8 unk00[0x540];
-    union
-    {
-    u8 unk540;
-    Battle1E1630Object4Bits540 unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
     u8 unk541[0x7E7];
     Battle1E1630Object3 unkd18[1];
 };
@@ -465,7 +471,7 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy)
         data += 2;
     }
 
-    enemy->unk540_bits.bit7 = has_second_kind;
+    enemy->has_skills = has_second_kind;
 }
 
 /** One action record of an actor. */
@@ -483,27 +489,6 @@ struct Battle1E1870Object9Bits49
     u8 bit3 : 3;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct Battle1E1870Object9
-{
-    u8 unk00[0x49];
-    union
-    {
-    u8 unk49;
-    Battle1E1870Object9Bits49 unk49_bits;
-    };
-    u8 unk4a[0x4];
-    s16 enemy_count;
-    u8 unk50[0x30];
-    s16 enemy_kinds[10];
-    u8 unk94[0x24];
-    BattleData_18* app;
-    u8 unkbc[0x14];
-    Battle1E1870Object11* formation;
-    u8 unkd4[0x33C];
-    FieldVec4A enemy_positions[8];
-    float enemy_angles[8];
 };
 
 struct Battle1E1870Object11
@@ -555,7 +540,7 @@ extern Battle1E1870Object10 D_3D83E0[];
  * @return The new unit.
  */
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
-static inline BattleEnemyActor* create_unit(Battle1E1870Object9* self, s32 id, LibCharacterRecord* entry)
+static inline BattleEnemyActor* create_unit(BattleSetup* self, s32 id, LibCharacterRecord* entry)
 {
     s32 type = (u16)id;
     type = (u16)type;
@@ -570,7 +555,7 @@ static inline BattleEnemyActor* create_unit(Battle1E1870Object9* self, s32 id, L
  *        place them for the kind of encounter.
  * @param self Battle setup.
  */
-void create_enemies(Battle1E1870Object9* self)
+void create_enemies(BattleSetup* self)
 {
     u8 drops_in[8];
     bool only_some_drop = false;
@@ -611,7 +596,7 @@ void create_enemies(Battle1E1870Object9* self)
         }
     }
 
-    Battle1E1870Object11* formation = self->formation;
+    Battle1E1870Object11* formation = (Battle1E1870Object11*)self->formation;
     u8 choice_chance = formation->unk01;
     probe_block(0x6000);
     s32 enemy_count = 0;
@@ -679,18 +664,18 @@ void create_enemies(Battle1E1870Object9* self)
 
         if (is_boss)
         {
-            enemy->unk540_bits.touches_ground = 1;
+            enemy->resists_status_effects = 1;
         }
 
         if (is_introduced)
         {
             ((Battle1E1870Object17*)self->app->camera)->set_unit(enemy);
-            self->unk49_bits.bit6 = 1;
+            self->has_introduced_enemy = 1;
         }
 
         enemy->target_choice_chance = choice_chance;
         // TODO: My guess is that a base class pointer was used here; the copy only survives with another pointer type.
-        BattleActor* unit = (BattleActor*)enemy;
+        BattleActor* unit = enemy;
 
         if (is_timed_guard)
         {
@@ -768,7 +753,7 @@ void create_enemies(Battle1E1870Object9* self)
         break;
     }
     case 2:
-        self->unk49_bits.bit2 = only_some_drop;
+        self->only_some_enemies_drop = only_some_drop;
 
         for (s32 index = 0; index < enemy_count; index++)
         {

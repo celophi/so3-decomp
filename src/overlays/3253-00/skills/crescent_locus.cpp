@@ -110,8 +110,8 @@ void update_crescent_locus_skill(BattleMariaActor* self)
 
                 if (slot >= 0)
                 {
-                    attack->unk290 = 2;
-                    attack->unk294 = slot;
+                    attack->pool = 2;
+                    attack->slot = slot;
                     has_failed = 0;
                     attack->hit_interval = 10.0f;
                     add_attack_window(attack, 4, 20.0f, 50.0f);

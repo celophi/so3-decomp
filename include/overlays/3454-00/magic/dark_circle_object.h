@@ -28,12 +28,12 @@ public:
 
     virtual void update();
 
+    void create_dark_circle_soul(Battle3915D0Object4* actor);
+
     BattleIndexedData* spell_data;
     BattleDarkCircleSoul souls[11];
     s32 soul_count;
     u8 unk68c[0x4];
 };
-
-void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* actor);
 
 #endif

@@ -256,7 +256,7 @@ void update_fairy_arts_skill(BattlePeppitaActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 ability = self->ability;
             effect->attack_kind = 2;
@@ -282,8 +282,8 @@ void update_fairy_arts_skill(BattlePeppitaActor* self)
                     {
                         has_failed = 0;
                         effect->hit_mode = 2;
-                        effect->unk290 = 2;
-                        effect->unk294 = slot;
+                        effect->pool = 2;
+                        effect->slot = slot;
                         self->ability_effect.pool = 2;
                         self->ability_effect.slot = slot;
                         self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);

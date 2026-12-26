@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_emitters.h"
 
+class Battle386D60Line;
+
 class BattleActor;
 
 /** Lightning of Lightning Blast, with vtable D_166190 in main data. */
@@ -22,14 +24,14 @@ public:
 
     virtual void update();
 
-    virtual void func_slot1C();
+    virtual s32 create();
 
     FieldVec4A position;
     FieldVec4A direction;
     BattleActor* caster;
     BattleActor* target;
     s32 texture;
-    void* thunder;
+    Battle386D60Line* thunder;
     float hit_timer;
     s32 attack_kind;
     s32 attack_index;

@@ -3,12 +3,27 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/lib/clip_region.h"
 
 struct Battle262920Object;
 struct Battle2631D0Object2;
 struct Battle2631D0Object3;
 struct Battle263400Object4;
 class BattleSequencer;
+
+/** Runs the sound and vibration sequences of the actors, with vtable D_15ECE0 in main data. */
+class BattleSequencerManager : public LibListObject
+{
+public:
+    BattleSequencerManager();
+
+    virtual ~BattleSequencerManager();
+
+    /** Run every sequencer for one frame and delete the ones whose release time has come. */
+    virtual void update();
+
+    u8 unk14[0x120];
+};
 
 /**
  * @brief Clear a sequencer so that it plays nothing.

@@ -87,10 +87,10 @@ class Battle2C4690Object3
  */
 void hit_actor_with_heat_whip(BattleHeatWhipEffect* self, void* origin, void* point, void* hit_actor)
 {
-    check_attacker(self->unk338, 200, D_3E2C70);
+    check_attacker(self->attacker, 200, D_3E2C70);
     check_attack_number(self->attack_kind, 201, D_3E2C70);
     check_attack_number(self->attack_index, 202, D_3E2C70);
-    battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
+    battle_apply_attack_hit(self->attacker, hit_actor, point, self->attack_kind, self->attack_index, origin, 0x100, 0, 0);
 
     for (s32 i = 0; i < self->hit_actor_count; i++)
     {
@@ -128,13 +128,13 @@ void BattleHeatWhipEffect::update()
     FieldVec4A points[5];
     FieldVec4A velocity;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
     BattleEffect::update();
-    update_effect_shape_lines((BattleEffectOwner*)&unk290);
+    update_effect_shape_lines((BattleEffectOwner*)&pool);
     float frame = battle_get_part_frame(&part_set);
 
     switch (state)
@@ -178,7 +178,7 @@ void BattleHeatWhipEffect::update()
 
         for (s32 j = 0; j < 4; j++)
         {
-            test_effect_line_hit((Battle3B4C50Object*)&unk290, segment, segment, segment + 1, 3, 10.0f);
+            test_effect_line_hit((Battle3B4C50Object*)&pool, segment, segment, segment + 1, 3, 10.0f);
             segment++;
         }
 
@@ -191,7 +191,7 @@ void BattleHeatWhipEffect::update()
     case 2:
         if (g_battle->status->phase < 5)
         {
-            vu0_load_vf1(&((BattleActor*)unk338)->position);
+            vu0_load_vf1(&((BattleActor*)attacker)->position);
 
             for (s32 i = 0; i < hit_actor_count; i++)
             {
@@ -284,7 +284,7 @@ void update_heat_whip_skill(BattleRogerActor* self)
     {
     case 0:
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -324,7 +324,7 @@ void update_heat_whip_skill(BattleRogerActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             bool has_failed = 1;
             s32 index = self->ability;
@@ -341,8 +341,8 @@ void update_heat_whip_skill(BattleRogerActor* self)
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     effect->hit_mode = 2;
                     self->ability_effect.pool = 4;
                     self->ability_effect.slot = slot;

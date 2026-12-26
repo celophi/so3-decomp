@@ -254,7 +254,7 @@ void update_mirage_avenger_charge(Battle2EC680Object5* self)
             s32 eighth_window = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)150.0f, (float)157.0f);
             s32 ninth_window = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)187.0f, (float)209.0f);
             s32 last_window = add_attack_window((Battle3C8390Object2*)attack, (s8)4, (float)232.0f, (float)242.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, (s32)0x20);
+            set_all_attack_windows_resistance((BattleGeneralAttack*)attack, (s32)0x20);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, first_window, (u32)0x17D);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (u32)0x17F);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, (u32)0x180);
@@ -400,7 +400,7 @@ void update_mirage_avenger_charge(Battle2EC680Object5* self)
 
             break;
         default:
-            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)self->unk60, 2, self->unk520);
+            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)self->unk60, 2, self->unk520);
 
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 355.0f))
             {

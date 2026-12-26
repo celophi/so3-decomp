@@ -442,7 +442,7 @@ void BattleSlimeActor::update_attack()
 /** @brief Update the slime and scroll the textures of its three model parts. */
 void BattleSlimeActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

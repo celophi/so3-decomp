@@ -72,7 +72,7 @@ void BattleBerserkerActor::update_skill_2()
         if (!(frame2 < end_time))
         {
             action_step++;
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&this->position, 0, 100.0f);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&this->position, 0, 100.0f);
             resident_sound_play_at(g_sound, 0x199, sound_emitter, 0, 0, 0x7F, -0x5DC);
         }
 
@@ -126,8 +126,8 @@ void BattleBerserkerActor::update_special_attack_1()
 
     if (battle_part_is_finished(&part_set))
     {
-        unk545_bits.silent_hit = 1;
-        unk545_bits.has_experience_bonus = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
         this->attack.object = 0;
     }
 

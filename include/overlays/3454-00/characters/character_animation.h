@@ -11,14 +11,6 @@ struct ObjAE500;
 struct ObjAE810;
 
 /**
- * @brief Allocate the motion slots of a body.
- * @param self Body to set up.
- * @param count Number of slots, at most 48.
- * @return 1 if they were allocated, otherwise 0.
- */
-u8 allocate_motions(BattleEffectBody* self, s32 count);
-
-/**
  * @brief Let a held motion go on.
  * @param motions Motions to change.
  */
@@ -99,29 +91,10 @@ u8 battle_part_is_finished(BattlePartSet* self);
 float battle_get_part_frame(BattlePartSet* self);
 
 /**
- * @brief Find a part of an enemy's model by its two numbers.
- * @param self Enemy to search.
- * @param group First number.
- * @param index Second number.
- * @return Part, or null.
- */
-void* find_model_part(BattleEnemyActor* self, s32 group, s32 index);
-
-/**
  * @brief Stop repeating sections of the motion.
  * @param body Body to change.
  */
 void stop_motion_section_loop(ObjAE500* body);
-
-/**
- * @brief Repeat some sections of the current motion.
- * @param self Actor to change.
- * @param count Times to repeat.
- * @param first Section to start at.
- * @param last Section to end at.
- * @param hold Nonzero to stop at the end.
- */
-void loop_motion_section(BattleActor* self, s32 count, s32 first, s32 last, s32 hold);
 
 /**
  * @brief Advance the motion of a body.

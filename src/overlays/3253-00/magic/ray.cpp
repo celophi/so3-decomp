@@ -14,65 +14,6 @@
 #include "overlays/3253-00/magic/ray_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-class Battle383520Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Shoot the bullet from the hand of the caster to a place high above the first target.
  * @param self Spell script.
@@ -87,27 +28,27 @@ void create_ray_bullet(BattleMagicScript* self)
     {
         BattleActor* target = (BattleActor*)self->targets[0];
         bullet->target = target;
-        bullet->unk338 = self->caster;
+        bullet->attacker = self->caster;
         static_cast<BattleEffectOwner&>(*bullet).link_owner();
         bullet->attack_kind = 0;
         bullet->attack_index = 11;
         bool has_failed;
-        Battle383520Object* joint = (Battle383520Object*)self->caster->control_joint2;
+        LibTransform* joint = (LibTransform*)self->caster->control_joint2;
 
         if (joint == 0)
         {
             func_115C20(262, D_3E86A0, 0x18A88, 0, 0, 0, 0);
         }
 
-        if (joint->unk61 == 0)
+        if (joint->matrix_ready == 0)
         {
-            joint->func_slot60();
+            joint->update_transform_matrix();
         }
 
         has_failed = true;
-        position.x = joint->unk9c;
-        position.y = joint->unkac;
-        position.z = joint->unkbc;
+        position.x = joint->transform.m[0][3];
+        position.y = joint->transform.m[1][3];
+        position.z = joint->transform.m[2][3];
         position.w = 1.0f;
         bullet->position = position;
         goal = target->position;
@@ -154,13 +95,13 @@ void update_ray_spell(BattleMagicScript* self)
         switch (self->step)
         {
         case 0:
-            if (self->unkd6_bits.has_experience_bonus == 0)
+            if (self->state.is_file_borrowed == 0)
             {
                 create_magic_start_rings(self, 2.5f);
             }
             else
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             create_ray_bullet(self);
@@ -201,7 +142,7 @@ void update_ray_spell(BattleMagicScript* self)
                 if (sky_circle != 0)
                 {
                     sky_circle->target = self->targets[0];
-                    sky_circle->unk338 = self->caster;
+                    sky_circle->attacker = self->caster;
                     static_cast<BattleEffectOwner&>(*sky_circle).link_owner();
                     sky_circle->attack_kind = 0;
                     sky_circle->attack_index = 11;
@@ -249,7 +190,7 @@ void update_ray_spell(BattleMagicScript* self)
                     {
                         BattleActor* target = (BattleActor*)self->targets[0];
                         ground_circle->target = target;
-                        ground_circle->unk338 = self->caster;
+                        ground_circle->attacker = self->caster;
                         static_cast<BattleEffectOwner&>(*ground_circle).link_owner();
                         ground_circle->attack_kind = 0;
                         ground_circle->attack_index = 11;
@@ -267,10 +208,10 @@ void update_ray_spell(BattleMagicScript* self)
                             {
                                 ground_circle->ends_itself = 1;
                                 ground_circle->waits_for_particles = 1;
-                                ground_circle->unk298 = 3;
-                                ground_circle->unk29c = 5.0f;
-                                ground_circle->unk290 = 2;
-                                ground_circle->unk294 = slot_index;
+                                ground_circle->end_mode = 3;
+                                ground_circle->end_limit = 5.0f;
+                                ground_circle->pool = 2;
+                                ground_circle->slot = slot_index;
                                 has_failed = false;
                                 start_effect_sequencer((BattleGeneralAttack*)ground_circle, (void*)battle_get_indexed_entry(&self->data, 9), 0);
                             }
@@ -313,15 +254,15 @@ void update_ray_spell(BattleMagicScript* self)
             break;
         }
         case 3:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
                 self->second_timer += g_frame_ticks;
 
                 if (!(self->second_timer < 45.0f))
                 {
-                    self->unkd6_bits.slows_in_air = 1;
+                    self->state.is_finished = 1;
                     self->file_index = 0;
-                    self->unkd6_bits.ignores_invincibility = 0;
+                    self->state.is_running = 0;
                 }
             }
 
@@ -331,14 +272,14 @@ void update_ray_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer;
             time += g_frame_ticks;
 
             if (!(time < 150.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
 
             self->timer = time;

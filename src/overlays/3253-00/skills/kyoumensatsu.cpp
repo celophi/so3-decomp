@@ -63,7 +63,7 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
         if (attack != 0)
         {
             attack->target = self->target;
-            attack->unk338 = self;
+            attack->attacker = self;
             static_cast<BattleEffectOwner&>(*attack).link_owner();
             s32 ability = self->ability;
             attack->attack_kind = 2;
@@ -87,9 +87,9 @@ void update_kyoumensatsu_skill(BattleNelActor* self)
 
                     if (slot >= 0)
                     {
-                        attack->unk290 = 4;
+                        attack->pool = 4;
                         has_failed = 0;
-                        attack->unk294 = slot;
+                        attack->slot = slot;
                         attack->hit_interval = 15.0f;
                         add_attack_window((Battle3C8390Object2*)attack, 4, 33.0f, 41.0f);
                         add_attack_window((Battle3C8390Object2*)attack, 4, 50.0f, 58.0f);

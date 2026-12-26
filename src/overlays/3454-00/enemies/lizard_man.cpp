@@ -25,9 +25,6 @@ struct BattlePartSet;
 struct Obj27E060;
 
 struct Battle355400Object2;
-struct Battle355400Object4;
-struct Battle355400Object5;
-
 extern u8 D_3E17E0[];
 extern u8 D_3E17F0[];
 extern u8 D_3E1800[];
@@ -91,7 +88,7 @@ void BattleLizardManActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                    this->breath->start_breath_sequencer((void*)battle_get_indexed_entry(records, 0x17));
                 }
             }
         }
@@ -119,7 +116,7 @@ void BattleLizardManActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -130,45 +127,44 @@ void BattleLizardManActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        store_model_direction(this);
+        store_model_direction();
         action_step++;
         break;
     default:
         if (battle_part_is_finished(&part_set))
         {
-            unk545_bits.silent_hit = 1;
-            unk545_bits.has_experience_bonus = 1;
+            unk545_2 = 1;
+            aligns_to_model = 1;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
  * @brief Play a motion. The standing motion is replaced by an idle gesture in 30 percent of the cases, never twice in a row.
- * @param self Enemy to animate.
  * @param motion Motion number.
  * @param is_looping Nonzero to repeat the motion.
  * @param keeps_time Nonzero to go on at the same point of the motion.
  * @param blend_frames Frames to blend from the old motion.
  */
-void set_lizard_man_motion(BattleLizardManActor* self, s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
+void BattleLizardManActor::set_lizard_man_motion(s32 motion, bool is_looping, s32 keeps_time, float blend_frames)
 {
     is_looping = is_looping;
     motion = motion;
     bool is_gesture = 0;
 
-    if (motion == 0 && self->is_gesturing == 0 && resident_random_fraction() <= 0.3f)
+    if (motion == 0 && is_gesturing == 0 && resident_random_fraction() <= 0.3f)
     {
         motion = 0x12;
         is_looping = 0;
         is_gesture = 1;
     }
 
-    set_actor_motion(self, motion, blend_frames, is_looping, keeps_time);
-    self->is_gesturing = is_gesture;
+    set_actor_motion(motion, blend_frames, is_looping, keeps_time);
+    is_gesturing = is_gesture;
 }
 
 /**
@@ -189,7 +185,7 @@ void BattleLizardManActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
     is_gesturing = 0;
 }
 

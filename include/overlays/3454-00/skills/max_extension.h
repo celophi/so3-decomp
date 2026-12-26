@@ -35,12 +35,6 @@ public:
 };
 
 /**
- * @brief Stop Max Extension early and fade out its first effect.
- * @param self Actor to work on.
- */
-void stop_cliff_max_extension(BattleCliffActor* self);
-
-/**
  * @brief Run Cliff's Max Extension: an effect while he charges, then a shot that flies through its targets.
  * @param self Actor to work on.
  */

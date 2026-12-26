@@ -12,6 +12,7 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -43,30 +44,6 @@ extern u8 D_3E1610[];
 
 float func_004CCBE0(void* object0, void* object1);
 
-struct Battle360570Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle360570Particles
-{
-    Battle360570Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Make two dark rings on the ground at a place.
  * @param unused Unused.
@@ -80,34 +57,34 @@ void create_blair_ripple(void* unused, FieldVec4A* position, float inner_height,
 {
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle360570Particles particles;
+    BattleMultiWaveSettings particles;
     clear_vector((LibVector4*)&size);
     clear_vector((LibVector4*)&end_size);
-    particles.layers[0].unk30 = inner_height;
-    particles.layers[0].unk34 = outer_height;
-    particles.layers[0].unk38 = 0.0f;
-    particles.layers[0].unk3c = 0;
-    particles.layers[0].color = 0x80404040;
+    particles.rings[0].alpha_speed = inner_height;
+    particles.rings[0].alpha_acceleration = outer_height;
+    particles.rings[0].radius = 0.0f;
+    particles.rings[0].height = 0;
+    particles.rings[0].color = 0x80404040;
     size.x = size.y = start_size;
     end_size.x = end_size.y = end_radius;
-    particles.layers[1].unk30 = inner_height;
-    particles.layers[1].unk34 = outer_height;
-    particles.layers[1].unk38 = 0.0f;
-    particles.layers[1].unk3c = 0;
-    particles.layers[1].color = 0;
-    particles.layers[0].size = size;
-    particles.layers[0].end_size = end_size;
+    particles.rings[1].alpha_speed = inner_height;
+    particles.rings[1].alpha_acceleration = outer_height;
+    particles.rings[1].radius = 0.0f;
+    particles.rings[1].height = 0;
+    particles.rings[1].color = 0;
+    particles.rings[0].velocity = size;
+    particles.rings[0].acceleration = end_size;
     size.x = size.y = start_size - 10.0f;
     end_size.x = end_size.y = end_radius;
-    particles.layers[1].size = size;
-    particles.layers[1].end_size = end_size;
+    particles.rings[1].velocity = size;
+    particles.rings[1].acceleration = end_size;
     particles.position = (*position);
     particles.position.y = -15.0f;
-    particles.unkb0 = 0x12;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
+    particles.segment_count = 0x12;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    (s32) battle_create_multi_wave(&particles, 1, 0);
 }
 
 class Battle360650Object
@@ -224,7 +201,6 @@ struct Battle360650Object3
 
 /**
  * @brief Shoot the wave of attack 6.
- * @param self Enemy that acts.
  * @param records Records of the shot.
  * @param position Place to start from.
  * @param direction Direction to fly in.
@@ -232,7 +208,7 @@ struct Battle360650Object3
  * @param range Distance it flies.
  * @return Shot, or null if it could not be created.
  */
-void* shoot_blair_wave(BattleBlairActor* self, Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction,
+void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction,
                        FieldVec4A* handle, float range)
 {
     Battle360650Object* new_flight = (Battle360650Object*)new (0) BattleGeneralFlight;
@@ -240,14 +216,14 @@ void* shoot_blair_wave(BattleBlairActor* self, Battle360650Object3* records, Fie
 
     if (flight != 0)
     {
-        flight->unk334 = (s32)self->target;
-        flight->unk338 = self;
+        flight->unk334 = (s32)target;
+        flight->unk338 = this;
         ((Battle360650Object2*)&flight->unk290)->func_slot2C();
-        s32 action = self->action;
+        s32 action = this->action;
         flight->unk358 = 1;
         flight->unk35c = action;
         set_flight_homing((Battle3C9A30Object*)&flight->unk460, 0, 0, 0.0f);
-        void* records_table = (void*)((s32)self + 0xCC0);
+        void* records_table = (void*)((s32)this + 0xCC0);
         flight->unk298 = 1;
         flight->unk29c = range;
         flight->unk4f5 = 1;
@@ -310,14 +286,14 @@ void BattleBlairActor::update_skill_2()
     {
     case 0:
         this->attack.object =
-            ((BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1610, 4, (Battle27BF90Object7*)&position,
+            ((BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1610, 4, (Battle27BF90Object7*)&position,
                                                               (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f));
 
         BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
-            start_effect_sequencer(attack, (void*)battle_get_indexed_entry(&effect_records, 0x27), 0);
+            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x27), 0);
         }
 
         action_step++;
@@ -331,7 +307,7 @@ void BattleBlairActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run skill 1: make an attack with two hit windows and a sequence of its own. */
@@ -355,7 +331,7 @@ void BattleBlairActor::update_skill_1()
     {
     case 0:
         this->attack.object =
-            (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1600, 4, (Battle27BF90Object7*)&position,
+            (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E1600, 4, (Battle27BF90Object7*)&position,
                                                              (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
         BattleGeneralAttack* attack = this->attack.get();
@@ -376,7 +352,7 @@ void BattleBlairActor::update_skill_1()
             float end_time2 = (float)(u32)end_frame2;
             add_attack_window((Battle3C8390Object2*)this->attack.object, 4, start_time2, end_time2);
             BattleGeneralAttack* attack3 = this->attack.object;
-            start_effect_sequencer(attack3, (void*)battle_get_indexed_entry(&effect_records, 0x26), 0);
+            attack3->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x26), 0);
         }
 
         action_step++;
@@ -390,7 +366,7 @@ void BattleBlairActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 struct Battle360CA0Point
@@ -442,8 +418,7 @@ void BattleBlairActor::update_special_attack_1()
     case 0:
         const u8* own_rotation = (const u8*)&this->rotation;
         const u8* own_position = (const u8*)&this->position;
-        this->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack(
-            this, (Battle27BF90Object6*)D_3E15F0, 4, (Battle27BF90Object7*)((void*)own_position), (Battle27BF90Object8*)((void*)own_rotation), (s32)model,
+        this->attack.object = (BattleGeneralAttack*)(s32)battle_enemy_create_attack((Battle27BF90Object6*)D_3E15F0, 4, (Battle27BF90Object7*)((void*)own_position), (Battle27BF90Object8*)((void*)own_rotation), (s32)model,
             (Battle27BF90Object9*)&this->attack.slot, 20.0f);
         action_step++;
         break;
@@ -520,7 +495,7 @@ void BattleBlairActor::update_special_attack_1()
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run a normal attack. Attack 0 swings, attack 6 swings and shoots a wave. */
@@ -555,7 +530,7 @@ void BattleBlairActor::update_attack()
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[2].start_frame))
             {
                 action_step++;
-                this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E15B0, 8, (Battle27BF90Object7*)&position,
+                this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E15B0, 8, (Battle27BF90Object7*)&position,
                                                                                        (Battle27BF90Object8*)&rotation, (s32)model,
                                                                                        (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
@@ -598,7 +573,7 @@ void BattleBlairActor::update_attack()
         {
         case 0:
             this->attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E15C0, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E15C0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 10.0f);
 
             BattleGeneralAttack* attack = this->attack.get();
@@ -620,7 +595,7 @@ void BattleBlairActor::update_attack()
                 func_004CCBE0(&rotation, &direction);
                 start = position;
                 start.y -= 150.0f;
-                BattleEffect* wave = (BattleEffect*)shoot_blair_wave(this, (Battle360650Object3*)D_3E15D0, &start, &direction,
+                BattleEffect* wave = (BattleEffect*)shoot_blair_wave((Battle360650Object3*)D_3E15D0, &start, &direction,
                                                                      &rotation, 700.0f);
 
                 if (wave != 0)
@@ -643,7 +618,7 @@ void BattleBlairActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -662,18 +637,21 @@ void BattleBlairActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 struct Battle3617F0Object
 {
     u8 unk00[0x60];
     u8 unk60[1252];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x2];
     u8 unk547[6];
     u8 unk54d[17];
@@ -685,7 +663,7 @@ void BattleBlairActor::update()
 {
     Battle3617F0Object* self = (Battle3617F0Object*)this;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

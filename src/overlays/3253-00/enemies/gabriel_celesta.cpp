@@ -708,7 +708,7 @@ struct Battle31ABB0Object
 /** @brief Update him once per frame and remove the white fade when it is over. */
 void BattleGabrielCelestaActor::update()
 {
-    if (flag546)
+    if (is_ready)
     {
         BattleState* battle = g_battle;
         Battle31ABB0Object* screen_fade = this->screen_fade;
@@ -736,8 +736,8 @@ void BattleGabrielCelestaActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 13)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     if (previous_state == 12)

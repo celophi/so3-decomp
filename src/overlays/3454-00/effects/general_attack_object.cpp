@@ -15,7 +15,6 @@ class BattleGeneralAttack;
 struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 
-struct Battle3B5870Object;
 struct Battle3C83D0Object3;
 struct Battle3C83D0Object7;
 struct Battle3C83D0Object8;
@@ -67,13 +66,13 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
 
     if (window->unk24 & 0x20)
     {
-        owner->unk543_bits.overrides_silent_hit = 1;
-        owner->unk543_bits.silent_hit = 1;
+        owner->overrides_silent_hit = 1;
+        owner->silent_hit = 1;
     }
 
     if (overrides->unk24 & 1)
     {
-        owner->unk541_bits.touches_ground = 1;
+        owner->overrides_knockback = 1;
         float up = overrides->unk4;
         owner->knockback_forward = window->unk0;
         owner->knockback_up = up;
@@ -81,29 +80,29 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
 
     if (overrides->unk24 & 2)
     {
-        owner->unk541_bits.ignores_gravity = 1;
+        owner->overrides_hit_sound = 1;
         owner->hit_sound = overrides->unk8;
     }
 
     if (overrides->unk24 & 4)
     {
-        owner->unk542_bits.ignores_invincibility = 1;
+        owner->overrides_knockback_power = 1;
         owner->knockback_power = (void*)overrides->unkc;
     }
 
     if (overrides->unk24 & 8)
     {
-        owner->unk542_bits.overrides_silent_hit = 1;
+        owner->overrides_knockback_resistance = 1;
         owner->knockback_resistance = (void*)overrides->unk10;
     }
 
     if (overrides->unk24 & 0x10)
     {
-        owner->unk542_bits.silent_hit = 1;
-        owner->unk5c8 = overrides->unk14;
+        owner->overrides_down_chance = 1;
+        owner->down_chance = overrides->unk14;
     }
 
-    battle_apply_attack_hit(owner, hit_actor, point, self->unk358, self->unk35c, origin, self->unk390 * (self->unk394 * overrides->unk18), 0, 0);
+    owner->battle_apply_attack_hit((BattleActor*)hit_actor, (const FieldVec4A*)point, self->unk358, self->unk35c, (const FieldVec4A*)origin, self->unk390 * (self->unk394 * overrides->unk18), 0, 0);
     self->unk5f6 = 1;
 
     if ((s32)hit_actor == self->unk334)
@@ -111,12 +110,12 @@ void apply_attack_window_hit(Battle3C7E70Object3* self, void* origin, void* poin
         self->unk5f7 = 1;
     }
 
-    owner->unk543_bits.overrides_silent_hit = 0;
-    owner->unk541_bits.touches_ground = 0;
-    owner->unk541_bits.ignores_gravity = 0;
-    owner->unk542_bits.ignores_invincibility = 0;
-    owner->unk542_bits.overrides_silent_hit = 0;
-    owner->unk542_bits.silent_hit = 0;
+    owner->overrides_silent_hit = 0;
+    owner->overrides_knockback = 0;
+    owner->overrides_hit_sound = 0;
+    owner->overrides_knockback_power = 0;
+    owner->overrides_knockback_resistance = 0;
+    owner->overrides_down_chance = 0;
 }
 
 struct Battle3C80E0Object3
@@ -177,13 +176,6 @@ void set_attack_windows_down_chance(s32 attack, s32 first, s32 last, s32 chance)
     }
 }
 
-struct Battle3C8150Object2
-{
-    u8 unk00[0x460];
-    u8 unk460[400];
-    s32 unk5f0;
-};
-
 struct Battle3C8150Object
 {
     u8 unk00[0x10];
@@ -195,13 +187,12 @@ struct Battle3C8150Object
 
 /**
  * @brief Use one knockback resistance for every hit window that was added.
- * @param self Attack to work on.
  * @param resistance Knockback resistance.
  */
-void set_all_attack_windows_resistance(Battle3C8150Object2* self, s32 resistance)
+void BattleGeneralAttack::set_all_attack_windows_resistance(s32 resistance)
 {
-    s32 window_count = self->unk5f0;
-    Battle3C8150Object* window = (Battle3C8150Object*)self->unk460;
+    s32 window_count = this->window_count;
+    Battle3C8150Object* window = (Battle3C8150Object*)unk460;
     s32 index = 0;
 
     while (index < window_count)
@@ -300,12 +291,11 @@ struct Battle3C8350Object2
 
 /**
  * @brief Turn all ten hit windows on or off.
- * @param self Attack to work on.
  * @param enabled Nonzero to let the windows hit.
  */
-void set_attack_windows_enabled(BattleGeneralAttack* self, s8 enabled)
+void BattleGeneralAttack::set_attack_windows_enabled(s8 enabled)
 {
-    Battle3C8350Object2* window = (Battle3C8350Object2*)self->unk460;
+    Battle3C8350Object2* window = (Battle3C8350Object2*)unk460;
 
     for (s32 i = 0; i < 10; i++)
     {
@@ -410,16 +400,6 @@ struct Battle3C83D0Object3
     s32 unk3ec;
 };
 
-class Battle3C83D0Object5
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /** @brief Test the hit windows against the frame of the animation, and end the attack with the animation. */
 void BattleGeneralAttack::update()
 {
@@ -475,7 +455,7 @@ void BattleGeneralAttack::update()
                         }
 
                         self->unk5f5 = index;
-                        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_origin, self->unk5f4, window->unk25);
+                        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_origin, self->unk5f4, window->unk25);
                     }
 
                     if (!(frame < window->unk20))
@@ -502,42 +482,31 @@ void BattleGeneralAttack::update()
         has_ended = 1;
     }
 
-    if (has_ended && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+    if (has_ended && !((BattleEffectOwner*)self->unk290)->has_live_particles())
     {
         self->unk39d = 1;
 
         if (self->unk5f9 != 0)
         {
-            ((Battle3C83D0Object5*)self->unk290)->func_slot0C();
+            ((BattleEffectOwner*)self->unk290)->release();
         }
     }
 }
 
-struct Battle3C8640Object
-{
-    u8 unk00[0x39A];
-    s8 unk39a;
-    u8 unk39b[0xBD];
-    s8 unk458;
-    u8 unk459[0x19B];
-    s8 unk5f4;
-};
-
 /**
  * @brief Load the attack so that it can hit several actors.
- * @param self Attack to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the attack.
  * @return Whether loading worked.
  */
-u8 load_general_attack(Battle3C8640Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+u8 BattleGeneralAttack::load_general_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->unk458 = 0;
-    self->unk39a = 2;
-    self->unk5f4 = 3;
-    return (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
+    unk458[0] = 0;
+    hit_mode = 2;
+    hit_target_flags = 3;
+    return (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 
 struct Battle3C8680Object
@@ -565,7 +534,7 @@ void* func_003C8680(void* object)
     func_003B3430(self);
     self->unk00 = (s32)D_170160;
     self->unk2a8 = (s32)D_170184;
-    set_attack_windows_enabled((BattleGeneralAttack*)self, 0);
+    ((BattleGeneralAttack*)self)->set_attack_windows_enabled(0);
     self->unk5f0 = 0;
     self->unk5f5 = 0;
     self->unk5f6 = 0;

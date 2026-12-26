@@ -5,10 +5,9 @@
 
 struct Battle3C7E70Object3;
 struct Battle3C80E0Object2;
-struct Battle3C8150Object2;
 class BattleGeneralAttack;
 struct Battle3C8390Object2;
-struct Battle3C8640Object;
+class BattleGeneralAttack;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 /**
@@ -36,13 +35,6 @@ void set_attack_window_power_rate(Battle3C80E0Object2* self, s32 index, float ra
  * @param chance Chance out of 255.
  */
 void set_attack_windows_down_chance(s32 attack, s32 first, s32 last, s32 chance);
-
-/**
- * @brief Use one knockback resistance for every hit window that was added.
- * @param self Attack to work on.
- * @param resistance Knockback resistance.
- */
-void set_all_attack_windows_resistance(Battle3C8150Object2* self, s32 resistance);
 
 /**
  * @brief Replace the chance that a hit knocks the target down.
@@ -93,13 +85,6 @@ void set_attack_window_knockback(IndexedRecordTableOwnertext_003C1A40* self, s32
 void make_hit_window_silent(IndexedRecordTableOwnertext_003C1A40* attack, s32 index);
 
 /**
- * @brief Turn all ten hit windows on or off.
- * @param self Attack to work on.
- * @param enabled Nonzero to let the windows hit.
- */
-void set_attack_windows_enabled(BattleGeneralAttack* self, s8 enabled);
-
-/**
  * @brief Add a window of animation frames in which the attack can hit. Its power rate starts at one.
  * @param self Attack to work on.
  * @param shape_mask Shapes of the attack that are tested, one bit each.
@@ -108,17 +93,6 @@ void set_attack_windows_enabled(BattleGeneralAttack* self, s8 enabled);
  * @return Index of the window.
  */
 s32 add_attack_window(Battle3C8390Object2* self, s32 shape_mask, float start_frame, float end_frame);
-
-/**
- * @brief Load the attack so that it can hit several actors.
- * @param self Attack to work on.
- * @param model_data Model file.
- * @param animation_data Animation file, or zero.
- * @param shape_data Hit shape file, or zero.
- * @param owns_shape_data Nonzero to free the shape file with the attack.
- * @return Whether loading worked.
- */
-u8 load_general_attack(Battle3C8640Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
 
 /**
  * @brief Create an attack without hit windows.

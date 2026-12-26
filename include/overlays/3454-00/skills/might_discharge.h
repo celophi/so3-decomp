@@ -8,12 +8,6 @@
 class Battle2DE3D0Object3;
 class BattleCliffActor;
 
-/**
- * @brief Stop Might Discharge early. The effect only fades if the charge is not complete.
- * @param self Actor to work on.
- */
-void stop_cliff_might_discharge(BattleCliffActor* self);
-
 void update_cliff_might_discharge(Battle2DE3D0Object3* self);
 
 #endif

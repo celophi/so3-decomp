@@ -24,7 +24,6 @@ struct Battle3B6B80Object8;
 struct Battle3B6B80Settings;
 class Battle3B7710Object3;
 struct Battle3B7850Object3;
-struct Battle3B79D0Object3;
 struct Battle3B79D0Object4;
 struct Battle3B7A90Object2;
 struct Battle3B7BF0Object11;
@@ -118,71 +117,6 @@ struct Battle3B62B0Object2
     s32 unk124;
 };
 
-class Battle3B62B0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual s32 func_slot48(s32 value0);
-
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    float unk1c;
-    s32 unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    s32 unk30;
-    s32 unk34;
-    s8 unk38;
-    u8 unk39[0x3];
-    s32 unk3c;
-    s32 unk40;
-    Battle3B62B0Object3* unk44;
-    s32 unk48;
-    u8 unk4c[0x11];
-    s8 unk5d;
-};
-
 /**
  * @brief Create a breath that leaves a node of the caster and add it to the effect manager.
  * @param owner Not used.
@@ -199,8 +133,8 @@ BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, 
     FieldVec4A direction;
     FieldVec4A node_axis;
     FieldVec4A facing;
-    Battle3B62B0Object* made;
-    Battle3B62B0Object* breath;
+    BattleBreathObject* made;
+    BattleBreathObject* breath;
     bool has_failed;
     s32 slot;
     Battle3B62B0Object2* settings_view = (Battle3B62B0Object2*)settings;
@@ -243,7 +177,7 @@ BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, 
         break;
     }
 
-    made = (Battle3B62B0Object*)new (0) BattleBreathObject;
+    made = new (0) BattleBreathObject;
 
     breath = made;
 
@@ -251,29 +185,29 @@ BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, 
     {
         has_failed = 1;
 
-        if (breath->func_slot48((s32)settings_view) != 0)
+        if (breath->create_model((const void*)((s32)settings_view)) != 0)
         {
             slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, breath, 1, 2);
 
             if (slot >= 0)
             {
-                breath->unk44 = node_view;
+                breath->node = (Battle3ACD10Object2*)node_view;
                 breath->unk5d = uses_vertical_axis;
                 has_failed = 0;
-                breath->unk14 = 2;
-                breath->unk18 = slot;
+                breath->pool = 2;
+                breath->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            breath->func_slot10();
+            breath->destroy();
             breath = 0;
             FlushCache(0);
         }
     }
 
-    return (BattleBreathObject*)breath;
+    return breath;
 }
 
 /** @brief Stop a breath. Its last particles still fly on. */
@@ -297,12 +231,11 @@ void BattleBreathObject::stop()
 
 /**
  * @brief Start a sequence at the node the breath comes from.
- * @param self Breath to work on.
  * @param data Sequence data.
  */
-void start_breath_sequencer(BattleBreathObject* self, void* data)
+void BattleBreathObject::start_breath_sequencer(void* data)
 {
-    self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer((Battle3ACD10Object2*)self->node, data, 0));
+    sequencer = (BattleSequencer*)((s32)start_transform_sequencer(node, data, 0));
 }
 
 struct Battle3B6660Object
@@ -1723,7 +1656,7 @@ u8 choose_breath_victims(Battle3B7850Object2* self)
 
         if (time_left <= 0.0f)
         {
-            if (!battle_actor_is_down((BattleActor*)victim->unk00) && !is_out_of_battle((const BattleObjectB84*)victim->unk00))
+            if (!((BattleActor*)victim->unk00)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)victim->unk00))
             {
                 if (has_reach != 0)
                 {
@@ -1775,12 +1708,6 @@ struct Battle3B79D0Object
     u8 unk08[0x4];
 };
 
-struct Battle3B79D0Object3
-{
-    u8 unk00[0x78];
-    s32 unk78[1];
-};
-
 /**
  * @brief Collect the actors of a side as targets of the breath.
  * @param self Breath grid that keeps the targets.
@@ -1791,13 +1718,13 @@ void collect_breath_targets(Battle3B79D0Object4* self, u8 side)
     Battle3B79D0Object* victim = (Battle3B79D0Object*)self->unk118;
     s32 victim_count = 0;
     s32 i;
-    Battle3B79D0Object3* actors = (Battle3B79D0Object3*)g_battle->app->characters;
+    BattleCharacterManager* actors = (BattleCharacterManager*)g_battle->app->characters;
 
     for (i = 0; i < 0xB; i++)
     {
-        void* actor = (void*)actors->unk78[i];
+        void* actor = (void*)(int)actors->actors[i];
 
-        if (actor != 0 && side == (battle_get_side((BattleActor*)actor, self->unk104) & 0xFF))
+        if (actor != 0 && side == (((BattleActor*)actor)->battle_get_side(self->unk104) & 0xFF))
         {
             victim->unk00 = (s32)actor;
             victim->unk04 = 0;
@@ -2086,11 +2013,14 @@ struct Battle3B7BF0Object11
     u8 unk00[0x60];
     FieldVec4A unk60;
     u8 unk70[0x4D3];
-    union
-    {
-    u8 unk543;
-    Battle3B7BF0Object11Bits543 unk543_bits;
-    };
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
 };
 
 /**
@@ -2565,20 +2495,20 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                                 victim->unk04 = self->unk100;
                                 victim->unk08 = 0;
                                 Battle3B7BF0Object11* attacker = self->unk104;
-                                attacker->unk543_bits.bit1 = 1;
-                                attacker->unk543_bits.bit2 = 1;
+                                attacker->overrides_silent_hit = 1;
+                                attacker->silent_hit = 1;
 
                                 if (self->unk108 >= 0)
                                 {
-                                    battle_apply_attack_hit(attacker, victim->unk00, &center, self->unk108, self->unk10c, 0, 0x100, 0, 0);
+                                    ((BattleActor*)attacker)->battle_apply_attack_hit(victim->unk00, &center, self->unk108, self->unk10c, 0, 0x100, 0, 0);
                                 }
                                 else
                                 {
                                     origin = attacker->unk60;
-                                    apply_item_hit((BattleActor*)attacker, victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
+                                    ((BattleActor*)attacker)->apply_item_hit(victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
                                 }
 
-                                attacker->unk543_bits.bit1 = false;
+                                attacker->overrides_silent_hit = false;
                                 load_axes(self, &last_color, model);
                             }
                         }
@@ -2974,39 +2904,37 @@ void emit_breath_on_scratchpad(void* self)
 
 /**
  * @brief Emit the particles of a breath if its grid is ready. The scratchpad holds the stack when it is free.
- * @param self Breath model to update.
  */
-void update_breath_emission(BattleBreathModel* self)
+void BattleBreathModel::update_breath_emission()
 {
-    LibGridBase* grid = self->reference;
+    LibGridBase* grid = reference;
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
-            emit_breath_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            emit_breath_on_scratchpad(this);
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 
-        emit_breath_particles((Battle3B91A0Object2*)self);
+        emit_breath_particles((Battle3B91A0Object2*)this);
     }
 }
 
 /**
  * @brief Set the primitive, blend mode and image of a breath model.
- * @param self Breath model to set up.
  */
-void set_up_breath_model(BattleBreathModel* self)
+void BattleBreathModel::set_up_breath_model()
 {
-    self->type_id = 0x5105;
-    func_00468E50(self, self->primitive, 0, self->unkb28, 0.5f);
-    self->pauses_when_culled = 0;
-    self->culled_grace_time = 0.0f;
-    self->blend_bucket = 1;
-    self->bounds_padding = 50.0f;
-    func_0046AE20(self, (void*)self->image_file, (void*)self->image_index);
+    type_id = 0x5105;
+    func_00468E50(this, primitive, 0, blend_mode, 0.5f);
+    pauses_when_culled = 0;
+    culled_grace_time = 0.0f;
+    blend_bucket = 1;
+    bounds_padding = 50.0f;
+    func_0046AE20(this, (void*)image_file, (void*)image_index);
 }
 
 struct Battle3B9A40Object

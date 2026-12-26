@@ -326,12 +326,6 @@ struct Battle25B640Actor
     float unk698;
 };
 
-struct Battle25B640Group
-{
-    u8 unk00[0x78];
-    Battle25B640Actor* unk78[11];
-};
-
 struct Battle25B640Packet
 {
     s32 unk00;
@@ -464,14 +458,14 @@ void BattleDirectionArrows::update()
     // TODO: nothing uses this value, but the original does read and convert it; find out what it was for.
     u32 ticks = (u32)g_battle->frame_ticks;
     bool hidden = false;
-    Battle25B640Group* group = (Battle25B640Group*)g_battle->app->characters;
+    BattleCharacterManager* group = (BattleCharacterManager*)g_battle->app->characters;
 
     if (self->unk118 != 0)
     {
         hidden = true;
     }
 
-    Battle25B640Actor* leader = group->unk78[((BattleStatus*)g_battle->status)->controlled_member];
+    Battle25B640Actor* leader = (Battle25B640Actor*)group->actors[((BattleStatus*)g_battle->status)->controlled_member];
 
     if (((BattleStatus*)g_battle->status)->phase != 4 || leader == 0)
     {
@@ -504,7 +498,7 @@ void BattleDirectionArrows::update()
             {
                 for (s32 j = 0; j < 11; j++)
                 {
-                    Battle25B640Actor* actor = group->unk78[j];
+                    Battle25B640Actor* actor = (Battle25B640Actor*)group->actors[j];
 
                     if (actor != 0 && ((BattleActor*)actor)->is_enemy == 1 && !battle_actor_is_down((BattleActor*)actor))
                     {
@@ -522,7 +516,7 @@ void BattleDirectionArrows::update()
             {
                 for (s32 j = first; j < 3; j++)
                 {
-                    Battle25B640Actor* actor = group->unk78[j];
+                    Battle25B640Actor* actor = (Battle25B640Actor*)group->actors[j];
 
                     if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && leader != actor && !battle_actor_is_down((BattleActor*)actor) &&
                         is_hp_low((BattleActor*)actor))
@@ -569,7 +563,7 @@ void BattleDirectionArrows::update()
 
         if (i == 0)
         {
-            find_nearest_actor((BattleCharacterManager*)group, (Battle273110Object4*)leader, (Battle273110Object5*)&pointed_actor, 2);
+            find_nearest_actor((BattleCharacterManager*)group, (BattleActor*)leader, (BattleActor**)&pointed_actor, 2);
         }
 
         if (pointed_actor != 0)
@@ -659,7 +653,7 @@ BattleDirectionArrows::BattleDirectionArrows()
     blink_time = 0;
     label_brightness = 0x80;
     memset(arrows, 0, sizeof(arrows));
-    unkbe = 1;
+    is_packet_ready = 1;
     is_hidden = 0;
     init_shaded_quad_tag(&arrow_tag);
     init_sprite_tag(&label_tag);

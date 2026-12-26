@@ -271,7 +271,7 @@ void BattleCooldownIcons::update()
 
         if (is_closing != 0 && slide_x <= -450.0f)
         {
-            unkbe = 0;
+            is_packet_ready = 0;
             func_004D65C0(this);
             destroy();
             return;
@@ -339,11 +339,11 @@ void BattleCooldownIcons::update()
     if (!(opacity <= 0.0f))
     {
         draw_cooldown_icons((Battle1FE120Object2*)this);
-        unkbe = 1;
+        is_packet_ready = 1;
         return;
     }
 
-    unkbe = 0;
+    is_packet_ready = 0;
 }
 
 struct Battle1FEB00Object2

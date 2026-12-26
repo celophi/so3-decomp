@@ -50,19 +50,13 @@ struct Battle339B00Object5
 struct Battle339B00Object2
 {
     u8 unk00[0x58];
-    Battle339B00Object10* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x14];
     FieldVec4A unk70;
     u8 unk80[0x2E0];
     s32 unk360;
     u8 unk364[0x45];
     s8 unk3a9;
-};
-
-struct Battle339B00Object10
-{
-    u8 unk00[0x208];
-    s32 unk208;
 };
 
 struct Battle339B00Object3
@@ -144,8 +138,8 @@ void BattleWaterReaperActor::update_skill_1()
                 position.z = 2.0f;
                 position.y = 0.8f;
                 self->unk2fa0->unk70 = position;
-                self->unk2fa0->unk58->unk208 = named47;
-                resident_sound_play_at(g_sound, 0x210, (LibTransform*)self->unk2fa0->unk58, 0, 0, 0x7F, 0xBB8);
+                self->unk2fa0->unk58->parent_transform = (LibTransform*)named47;
+                resident_sound_play_at(g_sound, 0x210, self->unk2fa0->unk58, 0, 0, 0x7F, 0xBB8);
             }
 
             self->unk570++;

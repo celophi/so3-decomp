@@ -6,7 +6,7 @@
 class BattleBonusAnnouncement;
 struct Battle240D80Window;
 struct Battle241C20Object2;
-struct Battle242030Object;
+class BattleBonusAnnouncement;
 struct Battle242570Object5;
 class BattleActor;
 class BattleBonusAnnouncement;
@@ -22,20 +22,6 @@ class BattleBonusAnnouncement;
 void add_word_popup(s32 popups, BattleActor* actor, s32 kind, s16 number, s32 level);
 
 /**
- * @brief Draw the two halves of the banner that slide together when a new bonus is won, with fading copies behind them.
- * @param self Bonus announcement.
- * @param buffer Packet buffer to write to.
- */
-void draw_bonus_banner(BattleBonusAnnouncement* self, s32 buffer);
-
-/**
- * @brief Draw the title above the list of the active bonuses.
- * @param self Bonus announcement.
- * @param buffer Packet buffer to write to.
- */
-void draw_bonus_title(BattleBonusAnnouncement* self, s32 buffer);
-
-/**
  * @brief Draw a bar and a text for each active bonus, and the closing line of a new bonus.
  * @param self Bonus announcement.
  * @param buffer Packet buffer to write to.
@@ -48,13 +34,6 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer);
  * @return One when the announcement is over, else zero.
  */
 u8 update_new_bonus(Battle241C20Object2* announcement);
-
-/**
- * @brief Run the list of the active bonuses at the start of a battle: wait, fade in, stay for a while, fade out.
- * @param self Bonus announcement.
- * @return One when the list is over, else zero.
- */
-u8 update_active_bonuses(Battle242030Object* self);
 
 /**
  * @brief Set up the announcement with one text for each bonus the party has.

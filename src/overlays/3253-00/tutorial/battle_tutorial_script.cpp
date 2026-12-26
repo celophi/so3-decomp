@@ -13,7 +13,6 @@ struct ResidentResourceHeader;
 
 class BattleEnemyActor;
 
-struct Battle2492C0Object6;
 struct Battle265660Object3;
 class Battle2A0720Object4;
 
@@ -115,7 +114,7 @@ static inline void place_actor(BattleActor* actor, const FieldVec4A& position)
     start_path_to_destination((BattleEnemyActor*)actor);
     battle_actor_set_state((Battle2A0720Object4*)actor, 1);
     actor->next_state = 0;
-    actor->flag54f = 1;
+    actor->snaps_to_standing = 1;
 }
 
 /**
@@ -274,7 +273,7 @@ void run_tutorial_script(BattleTutorial* self)
             break;
         case 22:
             self->script++;
-            set_camera_mode((Battle2492C0Object6*)(g_battle->app->camera), 3, 0);
+            set_camera_mode((BattleCamera*)(g_battle->app->camera), 3, 0);
             self->keeps_target_camera = 1;
             break;
         case 23:
@@ -318,7 +317,7 @@ void run_tutorial_script(BattleTutorial* self)
             break;
         case 32:
             self->script++;
-            g_battle->status->unk08_bits.bit1 = 0;
+            g_battle->status->unk08_bits.are_enemies_undefeatable = 0;
             break;
         case 33:
             self->script++;
@@ -1147,8 +1146,8 @@ void BattleTutorial::update()
             case 0:
                 if (g_battle->status->phase >= 4)
                 {
-                    g_battle->status->unk08_bits.bit1 = 1;
-                    g_battle->status->unk08_bits.bit4 = 1;
+                    g_battle->status->unk08_bits.are_enemies_undefeatable = 1;
+                    g_battle->status->unk08_bits.are_members_undefeatable = 1;
                     g_battle->disabled_menu_commands = 0x3F;
                     flags = 0x3FF;
                     script = D_3DE5A0;
@@ -1169,8 +1168,8 @@ void BattleTutorial::update()
             case 0:
                 if (g_battle->status->phase >= 4)
                 {
-                    g_battle->status->unk08_bits.bit1 = 1;
-                    g_battle->status->unk08_bits.bit4 = 1;
+                    g_battle->status->unk08_bits.are_enemies_undefeatable = 1;
+                    g_battle->status->unk08_bits.are_members_undefeatable = 1;
                     g_battle->disabled_menu_commands = 0x3F;
                     flags = 0x3FF;
                     script = D_3DE7C0;
@@ -1192,8 +1191,8 @@ void BattleTutorial::update()
             case 0:
                 if (g_battle->status->phase >= 4)
                 {
-                    g_battle->status->unk08_bits.bit1 = 1;
-                    g_battle->status->unk08_bits.bit4 = 1;
+                    g_battle->status->unk08_bits.are_enemies_undefeatable = 1;
+                    g_battle->status->unk08_bits.are_members_undefeatable = 1;
                     g_battle->disabled_menu_commands = 0x3F;
                     flags = 0x3FF;
                     script = D_3DEA00;
@@ -1215,8 +1214,8 @@ void BattleTutorial::update()
             case 0:
                 if (g_battle->status->phase >= 4)
                 {
-                    g_battle->status->unk08_bits.bit1 = 1;
-                    g_battle->status->unk08_bits.bit4 = 1;
+                    g_battle->status->unk08_bits.are_enemies_undefeatable = 1;
+                    g_battle->status->unk08_bits.are_members_undefeatable = 1;
                     g_battle->disabled_menu_commands = 0x3F;
                     flags = 0x3FF;
                     script = D_3DEB50;

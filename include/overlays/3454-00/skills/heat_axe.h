@@ -27,6 +27,22 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /**
+     * @brief Create the explosion where the axe strikes the ground.
+     * @param position Position of the explosion.
+     */
+    void create_heat_axe_explosion(void* position);
+
+    /**
+     * @brief Load the effect and find the point of the axe that hits.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    s32 load_heat_axe(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
+
     s32 ability_record;
     BattleActor* holder;
     void* hit_node;
@@ -41,18 +57,5 @@ public:
  * @param actor Roger.
  */
 void update_heat_axe_skill(void* actor);
-
-/**
- * @brief Create the explosion where the axe strikes the ground.
- * @param self Axe effect.
- * @param position Position of the explosion.
- */
-void create_heat_axe_explosion(BattleHeatAxeEffect* self, void* position);
-
-/**
- * @brief Stop the ability. An axe that has not struck yet is hidden and fades out.
- * @param self Roger.
- */
-void stop_heat_axe(BattleRogerActor* self);
 
 #endif

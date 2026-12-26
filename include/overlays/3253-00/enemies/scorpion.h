@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle352EF0Object5;
-struct Battle353110Object3;
+class BattleScorpionActor;
 class BattleModelEffect;
 
 /** Battle object with vtable D_1633E0 in main data. */
@@ -40,6 +40,6 @@ public:
  */
 void hit_actors_near_scorpion_tail(Battle352EF0Object5* self);
 
-void start_scorpion_tail_effect(Battle353110Object3* self);
+void start_scorpion_tail_effect(BattleScorpionActor* self);
 
 #endif

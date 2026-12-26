@@ -45,8 +45,6 @@ class Battle2C86F0Object3;
 class Battle2C9920Object11;
 class Battle2CA9D0Object4;
 struct Battle3ADD30Object;
-struct Battle3B5870Object;
-
 extern u8 D_160350[];
 extern u8 D_3E0988[];
 extern u8 D_3E0998[];
@@ -100,7 +98,6 @@ void BattleRogerActor::update_ability()
 
 /**
  * @brief Make an actor spin when Roger's long heavy attack hits it from behind.
- * @param self Roger.
  * @param target Actor that was hit.
  * @param unused Unused.
  * @param unused2 Unused.
@@ -108,29 +105,28 @@ void BattleRogerActor::update_ability()
  * @param mp_damage MP damage.
  * @param is_ignored Nonzero to ignore the hit.
  */
-void record_roger_damage_dealt(BattleRogerActor* self, void* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored)
+void BattleRogerActor::record_roger_damage_dealt(void* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored)
 {
-    if (self->action == 8 && is_ignored == 0)
+    if (action == 8 && is_ignored == 0)
     {
         if (!(hp_damage <= 0) || mp_damage > 0)
         {
-            if (!battle_actor_is_down((BattleActor*)target) && !get_actor_disable_flags((BattleActor*)target) &&
-                !(battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)self) < 2.3561945f) &&
-                !get_actor_disable_flags((BattleActor*)target) && g_battle->status->phase < 5)
+            if (!((BattleActor*)target)->battle_actor_is_down() && !((BattleActor*)target)->get_actor_disable_flags() &&
+                !(battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)this) < 2.3561945f) &&
+                !((BattleActor*)target)->get_actor_disable_flags() && g_battle->status->phase < 5)
             {
-                spin_actor((BattleActor*)target, 5.0f, 0.6981317f);
+                ((BattleActor*)target)->spin_actor(5.0f, 0.6981317f);
             }
         }
     }
 
-    record_failed_player_hit(self, (BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_failed_player_hit((BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /**
  * @brief Update the heavy attack from a distance: turn to the target and rush at it.
- * @param self Roger.
  */
-void update_roger_long_heavy_attack(BattleRogerActor* self)
+void BattleRogerActor::update_roger_long_heavy_attack()
 {
     FieldVec4A position;
     FieldVec4A target_position;
@@ -139,55 +135,55 @@ void update_roger_long_heavy_attack(BattleRogerActor* self)
     FieldVec4A velocity;
     FieldVec4A zero;
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 110.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 110.0f))
         {
-            battle_actor_turn_to_actor(self, self->target, 0.2f);
-            self->action_step++;
+            battle_actor_turn_to_actor(target, 0.2f);
+            action_step++;
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)self + 0x1F0))) < 122.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 122.0f))
         {
-            self->rush_timer = 8.0f;
-            self->action_step++;
+            rush_timer = 8.0f;
+            action_step++;
             return;
         }
 
         break;
     case 2:
-        position = self->position;
-        target_position = self->target->position;
+        position = this->position;
+        target_position = target->position;
         target_position.y = 0.0f;
         position.y = 0.0f;
-        func_004CCBE0(&self->rotation, &forward);
+        func_004CCBE0(&rotation, &forward);
         turn_direction_toward(&position, &target_position, (Battle3ADD30Object*)&forward, 0.08726646f, 0);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
         func_004CEE30(&angles, &forward, 0.0f);
-        lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
         float speed = vector_distance(&position, &target_position);
-        speed /= self->rush_timer;
+        speed /= rush_timer;
         speed = ee_min(speed, 50.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
-        float timer = self->rush_timer - g_frame_ticks;
-        self->rush_timer = timer;
+        knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+        float timer = rush_timer - g_frame_ticks;
+        rush_timer = timer;
 
         if (timer <= 0.0f)
         {
-            self->action_step++;
+            action_step++;
             return;
         }
 
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
-        self->action_step++;
+        knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&zero, 0, 1);
+        action_step++;
         break;
     }
 }
@@ -286,13 +282,13 @@ s32 update_roger_light_chain(Battle2C5350Object2* self)
 
     if (self->unk571 == 0 && self->unk572 == 0 && !(battle_get_part_frame((BattlePartSet*)((void*)self->unk1f0)) < 20.0f))
     {
-        if (func_003AC860((BattleActor*)self) != 0)
+        if (((BattleActor*)self)->func_003AC860() != 0)
         {
-            if (check_chain_input((BattlePlayerActor*)((void*)self), (s32)0, (s32)0, (s32)1) != 0)
+            if (((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0, (s32)0, (s32)1) != 0)
             {
                 self->unk571 = 1;
             }
-            else if (check_chain_input((BattlePlayerActor*)((void*)self), (s32)10, (s32)0, (s32)2) != 0)
+            else if (((BattlePlayerActor*)((void*)self))->check_chain_input((s32)10, (s32)0, (s32)2) != 0)
             {
                 self->unk572 = 1;
             }
@@ -310,11 +306,11 @@ s32 update_roger_light_chain(Battle2C5350Object2* self)
                     self->unk573 = 2;
                 }
             }
-            else if (self->unk573 == 1 && check_chain_input((BattlePlayerActor*)((void*)self), (s32)0, (s32)0, (s32)1) != 0)
+            else if (self->unk573 == 1 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0, (s32)0, (s32)1) != 0)
             {
                 self->unk571 = 1;
             }
-            else if (self->unk573 == 2 && check_chain_input((BattlePlayerActor*)((void*)self), (s32)10, (s32)0, (s32)2) != 0)
+            else if (self->unk573 == 2 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)10, (s32)0, (s32)2) != 0)
             {
                 self->unk572 = 1;
             }
@@ -331,13 +327,13 @@ s32 update_roger_light_chain(Battle2C5350Object2* self)
             can_go_on = 1;
         }
     }
-    else if (!(battle_get_part_frame((BattlePartSet*)((void*)self->unk1f0)) < 80.0f) && !battle_actor_is_down((BattleActor*)self->unkb88) &&
+    else if (!(battle_get_part_frame((BattlePartSet*)((void*)self->unk1f0)) < 80.0f) && !((BattleActor*)self->unkb88)->battle_actor_is_down() &&
              !is_out_of_battle((const BattleObjectB84*)self->unkb88))
     {
         can_go_on = 1;
     }
 
-    if (can_go_on && !battle_actor_is_down((BattleActor*)self->unkb88) && !is_out_of_battle((const BattleObjectB84*)self->unkb88))
+    if (can_go_on && !((BattleActor*)self->unkb88)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)self->unkb88))
     {
         bool goes_on = 0;
 
@@ -362,15 +358,15 @@ s32 update_roger_light_chain(Battle2C5350Object2* self)
 
             if (func_00277C90((Battle277C90Object4*)self, (Battle277C90Object5*)self->unkb88, next_action & 0xFF) != 0)
             {
-                battle_actor_turn_to_actor((BattleActor*)((void*)self), (BattleActor*)((void*)self->unkb88), (float)0.1f);
+                ((BattleActor*)((void*)self))->battle_actor_turn_to_actor((BattleActor*)((void*)self->unkb88), (float)0.1f);
 
                 if ((u8)next_action == 10)
                 {
-                    func_002709E0((BattleEffectBody*)self, (s32)1, (s32)0);
+                    ((BattleEffectBody*)self)->func_002709E0((s32)1, (s32)0);
                 }
                 else
                 {
-                    func_002709E0((BattleEffectBody*)self, (s32)0, (s32)0);
+                    ((BattleEffectBody*)self)->func_002709E0((s32)0, (s32)0);
                 }
 
                 return 1;
@@ -395,7 +391,7 @@ void BattleRogerActor::update_attack()
     switch (this->action)
     {
     case 0xC:
-        update_dash_attack_loop(this, 10.0f, 12.0f);
+        update_dash_attack_loop(10.0f, 12.0f);
         break;
     case 0xD:
         if (can_cancel != 0 && check_ability_cancel((Battle278710Object4*)this, 0))
@@ -413,7 +409,7 @@ void BattleRogerActor::update_attack()
 
         break;
     case 8:
-        update_roger_long_heavy_attack(this);
+        update_roger_long_heavy_attack();
         break;
     }
 
@@ -422,50 +418,49 @@ void BattleRogerActor::update_attack()
 
 /**
  * @brief Stop the running ability and the effect of the attack when Roger changes his state.
- * @param self Roger.
  * @param new_state State to enter.
  * @param previous_state State to leave.
  */
-void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state)
+void BattleRogerActor::change_roger_state(u8 new_state, s32 previous_state)
 {
-    if (self->ability_active != 0)
+    if (ability_active != 0)
     {
         s32 state = new_state & 0xFF;
 
-        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
+        if ((state == 6 || state == 7 || state == 0x10) || (cancel_buttons != 0 && state == 0xFF))
         {
-            switch (self->ability)
+            switch (ability)
             {
             case 0x55:
-                stop_heat_axe(self);
+                stop_heat_axe();
                 break;
             case 0x56:
-                stop_turrell_mine(self);
+                stop_turrell_mine();
                 break;
             case 0x57:
-                stop_heat_whip(self);
+                stop_heat_whip();
                 break;
             case 0x58:
-                stop_stream_attack(self);
+                stop_stream_attack();
                 break;
             case 0x59:
-                stop_piercing_claw(self);
+                stop_piercing_claw();
                 break;
             case 90:
-                self->ability_active = 0;
-                void* sequencer = self->sequencer;
+                ability_active = 0;
+                void* sequencer = this->sequencer;
 
                 if (sequencer != 0)
                 {
                     schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    self->sequencer = 0;
+                    this->sequencer = 0;
                 }
 
-                BattleEffect* effect = self->ability_effect.object;
+                BattleEffect* effect = ability_effect.object;
 
                 if (effect != 0)
                 {
-                    bool is_loaded = self->ability_effect.is_registered();
+                    bool is_loaded = ability_effect.is_registered();
 
                     if (is_loaded)
                     {
@@ -473,26 +468,26 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
                         effect->fade_rate = 0.035714287f;
                     }
 
-                    self->ability_effect.clear();
+                    ability_effect.clear();
                 }
 
                 break;
             case 0x5B:
-                stop_raging_helmet(self);
+                stop_raging_helmet();
                 break;
             case 0x5C:
                 break;
             case 0x5D:
-                stop_cannon_shield(self);
+                stop_cannon_shield();
                 break;
             default:
-                self->ability_active = 0;
-                void* sequencer2 = self->sequencer;
+                ability_active = 0;
+                void* sequencer2 = this->sequencer;
 
                 if (sequencer2 != 0)
                 {
                     schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 3);
-                    self->sequencer = 0;
+                    this->sequencer = 0;
                 }
 
                 break;
@@ -502,11 +497,11 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
 
     if ((previous_state & 0xFF) == 5)
     {
-        BattleEffect* attack_effect = self->attack_effect.object;
+        BattleEffect* attack_effect = this->attack_effect.object;
 
         if (attack_effect != 0)
         {
-            bool is_loaded2 = self->attack_effect.is_registered();
+            bool is_loaded2 = this->attack_effect.is_registered();
 
             if (is_loaded2)
             {
@@ -514,17 +509,17 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
                 attack_effect->fade_rate = 0.035714287f;
             }
 
-            self->attack_effect.clear();
+            this->attack_effect.clear();
         }
     }
 
-    update_player_on_state_change((Battle276C80Actor*)self, new_state, previous_state);
+    update_player_on_state_change((Battle276C80Actor*)this, new_state, previous_state);
 }
 
 /** @brief Update Roger, drop his mines and count down the abilities that go on without him. */
 void BattleRogerActor::update()
 {
-    if (unk544_bits.is_countered != 0 && (this->BattlePlayerActor::update(), (g_battle->status->pause_flags & 0x13) == 0) && ability_active != 0)
+    if (is_ready != 0 && (this->BattlePlayerActor::update(), (g_battle->status->pause_flags & 0x13) == 0) && ability_active != 0)
     {
         switch (ability)
         {
@@ -538,7 +533,7 @@ void BattleRogerActor::update()
             if (!(timer < tri_funnel_duration))
             {
                 ability_active = 0;
-                unkcda = 0;
+                has_placed_object = 0;
                 return;
             }
 
@@ -550,7 +545,7 @@ void BattleRogerActor::update()
             if (!(timer2 < 495.0f))
             {
                 ability_active = 0;
-                unkcda = 0;
+                has_placed_object = 0;
             }
 
             break;

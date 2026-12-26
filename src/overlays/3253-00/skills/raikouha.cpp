@@ -88,7 +88,7 @@ void find_next_raikouha_target(BattleRaikouhaEffect* self)
  */
 void hit_actor_with_raikouha(BattleRaikouhaEffect* self, s32 origin, void* contact_point, BattleActor* actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->unk290, origin, (s32)contact_point, (s32)actor);
+    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)contact_point, (s32)actor);
     self->is_finished = 0;
 
     if (actor == self->target)
@@ -111,7 +111,7 @@ void BattleRaikouhaEffect::update()
     FieldVec4A direction;
     FieldVec4A angles;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C4A60((Battle3C9480Object4*)this);
         current_position = position;
@@ -187,7 +187,7 @@ void cancel_raikouha(BattleNelActor* self)
         }
 
         self->ability_active = 0;
-        self->unkcda = 0;
+        self->has_placed_object = 0;
         void* sequencer = self->sequencer;
 
         if (sequencer != 0)
@@ -216,7 +216,7 @@ void update_raikouha_skill(BattleNelActor* self)
     case 0:
         stop_nel_skill_effects(self);
         self->ability_active = 1;
-        self->unkcda = 1;
+        self->has_placed_object = 1;
         self->set_motion(find_ability_slot(self, self->ability) * 8 + 0xB8, 0.0f, 0, 0);
         self->action_step++;
         self->unk2f40 = -1.0f;
@@ -242,11 +242,11 @@ void update_raikouha_skill(BattleNelActor* self)
         {
             start_position = self->position;
             start_effect->position = start_position;
-            start_rotation = *(FieldVec4A*)&((LibTransform*)self->sound_emitter)->orientation;
+            start_rotation = *(FieldVec4A*)&self->sound_emitter->orientation;
             start_effect->rotation = start_rotation;
-            start_effect->model->linked = (LibEntryManager*)self->model;
+            start_effect->model->linked = self->model;
             start_effect->target = self;
-            start_effect->unk338 = self;
+            start_effect->attacker = self;
             static_cast<BattleEffectOwner&>(*start_effect).link_owner();
             s32 start_ability = self->ability;
             start_effect->attack_kind = 2;
@@ -265,11 +265,11 @@ void update_raikouha_skill(BattleNelActor* self)
 
                 if (start_slot >= 0)
                 {
-                    start_effect->unk290 = 4;
-                    start_effect->unk294 = start_slot;
-                    start_effect->unk298 = 3;
+                    start_effect->pool = 4;
+                    start_effect->slot = start_slot;
+                    start_effect->end_mode = 3;
                     has_start_failed = 0;
-                    start_effect->unk29c = 0;
+                    start_effect->end_limit = 0;
                     self->ability_effect.pool = 4;
                     self->ability_effect.slot = start_slot;
                     self->ability_effect.serial = battle_get_effect_serial((Battle243E00Object2*)start_effects, 4, start_slot);
@@ -331,7 +331,7 @@ void update_raikouha_skill(BattleNelActor* self)
             if (effect != 0)
             {
                 effect->target = self->target;
-                effect->unk338 = self;
+                effect->attacker = self;
                 static_cast<BattleEffectOwner&>(*effect).link_owner();
                 s32 ability = self->ability;
                 effect->attack_kind = 2;
@@ -384,8 +384,8 @@ void update_raikouha_skill(BattleNelActor* self)
                     {
                         effect->hit_interval = 12.0f;
                         effect->hit_mode = 2;
-                        effect->unk290 = 2;
-                        effect->unk294 = effect_slot;
+                        effect->pool = 2;
+                        effect->slot = effect_slot;
                         has_failed = 0;
                         start_model_effect_sequencer((BattleFireBoltEffect*)effect, (void*)battle_get_indexed_entry(flight_data, 7), 0);
                         self->raikouha_effect.pool = 2;

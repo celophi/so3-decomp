@@ -751,32 +751,6 @@ void BattleResultFrame::draw()
 }
 #pragma pop
 
-struct Battle230080Object
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x19];
-    s8 unk39;
-    u8 unk3a[0x5];
-    s8 unk3f;
-    u8 unk40[16];
-    float unk50;
-    float unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    float unk68;
-    float unk6c;
-    s32 unk70;
-    s32 unk74;
-    float unk78;
-    float unk7c;
-    u8 unk80[0x4];
-    s32 unk84;
-};
-
 struct Battle230080Object2
 {
     s16 unk00;
@@ -799,7 +773,6 @@ struct Battle230080Object3
 
 /**
  * @brief Set up a colored quad that grows when it appears.
- * @param self Quad.
  * @param corners Corner positions.
  * @param colors Edge color and fill color.
  * @param starts_hidden Nonzero to keep the quad hidden at first.
@@ -807,37 +780,37 @@ struct Battle230080Object3
  * @param y Vertical position.
  * @return Nonzero on success, 0 without memory.
  */
-s32 init_growing_quad(Battle230080Object* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
+s32 BattleResultFrame::init_growing_quad(Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
 {
-    self->unk18 = x;
-    self->unk1c = y;
+    rect.x = x;
+    rect.y = y;
 
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)self->unk40, 0xE) == 0)
+    if (lib_allocate_drawing_storage(&storage, 0xE) == 0)
     {
         return 0;
     }
 
-    self->unk50 = corners->unk00;
-    self->unk54 = corners->unk02;
-    self->unk58 = corners->unk04;
-    self->unk5c = corners->unk06;
-    self->unk60 = corners->unk08;
-    self->unk64 = corners->unk0a;
-    self->unk68 = corners->unk0c;
-    self->unk6c = corners->unk0e;
-    self->unk70 = colors->unk00;
-    self->unk74 = colors->unk04;
-    *(s32*)&self->unk78 = colors->unk08;
-    *(s32*)&self->unk7c = colors->unk0c;
-    self->unk7c = 1.0f;
-    self->unk78 = 1.0f;
-    self->unk84 = 0;
+    this->corners[0].x = corners->unk00;
+    this->corners[0].y = corners->unk02;
+    this->corners[1].x = corners->unk04;
+    this->corners[1].y = corners->unk06;
+    this->corners[2].x = corners->unk08;
+    this->corners[2].y = corners->unk0a;
+    this->corners[3].x = corners->unk0c;
+    this->corners[3].y = corners->unk0e;
+    edge_color = colors->unk00;
+    color = colors->unk04;
+    *(s32*)&scale_x = colors->unk08;
+    *(s32*)&scale_y = colors->unk0c;
+    scale_y = 1.0f;
+    scale_x = 1.0f;
+    state = 0;
 
     if (starts_hidden != 0)
     {
-        self->unk3f = 0;
+        visible = 0;
     }
 
-    self->unk39 = 1;
+    active = 1;
     return 1;
 }

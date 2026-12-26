@@ -72,27 +72,26 @@ struct Battle3CA170Object
 
 /**
  * @brief Load the effect and make room for one sound.
- * @param self Effect.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 func_003CA170(BattleClass1702F0* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleFlightExplosion::func_003CA170(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->sounds = ((Battle3CA170Object*)operator new[](4, 0));
-    Battle3CA170Object* sounds = (Battle3CA170Object*)self->sounds;
+    this->sounds = ((Battle3CA170Object*)operator new[](4, 0));
+    Battle3CA170Object* sounds = (Battle3CA170Object*)this->sounds;
 
     if (sounds != 0)
     {
         sounds->unk00 = -1;
-        self->sound_count = 1;
+        sound_count = 1;
     }
 
     return 1;
@@ -338,15 +337,14 @@ struct Battle3CA360Object4
 
 /**
  * @brief Set the particle size of the first two emitters.
- * @param self Effect to work on.
  * @param first_size Size for the first emitter.
  * @param second_size Size for the second emitter.
  */
-void set_burst_particle_sizes(BattleClass170350* self, float first_size, float second_size)
+void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_size)
 {
     Battle3CA360Object3* first_emitter;
     Battle3CA360Object4* second_emitter;
-    Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)self->emitters;
+    Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters != 0)
     {
@@ -363,7 +361,7 @@ void set_burst_particle_sizes(BattleClass170350* self, float first_size, float s
         first_emitter->unk384 = first_size;
     }
 
-    Battle3BFB60Object10* emitters2 = (Battle3BFB60Object10*)self->emitters;
+    Battle3BFB60Object10* emitters2 = (Battle3BFB60Object10*)this->emitters;
 
     if (emitters2 != 0)
     {
@@ -399,23 +397,22 @@ struct Battle3CA3C0Object2
 
 /**
  * @brief Add a burst to the list and give it the emitters.
- * @param self Effect to work on.
  * @param burst Burst to add.
  */
-void add_burst(BattleClass170350* self, Battle3CA3C0Object* burst)
+void BattleBurstEffect::add_burst(Battle3CA3C0Object* burst)
 {
     s32 second_emitter;
     s32 first_emitter;
-    Battle3CA3C0Object* first = (Battle3CA3C0Object*)self->bursts;
+    Battle3CA3C0Object* first = (Battle3CA3C0Object*)bursts;
 
     if (first != 0)
     {
         first->unk04 = burst;
-        burst->unk08 = (Battle3CA3C0Object*)self->bursts;
+        burst->unk08 = (Battle3CA3C0Object*)bursts;
     }
 
-    self->bursts = burst;
-    Battle3CA3C0Object2* emitters = (Battle3CA3C0Object2*)self->emitters;
+    bursts = burst;
+    Battle3CA3C0Object2* emitters = (Battle3CA3C0Object2*)this->emitters;
 
     if (emitters != 0)
     {
@@ -470,13 +467,13 @@ public:
 };
 
 /** @brief Update all bursts, delete the finished ones and end the effect after the last particle. */
-void BattleClass170350::update()
+void BattleBurstEffect::update()
 {
     Battle3CA420Object3* burst;
     Battle3CA420Object3* next_burst;
     Battle3CA420Object4* previous_burst;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003B3710((Battle3B3710Object4*)this);
         burst = (Battle3CA420Object3*)bursts;
@@ -518,9 +515,9 @@ void BattleClass170350::update()
             } while (next_burst != 0);
         }
 
-        if (is_finished != 0 && !has_live_particles((Battle3B5CC0Object7*)&unk290))
+        if (is_finished != 0 && !((BattleEffectOwner*)(&pool))->has_live_particles())
         {
-            ((Battle3CA420Object*)&unk290)->func_slot0C();
+            ((Battle3CA420Object*)&pool)->func_slot0C();
         }
     }
 }
@@ -535,7 +532,7 @@ public:
 };
 
 /** @brief Delete the bursts that are left. */
-BattleClass170350::~BattleClass170350()
+BattleBurstEffect::~BattleBurstEffect()
 {
     Battle3CA540Object* next_burst;
 
@@ -635,14 +632,13 @@ void* func_003CA640(Battle3CA640Object* self, s16 delete_flag)
 
 /**
  * @brief Work out where the particle is, for the front of its tail line.
- * @param source Tail line source.
  * @return Address of the position.
  */
-s32 get_cell_tail_position(BattleCellTailSource* source)
+s32 BattleCellTailSource::get_cell_tail_position()
 {
-    void* model_position = (void*)((s32)source->model + 0x20);
-    vu0_add_xyz(source->position, model_position, (void*)((s32)source->cell + 0x10));
-    return (s32)source->position;
+    void* model_position = (void*)((s32)model + 0x20);
+    vu0_add_xyz(position, model_position, (void*)((s32)cell + 0x10));
+    return (s32)position;
 }
 
 struct Func003CA700Target
@@ -708,7 +704,7 @@ void* BattleGutsGuardScene::create_object(u8 kind)
     case 0x12:
         return new (0) BattleSuspendableImageModel;
     case 2:
-        return new (0) BattleClass16F350;
+        return new (0) BattleReplacedTextureModel;
     }
 
     return LibScene::create_object(kind);
@@ -827,23 +823,21 @@ void* func_003CAA20(Battle3CAA20Object* self, s16 delete_flag)
 
 /**
  * @brief Work out where the spark is, for the front of its tail line.
- * @param source Tail line source.
  * @return Address of the position.
  */
-s32 get_spark_tail_position(BattleSparkTailSource* source)
+s32 BattleSparkTailSource::get_spark_tail_position()
 {
-    void* model_position = (void*)((s32)source->model + 0x20);
-    vu0_add_xyz(source->position, model_position, (void*)get_tiled_spark_position(source->grid, source->cell_index));
-    return (s32)source->position;
+    void* model_position = (void*)((s32)model + 0x20);
+    vu0_add_xyz(position, model_position, (void*)get_tiled_spark_position(grid, cell_index));
+    return (s32)position;
 }
 
 /**
  * @brief Return how opaque the spark is, for its tail line.
- * @param self Tail line source.
  */
-void get_spark_tail_opacity(BattleSparkTailSource* self)
+void BattleSparkTailSource::get_spark_tail_opacity()
 {
-    get_tiled_spark_opacity(self->grid, self->cell_index);
+    get_tiled_spark_opacity(grid, cell_index);
 }
 
 /** @brief Copy the image model's state and the settings of the second base. */
@@ -854,7 +848,7 @@ void BattleParticleModel::copy_image_state(LibImageModel* source)
     emission_rate = object->emission_rate;
     emission_count = object->emission_count;
     primitive = object->primitive;
-    unkb28 = object->unkb28;
+    blend_mode = object->blend_mode;
     start_radius = object->start_radius;
     image_file = object->image_file;
     image_index = object->image_index;
@@ -1076,7 +1070,7 @@ BattlePolygonObject::~BattlePolygonObject()
 #pragma push
 #pragma optimization_level 4
 /** @brief Destroy the model. */
-BattleClass16F350::~BattleClass16F350()
+BattleReplacedTextureModel::~BattleReplacedTextureModel()
 {
 }
 #pragma pop
@@ -1107,7 +1101,7 @@ struct Battle3CB040Object
 };
 
 /** @brief Destroy a disc that bends a mesh. */
-BattleClass16F470::~BattleClass16F470()
+BattleRisingGround::~BattleRisingGround()
 {
 }
 
@@ -1115,7 +1109,7 @@ BattleClass16F470::~BattleClass16F470()
  * @brief Weigh the points of a mesh for a disc and work out how much it changes per step.
  * @param mesh Mesh to weigh.
  */
-void BattleClass16F470::func_slot0C(void* mesh)
+void BattleRisingGround::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
     ((BattleFieldModifier*)this)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
@@ -1128,7 +1122,7 @@ struct Battle3CB0E0Object
 };
 
 /** @brief Destroy a disc that bends a mesh. */
-BattleClass16F490::~BattleClass16F490()
+BattleSinkingGround::~BattleSinkingGround()
 {
 }
 
@@ -1136,7 +1130,7 @@ BattleClass16F490::~BattleClass16F490()
  * @brief Weigh the points of a mesh for a disc and work out how much it changes per step.
  * @param mesh Mesh to weigh.
  */
-void BattleClass16F490::func_slot0C(void* mesh)
+void BattleSinkingGround::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
     ((BattleFieldModifier*)this)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
@@ -1680,7 +1674,7 @@ BattleDashEffect::~BattleDashEffect()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the effect. */
-BattleClass170000::~BattleClass170000()
+BattleAddedDivingShot::~BattleAddedDivingShot()
 {
 }
 #pragma pop
@@ -1690,13 +1684,13 @@ BattleClass170000::~BattleClass170000()
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the effect. */
-BattleClass170060::~BattleClass170060()
+BattleAddedRollingShot::~BattleAddedRollingShot()
 {
 }
 #pragma pop
 
 /** @brief Destroy the object. */
-BattleClass1702F0::~BattleClass1702F0()
+BattleFlightExplosion::~BattleFlightExplosion()
 {
 }
 
@@ -2277,12 +2271,6 @@ struct Battle3CC0B0Grid
     u8 unkaa;
 };
 
-struct Battle3CC0B0Object
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-};
-
 /**
  * @brief Return the steps per second for a step length.
  * @param step Length of a step, or zero.
@@ -2327,7 +2315,7 @@ static inline u8 get_flag(const bool& value)
  * @param self Tiled spark grid.
  * @param model Model that draws the sparks.
  */
-void update_tiled_sparks(Battle3CC0B0Grid* self, Battle3CC0B0Object* model)
+void update_tiled_sparks(Battle3CC0B0Grid* self, BattleSuspendableImageModel* model)
 {
     s32 index = 0;
     self->unk44 = index;
@@ -2351,8 +2339,8 @@ void update_tiled_sparks(Battle3CC0B0Grid* self, Battle3CC0B0Object* model)
 
         if (self->unka9 != 0)
         {
-            FieldVec4A eye = ((Battle3CC0B0Object*)g_display_manager->current_display)->unk20;
-            FieldVec4A center = model->unk20;
+            FieldVec4A eye = *(FieldVec4A*)&((BattleSuspendableImageModel*)g_display_manager->current_display)->translation;
+            FieldVec4A center = *(FieldVec4A*)&model->translation;
             float distance = vector_distance(&center, &eye);
             float scale = 0.00086956524f * distance;
             scale = ee_max(scale, 0.75f);
@@ -2730,16 +2718,16 @@ void update_tiled_sparks(Battle3CC0B0Grid* self, Battle3CC0B0Object* model)
                         color.w = 0.0f;
                         void* actor = cell->unkcc;
 
-                        if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             if (cell->unkd0 < 0x989725)
                             {
-                                lose_hp((BattleActor*)actor, cell->unkd0, 1, 0, 0);
+                                ((BattleActor*)actor)->lose_hp(cell->unkd0, 1, 0, 0);
                             }
 
                             if (cell->unkd4 < 0x98973D)
                             {
-                                lose_mp((BattleActor*)actor, cell->unkd4, 1, 0, 0);
+                                ((BattleActor*)actor)->lose_mp(cell->unkd4, 1, 0, 0);
                             }
                         }
                     }
@@ -3477,12 +3465,6 @@ struct Battle3CDED0Grid
     u8 unkaa;
 };
 
-struct Battle3CDED0Object
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-};
-
 /**
  * @brief Return the height of an actor.
  * @param actor The actor.
@@ -3502,7 +3484,7 @@ static inline float get_height(const Battle3CDED0Actor* actor)
  * @param self Spark grid.
  * @param model Model that draws the sparks.
  */
-void update_sparks(Battle3CDED0Grid* self, Battle3CDED0Object* model)
+void update_sparks(Battle3CDED0Grid* self, BattleSuspendableImageModel* model)
 {
     s32 index = 0;
     self->unk44 = index;
@@ -3526,8 +3508,8 @@ void update_sparks(Battle3CDED0Grid* self, Battle3CDED0Object* model)
 
         if (self->unka9 != 0)
         {
-            FieldVec4A eye = ((Battle3CDED0Object*)g_display_manager->current_display)->unk20;
-            FieldVec4A center = model->unk20;
+            FieldVec4A eye = *(FieldVec4A*)&((BattleSuspendableImageModel*)g_display_manager->current_display)->translation;
+            FieldVec4A center = *(FieldVec4A*)&model->translation;
             float distance = vector_distance(&center, &eye);
             float scale = 0.00086956524f * distance;
             scale = ee_max(scale, 0.75f);
@@ -3905,16 +3887,16 @@ void update_sparks(Battle3CDED0Grid* self, Battle3CDED0Object* model)
                         color.w = 0.0f;
                         void* actor = cell->unkcc;
 
-                        if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (actor != 0 && !((BattleActor*)actor)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             if (cell->unkd0 < 0x989725)
                             {
-                                lose_hp((BattleActor*)actor, cell->unkd0, 1, 0, 0);
+                                ((BattleActor*)actor)->lose_hp(cell->unkd0, 1, 0, 0);
                             }
 
                             if (cell->unkd4 < 0x98973D)
                             {
-                                lose_mp((BattleActor*)actor, cell->unkd4, 1, 0, 0);
+                                ((BattleActor*)actor)->lose_mp(cell->unkd4, 1, 0, 0);
                             }
                         }
                     }

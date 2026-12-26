@@ -14,7 +14,6 @@
 class BattleActor;
 
 struct Battle20EB20Object;
-struct Battle20EB20Object3;
 struct Battle20EB20Object4;
 struct Battle20EB20Object5;
 struct Battle20EB20Object6;
@@ -34,16 +33,11 @@ struct Battle210530Object3;
 struct Battle210530Object4;
 struct Battle210530Object5;
 struct Battle210530Object7;
-struct Battle210CF0Object;
-class Battle211090Object7;
-struct Battle273110Object4;
-struct Battle273110Object5;
 struct Battle39EF50Object2;
 struct Battle39EF80Object2;
 struct Battle39EFE0Object3;
 struct Battle39F140Object3;
 struct Battle39F140Object4;
-struct Battle39F9F0Object;
 struct BattleObjectB84;
 
 extern u8 D_1B6020[4];
@@ -284,20 +278,19 @@ struct FloatKeyScanOwner_text_0020D730_30
 
 /**
  * @brief Draw the bar behind the name of the target. Color and icon show the side of the target.
- * @param self Target selector.
  * @param buffer Packet to write to.
  */
-void draw_target_name_bar(BattleTargetSelector* self, s32 buffer)
+void BattleTargetSelector::draw_target_name_bar(s32 buffer)
 {
     resident_packet_reserve((ResidentPacket*)buffer, 3);
-    float alpha = self->opacity;
-    s32 origin_x = self->viewport_left;
-    float scale_x = self->area_scale_x;
-    s32 origin_y = self->viewport_top;
-    float scale_y = self->area_scale_y;
+    float alpha = opacity;
+    s32 origin_x = viewport_left;
+    float scale_x = area_scale_x;
+    s32 origin_y = viewport_top;
+    float scale_y = area_scale_y;
     s64* packet = (s64*)resident_packet_reserve((ResidentPacket*)buffer, 6);
-    *packet++ = self->shaded_quad_tag;
-    *packet++ = self->unkf0;
+    *packet++ = shaded_quad_tag;
+    *packet++ = unkf0;
     u32 outer;
     s32 icon;
     s32 length;
@@ -306,21 +299,21 @@ void draw_target_name_bar(BattleTargetSelector* self, s32 buffer)
     s32 y;
     u32 inner;
 
-    if (self->selects_self != 0)
+    if (selects_self != 0)
     {
         outer = 0xE0A028;
         inner = 0x70AC300C;
         icon = 52;
         tint = 0x80807862;
     }
-    else if (self->selected_side == 0)
+    else if (selected_side == 0)
     {
         outer = 0xE0A028;
         inner = 0x70AC300C;
         icon = 52;
         tint = 0x80807862;
     }
-    else if (self->selected_side == 1)
+    else if (selected_side == 1)
     {
         outer = 0x20B0E8;
         inner = 0x70081E98;
@@ -335,8 +328,8 @@ void draw_target_name_bar(BattleTargetSelector* self, s32 buffer)
         inner = 0x701E9808;
     }
 
-    length = 40.0f + self->name_width * scale_x;
-    right = self->name_slide_x + (640.0f * scale_x + (float)origin_x);
+    length = 40.0f + name_width * scale_x;
+    right = name_slide_x + (640.0f * scale_x + (float)origin_x);
     y = 0.5f * (8.8f * scale_y) + (147.0f * scale_y + (float)origin_y);
     *packet++ = 0x24C;
     fade_color(outer, alpha);
@@ -355,8 +348,8 @@ void draw_target_name_bar(BattleTargetSelector* self, s32 buffer)
 
     if (icon >= 0)
     {
-        *packet++ = self->sprite_tag;
-        *packet++ = self->unk110;
+        *packet++ = sprite_tag;
+        *packet++ = unk110;
         *packet++ = 0x256;
         u32* rgba = (u32*)packet++;
         set_color(rgba, scale_alpha(tint, alpha));
@@ -364,7 +357,7 @@ void draw_target_name_bar(BattleTargetSelector* self, s32 buffer)
         length = 1.05f * (float)(u32)image->width;
         s32 height = 1.05f * (float)(u32)image->height;
         y = bottom - 5;
-        right = self->name_slide_x + ((float)origin_x + (640.0f - (float)length - 24.0f) * scale_x);
+        right = name_slide_x + ((float)origin_x + (640.0f - (float)length - 24.0f) * scale_x);
         set_uv((float*)packet++, image->uv_start);
         *packet++ = pack_position(right, y, 0xFFF31B);
         set_uv((float*)packet++, image->uv_end);
@@ -657,13 +650,6 @@ struct Battle20EB20Object
     s8 unk15;
 };
 
-struct Battle20EB20Object3
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-};
-
 struct Battle20EB20Object7
 {
     u8 unk0[0x20];
@@ -708,9 +694,9 @@ void draw_target_selector(Battle20EB20Object6* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
-    Battle20EB20Object3* status = (Battle20EB20Object3*)g_battle->status;
-    u16 image_page = status->unk56;
-    u16 palette_block = status->unk58;
+    BattleStatus* status = (BattleStatus*)g_battle->status;
+    u16 image_page = status->image_address;
+    u16 palette_block = status->palette_address;
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)palette_block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)image_page | 0x626C20000ULL | (u64)palette_block << 37);
     self->unk1b4 = 0;
@@ -795,7 +781,7 @@ void draw_target_selector(Battle20EB20Object6* self)
 
     if (self->unk1de <= -1)
     {
-        draw_target_name_bar((BattleTargetSelector*)self, (s32)buffer);
+        ((BattleTargetSelector*)self)->draw_target_name_bar((s32)buffer);
     }
 
     Battle20EB20Object4* name_text = self->unk160;
@@ -838,19 +824,18 @@ void set_target_brightness(void* self, Battle20EB20Object7* actor, float brightn
 
 /**
  * @brief Give all actors that could be chosen their normal colors back.
- * @param self Target selector.
  */
-void reset_target_brightness(BattleTargetSelector* self)
+void BattleTargetSelector::reset_target_brightness()
 {
-    if (self->selects_self != 0)
+    if (selects_self != 0)
     {
-        set_target_brightness(self, self->self_target, 1.0f);
+        set_target_brightness(this, self_target, 1.0f);
         return;
     }
 
-    for (s32 i = 0; i < self->target_count; i++)
+    for (s32 i = 0; i < target_count; i++)
     {
-        set_target_brightness(self, (Battle20EB20Object7*)self->selectable_targets[i], 1.0f);
+        set_target_brightness(this, (Battle20EB20Object7*)selectable_targets[i], 1.0f);
     }
 }
 
@@ -1021,36 +1006,15 @@ static inline s32 pressed_buttons(const Battle20EFD0Object* manager, s32 port)
 }
 
 /**
- * @brief Move the selection to the nearest actor in the direction of the pressed button. A selection that is down
- * moves to the nearest other actor.
- * @param self Target selector.
+ * @brief Choose the nearest actor in the direction of the pressed button, or the nearest other actor when the selected one is down.
+ * @param self Target selector; receives the new selection.
+ * @param positions Screen position of every actor.
+ * @param current Index of the selected actor.
+ * @param pressed Newly pressed buttons.
+ * @param moved Set when the selection has changed.
  */
-void move_target_selection(Battle20EFD0Object2* self)
+static inline void select_nearest_target(Battle20EFD0Object2* self, const FieldVec4A* positions, s32 current, s32 pressed, bool& moved)
 {
-    FieldVec4A positions[11];
-    vu0_load_matrix((void*)((s32)((Battle20EFD0Object*)g_battle)->unk18 + 0x120));
-
-    for (s32 i = 0; i < self->unk1ac; i++)
-    {
-        Battle20EFD0Object3* character = self->unk130[i];
-        FieldVec4A position = character->position();
-        FieldVec4A screen;
-        float height = character->unk698;
-        position.y -= 10.0f + height;
-        vu0_start_microprogram_vf5(&position);
-        vu0_wait_microprogram();
-        vu0_read_vf6(&screen);
-        screen.x -= 2048.0f;
-        screen.y -= 2048.0f;
-        screen.z = 1.0f;
-        screen.w = 1.0f;
-        positions[i] = screen;
-    }
-
-    s32 current = self->unk1b0;
-    s32 pressed = pressed_buttons(((Battle20EFD0Object*)g_battle), self->unk1df);
-    bool moved = false;
-
     if ((pressed & 0xF0) || self->unk1e3 != 0)
     {
         s32 direction;
@@ -1117,7 +1081,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
                 Battle20EFD0Object3* character = self->unk130[i];
 
-                if (IS_SKIPPED(character))
+                if ()->battle_get_side(((BattleActor*)IS_SKIPPED(character))
                 {
                     continue;
                 }
@@ -1149,7 +1113,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
             if (found == false)
             {
-                goto done;
+                return;
             }
 
             count = 0;
@@ -1171,7 +1135,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
                     Battle20EFD0Object3* character = self->unk130[i];
 
-                    if (IS_SKIPPED(character))
+                    if (((BattleActor*))->battle_get_side(IS_SKIPPED(character))
                     {
                         continue;
                     }
@@ -1205,7 +1169,7 @@ void move_target_selection(Battle20EFD0Object2* self)
 
                 Battle20EFD0Object3* character = self->unk130[i];
 
-                if (IS_SKIPPED(character))
+                if (((BattleActor*))->battle_get_side(IS_SKIPPED(character))
                 {
                     continue;
                 }
@@ -1239,15 +1203,48 @@ void move_target_selection(Battle20EFD0Object2* self)
         }
 
         self->unk1b0 = nearest;
-        self->unk1e2 = battle_get_side((BattleActor*)self->unk130[self->unk1b0], 0);
+        self->unk1e2 = ((BattleActor*)self->unk130[self->unk1b0])->battle_get_side(0);
 
         if (nearest != current)
         {
             moved = true;
         }
     }
+}
 
-done:
+/**
+ * @brief Move the selection to the nearest actor in the direction of the pressed button. A selection that is down
+ * moves to the nearest other actor.
+ * @param self Target selector.
+ */
+void move_target_selection(Battle20EFD0Object2* self)
+{
+    FieldVec4A positions[11];
+    vu0_load_matrix((void*)((s32)((Battle20EFD0Object*)g_battle)->unk18 + 0x120));
+
+    for (s32 i = 0; i < self->unk1ac; i++)
+    {
+        Battle20EFD0Object3* character = self->unk130[i];
+        FieldVec4A position = character->position();
+        FieldVec4A screen;
+        float height = character->unk698;
+        position.y -= 10.0f + height;
+        vu0_start_microprogram_vf5(&position);
+        vu0_wait_microprogram();
+        vu0_read_vf6(&screen);
+        screen.x -= 2048.0f;
+        screen.y -= 2048.0f;
+        screen.z = 1.0f;
+        screen.w = 1.0f;
+        positions[i] = screen;
+    }
+
+    s32 current = self->unk1b0;
+    s32 pressed = pressed_buttons(((Battle20EFD0Object*)g_battle), self->unk1df);
+    bool moved = false;
+
+    select_nearest_target(self, positions, current, pressed, moved);
+
     if (current != self->unk1b0)
     {
         s32 message = self->unk130[self->unk1b0]->unkb84->unk00;
@@ -1332,22 +1329,21 @@ struct Battle20F850Object3
 
 /**
  * @brief Close the selector once a result is there: store the chosen targets and clear every highlight.
- * @param self Target selector.
  */
-void finish_target_selection(BattleTargetSelector* self)
+void BattleTargetSelector::finish_target_selection()
 {
-    if (self->result != 0xFF)
+    if (result != 0xFF)
     {
-        void* range_marker = (void*)self->range_marker;
+        void* range_marker = (void*)this->range_marker;
 
         if (range_marker != 0)
         {
             set_range_display_radius((Battle39EFE0Object3*)range_marker, 0.0f);
         }
 
-        self->unk1c0 = 56.0f;
-        self->is_active = 0;
-        BattleData_18_80* radar = g_battle->app->radar;
+        unk1c0 = 56.0f;
+        is_active = 0;
+        BattleRadar* radar = g_battle->app->radar;
 
         if (radar != 0)
         {
@@ -1355,7 +1351,7 @@ void finish_target_selection(BattleTargetSelector* self)
             radar->highlighted_sides = 0;
         }
 
-        Battle20F850Object* chosen = (Battle20F850Object*)&self->chosen_targets;
+        Battle20F850Object* chosen = (Battle20F850Object*)&chosen_targets;
         g_battle->shown_target = 0;
         g_battle->target_flags = 0;
 
@@ -1367,11 +1363,11 @@ void finish_target_selection(BattleTargetSelector* self)
 
         s32 count = 0;
 
-        if (self->selects_all != 0)
+        if (selects_all != 0)
         {
             s32 index = 0;
-            BattleTargetSelector* source = self;
-            BattleTargetSelector* destination = self;
+            BattleTargetSelector* source = this;
+            BattleTargetSelector* destination = this;
 
             do
             {
@@ -1391,15 +1387,15 @@ void finish_target_selection(BattleTargetSelector* self)
         else
         {
             count++;
-            Battle20F850Object3* selected_entry = (Battle20F850Object3*)(self->selected_index * 4);
-            selected_entry = (Battle20F850Object3*)((s32)selected_entry + (s32)self);
+            Battle20F850Object3* selected_entry = (Battle20F850Object3*)(selected_index * 4);
+            selected_entry = (Battle20F850Object3*)((s32)selected_entry + (s32)this);
             selected_entry++;
-            self->chosen_targets = selected_entry->unk00;
+            chosen_targets = selected_entry->unk00;
         }
 
-        self->chosen_count = count;
+        chosen_count = count;
         g_battle->unk2c_bits.is_target_selector_shown = 0;
-        reset_target_brightness(self);
+        reset_target_brightness();
     }
 }
 
@@ -1551,9 +1547,9 @@ void BattleTargetSelector::update()
             {
                 BattleActor* selected = self->unk130[self->unk1b0];
 
-                if ((battle_get_side((BattleActor*)((void*)selected), (void*)0) == 1 ||
-                     (g_battle->unk2c_bits.is_versus != 0 && battle_get_side((BattleActor*)((void*)selected), (void*)0) == 0)) &&
-                    battle_actor_is_down((BattleActor*)((void*)selected)))
+                if ((((BattleActor*)((void*)selected))->battle_get_side((void*)0) == 1 ||
+                     (g_battle->unk2c_bits.is_versus != 0 && ((BattleActor*)((void*)selected))->battle_get_side((void*)0) == 0)) &&
+                    ((BattleActor*)((void*)selected))->battle_actor_is_down())
                 {
                     self->unk1e3 = 1;
                 }
@@ -1573,8 +1569,8 @@ void BattleTargetSelector::update()
                         self->unk1e6 = 0;
                     }
 
-                    reset_target_brightness((BattleTargetSelector*)((void*)self));
-                    step_target_mode((BattleTargetSelector*)((void*)self));
+                    ((BattleTargetSelector*)((void*)self))->reset_target_brightness();
+                    ((BattleTargetSelector*)((void*)self))->step_target_mode();
 
                     if (g_battle->status->phase == 4)
                     {
@@ -1586,7 +1582,7 @@ void BattleTargetSelector::update()
                         set_range_display_radius((Battle39EFE0Object3*)self->unk168, (float)0.0f);
                     }
 
-                    BattleClass15C5A0* radar = (BattleClass15C5A0*)g_battle->app->radar;
+                    BattleRadar* radar = (BattleRadar*)g_battle->app->radar;
 
                     if (radar != 0)
                     {
@@ -1622,7 +1618,7 @@ void BattleTargetSelector::update()
                     {
                         BattleActor* candidate = self->unk12c->unk78[i];
 
-                        if (candidate != 0 && battle_get_side((BattleActor*)((void*)candidate), (void*)0) == 0 && D_1B6024[self->unk1de] == candidate->controller)
+                        if (candidate != 0 && ((BattleActor*)((void*)candidate))->battle_get_side((void*)0) == 0 && D_1B6024[self->unk1de] == candidate->controller)
                         {
                             member = candidate;
                             break;
@@ -1630,7 +1626,7 @@ void BattleTargetSelector::update()
                     }
                 }
 
-                if (battle_actor_is_down((BattleActor*)((void*)member)) || is_out_of_battle((const BattleObjectB84*)((void*)member)) ||
+                if (((BattleActor*)((void*)member))->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)((void*)member)) ||
                     (member->disable_flags & 0x1F) || (character_flags(member->record) & 0x36))
                 {
                     pressed = self->unk1dc;
@@ -1672,7 +1668,7 @@ void BattleTargetSelector::update()
                     {
                         BattleActor* target = self->unk130[self->unk1b0];
 
-                        if (target != 0 && (battle_get_side((BattleActor*)((void*)target), (void*)0) == 0 || !(character_flags(target->record) & 1)))
+                        if (target != 0 && (((BattleActor*)((void*)target))->battle_get_side((void*)0) == 0 || !(character_flags(target->record) & 1)))
                         {
                             func_00112400(D_1B65F8, 1, 0, 0, 0x7F, 0x40, 0);
                             self->unk1e0 = 1;
@@ -1742,7 +1738,7 @@ void BattleTargetSelector::update()
                 self->unk1d4 = 1.4f + 0.55f * func_004CC690(self->unk1d0);
             }
 
-            finish_target_selection((BattleTargetSelector*)((void*)self));
+            ((BattleTargetSelector*)((void*)self))->finish_target_selection();
             break;
         }
     }
@@ -2027,7 +2023,7 @@ void list_selectable_targets(Battle210530Object2* self)
         {
             Battle210530Object3* candidate = self->unk12c->unk78[i];
 
-            if (candidate != 0 && battle_get_side((BattleActor*)candidate, 0) == 0 && D_1B6020[self->unk1de] == candidate->unk553)
+            if (candidate != 0 && ((BattleActor*)candidate)->battle_get_side(0) == 0 && D_1B6020[self->unk1de] == candidate->unk553)
             {
                 member = candidate;
                 break;
@@ -2047,14 +2043,14 @@ void list_selectable_targets(Battle210530Object2* self)
         {
             bool found = false;
 
-            if ((flags & 1) && battle_get_side((BattleActor*)candidate, 0) == 0)
+            if ((flags & 1) && ((BattleActor*)candidate)->battle_get_side(0) == 0)
             {
                 found = true;
             }
             else if (enemies != 0 &&
-                     (battle_get_side((BattleActor*)candidate, 0) == 1 ||
-                      (g_battle->unk2c_bits.is_versus != 0 && battle_get_side((BattleActor*)candidate, 0) == 0 && candidate != member)) &&
-                     !battle_actor_is_down((BattleActor*)candidate))
+                     (((BattleActor*)candidate)->battle_get_side(0) == 1 ||
+                      (g_battle->unk2c_bits.is_versus != 0 && ((BattleActor*)candidate)->battle_get_side(0) == 0 && candidate != member)) &&
+                     !((BattleActor*)candidate)->battle_actor_is_down())
             {
                 found = true;
             }
@@ -2085,7 +2081,7 @@ void list_selectable_targets(Battle210530Object2* self)
     {
         if ((flags & 3) == 2)
         {
-            find_nearest_actor((BattleCharacterManager*)self->unk12c, (Battle273110Object4*)member, (Battle273110Object5*)&selected, 2);
+            find_nearest_actor((BattleCharacterManager*)self->unk12c, (BattleActor*)member, (BattleActor**)&selected, 2);
         }
         else
         {
@@ -2125,7 +2121,7 @@ void list_selectable_targets(Battle210530Object2* self)
         }
 
         self->unk210[1].y -= shown->unk698;
-        self->unk1e2 = battle_get_side((BattleActor*)selected, 0);
+        self->unk1e2 = ((BattleActor*)selected)->battle_get_side(0);
     }
     else if ((flags & 3) == 3)
     {
@@ -2262,16 +2258,15 @@ void list_selectable_targets(Battle210530Object2* self)
 
 /**
  * @brief Go to the next or previous allowed mode: one or all targets of the party, the enemies or both.
- * @param self Target selector.
  */
-void step_target_mode(BattleTargetSelector* self)
+void BattleTargetSelector::step_target_mode()
 {
-    s32 mode = self->mode_index;
-    s32 allowed = self->allowed_flags;
+    s32 mode = mode_index;
+    s32 allowed = allowed_flags;
 
     while (true)
     {
-        if (self->steps_forward)
+        if (steps_forward)
         {
             mode++;
 
@@ -2293,12 +2288,12 @@ void step_target_mode(BattleTargetSelector* self)
         switch (mode)
         {
         case 0:
-            if (!((allowed & 5) == 5 && !self->skips_single_side))
+            if (!((allowed & 5) == 5 && !skips_single_side))
             {
                 continue;
             }
 
-            self->mode_flags = 5;
+            mode_flags = 5;
             break;
         case 1:
             if (!((allowed & 9) == 9))
@@ -2306,15 +2301,15 @@ void step_target_mode(BattleTargetSelector* self)
                 continue;
             }
 
-            self->mode_flags = 9;
+            mode_flags = 9;
             break;
         case 2:
-            if (!((allowed & 6) == 6 && !self->skips_single_side))
+            if (!((allowed & 6) == 6 && !skips_single_side))
             {
                 continue;
             }
 
-            self->mode_flags = 6;
+            mode_flags = 6;
             break;
         case 3:
             if (!((allowed & 10) == 10))
@@ -2322,7 +2317,7 @@ void step_target_mode(BattleTargetSelector* self)
                 continue;
             }
 
-            self->mode_flags = 10;
+            mode_flags = 10;
             break;
         case 4:
             if (!((allowed & 7) == 7))
@@ -2330,7 +2325,7 @@ void step_target_mode(BattleTargetSelector* self)
                 continue;
             }
 
-            self->mode_flags = 7;
+            mode_flags = 7;
             break;
         case 5:
             if (!((allowed & 0xB) == 0xB))
@@ -2338,7 +2333,7 @@ void step_target_mode(BattleTargetSelector* self)
                 continue;
             }
 
-            self->mode_flags = 0xB;
+            mode_flags = 0xB;
             break;
         default:
             continue;
@@ -2347,13 +2342,13 @@ void step_target_mode(BattleTargetSelector* self)
         break;
     }
 
-    self->mode_index = mode;
+    mode_index = mode;
 }
 
 struct Battle210CF0Object2
 {
     u8 unk00[0x164];
-    Battle210CF0Object* unk164;
+    LibWidget* unk164;
     u8 unk168[0x4];
     s32 unk16c[11];
     s32 unk198;
@@ -2373,16 +2368,6 @@ struct Battle210CF0Object2
     u8 unk1e6[0x1];
     s8 unk1e7;
     s8 unk1e8;
-};
-
-struct Battle210CF0Object
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x1C];
-    s8 unk3c;
-    s8 unk3d;
 };
 
 /**
@@ -2531,14 +2516,14 @@ void start_target_selection(Battle210CF0Object2* self, s8 kind, s32 allowed, s32
 
     self->unk1a8 = mode_count;
     self->unk1c8 = -240.0f;
-    Battle210CF0Object* hint_text = self->unk164;
+    LibWidget* hint_text = self->unk164;
 
     if (hint_text != 0)
     {
-        hint_text->unk18 = -300.0f + self->unk1c8;
-        hint_text->unk1c = 68.0f;
-        hint_text->unk3c = 1;
-        hint_text->unk3d = 1;
+        hint_text->rect.x = -300.0f + self->unk1c8;
+        hint_text->rect.y = 68.0f;
+        hint_text->needs_redraw = 1;
+        hint_text->enabled = 1;
     }
 
     self->unk198 = 0;
@@ -2599,7 +2584,7 @@ struct Battle211090Object8
     s32 unk130[12];
     LibTextWidget* unk160;
     LibTextWidget* unk164;
-    Battle211090Object7* unk168;
+    BattleRangeDisplay* unk168;
     u8 unk16c[0x44];
     s32 unk1b0;
     u8 unk1b4[0x8];
@@ -2626,31 +2611,6 @@ struct Battle211090Object8
 struct Battle211090Object
 {
     LibPacketBuffer* unk00;
-};
-
-class Battle211090Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    u8 unk04[0x10];
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x3C];
-    s32 unk58;
-    u8 unk5c[0x4];
-    s8 unk60;
-    s8 unk61;
 };
 
 struct Battle211090Object9
@@ -2739,10 +2699,10 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
     init_shaded_quad_tag((GsGifTag*)self->unke8);
     init_flat_quad_tag((GsGifTag*)self->unkf8);
     init_sprite_tag((GsGifTag*)self->unk108);
-    BattleData_4* settings = g_battle->settings;
-    self->unk1d8 = settings->unk00;
-    self->unk1da = settings->unk02;
-    self->unk1dc = settings->unk06;
+    LibSystemSettings* settings = g_battle->settings;
+    self->unk1d8 = settings->confirm_buttons;
+    self->unk1da = settings->cancel_buttons;
+    self->unk1dc = settings->extra_buttons;
     self->unk1de = player;
 
     if (player == 0)
@@ -2806,12 +2766,7 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
         }
     }
 
-    Battle211090Object7* range_marker = (Battle211090Object7*)func_00100AC0(0x70, 0);
-
-    if (range_marker != 0)
-    {
-        range_marker = (Battle211090Object7*)(s32)func_0039F9F0((Battle39F9F0Object*)range_marker);
-    }
+    BattleRangeDisplay* range_marker = new (0) BattleRangeDisplay;
 
     if (range_marker != 0)
     {
@@ -2822,7 +2777,7 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
         move_range_display((Battle39F140Object3*)range_marker, (Battle39F140Object4*)&position);
         set_range_display_radius((Battle39EFE0Object3*)range_marker, 0.0f);
         set_range_display_speed((Battle39EF80Object2*)range_marker, 0.5f);
-        range_marker->unk58 = 0;
+        range_marker->unk58 = 0.0f;
         set_range_display_color((Battle39EF50Object2*)range_marker, 0x80FFFFFF);
         range_marker->unk60 = 0x18;
         range_marker->unk61 = 10;
@@ -2830,17 +2785,17 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
 
         if (effect_slot >= 0)
         {
-            range_marker->unk14 = 2;
-            range_marker->unk18 = effect_slot;
-            range_marker->func_slot1C();
+            range_marker->pool = 2;
+            range_marker->slot = effect_slot;
+            range_marker->create();
         }
         else
         {
-            range_marker->func_slot10();
+            range_marker->destroy();
         }
     }
 
-    self->unk168 = range_marker;
+    self->unk168 = (BattleRangeDisplay*)range_marker;
     self->unk12c = (s32)g_battle->app->characters;
     self->unk1e9 = 0;
 }

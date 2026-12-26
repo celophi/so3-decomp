@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/heat_axe.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -29,10 +32,9 @@ struct Battle2C5C50Object2
 
 /**
  * @brief Create the explosion where the axe strikes the ground.
- * @param self Axe effect.
  * @param position Position of the explosion.
  */
-void create_heat_axe_explosion(BattleHeatAxeEffect* self, void* position)
+void BattleHeatAxeEffect::create_heat_axe_explosion(void* position)
 {
     Battle2C3720Object8 settings;
 
@@ -42,25 +44,25 @@ void create_heat_axe_explosion(BattleHeatAxeEffect* self, void* position)
         settings.unk1c = 0;
         settings.unk14 = 0;
         settings.unk18 = 0;
-        settings.unk00 = self->ability_record;
+        settings.unk00 = ability_record;
         settings.unk04 = 3;
         settings.unk08 = 5;
         settings.unk0c = 4;
         settings.unk10 = (s32)position;
-        settings.unk24 = (s32)self->unk338;
-        settings.unk28 = (s32)self->target;
-        settings.unk2c = self->attack_kind;
-        settings.unk30 = self->attack_index;
+        settings.unk24 = (s32)attacker;
+        settings.unk28 = (s32)target;
+        settings.unk2c = attack_kind;
+        settings.unk30 = attack_index;
         settings.unk34 = 16.0f;
         BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
         if (attack != 0)
         {
-            attack->power_rate = self->power_rate;
+            attack->power_rate = power_rate;
             attack->power = 0x40;
             add_attack_window((Battle3C8390Object2*)attack, 4, 1.0f, 32.0f);
 
-            if (allocate_sound_slots((Battle3B5AC0Object2*)&attack->unk290, 1) != 0)
+            if (((BattleEffectOwner*)(&attack->pool))->allocate_sound_slots(1) != 0)
             {
                 s32 sound = resident_sound_play_at(g_sound, 440, attack->sound_emitter, 0, 0, 0x7F, 0);
                 Battle2C5C50Object2* sounds = (Battle2C5C50Object2*)attack->sounds;
@@ -171,7 +173,7 @@ void BattleHeatAxeEffect::update()
     float fade_time;
     Battle2C5D70Object4* axe_shape2;
 
-    if (has_missing_bits(g_battle->status->pause_flags, unk2a4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
@@ -213,7 +215,7 @@ void BattleHeatAxeEffect::update()
                             hit_position = position;
                         }
 
-                        test_effect_hit((Battle3B5870Object*)&unk290, &hit_position, 0xF, 4);
+                        ((BattleEffectOwner*)(&pool))->test_effect_hit(&hit_position, 0xF, 4);
                     }
                 }
                 else
@@ -239,12 +241,12 @@ void BattleHeatAxeEffect::update()
                         blast_position = position;
                     }
 
-                    battle_sample_ground_height(g_battle->app->stage_holder->stage, &blast_position, (Battle265660Object3*)&ground);
+                    g_battle->app->stage_holder->stage->battle_sample_ground_height(&blast_position, (Battle265660Object3*)&ground);
 
                     if (ground <= 60.0f + blast_position.y)
                     {
                         blast_position.y = ground;
-                        create_heat_axe_explosion(this, &blast_position);
+                        create_heat_axe_explosion(&blast_position);
                     }
                 }
             }
@@ -275,7 +277,7 @@ void BattleHeatAxeEffect::update()
                 fade_time += g_frame_ticks;
                 timer = fade_time;
             }
-            else if (has_live_particles((Battle3B5CC0Object7*)&unk290) == 0)
+            else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
             {
                 has_ended = 1;
             }
@@ -294,21 +296,20 @@ void BattleHeatAxeEffect::update()
 
 /**
  * @brief Load the effect and find the point of the axe that hits.
- * @param self Axe effect.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_heat_axe(BattleHeatAxeEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleHeatAxeEffect::load_heat_axe(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->hit_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0878));
+    hit_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0878));
     return 1;
 }
 
@@ -340,28 +341,27 @@ struct Battle2C6170Object2
 
 /**
  * @brief Stop the ability. An axe that has not struck yet is hidden and fades out.
- * @param self Roger.
  */
-void stop_heat_axe(BattleRogerActor* self)
+void BattleRogerActor::stop_heat_axe()
 {
-    self->ability_active = 0;
-    void* sequencer = self->sequencer;
+    ability_active = 0;
+    void* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2C6170Object* effect = (Battle2C6170Object*)self->ability_effect.object;
+        Battle2C6170Object* effect = (Battle2C6170Object*)ability_effect.object;
 
         if (effect != 0)
         {
-            if (self->action_step <= 1)
+            if (action_step <= 1)
             {
-                bool is_loaded = self->ability_effect.is_registered();
+                bool is_loaded = ability_effect.is_registered();
 
                 if (is_loaded)
                 {
@@ -380,12 +380,12 @@ void stop_heat_axe(BattleRogerActor* self)
                 }
             }
 
-            self->ability_effect.clear();
+            ability_effect.clear();
         }
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 }
 
@@ -507,7 +507,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -690,10 +690,10 @@ void update_heat_axe_skill(void* actor)
             }
         }
 
-        end_tri_funnel((BattleRogerActor*)self);
-        stop_roger_skill_effects((BattleRogerActor*)self);
+        ((BattleRogerActor*)self)->end_tri_funnel();
+        ((BattleRogerActor*)self)->stop_roger_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* current_sequencer = (void*)self->unkbb8;
 
@@ -703,7 +703,7 @@ void update_heat_axe_skill(void* actor)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)8));
         Battle2C6290Object4* made = (Battle2C6290Object4*)new (0) BattleHeatAxeEffect;
         Battle2C6290Object4* effect = made;
@@ -716,7 +716,7 @@ void update_heat_axe_skill(void* actor)
             s32 ability = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = ability;
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
             effect->unk464 = self;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)2) - shape_source);

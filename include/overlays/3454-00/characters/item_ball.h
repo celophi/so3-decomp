@@ -11,7 +11,7 @@ struct Battle26CB40Object2;
 class FieldVec4A;
 
 /** Battle effect with vtable D_15F2F0 in main data. */
-class BattleAttackBall : public BattleClass15F0C0
+class BattleAttackBall : public BattleContactEffect
 {
 public:
     BattleAttackBall();
@@ -28,6 +28,12 @@ public:
     virtual void on_hit_obstacle();
 
     virtual void on_hit_ball();
+
+    /** @brief Turn a ball by its spin. */
+    void spin_ball();
+
+    /** @brief Move and spin a ball, then hit the actors it touches. */
+    void step_ball();
 
     FieldVec4A spin;
     u8 pad4e0[0x8];
@@ -62,6 +68,24 @@ public:
     virtual void on_hit_ball();
 
     virtual void set_up();
+
+    /**
+     * @brief Launch an item ball with a random turn.
+     * @param position Start position.
+     * @param velocity Start velocity.
+     * @param speed Speed of the spin in radians per second.
+     */
+    void launch_item_ball(const FieldVec4A* position, const FieldVec4A* velocity, float speed);
+
+    /**
+     * @brief Play the sound of an item ball that hits another ball, and award a trophy after five hits on falling rocks.
+     * @param where Position of the item ball.
+     * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
+     */
+    void on_item_ball_hit_ball(void* where, s32 ball_kind);
+
+    /** @brief Play the bounce sound of an item ball that lands hard enough. */
+    void on_item_ball_hit_ground();
 };
 
 /**
@@ -92,18 +116,6 @@ void* get_ground_normal(void* unused, void* position);
 void move_ball(Battle26BD50Object* self);
 
 /**
- * @brief Turn a ball by its spin.
- * @param self Ball.
- */
-void spin_ball(BattleAttackBall* self);
-
-/**
- * @brief Move and spin a ball, then hit the actors it touches.
- * @param self Ball.
- */
-void step_ball(BattleAttackBall* self);
-
-/**
  * @brief Run the ball's step with its stack in the scratchpad.
  * @param self Ball.
  */
@@ -122,14 +134,5 @@ s32 set_up_attack_ball(Battle26CB40Object2* self, void* model, s32 motion, s32 s
 
 /** @brief Forget the balls of the previous battle. */
 void clear_ball_table();
-
-/**
- * @brief Launch an item ball with a random turn.
- * @param self Item ball.
- * @param position Start position.
- * @param velocity Start velocity.
- * @param speed Speed of the spin in radians per second.
- */
-void launch_item_ball(BattleItemBall* self, const FieldVec4A* position, const FieldVec4A* velocity, float speed);
 
 #endif

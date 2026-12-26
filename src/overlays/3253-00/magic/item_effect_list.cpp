@@ -222,9 +222,9 @@ public:
  * @param self Effect dispatcher.
  * @param sound Sound index.
  */
-static inline void play_sound(BattleMagicScript* self, s32 sound)
+static inline void play_sound(BattleItemEffectPlayer* self, s32 sound)
 {
-    resident_sound_play_at(g_sound, sound, self->unk04->sound_emitter, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, sound, self->target->sound_emitter, 0, 0, 0x7F, 0);
 }
 
 /**
@@ -234,14 +234,14 @@ static inline void play_sound(BattleMagicScript* self, s32 sound)
  * @param color First colour.
  * @param color2 Second colour.
  */
-static inline void play_colored_burst(BattleMagicScript* self, s32 index, u32 color, u32 color2)
+static inline void play_colored_burst(BattleItemEffectPlayer* self, s32 index, u32 color, u32 color2)
 {
-    s32 record = battle_get_indexed_entry(self->unk00, index);
+    s32 record = battle_get_indexed_entry(self->data, index);
     Battle377A40Burst* effect = (Battle377A40Burst*)new (216, D_3E8170) BattleItemFadingEffect;
 
     if (effect != 0)
     {
-        if (effect->func_slot68(record, self->unk04, color) != 0)
+        if (effect->func_slot68(record, self->target, color) != 0)
         {
             effect->func_slot60(color, color2);
         }
@@ -260,14 +260,14 @@ static inline void play_colored_burst(BattleMagicScript* self, s32 index, u32 co
  * @param color First colour, or zero to keep the colours of the model.
  * @param color2 Second colour.
  */
-static inline void play_tinted_effect(BattleMagicScript* self, s32 index, float scale, u32 color, u32 color2)
+static inline void play_tinted_effect(BattleItemEffectPlayer* self, s32 index, float scale, u32 color, u32 color2)
 {
-    s32 record = battle_get_indexed_entry(self->unk00, index);
+    s32 record = battle_get_indexed_entry(self->data, index);
     Battle377A40Effect* effect = (Battle377A40Effect*)new (234, D_3E8170) BattleItemTimedEffect;
 
     if (effect != 0)
     {
-        if (effect->func_slot5C(record, self->unk04) != 0)
+        if (effect->func_slot5C(record, self->target) != 0)
         {
             effect->unkd8 = 1;
             effect->unkdc = scale;
@@ -292,14 +292,14 @@ static inline void play_tinted_effect(BattleMagicScript* self, s32 index, float 
  * @param color First colour, or zero to keep the colours of the model.
  * @param color2 Second colour.
  */
-static inline void play_colored_effect(BattleMagicScript* self, s32 index, float scale, u32 color, u32 color2)
+static inline void play_colored_effect(BattleItemEffectPlayer* self, s32 index, float scale, u32 color, u32 color2)
 {
-    s32 record = battle_get_indexed_entry(self->unk00, index);
+    s32 record = battle_get_indexed_entry(self->data, index);
     Battle377A40Effect* effect = (Battle377A40Effect*)new (249, D_3E8170) BattleItemTimedEffect;
 
     if (effect != 0)
     {
-        if (effect->func_slot5C(record, self->unk04) != 0)
+        if (effect->func_slot5C(record, self->target) != 0)
         {
             effect->unkd8 = 1;
             effect->unkdc = scale;
@@ -324,15 +324,15 @@ static inline void play_colored_effect(BattleMagicScript* self, s32 index, float
  * @param color First colour, or zero to keep the colours of the model.
  * @param color2 Second colour.
  */
-static inline void play_paired_effect(BattleMagicScript* self, s32 index, s32 index2, u32 color, u32 color2)
+static inline void play_paired_effect(BattleItemEffectPlayer* self, s32 index, s32 index2, u32 color, u32 color2)
 {
-    s32 record = battle_get_indexed_entry(self->unk00, index);
-    s32 record2 = battle_get_indexed_entry(self->unk00, index2);
+    s32 record = battle_get_indexed_entry(self->data, index);
+    s32 record2 = battle_get_indexed_entry(self->data, index2);
     Battle377A40PairedEffect* effect = (Battle377A40PairedEffect*)new (269, D_3E8170) BattleItemEffect;
 
     if (effect != 0)
     {
-        if (effect->func_slot60(record, record2, self->unk04) != 0)
+        if (effect->func_slot60(record, record2, self->target) != 0)
         {
             if (color != 0 || color2 != 0)
             {
@@ -351,13 +351,13 @@ static inline void play_paired_effect(BattleMagicScript* self, s32 index, s32 in
  * @param self Effect dispatcher.
  * @param color Colour.
  */
-static inline void start_light(BattleMagicScript* self, u32 color)
+static inline void start_light(BattleItemEffectPlayer* self, u32 color)
 {
     Battle377A40Light* light = (Battle377A40Light*)operator new(0x150, 286, D_3E8170);
 
     if (light != 0)
     {
-        light = (Battle377A40Light*)func_00370D90((Battle37D400Object5*)light, self->unk04, color);
+        light = (Battle377A40Light*)func_00370D90((Battle37D400Object5*)light, self->target, color);
     }
 
     if (light != 0)
@@ -385,10 +385,10 @@ static inline void start_light(BattleMagicScript* self, u32 color)
  * @param plays_effect Nonzero to play the effect.
  * @param notifies Nonzero to show the message too.
  */
-void show_item_result(BattleMagicScript* self, s32 message, BattleActor* target, BattleActor* source, s32 plays_effect, s32 notifies)
+void show_item_result(BattleItemEffectPlayer* self, s32 message, BattleActor* target, BattleActor* source, s32 plays_effect, s32 notifies)
 {
-    self->unk04 = target;
-    self->unk08 = source;
+    self->target = target;
+    self->user = source;
 
     if (plays_effect != 0)
     {
@@ -595,71 +595,71 @@ void show_item_result(BattleMagicScript* self, s32 message, BattleActor* target,
             break;
         case 0x144:
         case 0x2A5:
-            start_item_blast_on_all(self, 0, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 0, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x145:
         case 0x2A6:
-            start_item_blast_on_all(self, 1, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 1, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x146:
         case 0x2A7:
-            start_item_blast_on_all(self, 2, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 2, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x147:
         case 0x2A8:
-            start_item_blast_on_all(self, 3, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 3, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x148:
         case 0x2A9:
-            start_item_blast_on_all(self, 4, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 4, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x149:
         case 0x2AA:
-            start_item_blast_on_all(self, 5, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 5, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x2AB:
-            start_item_blast_on_all(self, 6, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 6, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x2AC:
-            start_item_blast_on_all(self, 7, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 7, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x2AD:
-            start_item_blast_on_all(self, 8, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_all(self, 8, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x123:
         case 0x286:
         case 0x287:
-            start_item_blast_on_enemies(self, 0, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 0, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x124:
         case 0x288:
         case 0x289:
-            start_item_blast_on_enemies(self, 1, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 1, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x125:
-            start_item_blast_on_enemies(self, 2, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 2, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x126:
         case 0x28A:
         case 0x28B:
-            start_item_blast_on_enemies(self, 3, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 3, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x127:
         case 0x28C:
         case 0x28D:
-            start_item_blast_on_enemies(self, 4, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 4, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x128:
-            start_item_blast_on_enemies(self, 5, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 5, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x2AE:
-            start_item_blast_on_enemies(self, 6, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 6, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x2AF:
-            start_item_blast_on_enemies(self, 7, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 7, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0x2B0:
-            start_item_blast_on_enemies(self, 8, self->unk08->get_used_item_flags(), self->unk08->get_used_item_flags2());
+            start_item_blast_on_enemies(self, 8, self->user->get_used_item_flags(), self->user->get_used_item_flags2());
             break;
         case 0xF6:
             start_item_status_blast(self, 0);
@@ -713,15 +713,15 @@ void show_item_result(BattleMagicScript* self, s32 message, BattleActor* target,
             break;
         case 0x173:
         {
-            s32 hp = read_character_hp(self->unk04->record);
-            try_instant_defeat(self->unk04, 1, 0.0f);
+            s32 hp = read_character_hp(self->target->record);
+            try_instant_defeat(self->target, 1, 0.0f);
             start_item_blast_on_all(self, 2, hp / 2, 0);
             break;
         }
         case 0x174:
         {
-            s32 hp = read_character_hp(self->unk04->record);
-            try_instant_defeat(self->unk04, 1, 0.0f);
+            s32 hp = read_character_hp(self->target->record);
+            try_instant_defeat(self->target, 1, 0.0f);
             start_item_blast_on_all(self, 5, 0, hp / 20);
             break;
         }
@@ -801,16 +801,16 @@ public:
  * @param actor Actor that gets the item.
  * TODO: My guess is that this is for a new item; I only looked at its two callers.
  */
-void show_item_found(BattleMagicScript* self, BattleActor* actor)
+void show_item_found(BattleItemEffectPlayer* self, BattleActor* actor)
 {
-    self->unk04 = actor;
-    resident_sound_play_at(g_sound, 0x1A8, self->unk04->sound_emitter, 0, 0, 0x7F, 0);
-    s32 model_data = battle_get_indexed_entry(self->unk00, 0xF);
+    self->target = actor;
+    resident_sound_play_at(g_sound, 0x1A8, self->target->sound_emitter, 0, 0, 0x7F, 0);
+    s32 model_data = battle_get_indexed_entry(self->data, 0xF);
     Battle37B590Object* effect = (Battle37B590Object*)new (234, D_3E8170) BattleItemTimedEffect;
 
     if (effect != 0)
     {
-        if (effect->func_slot5C(model_data, (s32)self->unk04) != 0)
+        if (effect->func_slot5C(model_data, (s32)self->target) != 0)
         {
             effect->unkd8 = 1;
             effect->unkdc = 0.375f;
@@ -832,9 +832,9 @@ void show_item_found(BattleMagicScript* self, BattleActor* actor)
  * @param self Item effect player.
  * @return Record of the target.
  */
-static inline LibCharacterRecord* get_record(BattleMagicScript* self)
+static inline LibCharacterRecord* get_record(BattleItemEffectPlayer* self)
 {
-    return self->unk04->record;
+    return self->target->record;
 }
 
 /**
@@ -843,7 +843,7 @@ static inline LibCharacterRecord* get_record(BattleMagicScript* self)
  * @param hp_percent Percent of the maximum HP, negative to take them away.
  * @param mp_percent Percent of the maximum MP, negative to take them away.
  */
-void change_hp_mp_by_percent(BattleMagicScript* self, s32 hp_percent, s32 mp_percent)
+void change_hp_mp_by_percent(BattleItemEffectPlayer* self, s32 hp_percent, s32 mp_percent)
 {
     LibCharacterRecord* record = get_record(self);
     s32 max_hp = character_max_hp(record);
@@ -861,21 +861,21 @@ void change_hp_mp_by_percent(BattleMagicScript* self, s32 hp_percent, s32 mp_per
  * @param self Item effect player.
  * @param hp_loss_chance Chance in percent to lose half of the HP.
  */
-void refill_fury(BattleMagicScript* self, u32 hp_loss_chance)
+void refill_fury(BattleItemEffectPlayer* self, u32 hp_loss_chance)
 {
-    if (!battle_actor_is_down(self->unk04))
+    if (!battle_actor_is_down(self->target))
     {
-        if (resident_random_below(100) < hp_loss_chance && character_hp(self->unk04->record) > 1)
+        if (resident_random_below(100) < hp_loss_chance && character_hp(self->target->record) > 1)
         {
-            change_hp_mp(self, -character_hp(self->unk04->record) / 2, 0);
+            change_hp_mp(self, -character_hp(self->target->record) / 2, 0);
         }
         else
         {
             resident_sound_play(g_sound, 0x17A, 0, 0, 0x7F, 0x40, 0);
-            play_line_to_actor(self->unk04, self->unk08);
+            play_line_to_actor(self->target, self->user);
         }
 
-        LibCharacterRecord* record = self->unk04->record;
+        LibCharacterRecord* record = self->target->record;
         float fury = 0.0625f * record->scaled_max_fury;
         fury *= 16.0f;
         fury = ee_max(fury, 0.0f);
@@ -898,9 +898,9 @@ void refill_fury(BattleMagicScript* self, u32 hp_loss_chance)
  * @param hp_change HP to add, negative for damage.
  * @param mp_change MP to add, negative for damage.
  */
-void change_hp_mp(BattleMagicScript* self, s32 hp_change, s32 mp_change)
+void change_hp_mp(BattleItemEffectPlayer* self, s32 hp_change, s32 mp_change)
 {
-    if (!battle_actor_is_down(self->unk04))
+    if (!battle_actor_is_down(self->target))
     {
         if (hp_change > 99999)
         {
@@ -924,25 +924,25 @@ void change_hp_mp(BattleMagicScript* self, s32 hp_change, s32 mp_change)
 
         if (hp_change != 0)
         {
-            lose_hp(self->unk04, -hp_change, 1);
+            lose_hp(self->target, -hp_change, 1);
         }
 
         if (mp_change != 0)
         {
-            lose_mp(self->unk04, -mp_change, 1);
+            lose_mp(self->target, -mp_change, 1);
         }
 
         if (hp_change > 0 || mp_change > 0)
         {
             resident_sound_play(g_sound, 378, 0, 0, 0x7F, 0x40, 0);
-            play_line_to_actor(self->unk04, self->unk08);
+            play_line_to_actor(self->target, self->user);
         }
         else
         {
             resident_sound_play(g_sound, 380, 0, 0, 0x7F, 0x40, 0);
             react_to_item_damage(self, -(hp_change + mp_change));
             BattleTrophies* trophies = g_battle->status->trophies;
-            BattleActor* actor = self->unk04;
+            BattleActor* actor = self->target;
 
             if (actor->is_enemy == 0)
             {
@@ -950,9 +950,9 @@ void change_hp_mp(BattleMagicScript* self, s32 hp_change, s32 mp_change)
             }
             else
             {
-                check_damage_trophies(trophies, -hp_change, -mp_change, 4, 0, self->unk08, actor, &actor->position,
-                                      actor->unk543_bits.is_countered != 0);
-                self->unk04->unk543_bits.is_countered = 0;
+                check_damage_trophies(trophies, -hp_change, -mp_change, 4, 0, self->user, actor, &actor->position,
+                                      actor->is_countered != 0);
+                self->target->is_countered = 0;
             }
         }
     }
@@ -965,10 +965,10 @@ void change_hp_mp(BattleMagicScript* self, s32 hp_change, s32 mp_change)
  * @param target Actor that is changed.
  * @param source Actor that used the item.
  */
-void apply_item_effect(BattleMagicScript* self, s32 effect_id, BattleActor* target, void* source)
+void apply_item_effect(BattleItemEffectPlayer* self, s32 effect_id, BattleActor* target, void* source)
 {
-    self->unk04 = target;
-    self->unk08 = (BattleActor*)source;
+    self->target = target;
+    self->user = (BattleActor*)source;
 
     switch (effect_id)
     {
@@ -1111,7 +1111,7 @@ void apply_item_effect(BattleMagicScript* self, s32 effect_id, BattleActor* targ
         return;
     case 0x16:
     case 0x17:
-        end_freeze((BattleActor*)target, 0, 0);
+        end_freeze(target, 0, 0);
         play_line_to_actor(target, (BattleActor*)source);
         return;
     case 0x18:
@@ -1173,54 +1173,54 @@ void apply_item_effect(BattleMagicScript* self, s32 effect_id, BattleActor* targ
 
         return;
     case 290:
-        stun_actor((BattleActor*)target, 0, 0);
+        stun_actor(target, 0, 0);
         return;
     case 0x160:
-        poison_actor((BattleActor*)target, 0);
+        poison_actor(target, 0);
         react_to_item_damage(self, 0);
         return;
     case 0x161:
-        paralyze_actor((BattleActor*)target, 0);
+        paralyze_actor(target, 0);
         return;
     case 0x162:
         petrify_actor((Battle293600Object2*)target, 0);
         return;
     case 0x163:
-        freeze_actor((BattleActor*)target, 0);
+        freeze_actor(target, 0);
         return;
     case 0x98:
-        if (is_status_immune((const BattleObjectB84*)self->unk04) || g_battle->unk2c_bits.bit6 != 0 || is_actor_invincible(self->unk04) != 0 ||
-            self->unk04->factor_flags & 0x100000 || resident_random_below(100) > 50)
+        if (is_status_immune((const BattleObjectB84*)self->target) || g_battle->unk2c_bits.bit6 != 0 || is_actor_invincible(self->target) != 0 ||
+            self->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
-            self->unk04->unk543_bits.is_countered = 0;
+            self->target->is_countered = 0;
         }
         else
         {
-            try_instant_defeat(self->unk04, 1, 0.0f);
+            try_instant_defeat(self->target, 1, 0.0f);
         }
 
         return;
     case 0x99:
-        if (is_status_immune((const BattleObjectB84*)self->unk04) || g_battle->unk2c_bits.bit6 != 0 || is_actor_invincible(self->unk04) != 0 ||
-            self->unk04->factor_flags & 0x100000 || resident_random_below(100) > 50)
+        if (is_status_immune((const BattleObjectB84*)self->target) || g_battle->unk2c_bits.bit6 != 0 || is_actor_invincible(self->target) != 0 ||
+            self->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
-            self->unk04->unk543_bits.is_countered = 0;
+            self->target->is_countered = 0;
         }
         else
         {
-            try_instant_defeat(self->unk04, 1, 0.1f);
+            try_instant_defeat(self->target, 1, 0.1f);
         }
 
         return;
     case 0x9A:
-        if (is_status_immune((const BattleObjectB84*)self->unk04) || g_battle->unk2c_bits.bit6 != 0 || is_actor_invincible(self->unk04) != 0 ||
-            self->unk04->factor_flags & 0x100000 || resident_random_below(100) > 50)
+        if (is_status_immune((const BattleObjectB84*)self->target) || g_battle->unk2c_bits.bit6 != 0 || is_actor_invincible(self->target) != 0 ||
+            self->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
-            self->unk04->unk543_bits.is_countered = 0;
+            self->target->is_countered = 0;
         }
         else
         {
-            try_instant_defeat(self->unk04, 1, 0.2f);
+            try_instant_defeat(self->target, 1, 0.2f);
         }
 
         return;

@@ -31,13 +31,11 @@ struct BattlePartSet;
 class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
 
-class Battle249560Object;
 struct Battle2EFD20Object4;
 class Battle2F00B0Object3;
 struct Battle2F00B0Object8;
 class Battle2F0510Object;
 class Battle2F0E00Object;
-struct Battle2F1420Object3;
 struct Battle2F1420Object4;
 class Battle2F1CE0Object;
 class Battle2F1CE0Object4;
@@ -143,7 +141,7 @@ void update_adray_sirocco(BattleAdrayActor* self)
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
             add_attack_window((Battle3C8390Object2*)attack, 4, 193.0f, 267.0f);
             s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 268.0f, 285.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, 0x20);
+            set_all_attack_windows_resistance(attack, 0x20);
             set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0xFF);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 30.0f, 40.0f);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0x17A);

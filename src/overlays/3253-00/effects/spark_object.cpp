@@ -1359,8 +1359,8 @@ inline BattlePoolCell3D64E0::~BattlePoolCell3D64E0()
 {
     if (unkc8 >= 0)
     {
-        BattleData_18_c0* tail_lines = g_battle->app->tail_lines;
-        BattlePoolRecord39C2C0* line = (BattlePoolRecord39C2C0*)(((BattleData_18_c0_4*)*(s32*)&tail_lines->unk04)->unk14 + (unkc8 << 7));
+        BattleTailLines* tail_lines = g_battle->app->tail_lines;
+        BattlePoolRecord39C2C0* line = (BattlePoolRecord39C2C0*)(((BattleTailLineModelData*)*(s32*)&tail_lines->unk04)->unk14 + (unkc8 << 7));
         line->unk7c = 1;
         line->unk78 = 0;
         unkc8 = -1;
@@ -1930,11 +1930,11 @@ void update_spark_emission(LibImageModel* self)
 
     if (grid != 0 && grid->func_slotc0() != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             emit_sparks_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
 
@@ -1942,41 +1942,22 @@ void update_spark_emission(LibImageModel* self)
     }
 }
 
-struct Battle39CF90Object
-{
-    u8 unk00[0x6E];
-    s16 unk6c;
-    u8 unk6e[0xA34];
-    float unkaa4;
-    u8 unkaa8[0x14];
-    s32 unkabc;
-    u8 unkac0[0x1F];
-    s8 unkadf;
-    s8 unkae0;
-    u8 unkae1[0x2B];
-    s32 unkb0c;
-    u32 unkb10;
-    u8 unkb14[0x10];
-    s32 unkb24;
-    s32 unkb28;
-};
-
 /**
  * @brief Set the primitive, blend mode and image of a spark model.
  * @param self Spark model to set up.
  */
-void set_up_spark_model(Battle39CF90Object* self)
+void set_up_spark_model(BattleParticleModel* self)
 {
-    self->unk6c = 0x5102;
-    ((LibImageModel*)self)->set_primitive(self->unkb24, 0, self->unkb28, 0.5f);
-    self->unkadf = 0;
-    self->unkabc = 0;
-    self->unkae0 = 1;
-    self->unkaa4 = 50.0f;
-    void* image_file = (void*)self->unkb0c;
+    self->type_id = 0x5102;
+    ((LibImageModel*)self)->set_primitive(self->primitive, 0, self->blend_mode, 0.5f);
+    self->pauses_when_culled = 0;
+    self->culled_grace_time = 0.0f;
+    self->blend_bucket = 1;
+    self->bounds_padding = 50.0f;
+    void* image_file = (void*)self->image_file;
 
     if (image_file != 0)
     {
-        ((LibImageModel*)self)->set_image((LibResourceChunkHeader*)image_file, (s32)self->unkb10);
+        ((LibImageModel*)self)->set_image((LibResourceChunkHeader*)image_file, self->image_index);
     }
 }

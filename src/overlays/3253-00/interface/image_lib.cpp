@@ -3,19 +3,6 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/interface/result_widgets.h"
 
-/** @brief Entry of the choice window. */
-struct Battle22B230Entry
-{
-    u8 unk00[0x40];
-    u8 unk40;
-    u8 unk41;
-    u8 unk42[0x56];
-    s32 unk98;
-    u8 unk9c[0x58];
-    float unkf4;
-    u8 unkf8[0x20];
-};
-
 struct Battle22B230Object2
 {
     u8 unk00[0xCB];
@@ -40,7 +27,7 @@ struct Battle22B230Object2
     u8 unk23c;
     u8 unk23d;
     u8 unk23e[0x1A];
-    Battle22B230Entry unk264[2];
+    LibTextWidget unk264[2];
     s32 unk494;
     s32 unk498;
     s32 unk49c;
@@ -60,8 +47,8 @@ static inline void place_marker(Battle22B230Object2* self)
     self->unk23c = 1;
     self->unk148 = 30.0f + offset;
     self->unk130 = 1;
-    const Battle22B230Entry& entry = self->unk264[index];
-    self->unk22c = entry.unkf4;
+    const LibTextWidget& entry = self->unk264[index];
+    self->unk22c = entry.extent.width;
     func_00420B60(self->unk208, self->unk4a0[index] != 0 ? 0x288080L : 0x505050L);
 }
 
@@ -72,8 +59,8 @@ static inline void place_marker(Battle22B230Object2* self)
  */
 static inline void set_highlighted(Battle22B230Object2* self, u8 shown)
 {
-    self->unk264[0].unk41 = shown;
-    self->unk264[1].unk41 = shown;
+    self->unk264[0].enabled = shown;
+    self->unk264[1].enabled = shown;
     self->unk23d = shown;
     self->unk131 = shown;
 }
@@ -90,8 +77,8 @@ void update_card_slot_window(Battle22B230Object2* self)
     {
         u8 usable = allowed & 1;
         self->unk4a0[i] = usable;
-        self->unk264[i].unk98 = usable != 0 ? 0x288080L : 0x505050L;
-        self->unk264[i].unk40 = 1;
+        self->unk264[i].tint = usable != 0 ? 0x288080L : 0x505050L;
+        self->unk264[i].needs_redraw = 1;
     }
 
     if (self->unk49c == 0)

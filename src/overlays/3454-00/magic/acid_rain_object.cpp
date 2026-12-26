@@ -54,12 +54,6 @@ struct Battle394120Object8
     float unk22c;
 };
 
-struct Battle394120Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
-};
-
 class Battle394120Object7
 {
 public:
@@ -146,7 +140,7 @@ void BattleAcidRainEffect::update()
             s32 hit_count = self->unk24c;
             s32 has_smoke = self->unk250 != 0;
             s32 target_side = battle_get_side(self->unk174, self->unk178) & 0xFF;
-            Battle394120Object2* manager = (Battle394120Object2*)self->unk174->owner;
+            BattleCharacterManager* manager = (BattleCharacterManager*)self->unk174->owner;
 
             if (manager != 0)
             {
@@ -156,7 +150,7 @@ void BattleAcidRainEffect::update()
                 for (s32 index = 0; index < 0xB; index++)
                 {
                     bool is_first_hit = 1;
-                    BattleActor* target = manager->unk78[index];
+                    BattleActor* target = manager->actors[index];
                     s32 hit_index = 0;
 
                     while (hit_index < hit_count)

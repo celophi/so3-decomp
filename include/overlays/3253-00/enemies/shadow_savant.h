@@ -9,7 +9,6 @@ class BattleGeneralAttack;
 class BattleShadowSavantActor;
 struct Battle321C90Object3;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle321C90Object6;
 class BattleEffect;
 class BattleGeneralFlight;
@@ -46,7 +45,7 @@ public:
     s32 sound_handle;
     u8 is_orbiting;
     u8 unk302d[0x3];
-    s32 unk3030;
+    s32 sequencer;
     u8 unk3034[0xC];
 };
 

@@ -245,7 +245,7 @@ struct Battle2AE610Object3
     u8 unk00[0x50];
     s32 unk50;
     u8 unk54[0x8];
-    Battle2AE610Object2* unk5c;
+    LibTransform* unk5c;
     u8 unk60[16];
     u8 unk70[32];
     u8 unk90[76];
@@ -271,42 +271,6 @@ struct Battle2AE610Object
     s8 unk204;
     u8 unk205[0x4];
     s8 unk209;
-};
-
-class Battle2AE610Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
 };
 
 /**
@@ -384,13 +348,13 @@ void BattleEffectBody::update()
 
     if (self->unk50 != 0)
     {
-        Battle2AE610Object2* target = self->unk5c;
+        LibTransform* target = self->unk5c;
 
         if (target != 0)
         {
-            target->func_slot34((s32)self->unk90);
-            self->unk5c->func_slot44((s32)self->unk70);
-            self->unk5c->func_slot20((s32)self->unk60);
+            target->set_orientation((const LibVector4*)((s32)self->unk90));
+            self->unk5c->set_scale_vector((const LibVector4*)((s32)self->unk70));
+            self->unk5c->set_translation_vector((const LibVector4*)((s32)self->unk60));
         }
     }
 }
@@ -645,7 +609,7 @@ BattleEffectBody::BattleEffectBody()
     part_set.index = 0;
     part_set.parts[0] = 0;
     part_set.parts[1] = 0;
-    release_motion_set((BattlePartSet*)&part_set);
+    release_motion_set(&part_set);
     parts = 0;
     part_index = -1;
     is_section_looping = 0;

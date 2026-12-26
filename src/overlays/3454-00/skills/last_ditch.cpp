@@ -66,10 +66,10 @@ void BattleLastDitchEffect::update()
 {
     FieldVec4A position;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C83D0((Battle3C83D0Object6*)this);
-        LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)((BattleActor*)unk338)->head_joint);
+        LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)((BattleActor*)attacker)->head_joint);
 
         if (!head_joint->matrix_ready)
         {
@@ -113,21 +113,20 @@ struct NestedWordResultOwnertext_002BF510
 
 /**
  * @brief Load the attack and set one more kind of target it can hit.
- * @param self Hit effect.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_last_ditch(BattleLastDitchEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleLastDitchEffect::load_last_ditch(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_general_attack((Battle3C8640Object*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_general_attack(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->hit_target_flags |= 0x80;
+    hit_target_flags |= 0x80;
     return 1;
 }
 
@@ -159,7 +158,7 @@ u8 is_last_ditch_target_held(Battle2BF560Object3* self, u8 uses_body)
         {
             void* hit_actor = (void*)(s32)effect->hit_actor;
 
-            if (is_actor_invincible((BattleActor*)hit_actor) != 0 || battle_actor_is_down((BattleActor*)hit_actor) ||
+            if (((BattleActor*)hit_actor)->is_actor_invincible() != 0 || ((BattleActor*)hit_actor)->battle_actor_is_down() ||
                 is_out_of_battle((const BattleObjectB84*)hit_actor))
             {
                 return 0;
@@ -493,10 +492,10 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
             }
         }
 
-        end_tri_funnel((BattleRogerActor*)self);
-        stop_roger_skill_effects((BattleRogerActor*)self);
+        ((BattleRogerActor*)self)->end_tri_funnel();
+        ((BattleRogerActor*)self)->stop_roger_skill_effects();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570 = 1;
         void* sequencer2 = (void*)self->unkbb8;
 
@@ -506,7 +505,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* record = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)record, (s32)7));
         Battle2BF720Object3* new_effect = (Battle2BF720Object3*)new (0) BattleLastDitchEffect;
         Battle2BF720Object3* effect = new_effect;
@@ -598,8 +597,8 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                     clear_vector((LibVector4*)&zero);
                     knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
                     battle_set_part_frame((BattlePartSet*)effect2->unk1f0, (float)65.0f);
-                    battle_actor_turn_to_actor((BattleActor*)self, (BattleActor*)effect2->unk610, (float)0.0f);
-                    s32 record2 = (s32)&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+                    ((BattleActor*)self)->battle_actor_turn_to_actor((BattleActor*)effect2->unk610, (float)0.0f);
+                    s32 record2 = (s32)&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
                     settings.unk1c = 0;
                     void* effect_data = (void*)record2;
                     settings.unk18 = 0;
@@ -659,7 +658,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
 
             self->unkbb8 = (int)battle_start_sequencer(
                 self, (void*)battle_get_indexed_entry(
-                          (BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]), (s32)9));
+                          (BattleIndexedData*)(void*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)9));
             return;
         }
 
@@ -675,8 +674,8 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
             {
                 void* hit_actor = effect3->unk610;
 
-                if (battle_actor_is_down((BattleActor*)hit_actor) || is_out_of_battle((const BattleObjectB84*)hit_actor) ||
-                    is_actor_invincible((BattleActor*)hit_actor) != 0 || !is_last_ditch_target_held((Battle2BF560Object3*)self, (u8)0))
+                if (((BattleActor*)hit_actor)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)hit_actor) ||
+                    ((BattleActor*)hit_actor)->is_actor_invincible() != 0 || !is_last_ditch_target_held((Battle2BF560Object3*)self, (u8)0))
                 {
                     skip_motion_movement((BattlePartSet*)self->unk1f0);
                     resume_motion((BattlePartSet*)self->unk1f0);
@@ -731,14 +730,14 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                 {
                     if (is_last_ditch_target_held((Battle2BF560Object3*)self, (u8)1))
                     {
-                        if (g_battle->status->phase <= 4 && !get_actor_disable_flags((BattleActor*)hit_actor2) &&
-                            is_actor_invincible((BattleActor*)hit_actor2) == 0 && !battle_actor_is_down((BattleActor*)hit_actor2) &&
+                        if (g_battle->status->phase <= 4 && !((BattleActor*)hit_actor2)->get_actor_disable_flags() &&
+                            ((BattleActor*)hit_actor2)->is_actor_invincible() == 0 && !((BattleActor*)hit_actor2)->battle_actor_is_down() &&
                             !is_out_of_battle((const BattleObjectB84*)hit_actor2))
                         {
                             func_002AAA10((Battle2AAA10Object*)hit_actor2);
                         }
-                        else if (battle_actor_is_down((BattleActor*)hit_actor2) || is_out_of_battle((const BattleObjectB84*)hit_actor2) ||
-                                 is_actor_invincible((BattleActor*)hit_actor2) != 0)
+                        else if (((BattleActor*)hit_actor2)->battle_actor_is_down() || is_out_of_battle((const BattleObjectB84*)hit_actor2) ||
+                                 ((BattleActor*)hit_actor2)->is_actor_invincible() != 0)
                         {
                             skip_motion_movement((BattlePartSet*)self->unk1f0);
                             resume_motion((BattlePartSet*)self->unk1f0);
@@ -786,8 +785,8 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                         }
                     }
                 }
-                else if (!battle_actor_is_down((BattleActor*)hit_actor2) && !is_out_of_battle((const BattleObjectB84*)hit_actor2) &&
-                         is_actor_invincible((BattleActor*)hit_actor2) == 0)
+                else if (!((BattleActor*)hit_actor2)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor2) &&
+                         ((BattleActor*)hit_actor2)->is_actor_invincible() == 0)
                 {
                     self->unk2ec0 = 0;
                     func_004CCBE0(&self->unk90, &throw_velocity);
@@ -849,7 +848,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
 
             if (!(frame < 270.0f))
             {
-                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)((void*)&self->unk60), (s32)2, self->unk520);
+                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)((void*)&self->unk60), (s32)2, self->unk520);
 
                 if (!(frame < 295.0f))
                 {

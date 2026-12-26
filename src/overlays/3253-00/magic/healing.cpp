@@ -26,7 +26,7 @@ void create_healing_effect(BattleMagicScript* self)
     if (effect != 0)
     {
         effect->target = target_actor;
-        effect->unk338 = target_actor;
+        effect->attacker = target_actor;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->attack_kind = 0;
         effect->attack_index = 20;
@@ -44,11 +44,11 @@ void create_healing_effect(BattleMagicScript* self)
                 effect->ends_itself = 1;
                 effect->waits_for_particles = 1;
                 has_failed = false;
-                effect->unk298 = 1;
-                effect->unk29c = 1.0f;
-                effect->unk290 = 2;
-                effect->unk294 = slot;
-                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->unk290, 0);
+                effect->end_mode = 1;
+                effect->end_limit = 1.0f;
+                effect->pool = 2;
+                effect->slot = slot;
+                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->pool, 0);
 
                 if (emitter != 0)
                 {
@@ -114,7 +114,7 @@ void update_healing_spell(BattleMagicScript* self)
         case 1:
             if (!(self->timer < 60.0f) || status->phase >= 6)
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
                 self->step = 2;
             }
 
@@ -122,9 +122,9 @@ void update_healing_spell(BattleMagicScript* self)
         case 2:
             if (!(self->timer < 240.0f))
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;

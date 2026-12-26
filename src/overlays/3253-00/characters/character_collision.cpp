@@ -70,21 +70,13 @@ struct Battle26FB60Object
     u8 unk74[0xC];
 };
 
-/** Built-in collision shape: header, one descriptor and its sphere records. */
-struct Battle26FB60Object2
-{
-    FieldShapeAttributes unk00;
-    FieldShapeDescriptor unk30;
-    FieldShapeRecord unk50[3];
-};
-
 struct Battle26FB60Object7
 {
     u8 unk00[0x5C];
     LibTransformOwner* unk58;
     u8 unk5c[0x260];
-    Battle26FB60Object2 unk2c0;
-    Battle26FB60Object2 unk370;
+    BattleBodyShape unk2c0;
+    BattleBodyShape unk370;
     Battle26FB60Object unk420[2];
 };
 
@@ -165,15 +157,15 @@ void build_body_shapes(Battle26FB60Object7* self)
     {
         if (i == 0)
         {
-            attributes = &self->unk2c0.unk00;
-            records = self->unk2c0.unk50;
-            shape = &self->unk2c0.unk30;
+            attributes = &self->unk2c0.data;
+            records = self->unk2c0.records;
+            shape = &self->unk2c0.descriptor;
         }
         else
         {
-            attributes = &self->unk370.unk00;
-            records = self->unk370.unk50;
-            shape = &self->unk370.unk30;
+            attributes = &self->unk370.data;
+            records = self->unk370.records;
+            shape = &self->unk370.descriptor;
         }
 
         Battle26FB60Object* part = &self->unk420[i];
@@ -330,8 +322,6 @@ void set_up_body_shapes(Battle26FE50Object2* self, void* shape_data, s32 buffer)
 
 struct Battle250170Object;
 class Battle2700B0Object;
-class Battle2703A0Object;
-
 extern u8 D_15F5C0[];
 extern u8 D_15F9B0[];
 

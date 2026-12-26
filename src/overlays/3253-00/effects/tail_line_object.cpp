@@ -878,7 +878,7 @@ void update_tail_lines(Battle3BDC80Object6* self, Battle3BDC80Object7* model)
     s32 line_count;
     self->unk44 = i;
     line_count = self->unk0c;
-    pause_flags = ((BattleState*)g_battle)->status->pause_flags;
+    pause_flags = g_battle->status->pause_flags;
     s32 point_stride = self->unk10;
     Battle3BDC80Object2* line = &self->unk14[i];
 
@@ -1183,31 +1183,18 @@ s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line)
     return index;
 }
 
-struct Battle3BE760Object
-{
-    u8 unk00[0x6E];
-    s16 unk6c;
-    u8 unk6e[0xA34];
-    float unkaa4;
-    u8 unkaa8[0x14];
-    s32 unkabc;
-    u8 unkac0[0x1F];
-    s8 unkadf;
-    s8 unkae0;
-};
-
 /**
  * @brief Set the blending, the primitive and the image of the tail line model.
  * @param self Tail line model.
  */
-void setup_tail_line_model(Battle3BE760Object* self)
+void setup_tail_line_model(LibImageModel* self)
 {
-    self->unk6c = 0x5106;
-    ((LibImageModel*)self)->set_primitive(4, 0, 1, 0.5f);
-    self->unkadf = 0;
-    self->unkabc = 0;
-    self->unkae0 = 1;
-    self->unkaa4 = 50.0f;
-    ((LibImageModel*)self)
-        ->set_image((LibResourceChunkHeader*)((void*)*(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220), 0x25);
+    self->type_id = 0x5106;
+    self->set_primitive(4, 0, 1, 0.5f);
+    self->pauses_when_culled = 0;
+    self->culled_grace_time = 0.0f;
+    self->blend_bucket = 1;
+    self->bounds_padding = 50.0f;
+    self
+        ->set_image((LibResourceChunkHeader*)((void*)*(s32*)&((BattleClutChangerModel*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220), 0x25);
 }

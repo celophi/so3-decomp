@@ -4,6 +4,8 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
+struct Battle253C80Object2;
+
 class BattleActor;
 class BattleEndVoiceQueue;
 struct Battle252280Object4;
@@ -24,49 +26,49 @@ public:
     /** @brief Advance the object. */
     virtual void update();
 
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
+    s32 step;
+    s32 report_step;
+    s32 step_frames;
     s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    u8 unk2c[0x8];
-    s32 unk34;
-    s32 unk38;
-    s32 unk3c;
-    s32 unk40;
-    s32 unk44;
-    s32 unk48;
-    s32 unk4c;
-    s32 unk50;
-    s32 unk54;
-    u8 unk58[0x4];
-    float unk5c;
-    float unk60;
-    float unk64;
-    float unk68;
-    u8 unk6c[0x14];
-    s32 unk80;
-    s32 unk84;
-    s32 unk88;
-    u8 unk8c[0x8];
-    s32 unk94;
-    s32 unk98;
-    u8 unk9c[0x4];
-    s32 unka0;
-    s32 unka4;
-    s32 unka8;
-    s32 unkac;
-    class BattleEndVoiceQueue* unkb0;
+    s32 music_step;
+    s32 music_frames;
+    u8 victory_voice_requests[0x8];
+    s32 added_exit_frames;
+    s32 victory_voice_step;
+    s32 level_voice_step;
+    s32 speaker_count;
+    s32 standing_count;
+    s32 ready_victory_voices;
+    s32 ready_level_voices;
+    s32 party_hp;
+    s32 leveled_count;
+    u8 pressed_buttons[0x4];
+    float delay;
+    float wait_time;
+    float report_time;
+    float music_fade_frames;
+    u8 display_scale[0x14];
+    s32 experience;
+    s32 experience_percent;
+    s32 icon_step;
+    u8 icon_try_count[0x8];
+    s32 trophy_count;
+    s32 icon_allocation;
+    u8 icon_data[0x4];
+    Battle253C80Object2* result_window;
+    s32 save_task;
+    s32 defeat_menu;
+    s32 file_reader;
+    class BattleEndVoiceQueue* voice_queue;
     LibListObject* unkb4;
-    BattleActor* unkb8[3];
-    s32 unkc4[3];
-    BattleActor* unkd0[3];
-    s32 unkdc[3];
-    u8 unke8[0x10];
-    struct Battle252F50Object5* unkf8;
-    u16 unkfc;
-    u16 unkfe;
+    BattleActor* speakers[3];
+    s32 victory_voice_data[3];
+    BattleActor* leveled_actors[3];
+    s32 level_voice_data[3];
+    u8 level_voice_requests[0x10];
+    struct Battle252F50Object5* rewards;
+    u16 confirm_buttons;
+    u16 cancel_buttons;
     union
     {
         u8 unk100;

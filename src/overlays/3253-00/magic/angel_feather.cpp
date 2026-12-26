@@ -12,12 +12,6 @@
 
 class BattleEffect;
 
-struct Battle393D20Object7
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-};
-
 /**
  * @brief Start the effect of Angel Feather on every target and apply the spell to it.
  * @param self Spell script.
@@ -27,13 +21,13 @@ void create_angel_feather_effects(BattleMagicScript* self)
     for (s32 index = 0; index < self->target_count; index++)
     {
         BattleModelObject* target_actor = self->targets[index];
-        FieldVec4A position = ((Battle393D20Object7*)target_actor->sound_emitter)->unk20;
+        FieldVec4A position = *(FieldVec4A*)&target_actor->sound_emitter->translation;
         BattleAngelFeatherEffect* effect = new (137, D_3E9310) BattleAngelFeatherEffect;
 
         if (effect != 0)
         {
             effect->target = target_actor;
-            effect->unk338 = self->caster;
+            effect->attacker = self->caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->attack_kind = 0;
             effect->attack_index = 0x17;
@@ -123,11 +117,11 @@ void update_angel_feather_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
@@ -136,14 +130,14 @@ void update_angel_feather_spell(BattleMagicScript* self)
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer + g_frame_ticks;
             self->timer = time;
 
             if (!(time < 60.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
         }
     }

@@ -6,6 +6,9 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
+class Battle346700Object5;
+class LibTransform;
+
 class BattleGeneralAttack;
 
 /** Battle object with vtable D_167A70 in main data. */
@@ -30,8 +33,8 @@ public:
 
     virtual void on_hit_ground();
 
-    void* facing_node;
-    void* star_node;
+    LibTransform* facing_node;
+    Battle346700Object5* star_node;
     u8 unk518[0x8];
     FieldVec4A spin_rotation;
     float vertical_speed;
@@ -60,7 +63,7 @@ public:
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleGeneralAttack> stars[4];
-    s32 unk2fe4;
+    s32 sequencer;
     u8 unk2fe8[0x8];
 };
 

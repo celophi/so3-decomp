@@ -16,7 +16,6 @@ struct Battle22CC10Object3;
 struct Battle22CC10Object5;
 struct Battle22CC10Object7;
 struct Battle22CC10Object8;
-struct Battle22CC10Object9;
 struct Battle22DAB0Object2;
 struct Battle22DBE0Object;
 struct Battle22DBE0Object3;
@@ -144,7 +143,7 @@ struct Battle22CC10Object12
     Battle22CC10Object3* unk138;
     Battle22CC10Object7* unk13c;
     Battle22CC10Object8* unk140;
-    Battle22CC10Object9* unk144;
+    BattleCardSlotWindow* unk144;
     float unk148;
     s32 unk14c;
     s32 unk150;
@@ -250,14 +249,6 @@ struct Battle22CC10Object8
     u8 unk00[0x13F4];
     s32 unk13f4;
     s32 unk13f8;
-};
-
-struct Battle22CC10Object9
-{
-    u8 unk00[0x480];
-    s32 unk480;
-    s32 unk484;
-    s32 unk488;
 };
 
 struct Battle22CC10Object10
@@ -368,7 +359,7 @@ static inline bool is_settled(const Battle22CC10Object12* self)
         return false;
     }
 
-    if (self->unk144 != 0 && !is_equal(self->unk144->unk488, 0))
+    if (self->unk144 != 0 && !is_equal(self->unk144->step, 0))
     {
         return false;
     }
@@ -544,16 +535,16 @@ void update_trophy_page(Battle22CC10Object12* self)
     case 5:
         if (is_settled(self))
         {
-            s32 choice = self->unk144->unk480;
+            s32 choice = self->unk144->selected_slot;
             g_field_runtime->message_arguments[31] = choice;
             self->unk184 = choice - 1;
 
-            if (self->unk144->unk484 > 0)
+            if (self->unk144->result > 0)
             {
                 func_0040F110(self->unk1c, self->unk184, 6);
                 self->unk158 = 6;
             }
-            else if (self->unk144->unk484 < 0)
+            else if (self->unk144->result < 0)
             {
                 self->unk158 = -7;
             }
@@ -1212,21 +1203,21 @@ void update_win_page(Battle22E040Object16* self)
         {
             if (self->unk24 > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleResultBonus;
                 init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 230.0f, self->unk18 + 1, self->unk24);
                 func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
             }
 
             if (self->unk2c > 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleResultBonus;
                 init_bonus_label((Battle22F9C0Object*)amount, 462.0f, 280.0f, self->unk18 + 1, self->unk2c);
                 func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
             }
 
             if (self->unk34 != 0)
             {
-                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleClass15E260;
+                Battle22E040Object12* amount = (Battle22E040Object12*)new (0) BattleResultBonus;
                 init_bonus_label((Battle22F9C0Object*)amount, 78.0f, 280.0f, self->unk18 + 1, 0);
                 func_00465B20(g_field_runtime, (Battle22E040Object12Base20*)amount);
             }

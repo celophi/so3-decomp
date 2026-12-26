@@ -133,7 +133,7 @@ void update_peppita_long_light_attack(void* actor)
         target_position.y = 0.0f;
         position.y = 0.0f;
         func_004E7600(&self->rotation, &forward);
-        turn_direction_toward(&position, &target_position, (FieldVec4A*)&forward, 0, 0.08726646f);
+        turn_direction_toward(&position, &target_position, &forward, 0, 0.08726646f);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
         func_004E9850(&angles, &forward, 0.0f);
@@ -143,7 +143,7 @@ void update_peppita_long_light_attack(void* actor)
         speed /= self->step_timer;
         speed = ee_min(speed, 60.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, &velocity, 0, 1);
         float timer = self->step_timer - g_frame_ticks;
         self->step_timer = timer;
 
@@ -156,7 +156,7 @@ void update_peppita_long_light_attack(void* actor)
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, &zero, 0, 1);
         self->action_step++;
         break;
     }
@@ -395,7 +395,7 @@ void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_s
 /** @brief Update Peppita, and pull the lure back when the battle ends. */
 void BattlePeppitaActor::update()
 {
-    if (flag546 == 0)
+    if (is_ready == 0)
     {
         return;
     }

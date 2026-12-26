@@ -42,7 +42,7 @@ static inline void start_uraouka_sakkou_strikes(Battle2D0C20Object* self)
     set_motion_repeat(&effect->part_set, 0);
     battle_set_part_frame(&effect->part_set, 61.0f);
     effect->hit_interval = 15.0f;
-    effect->unk36f = 2;
+    effect->third_step = 2;
 }
 
 /**

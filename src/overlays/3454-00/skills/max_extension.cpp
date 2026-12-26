@@ -49,7 +49,7 @@ void BattleMaxExtensionEffect::update()
     FieldVec4A angles;
     FieldVec4A dust_position;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         s32 fire_node = this->fire_node;
         void* node_rotation = (void*)(fire_node + 0x30);
@@ -70,13 +70,13 @@ void BattleMaxExtensionEffect::update()
 
         func_003C8B30((Battle3C8B30Object4*)this);
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 0:
             if (get_motion_marker(&part_set, (float*)&marker))
             {
                 set_motion_repeat(&part_set, 1);
-                unk36f++;
+                third_step++;
             }
 
             break;
@@ -85,12 +85,12 @@ void BattleMaxExtensionEffect::update()
             {
                 set_motion_repeat(&part_set, 0);
                 can_hit = 0;
-                unk36f++;
+                third_step++;
             }
 
             break;
         default:
-            if (battle_part_is_finished(&part_set) && !has_live_particles((Battle3B5CC0Object7*)&unk290))
+            if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }
@@ -105,33 +105,32 @@ void BattleMaxExtensionEffect::update()
             dust_timer += 4.0f;
             dust_position = position;
             dust_position.y = get_ground_height(&dust_position);
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&dust_position, 0, 50.0f);
+            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&dust_position, 0, 50.0f);
         }
     }
 }
 
 /**
  * @brief Stop Max Extension early and fade out its first effect.
- * @param self Actor to work on.
  */
-void stop_cliff_max_extension(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_max_extension()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -139,12 +138,12 @@ void stop_cliff_max_extension(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -402,7 +401,7 @@ void update_cliff_max_extension(Battle2E18D0Object4* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -412,7 +411,7 @@ void update_cliff_max_extension(Battle2E18D0Object4* self)
             self->unkbb8 = 0;
         }
 
-        skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)7));
         settings.unk1c = 0;
         settings.unk18 = 0;
@@ -440,7 +439,7 @@ void update_cliff_max_extension(Battle2E18D0Object4* self)
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 136.0f))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.083333336f);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, (float)0.083333336f);
             self->unk570++;
         }
 
@@ -482,7 +481,7 @@ void update_cliff_max_extension(Battle2E18D0Object4* self)
                 velocity.z = 36.0f;
                 velocity.w = 0.0f;
                 shot->unk460 = velocity;
-                shot_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+                shot_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
                 shape_start = battle_get_indexed_entry((BattleIndexedData*)shot_data, (s32)3);
                 s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)shot_data, (s32)4) - shape_start);
                 has_failed = 1;

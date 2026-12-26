@@ -22,8 +22,6 @@ struct BattleIndexedData;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-class Battle2D6A10Object2;
-
 extern u8 D_3E0BE0[];
 extern u8 D_3E0BF0[];
 
@@ -158,83 +156,10 @@ public:
     u8 unkce0[0xC4];
     Battle2D6A10Object5 unkda4[1072];
     u8 unk2f24[0x4];
-    Battle2D6A10Object2* unk2f28;
+    BattleMagneticFieldEffect* unk2f28;
     s16 unk2f2c;
     s16 unk2f2e;
     s32 unk2f30;
-};
-
-class Battle2D6A10Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x88];
-    s32 unk334;
-    Battle2D6A10Object4* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    s8 unk36c;
-    u8 unk36d[0x27];
-    float unk394;
-    u8 unk398[0x8];
-    s8 unk3a0;
-    u8 unk3a1[0xB7];
-    s8 unk458;
-    u8 unk459[0x7];
-    s32 unk460;
-    s32 unk464;
-    u8 unk468[0x4];
-    s8 unk46c;
 };
 
 /**
@@ -243,8 +168,8 @@ public:
  */
 void update_magnetic_field_skill(void* actor)
 {
-    Battle2D6A10Object2* effect;
-    Battle2D6A10Object2* made;
+    BattleMagneticFieldEffect* effect;
+    BattleMagneticFieldEffect* made;
     void* ability_data;
     bool has_failed;
     s32 effect_slot;
@@ -277,24 +202,24 @@ void update_magnetic_field_skill(void* actor)
         self->unkbb8 = (int)battle_start_sequencer(
             self, (void*)battle_get_indexed_entry((BattleIndexedData*)(void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)]),
                                                   (s32)4));
-        made = (Battle2D6A10Object2*)new (0) BattleMagneticFieldEffect;
+        made = new (0) BattleMagneticFieldEffect;
         effect = made;
 
         if (effect != 0)
         {
-            effect->unk334 = self->unkb88;
-            effect->unk338 = self;
-            ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
+            effect->target = (void*)self->unkb88;
+            effect->attacker = self;
+            ((Battle2B2F50Object2*)&effect->pool)->func_slot2C();
             s32 ability = self->unkcdf;
-            effect->unk358 = 2;
-            effect->unk35c = ability;
-            effect->unk458 = 0;
-            effect->unk3a0 = 1;
-            effect->unk60 = start_position = self->unk60;
+            effect->attack_kind = 2;
+            effect->attack_index = ability;
+            effect->unk458[0] = 0;
+            effect->has_filters = 1;
+            effect->position = start_position = self->unk60;
             ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
             has_failed = 1;
 
-            if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
+            if (effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0)),
                                     battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)1), 0, 0) &
                 0xFF)
             {
@@ -305,10 +230,10 @@ void update_magnetic_field_skill(void* actor)
                 {
                     chain_bonus = from_sixteenths(self->func_slotC8());
                     has_failed = 0;
-                    effect->unk394 = chain_bonus;
-                    effect->unk290 = 2;
-                    effect->unk294 = effect_slot;
-                    effect->unk350 = 30.0f;
+                    effect->power_rate = chain_bonus;
+                    effect->pool = 2;
+                    effect->slot = effect_slot;
+                    effect->hit_interval = 30.0f;
                     self->unk2f2e = 2;
                     self->unk2f2c = effect_slot;
                     self->unk2f30 = battle_get_effect_serial((Battle243E00Object2*)manager, (s32)2, effect_slot);
@@ -318,7 +243,7 @@ void update_magnetic_field_skill(void* actor)
 
             if (has_failed)
             {
-                effect->func_slot10();
+                effect->destroy();
                 effect = 0;
                 func_00121FE0(0);
             }

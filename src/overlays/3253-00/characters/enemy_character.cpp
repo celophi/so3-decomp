@@ -150,35 +150,38 @@ public:
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x32C];
-    union
-    {
-        u8 unk540;
-        BattleFlagBits unk540_bits;
-    };
+    u8 is_looking_at_target : 1;
+    u8 unk540_1 : 1;
+    u8 can_appear : 1;
+    u8 has_appeared : 1;
+    u8 are_effects_released : 1;
+    u8 has_left_battle : 1;
+    u8 resists_status_effects : 1;
+    u8 has_skills : 1;
     u8 unk541[0x4];
-    u8 flag545;
+    u8 slows_in_air;
 
-    u8 flag546;
+    u8 is_ready;
 
-    u8 flag547;
+    u8 touches_ground;
 
-    u8 flag548;
+    u8 ignores_gravity;
 
-    u8 flag549;
+    u8 skips_state_update;
 
-    u8 flag54a;
+    u8 has_vanished;
 
-    u8 flag54b;
+    u8 unk545_2;
 
-    u8 flag54c;
+    u8 aligns_to_model;
 
-    u8 flag54d;
+    u8 is_landing;
 
-    u8 flag54e;
+    u8 fades_when_blocking_view;
 
-    u8 flag54f;
+    u8 snaps_to_standing;
 
-    u8 flag550;
+    u8 was_restarted;
     u8 unk546[0x28];
     u8 unk570;
     u8 unk571;
@@ -314,7 +317,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 
         g_battle->dying_boss_count--;
         g_battle->pending_boss_file_count--;
-        self->unk540_bits.touches_ground = 0;
+        self->resists_status_effects = 0;
         play_defeat_voice((BattleEnemyActor*)self, 0);
         break;
     }
@@ -331,8 +334,8 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 
             g_battle->dying_boss_count--;
             battle_effect_body_set_visible((BattleEffectBody*)self, 0);
-            self->flag54a = 1;
-            self->flag549 = 1;
+            self->has_vanished = 1;
+            self->skips_state_update = 1;
             self->unk570++;
         }
 
@@ -449,8 +452,8 @@ void update_plain_defeat(BattleEnemyActor* self)
         set_model_color_factor((Battle2705C0Object6*)self, (const FieldVec4A*)&end_color, 1);
         self->model_scale = end_color;
         battle_effect_body_set_visible(self, 0);
-        self->flag54a = 1;
-        self->flag549 = 1;
+        self->has_vanished = 1;
+        self->skips_state_update = 1;
         self->action_step++;
         break;
     }

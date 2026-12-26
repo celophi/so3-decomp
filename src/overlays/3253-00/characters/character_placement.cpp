@@ -36,14 +36,10 @@ struct Battle2A9520Object3;
 struct Battle2A9520Object4;
 struct Battle2A9F80Object;
 struct Battle2A9F80Object2;
-struct Battle2AA4B0Object2;
 struct Battle2AAB30Object;
 struct Battle2AAB30Object3;
 struct Battle2AB490Object2;
-class Battle2AB980Object;
-class Battle2ABCA0Object;
 struct Battle2AE610Object;
-class Battle2AE610Object2;
 struct Battle2AE7A0Object2;
 class Battle2AE820Object2;
 extern ItemCreationAllocationRecord* D_1B6578;
@@ -794,25 +790,25 @@ static inline FieldVec4A added_vector(const FieldVec4A& first, const FieldVec4A&
 /** @brief Return the lower x limit of the stage. */
 static inline float min_x(const BattleStage* ground)
 {
-    return ground->unk1b4;
+    return ground->min_x;
 }
 
 /** @brief Return the upper x limit of the stage. */
 static inline float max_x(const BattleStage* ground)
 {
-    return ground->unk1b8;
+    return ground->max_x;
 }
 
 /** @brief Return the lower z limit of the stage. */
 static inline float min_z(const BattleStage* ground)
 {
-    return ground->unk1bc;
+    return ground->min_z;
 }
 
 /** @brief Return the upper z limit of the stage. */
 static inline float max_z(const BattleStage* ground)
 {
-    return ground->unk1c0;
+    return ground->max_z;
 }
 
 /**
@@ -1016,11 +1012,11 @@ s32 test_movement(BattleActor* self, void* movement, s8 only_tests, s32 uses_scr
     self->tested_movement = movement;
     self->only_tests_movement = only_tests;
 
-    if (uses_scratchpad != 0 && (state = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (uses_scratchpad != 0 && (state = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         test_movement_on_scratchpad((s32)self);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -1174,11 +1170,11 @@ u8 find_reachable_place(BattleActor* self, void* position, s32 use_scratchpad)
     u8 state;
     self->reachable_output = (Battle2A9B80Object3*)position;
 
-    if (use_scratchpad != 0 && (state = g_battle->unk2c, g_battle->unk2c_bits.bit3 == 0))
+    if (use_scratchpad != 0 && (state = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         find_reachable_place_on_scratchpad((s32)self);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -1294,10 +1290,10 @@ void find_free_place_now(Battle2A9F80Object3* self)
     }
 
     BattleStage* ground = g_battle->app->stage_holder->stage;
-    float max_x = ground->unk1b4;
-    float min_x = ground->unk1b8;
-    float max_z = ground->unk1bc;
-    float min_z = ground->unk1c0;
+    float max_x = ground->min_x;
+    float min_x = ground->max_x;
+    float max_z = ground->min_z;
+    float min_z = ground->max_z;
     u8 keep_height = 0;
     s32 one = 1;
 
@@ -1426,11 +1422,11 @@ void find_free_place(BattleActor* self, void* position, s8 on_ground, s32 mode, 
 
     if (use_scratchpad != 0)
     {
-        if (g_battle->unk2c_bits.bit3 == 0)
+        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.bit3 = 1;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
             find_free_place_on_scratchpad(self);
-            g_battle->unk2c_bits.bit3 = 0;
+            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
             return;
         }
     }

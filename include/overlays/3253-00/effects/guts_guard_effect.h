@@ -7,7 +7,6 @@ struct Battle3A7540Object3;
 struct Battle3A7E70Object6;
 struct Battle3A8370Object6;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle3A8610Object8;
 struct Battle3A89C0Object;
 struct Battle3A8F80Object10;

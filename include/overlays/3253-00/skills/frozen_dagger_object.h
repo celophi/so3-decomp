@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-class Battle2B8E30Object5;
+class LibLight;
 struct Battle2B8D30Object;
 
 /** Battle object with vtable D_15B3B0 in main data. */
@@ -37,7 +37,7 @@ public:
     FieldVec4A target_position;
     void* mist_particles;
     void* trail_particles;
-    Battle2B8E30Object5* light;
+    LibLight* light;
     float launch_time;
     float speed;
     float base_height;

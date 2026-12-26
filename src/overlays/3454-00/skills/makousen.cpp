@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/makousen.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -125,7 +128,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -296,7 +299,7 @@ void update_albel_makousen(Battle2E5FF0Object4* self)
             s32 ability = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = ability;
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
             effect->unk458 = 0;
             FieldVec4A position = self->unk60;
             effect->unk60 = position;

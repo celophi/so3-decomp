@@ -28,22 +28,4 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories);
  */
 bool try_break_factor_item(Battle2AC310Object6* self, s32 factor, u8 always, s32 weapon);
 
-/**
- * @brief Let the accessories that protected an actor from a hit break by chance.
- * @param self Actor that was hit.
- * @param by_effect Nonzero if an effect hit it.
- * @param always Nonzero to skip the chance.
- */
-void wear_protective_accessories(BattlePlayerActor* self, s32 by_effect, u8 always);
-
-/**
- * @brief Give an actor the lasting effect of an item.
- *
- * These are resistances and boosts, abilities without cost, a countdown to defeat, or a ban on attacks.
- *
- * @param self Actor to change.
- * @param factor Factor of the item.
- */
-void start_item_effect(BattleActor* self, s32 factor);
-
 #endif

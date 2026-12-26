@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-class Battle356340Object;
+class BattleBreathObject;
 class BattleEffect;
 class BattleGeneralAttack;
 
@@ -25,7 +25,7 @@ public:
 
     virtual void update_special_attack_1();
 
-    Battle356340Object* breath;
+    BattleBreathObject* breath;
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     u8 unk2fb4[0xC];

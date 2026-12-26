@@ -2,10 +2,29 @@
 #define SO3_OVERLAYS_3454_00_CHARACTERS_ACTOR_PATH_H
 
 #include "types.h"
+#include "overlays/lib/clip_region.h"
 
 struct Battle2716B0Object2;
 struct Battle271FE0Object;
 struct Battle272160Object;
+
+/** Keeps the actors inside the stage, with vtable D_15F640 in main data. */
+class BattleActorLimits : public LibListObject
+{
+public:
+    BattleActorLimits();
+
+    virtual ~BattleActorLimits();
+
+    /** Return one stored number of the object. */
+    virtual s32 get_default_list_kind();
+
+    /** Keep the actors on the stage while the battle runs. */
+    virtual void update();
+
+    Battle272160Object* unk14;
+    s32 unk18;
+};
 
 /**
  * @brief Take one step toward the destination and turn aside for obstacles.

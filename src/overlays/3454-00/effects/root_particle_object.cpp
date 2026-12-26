@@ -22,7 +22,6 @@ class Battle39D990Object7;
 class Battle39DD40Object;
 class Battle39DD40Object2;
 struct Battle3AD010Object4;
-struct Battle3B5CC0Object7;
 struct Battle3B60D0Object2;
 
 extern u8 D_16D678[];
@@ -224,16 +223,6 @@ public:
     u8 unk21;
 };
 
-class Battle39D0B0Object5
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /**
  * @brief Find an empty place in the list of an object.
  * @param self The object.
@@ -241,14 +230,14 @@ public:
  */
 static inline s32 find_free_index(BattleRootParticleObject* self)
 {
-    if ((Battle39D0B0Object3*)self->unk240 != 0)
+    if ((Battle39D0B0Object3*)self->lights != 0)
     {
         s32 count = self->light_capacity;
         s32 i;
 
         for (i = 0; i < count; i++)
         {
-            if (((Battle39D0B0Object3*)self->unk240)->unk00[i] == 0)
+            if (((Battle39D0B0Object3*)self->lights)->unk00[i] == 0)
             {
                 return i;
             }
@@ -276,9 +265,9 @@ void BattleRootParticleObject::update()
     s32 free_index;
     Battle39D0B0Object7* next;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
-        lights = (Battle39D0B0Object3*)self->unk240;
+        lights = (Battle39D0B0Object3*)self->lights;
         live_light_count = 0;
 
         if (lights != 0)
@@ -323,7 +312,7 @@ void BattleRootParticleObject::update()
 
                 if (request->unk21 != 0)
                 {
-                    Battle39D0B0Object3* light_list = (Battle39D0B0Object3*)self->unk240;
+                    Battle39D0B0Object3* light_list = (Battle39D0B0Object3*)self->lights;
 
                     if (light_list != 0)
                     {
@@ -336,7 +325,7 @@ void BattleRootParticleObject::update()
                             if (light != 0)
                             {
                                 light_radius = self->light_radius;
-                                ((Battle39D0B0Object3*)self->unk240)->unk00[free_index] = light;
+                                ((Battle39D0B0Object3*)self->lights)->unk00[free_index] = light;
                                 light->func_slot20(request->unk10);
                                 light->unk294 = 5;
                                 light->unk28b = 2;
@@ -418,14 +407,14 @@ void BattleRootParticleObject::update()
         ((BattleModelObject*)((BattleModelObject*)self))->BattleModelObject::update();
 
         if (self->is_finished != 0 && live_light_count <= 0 && self->user_count <= 0 && has_emitter_particles((Battle3AD010Object4*)(Battle39D0B0Object9*)self->emitter) == 0 &&
-            !has_live_particles((Battle3B5CC0Object7*)&self->unk290))
+            !((BattleEffectOwner*)(&self->pool))->has_live_particles())
         {
             float idle_time = self->idle_time + D_1B6688;
             self->idle_time = idle_time;
 
             if (!(idle_time < 12.0f))
             {
-                ((Battle39D0B0Object5*)&self->unk290)->func_slot0C();
+                ((BattleModelSettings*)&self->pool)->release();
             }
         }
     }
@@ -476,15 +465,15 @@ public:
 };
 
 /** Node of a scene's object list, with vtable D_175390 in main data. */
-class LibClass175390 : public LibListSentinel
+class LibPointerListNode : public LibListSentinel
 {
 public:
-    LibClass175390(void* owner, LibPointerList* items, s32 kind) : owner(owner), items(items), kind(kind)
+    LibPointerListNode(void* owner, LibPointerList* items, s32 kind) : owner(owner), items(items), kind(kind)
     {
     }
 
     /** @brief Destroy the node. */
-    virtual ~LibClass175390();
+    virtual ~LibPointerListNode();
 
     void* owner;
     LibPointerList* items;
@@ -494,7 +483,7 @@ public:
 #pragma push
 #pragma optimization_level 4
 /** @brief Destroy the node. */
-LibClass175390::~LibClass175390()
+LibPointerListNode::~LibPointerListNode()
 {
 }
 #pragma pop
@@ -517,23 +506,23 @@ public:
 /** @brief Destroy the object and the lights that still shine. */
 BattleRootParticleObject::~BattleRootParticleObject()
 {
-    if (unk240 != 0)
+    if (lights != 0)
     {
         s32 light_capacity = this->light_capacity;
 
         for (s32 i = 0; i < light_capacity; i++)
         {
-            Battle39D660Object* light = (unk240)->unk00[i];
+            Battle39D660Object* light = (lights)->unk00[i];
 
             if (light != 0)
             {
                 light->func_slot10();
-                (unk240)->unk00[i] = 0;
+                (lights)->unk00[i] = 0;
             }
         }
 
-        operator delete[](unk240);
-        unk240 = 0;
+        operator delete[](lights);
+        lights = 0;
         FlushCache(0);
     }
 }
@@ -624,9 +613,9 @@ struct Battle39D8F0Object3
  * @param count Number of particles.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void func_0039D8F0(BattleRootParticle* self, Battle39D8F0Object3* position, s8 count)
+void BattleRootParticle::func_0039D8F0(Battle39D8F0Object3* position, s8 count)
 {
-    if ((s32)self->emitter != 0)
+    if ((s32)emitter != 0)
     {
         Battle39D8F0Object* request = (Battle39D8F0Object*)operator new(0x30, 0);
 
@@ -643,8 +632,8 @@ void func_0039D8F0(BattleRootParticle* self, Battle39D8F0Object3* position, s8 c
         {
             request->unk10 = position->unk00;
             request->unk20 = count;
-            request->unk08 = (Battle39D8F0Object*)self->requests;
-            self->requests = request;
+            request->unk08 = (Battle39D8F0Object*)requests;
+            requests = request;
         }
     }
 }
@@ -834,16 +823,6 @@ public:
     virtual void func_slot90(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, s32 value5, s32 value6);
 };
 
-class Battle39D990Object5
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /**
  * @brief Emit the particles of all requests. Repeating requests emit at an interval until their time is over. The object removes itself after a short idle time
  * once it was told to end.
@@ -852,7 +831,7 @@ void BattleRootParticle::update()
 {
     BattleRootParticle* self = (BattleRootParticle*)this;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
         return;
     }
@@ -946,14 +925,14 @@ void BattleRootParticle::update()
     ((BattleModelObject*)((BattleModelObject*)self))->BattleModelObject::update();
 
     if (self->is_finished != 0 && self->user_count <= 0 && has_emitter_particles((Battle3AD010Object4*)(Battle39D990Object2*)self->emitter) == 0 &&
-        !has_live_particles((Battle3B5CC0Object7*)&self->unk290))
+        !((BattleEffectOwner*)(&self->pool))->has_live_particles())
     {
         float idle_time = self->idle_time + D_1B6688;
         self->idle_time = idle_time;
 
         if (!(idle_time < 12.0f))
         {
-            ((Battle39D990Object5*)&self->unk290)->func_slot0C();
+            ((BattleModelSettings*)&self->pool)->release();
         }
     }
 }
@@ -997,15 +976,14 @@ void* func_0039DC60(Battle39DC60Object* self, s16 flags)
 
 /**
  * @brief Load the model of a particle object and find its root emitter. The object itself stays at the origin.
- * @param self Particle object to load.
  * @param model_data Model file.
  * @param shape_data Shape file, or null.
  * @param binds_shape Passed on to the loader.
  * @return One, or zero when the model could not be loaded.
  */
-s32 load_root_particle(BattleRootParticle* self, void* model_data, s32 shape_data, s32 binds_shape)
+s32 BattleRootParticle::load_root_particle(void* model_data, s32 shape_data, s32 binds_shape)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, binds_shape) & 0xFF))
+    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, binds_shape) & 0xFF))
     {
         return 0;
     }
@@ -1013,8 +991,8 @@ s32 load_root_particle(BattleRootParticle* self, void* model_data, s32 shape_dat
     FieldVec4A origin;
     clear_vector((LibVector4*)&origin);
     origin.w = 1.0f;
-    self->position = origin;
-    self->emitter = (void*)((s32)((LibScene*)self->model)->func_00473040((char*)D_3E4B60));
+    position = origin;
+    emitter = (void*)((s32)((LibScene*)model)->func_00473040((char*)D_3E4B60));
     return 1;
 }
 

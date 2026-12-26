@@ -1,3 +1,6 @@
+
+class LibScene;
+
 #include "overlays/3454-00/skills/cannon_shield.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -129,7 +132,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x4C];
-    s32 unk50;
+    LibEntryManager* unk50;
     u8 unk54[0x19C];
     u8 unk1f0[896];
     u8 unk570;
@@ -314,7 +317,7 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
             bool has_failed = 1;
             set_origin(effect, 2, self->unkcdf);
             effect->unk458 = 0;
-            effect->unk50->linked = (LibEntryManager*)self->unk50;
+            effect->unk50->linked = self->unk50;
             effect->unk460 = self;
 
             if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
@@ -378,7 +381,7 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
                     effect->unk488 = explosion_shape_end - explosion_shape;
                     effect->unk290 = 4;
                     effect->unk294 = effect_slot;
-                    allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, 9);
+                    allocate_sound_slots((BattleEffectOwner*)&effect->unk290, 9);
                     self->unk2ec6 = 4;
                     has_failed = 0;
                     self->unk2ec4 = effect_slot;

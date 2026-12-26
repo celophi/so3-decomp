@@ -151,8 +151,6 @@ public:
 
 float func_004CE4C0(void* object0, const void* object1);
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /** @brief Run skill 1: let four balls appear and send each at a random opponent. */
 void BattleGhostlyHagActor::update_skill_1()
 {
@@ -221,12 +219,12 @@ void BattleGhostlyHagActor::update_skill_1()
                 if (is_other_object(self->unk2fa4[i].unk0c, 0) != 0)
                 {
                     self->unk2fa4[i].unk0c->unk4f8 = 0;
-                    set_model_render_mode((BattleModelObject*)self->unk2fa4[i].unk0c, 2);
+                    ((BattleModelObject*)self->unk2fa4[i].unk0c)->set_model_render_mode(2);
                     battle_effect_body_set_color((Battle270810Object6*)self->unk2fa4[i].unk0c, &color);
                     Battle33DF60Effect* effect = self->unk2fa4[i].unk0c;
                     effect->unk4e8 = 30.0f;
                     effect->unk4f9 = 1;
-                    set_hit_flash((Battle3B4160Object*)self->unk2fa4[i].unk0c->unk290, 2, 0);
+                    ((BattleEffectOwner*)self->unk2fa4[i].unk0c->unk290)->set_hit_flash(2, 0);
                 }
             }
 
@@ -301,7 +299,7 @@ void BattleGhostlyHagActor::update_skill_1()
             {
                 BattleActor* member = pool->actors[j];
 
-                if (member != 0 && side == member->record->stat_limit_type && !battle_actor_is_down(member) &&
+                if (member != 0 && side == member->record->stat_limit_type && !member->battle_actor_is_down() &&
                     !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     candidates[count++] = (s32)member;
@@ -365,7 +363,7 @@ void BattleGhostlyHagActor::update_attack()
         {
         case 0:
             attack.object =
-                (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2160, 4, (Battle27BF90Object7*)&position,
+                (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2160, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
             action_step++;
             break;
@@ -379,7 +377,7 @@ void BattleGhostlyHagActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -411,7 +409,7 @@ void BattleGhostlyHagActor::on_state_change(u8 new_state, u8 previous_state)
         this->attack.object = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number and clear the balls. */

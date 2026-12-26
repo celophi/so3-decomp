@@ -5,10 +5,4 @@
 
 class BattleMagicScript;
 
-/**
- * @brief Start the effect of Angel Feather on every target and apply the spell to it.
- * @param self Spell script.
- */
-void create_angel_feather_effects(BattleMagicScript* self);
-
 #endif

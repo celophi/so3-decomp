@@ -198,16 +198,15 @@ s32 construct_motion_blend(void* blend, void* animation, float duration, void* r
 
 /**
  * @brief Return a section of a motion.
- * @param self Motion to read.
  * @param index Section number.
  * @return Section, or 0 if there is none.
  */
-s32 get_motion_section(BattleBodyPart* self, s32 index)
+s32 BattleBodyPart::get_motion_section(s32 index)
 {
-    if (index >= self->section_count || index < 0)
+    if (index >= section_count || index < 0)
     {
         return 0;
     }
 
-    return self->sections + index * 8;
+    return sections + index * 8;
 }

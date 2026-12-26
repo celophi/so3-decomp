@@ -408,7 +408,7 @@ void update_adray_titan_fist(Battle2F3850Object4* self)
                         shake.y = 30.0f;
                         shake.z = 30.0f;
                         shake.w = 1.0f;
-                        start_battle_camera_shake_at(g_battle->app->camera, &shake, (Battle249560Object*)wave_node, 20.0f, 1.0f);
+                        start_battle_camera_shake_at(g_battle->app->camera, &shake, (LibTransform*)wave_node, 20.0f, 1.0f);
                     }
                 }
             }

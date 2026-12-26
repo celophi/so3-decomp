@@ -229,8 +229,8 @@ void draw_target_cursor(Battle25C070Object* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     func_001225D0(buffer, g_normal_blend_alpha[0]);
-    u16 page = ((BattleStatus*)g_battle->status)->image_address;
-    u16 block = ((BattleStatus*)g_battle->status)->palette_address;
+    u16 page = g_battle->status->image_address;
+    u16 block = g_battle->status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), block);
     resident_packet_set_tex0_2(reinterpret_cast<ResidentPacket*>(buffer), (s64)page | 0x626C20000LL | (s64)block << 37);
     Battle25C070Position* position = &self->unk100;
@@ -240,7 +240,7 @@ void draw_target_cursor(Battle25C070Object* self)
     float ticks = g_battle->frame_ticks;
     s32 step = ticks;
 
-    if (((BattleStatus*)g_battle->status)->pause_flags & 0x29)
+    if (g_battle->status->pause_flags & 0x29)
     {
         step = 0;
     }
@@ -252,7 +252,7 @@ void draw_target_cursor(Battle25C070Object* self)
         self->unk174 = 0.0f;
     }
 
-    if (!battle_actor_is_down((BattleActor*)self->unke8) && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
+    if (!battle_actor_is_down(self->unke8) && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
         !(self->unke8->unk20.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
     {
         Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)func_001231C0(buffer, (s32)0xB);
@@ -753,7 +753,7 @@ BattleTargetCursor::BattleTargetCursor()
     init_shaded_quad_tag(&unk120);
     init_flat_quad_tag(&unk130);
     init_sprite_tag(&unk140);
-    unke4 = 0;
+    owner = 0;
     target = 0;
     gauge_blink_time = 0;
     pulse = 0;
@@ -762,7 +762,7 @@ BattleTargetCursor::BattleTargetCursor()
     gauge_opacity = 0;
     unk17c = 0;
 
-    if (!(get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) < 3))
+    if (!(get_setting((Battle25DFE0Object5*)g_battle->settings) < 3))
     {
         hides_gauge = 1;
     }

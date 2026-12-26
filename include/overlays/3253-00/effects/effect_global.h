@@ -8,7 +8,7 @@
 
 struct Battle3AC3F0Object5;
 struct Battle3AC5F0Object5;
-struct Battle3ACB90Object2;
+class BattleActor;
 struct Battle3ACC50Object;
 class BattleActor;
 class LibTransform;
@@ -75,7 +75,15 @@ struct BattleEmitterParticles
 
 struct BattleEmitterView
 {
-    u8 unk00[0x3E4];
+    u8 unk0[0x270];
+    FieldVec4A unk270;
+    u8 unk280[0x100];
+    float unk380;
+    float unk384;
+    u8 unk388[0x8];
+    float unk390;
+    float unk394;
+    u8 unk398[0x4C];
     BattleEmitterParticles* particles;
 };
 
@@ -276,7 +284,7 @@ u8 is_actor_in_range(FieldVec4A* self, BattleActor* actor, float range);
  * @param height_range Largest height difference.
  * @return One if the actor is in range, zero otherwise.
  */
-u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float range, float height_range);
+u8 is_actor_in_cylinder(FieldVec4A* self, BattleActor* actor, float range, float height_range);
 
 /**
  * @brief Test whether a point is within a distance of an actor. The actor counts as an upright cylinder.

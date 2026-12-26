@@ -19,12 +19,6 @@ struct Battle258DB0Object;
 s32 queue_file_read(Battle2584D0Object3* value, s32 value2, s32 value3, s32 value4, s32 value5, s32 value6, s32 value7, s32 value8, s32 value9);
 
 /**
- * @brief Choose the file to read next: lowest priority number first, then the oldest.
- * @param self File reader.
- */
-void choose_next_file_read(BattleDataReadManager* self);
-
-/**
  * @brief Number the requests from 0 again in their old order, before the serial numbers run out.
  * @param self File reader.
  */

@@ -17,21 +17,20 @@
 
 /**
  * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
  * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
  */
-void count_flight_miss(BattleGeneralFlight* self)
+void BattleGeneralFlight::count_flight_miss()
 {
-    if (self->counts_miss != 0)
+    if (counts_miss != 0)
     {
         BattleTrophies* trophies = g_battle->status->trophies;
 
         if (trophies != 0)
         {
-            func_00234420(trophies, (s32)self->unk338);
+            func_00234420(trophies, (s32)attacker);
         }
 
-        self->counts_miss = 0;
+        counts_miss = 0;
     }
 }
 
@@ -40,7 +39,6 @@ class LibTransform;
 struct BattlePartSet;
 
 struct Battle3ADD30Object;
-struct Battle3B5870Object;
 struct Battle3C8740Object2;
 struct Battle3C8740Object3;
 struct Battle3C8A10Object;
@@ -175,7 +173,7 @@ void func_003C8740(Battle3C8740Object3* self, Battle3C8740Object4* settings)
 {
     Battle3C8740Object* source;
     bool has_positions;
-    BattleData_18_c0* tail_pool = g_battle->app->tail_lines;
+    BattleTailLines* tail_pool = g_battle->app->tail_lines;
 
     if (tail_pool != 0)
     {
@@ -214,7 +212,7 @@ void func_003C8740(Battle3C8740Object3* self, Battle3C8740Object4* settings)
 
                 if (has_positions)
                 {
-                    self->unk4ec = add_tail_line(tail_pool->unk00, (Battle3BE670Object2*)source);
+                    self->unk4ec = add_tail_line(tail_pool->unk00, (BattleCellTailSource*)source);
                     return;
                 }
 
@@ -225,7 +223,7 @@ void func_003C8740(Battle3C8740Object3* self, Battle3C8740Object4* settings)
             }
             else
             {
-                self->unk4ec = add_tail_line(tail_pool->unk00, (Battle3BE670Object2*)source);
+                self->unk4ec = add_tail_line(tail_pool->unk00, (BattleCellTailSource*)source);
             }
         }
     }
@@ -435,7 +433,7 @@ void finish_flight(Battle3C8A10Object6* self)
 
     if (tail_index >= 0)
     {
-        BattleData_18_c0* tail_pool = g_battle->app->tail_lines;
+        BattleTailLines* tail_pool = g_battle->app->tail_lines;
 
         if (tail_pool != 0)
         {
@@ -447,7 +445,7 @@ void finish_flight(Battle3C8A10Object6* self)
         self->unk4ec = -1;
     }
 
-    if (self->unk4f5 != 0 && !has_live_particles((Battle3B5CC0Object7*)self->unk290))
+    if (self->unk4f5 != 0 && !((BattleEffectOwner*)self->unk290)->has_live_particles())
     {
         ((Battle3C8A10Object5*)self->unk290)->func_slot0C();
     }
@@ -712,7 +710,7 @@ void BattleGeneralFlight::update()
                 if (!(self->unk4e0 < self->unk29c))
                 {
                     self->unk4f4 = 1;
-                    set_model_render_mode((BattleModelObject*)self, 2);
+                    ((BattleModelObject*)self)->set_model_render_mode(2);
                 }
 
                 break;
@@ -724,7 +722,7 @@ void BattleGeneralFlight::update()
                 {
                     self->unk4f4 = 1;
                     self->unk368 = 0.0f;
-                    set_model_render_mode((BattleModelObject*)self, 2);
+                    ((BattleModelObject*)self)->set_model_render_mode(2);
                 }
 
                 break;
@@ -737,7 +735,7 @@ void BattleGeneralFlight::update()
                 {
                     self->unk4f4 = 1;
                     self->unk368 = 0.0f;
-                    set_model_render_mode((BattleModelObject*)self, 2);
+                    ((BattleModelObject*)self)->set_model_render_mode(2);
                     self->unk60 = goal;
                     self->unk4fa = 0;
                 }
@@ -840,11 +838,11 @@ void BattleGeneralFlight::update()
             if (g_battle->status->phase <= 4)
             {
                 self->unk4fc = 0;
-                test_effect_hit((Battle3B5870Object*)self->unk290, &new_position, self->unk4f0, 4);
+                ((BattleEffectOwner*)self->unk290)->test_effect_hit(&new_position, self->unk4f0, 4);
 
                 if (self->unk4f9 != 0 && self->unk4fc == 0)
                 {
-                    test_effect_line_hit((Battle3B4C50Object*)self->unk290, &new_position, self->unk4a0, &new_position, self->unk4f0, self->unk4e8);
+                    ((BattleEffectOwner*)self->unk290)->test_effect_line_hit(&new_position, self->unk4a0, &new_position, self->unk4f0, self->unk4e8);
                 }
             }
 
@@ -881,36 +879,34 @@ void BattleGeneralFlight::update()
 
 /**
  * @brief Load the flight and make its hits silent.
- * @param self Flight.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-u8 func_003C90A0(BattleSophiaPachinkoShot* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+u8 BattleSophiaPachinkoShot::func_003C90A0(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->hit_override_flags |= 0x20;
-    return load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data);
+    hit_override_flags |= 0x20;
+    return load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data);
 }
 
 /**
  * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
- * @param self Flight to work on.
  * TODO: My guess is that the counter is for missed shots. Only Norton's shot raises the flag, and it is cleared in the same way for every flight.
  */
-void count_model_flight_miss(BattleGeneralFlightModel* self)
+void BattleGeneralFlightModel::count_model_flight_miss()
 {
-    if (self->counts_miss != 0)
+    if (counts_miss != 0)
     {
         BattleTrophies* trophies = g_battle->status->trophies;
 
         if (trophies != 0)
         {
-            func_00234420(trophies, (s32)self->unk338);
+            func_00234420(trophies, (s32)attacker);
         }
 
-        self->counts_miss = 0;
+        counts_miss = 0;
     }
 }
 
@@ -1017,7 +1013,7 @@ void func_003C9120(Battle3C9120Object3* self, Battle3C9120Object4* settings)
 {
     Battle3C9120Object* source;
     bool has_positions;
-    BattleData_18_c0* tail_pool = g_battle->app->tail_lines;
+    BattleTailLines* tail_pool = g_battle->app->tail_lines;
 
     if (tail_pool != 0)
     {
@@ -1056,7 +1052,7 @@ void func_003C9120(Battle3C9120Object3* self, Battle3C9120Object4* settings)
 
                 if (has_positions)
                 {
-                    self->unk2ac = add_tail_line(tail_pool->unk00, (Battle3BE670Object2*)source);
+                    self->unk2ac = add_tail_line(tail_pool->unk00, (BattleCellTailSource*)source);
                     return;
                 }
 
@@ -1067,7 +1063,7 @@ void func_003C9120(Battle3C9120Object3* self, Battle3C9120Object4* settings)
             }
             else
             {
-                self->unk2ac = add_tail_line(tail_pool->unk00, (Battle3BE670Object2*)source);
+                self->unk2ac = add_tail_line(tail_pool->unk00, (BattleCellTailSource*)source);
             }
         }
     }
@@ -1234,7 +1230,7 @@ void finish_model_flight(Battle3C9360Object6* self)
 
     if (emitter_count >= 0)
     {
-        BattleData_18_c0* tail_pool = g_battle->app->tail_lines;
+        BattleTailLines* tail_pool = g_battle->app->tail_lines;
 
         if (tail_pool != 0)
         {
@@ -1246,7 +1242,7 @@ void finish_model_flight(Battle3C9360Object6* self)
         self->unk2ac = -1;
     }
 
-    if (self->unk2b5 != 0 && !has_live_particles((Battle3B5CC0Object7*)self->unkd0))
+    if (self->unk2b5 != 0 && !((BattleEffectOwner*)self->unkd0)->has_live_particles())
     {
         ((Battle3C9360Object5*)self->unkd0)->func_slot0C();
     }
@@ -1511,7 +1507,7 @@ void BattleGeneralFlightModel::update()
                 {
                     self->unk2b4 = 1;
                     self->unk1a8 = 0.0f;
-                    set_model_render_mode((BattleModelObject*)self, 2);
+                    ((BattleModelObject*)self)->set_model_render_mode(2);
                 }
 
                 break;
@@ -1523,7 +1519,7 @@ void BattleGeneralFlightModel::update()
                 {
                     self->unk2b4 = 1;
                     self->unk1a8 = 0.0f;
-                    set_model_render_mode((BattleModelObject*)self, 2);
+                    ((BattleModelObject*)self)->set_model_render_mode(2);
                 }
 
                 break;
@@ -1533,7 +1529,7 @@ void BattleGeneralFlightModel::update()
                 {
                     self->unk2b4 = 1;
                     self->unk1a8 = 0.0f;
-                    set_model_render_mode((BattleModelObject*)self, 2);
+                    ((BattleModelObject*)self)->set_model_render_mode(2);
                     self->unk60 = goal;
                     self->unk2ba = 0;
                 }
@@ -1636,11 +1632,11 @@ void BattleGeneralFlightModel::update()
             if (g_battle->status->phase <= 4)
             {
                 self->unk2bc = 0;
-                test_effect_hit((Battle3B5870Object*)self->unkd0, &new_position, self->unk2b0, 4);
+                ((BattleEffectOwner*)self->unkd0)->test_effect_hit(&new_position, self->unk2b0, 4);
 
                 if (self->unk2b9 != 0 && self->unk2bc == 0)
                 {
-                    test_effect_line_hit((Battle3B4C50Object*)self->unkd0, &new_position, self->unk260, &new_position, self->unk2b0, self->unk2a8);
+                    ((BattleEffectOwner*)self->unkd0)->test_effect_line_hit(&new_position, self->unk260, &new_position, self->unk2b0, self->unk2a8);
                 }
             }
 
@@ -1677,16 +1673,15 @@ void BattleGeneralFlightModel::update()
 
 /**
  * @brief Load the flight and make its hits silent.
- * @param self Flight.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-u8 func_003C9A00(BattleSuccubusShot* self, void* model_data, s32 shape_data, s32 owns_shape_data)
+u8 BattleSuccubusShot::func_003C9A00(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->hit_override_flags |= 0x20;
-    return load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data);
+    hit_override_flags |= 0x20;
+    return load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data);
 }
 
 struct Battle3C9A30Object
@@ -1946,21 +1941,11 @@ struct Battle3C9E80Object6
     s32 unk3ec;
 };
 
-class Battle3C9E80Object7
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /** @brief Play the sound, hit everything around at frame 12 of the animation, and end with it. */
-void BattleClass1702F0::update()
+void BattleFlightExplosion::update()
 {
-    BattleClass1702F0* self = (BattleClass1702F0*)this;
-    u8 ignored_pauses = self->unk2a4;
+    BattleFlightExplosion* self = (BattleFlightExplosion*)this;
+    u8 ignored_pauses = self->effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, ignored_pauses) || status->phase >= 9)
@@ -1995,7 +1980,7 @@ void BattleClass1702F0::update()
             if (g_battle->status->phase <= 4)
             {
                 FieldVec4A hit_origin = self->position;
-                test_effect_hit((Battle3B5870Object*)&self->unk290, &hit_origin, 3, 4);
+                ((BattleEffectOwner*)(&self->pool))->test_effect_hit(&hit_origin, 3, 4);
             }
         }
 
@@ -2009,11 +1994,11 @@ void BattleClass1702F0::update()
 
         break;
     default:
-        if (!has_live_particles((Battle3B5CC0Object7*)&self->unk290))
+        if (!((BattleEffectOwner*)(&self->pool))->has_live_particles())
         {
             if (!has_playing_sound((Battle3C9E80Object4*)self->sounds, self->sound_count))
             {
-                ((Battle3C9E80Object7*)&self->unk290)->func_slot0C();
+                ((BattleModelSettings*)&self->pool)->release();
             }
         }
 

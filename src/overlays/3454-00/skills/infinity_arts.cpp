@@ -17,26 +17,25 @@
 
 /**
  * @brief Stop Infinity Arts early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_infinity_arts(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_infinity_arts()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -44,12 +43,12 @@ void stop_cliff_infinity_arts(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -245,7 +244,7 @@ void update_cliff_infinity_arts(Battle2E1EB0Object5* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -255,7 +254,7 @@ void update_cliff_infinity_arts(Battle2E1EB0Object5* self)
             self->unkbb8 = 0;
         }
 
-        void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* skill_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)5));
         settings.unk20 = 0;
         settings.unk1c = 0;
@@ -290,7 +289,7 @@ void update_cliff_infinity_arts(Battle2E1EB0Object5* self)
             s32 eighth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 204.0f, 213.0f);
             s32 ninth_window = add_attack_window((Battle3C8390Object2*)attack, 4, 234.0f, 242.0f);
             s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 264.0f, 270.0f);
-            set_all_attack_windows_resistance((Battle3C8150Object2*)attack, (s32)0x20);
+            ((BattleGeneralAttack*)attack)->set_all_attack_windows_resistance((s32)0x20);
             set_attack_windows_down_chance((s32)attack, third_window, last_window, 0xFF);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, second_window, (float)30.0f, (float)0.0f);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, third_window, (float)24.0f, (float)38.0f);
@@ -322,7 +321,7 @@ void update_cliff_infinity_arts(Battle2E1EB0Object5* self)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < turn->unk00))
         {
-            battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, turn->unk04);
+            ((BattleActor*)self)->battle_actor_turn_to_actor(self->unkb88, turn->unk04);
             self->unk570++;
         }
 

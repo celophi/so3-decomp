@@ -6,11 +6,7 @@
 class BattleActor;
 class Battle293600Object2;
 class BattleActor;
-class BattleActor;
 struct Battle293EA0Object;
-class BattleActor;
-class BattleActor;
-class BattleActor;
 class BattleActor;
 
 /**

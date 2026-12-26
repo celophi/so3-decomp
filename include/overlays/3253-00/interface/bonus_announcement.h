@@ -6,7 +6,7 @@
 class BattleBonusAnnouncement;
 struct Battle240D80Window;
 struct Battle241C20Object2;
-struct Battle242030Object;
+class BattleBonusAnnouncement;
 struct Battle242570Object5;
 class BattleActor;
 class BattleBonusAnnouncement;
@@ -60,7 +60,7 @@ u8 update_new_bonus(Battle241C20Object2* announcement);
  * @param self Bonus announcement.
  * @return One when the list is over, else zero.
  */
-u8 update_active_bonuses(Battle242030Object* self);
+u8 update_active_bonuses(BattleBonusAnnouncement* self);
 
 /**
  * @brief Set up the announcement with one text for each bonus the party has.

@@ -2,9 +2,10 @@
 #define SO3_OVERLAYS_3454_00_INTERFACE_BATTLE_KERNEL_H
 
 #include "types.h"
+#include "overlays/lib/clip_region.h"
 
 struct Battle21C310Object3;
-struct Battle21CB70Object;
+class BattleVersusPause;
 struct Battle21CBF0Object2;
 struct Battle21CC20Object10;
 class BattlePlayerActor;
@@ -26,13 +27,40 @@ struct Battle21F1B0Object;
 struct Battle220570Object;
 class BattlePlayerActor;
 
+class Battle21CA70Object;
+struct LibTextWidget;
+
+/** Pause screen of a versus battle, with vtable D_15D360 in main data. */
+class BattleVersusPause : public LibListObject
+{
+public:
+    BattleVersusPause();
+
+    virtual ~BattleVersusPause();
+
+    /** Run the pause of a versus battle: wait for a player to pause, show the blinking texts, then resume, or quit */
+    virtual void update();
+
+    s32 unk14;
+    s32 unk18;
+    s32 unk1c;
+    s32 unk20;
+    s32 unk24;
+    LibTextWidget* unk28[2];
+    Battle21CA70Object* unk30;
+    float unk34;
+    float unk38;
+    s32 unk3c;
+    float unk40;
+    u16 unk44;
+    u8 unk46[0x2];
+};
+
 /**
  * @brief Darken the screen behind the versus pause.
  * @param self Pause of a versus battle; it keeps the fade, or 0 when it could not be made.
  */
 void create_pause_fade(Battle21C310Object3* self);
-
-void* construct_versus_pause(Battle21CB70Object* self);
 
 /**
  * @brief Forget how long a player's attack buttons were held, and ignore them until they are released.

@@ -337,7 +337,7 @@ s32 get_result_window_list_kind(void* self)
 }
 
 /** @brief Destroy the bonus label with its text and number. */
-BattleClass15E260::~BattleClass15E260()
+BattleResultBonus::~BattleResultBonus()
 {
 }
 
@@ -362,7 +362,7 @@ void* LibScene::create_emitter(u8 shape, void* data)
 }
 
 /** @brief Destroy the model. */
-BattleClass15E490::~BattleClass15E490()
+BattleSteppedModel::~BattleSteppedModel()
 {
 }
 
@@ -372,12 +372,12 @@ BattleTexturedModel::~BattleTexturedModel()
 }
 
 /** @brief Destroy the word popups. */
-BattleClass15E690::~BattleClass15E690()
+BattleWordPopups::~BattleWordPopups()
 {
 }
 
 /** @brief Draw in bucket 6. */
-void BattleClass15E690::set_default_draw_bucket()
+void BattleWordPopups::set_default_draw_bucket()
 {
     draw_bucket = 6;
 }
@@ -399,112 +399,30 @@ void BattleEncounterBanner::set_default_draw_bucket()
     draw_bucket = 9;
 }
 
-struct Battle261C70Object
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    float unk0c;
-};
-
 /**
  * @brief Get the point at the origin. It lives on the stack, so the caller has to copy it at once.
+ * @param direction Direction to turn; unused.
  * @return The point.
  */
-void* get_origin_point()
+FieldVec4A* BattleCameraElement::turn_by_yaw(FieldVec4A* direction)
 {
-    Battle261C70Object point;
-    point.unk0c = 1.0f;
-    point.unk00 = 0;
-    point.unk04 = 0;
-    point.unk08 = 0;
+    FieldVec4A point;
+    point.w = 1.0f;
+    point.x = 0;
+    point.y = 0;
+    point.z = 0;
     return &point;
 }
 
-struct Battle261CA0Object3
+// TODO: only matches with these inline settings; I haven't worked out what the original did.
+#pragma push
+#pragma inline_depth(7)
+#pragma auto_inline on
+/** @brief Destroy the object. */
+BattleCamera::~BattleCamera()
 {
-    s32 unk00;
-    u8 unk04[0x3C];
-    Battle261CA0Object2* unk40;
-    Battle261CA0Object* unk44;
-};
-
-struct Battle261CA0Object
-{
-    u8 unk00[0x96];
-    s8 unk96;
-    u8 unk97[0x91];
-    s32 unk128;
-};
-
-class Battle261CA0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
-
-/**
- * @brief Destroy the battle camera: switch the screen filter off and delete the camera object it owns.
- * @param self Battle camera, may be null.
- * @param delete_flag Above zero to free the memory as well.
- * @return The battle camera.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_battle_camera(Battle261CA0Object3* self, s16 delete_flag)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_159E70;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_159E50;
-            Battle261CA0Object* filter = self->unk44;
-
-            if (filter != 0)
-            {
-                filter->unk96 = 0;
-                filter->unk128 = 0;
-                g_renderer_extra_enabled = 0;
-            }
-
-            Battle261CA0Object2* camera = self->unk40;
-
-            if (camera != 0)
-            {
-                camera->func_slot10();
-                self->unk40 = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_157610;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_157600;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_1575F0;
-                    }
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
+#pragma pop
 
 /** @brief Draw in the bucket chosen when the fade was started. */
 void BattleScreenFade::set_default_draw_bucket()

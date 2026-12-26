@@ -74,24 +74,24 @@ void start_aerial_raid_ending(Battle2DB080Object* self, u8 phase, float distance
 /** @brief Update the attack. In the held ending it waits for its last frame, then for its particles. */
 void BattleAerialRaidEffect::update()
 {
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         func_003C83D0((Battle3C83D0Object6*)this);
 
-        switch (unk36f)
+        switch (third_step)
         {
         case 10:
             if (is_motion_held(&part_set) != 0)
             {
                 advances_motion = 0;
-                stop_effect_emitters(&unk290);
-                unk36f++;
+                stop_effect_emitters(&pool);
+                third_step++;
                 return;
             }
 
             break;
         case 0xB:
-            if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+            if (!((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 is_finished = 1;
                 static_cast<BattleEffectOwner&>(*this).release();
@@ -104,26 +104,25 @@ void BattleAerialRaidEffect::update()
 
 /**
  * @brief Stop Aerial Raid early and fade out its attack.
- * @param self Actor to work on.
  */
-void stop_cliff_aerial_raid(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_aerial_raid()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -131,12 +130,12 @@ void stop_cliff_aerial_raid(BattleCliffActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -369,7 +368,7 @@ void update_cliff_aerial_raid(Battle2DB2C0Object5* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)((void*)self), (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570 = 1;
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -381,7 +380,7 @@ void update_cliff_aerial_raid(Battle2DB2C0Object5* self)
 
         self->unkbb8 = (int)battle_start_sequencer(
             self, (void*)battle_get_indexed_entry(
-                      (BattleIndexedData*)((void*)(&self->unkda4[find_ability_slot((BattlePlayerActor*)((void*)self), (s32)self->unkcdf)])), (s32)5));
+                      (BattleIndexedData*)((void*)(&self->unkda4[((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->unkcdf)])), (s32)5));
         Battle2DB2C0Object2* new_effect = (Battle2DB2C0Object2*)new (0) BattleAerialRaidEffect;
         Battle2DB2C0Object2* effect = new_effect;
 
@@ -396,7 +395,7 @@ void update_cliff_aerial_raid(Battle2DB2C0Object5* self)
             effect->unk399 = 6;
             effect->unk60 = position = self->unk60;
             effect->unk90 = rotation = self->unk90;
-            void* skill_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)((void*)self), (s32)self->unkcdf)];
+            void* skill_data = &self->unkda4[((BattlePlayerActor*)((void*)self))->find_ability_slot((s32)self->unkcdf)];
             s32 shape_start = battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)1);
             s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)2) - shape_start);
             bool has_failed = 1;
@@ -422,7 +421,7 @@ void update_cliff_aerial_raid(Battle2DB2C0Object5* self)
                         effect->unk350 = 50.0f;
                         add_attack_window((Battle3C8390Object2*)effect, 4, 69.0f, 77.0f);
                         add_attack_window((Battle3C8390Object2*)effect, 4, 183.0f, 202.0f);
-                        set_attack_windows_enabled((BattleGeneralAttack*)effect, 0);
+                        ((BattleGeneralAttack*)effect)->set_attack_windows_enabled(0);
                         self->unk2ec6 = 2;
                         self->unk2ec4 = slot;
                         self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)((void*)new_effect), (s32)2, slot);
@@ -442,7 +441,7 @@ void update_cliff_aerial_raid(Battle2DB2C0Object5* self)
         self->unk2ec0 = effect;
         break;
     case 1:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)((void*)self), (s32)0x16, (s32)0, -1) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)((void*)self))->check_chain_input((s32)0x16, (s32)0, -1) != 0)
         {
             self->unk571 = 1;
         }
@@ -460,7 +459,7 @@ void update_cliff_aerial_raid(Battle2DB2C0Object5* self)
             self->unkbb8 = 0;
         }
 
-        s32 is_controlled = func_003AC860((BattleActor*)self) & 0xFF;
+        s32 is_controlled = ((BattleActor*)self)->func_003AC860() & 0xFF;
         s32 ability_data = self->unkc50;
 
         if ((is_controlled != 0 && self->unk571 == 0) || (is_controlled == 0 && (func_0010CF80() & 0xFF) <= 0xBF))

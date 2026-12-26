@@ -142,19 +142,6 @@ void draw_encounter_banner(Battle242B00Window* self)
     self->unkbc[self->unkbf] = 1;
 }
 
-struct Battle2435C0Object
-{
-    u8 unk00[0x58];
-    float unk58;
-    u8 unk5c[0xC];
-    BattleStatus* unk68;
-
-    BattleStatus* get_unk68() const
-    {
-    return unk68;
-    }
-};
-
 class Battle2435C0Object3
 {
 public:
@@ -185,14 +172,14 @@ public:
 void BattleEncounterBanner::update()
 {
     Battle2435C0Object3* self = (Battle2435C0Object3*)this;
-    float ticks = ((Battle2435C0Object*)g_battle)->unk58;
-    BattleStatus* status = ((Battle2435C0Object*)g_battle)->unk68;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
+    BattleStatus* status = ((BattleState*)g_battle)->status;
     s32 whole_ticks = ticks;
 
     if (status->phase >= 5)
     {
         self->unk118 = 1;
-        goto block_49;
+        goto check_closing;
     }
 
     if (!(status->pause_flags & 9))
@@ -255,7 +242,7 @@ void BattleEncounterBanner::update()
         case 4:
             if (self->unk119 == 0)
             {
-                void* trophies = ((Battle2435C0Object*)g_battle)->get_unk68()->trophies;
+                void* trophies = ((BattleState*)g_battle)->get_status()->trophies;
 
                 if (trophies != 0)
                 {
@@ -268,7 +255,7 @@ void BattleEncounterBanner::update()
             self->unk114 += ticks;
             bool is_over = 0;
 
-            if (((Battle2435C0Object*)g_battle)->unk68->phase >= 4)
+            if (((BattleState*)g_battle)->status->phase >= 4)
             {
                 if (!(self->unk114 < 60.0f))
                 {
@@ -328,7 +315,7 @@ void BattleEncounterBanner::update()
             break;
         }
 
-    block_49:
+    check_closing:
 
         if (self->unk118 != 0)
         {
@@ -408,16 +395,16 @@ s32 init_encounter_banner(Battle2439A0Object2* self)
 
     self->unk100 = -500.0f;
     self->unk104 = 38.0f;
-    BattleData_68_8c* texture_set = g_battle->status->image_table;
-    BattleData_68_8c_4* images = texture_set->unk04;
+    BattleImageTable* texture_set = g_battle->status->image_table;
+    BattleImageRegion* images = texture_set->unk04;
     Battle2439A0Object* title_image = (Battle2439A0Object*)((s32)images + self->unk11a * 0x10);
     float title_width = (float)(u32)title_image->unk08;
-    title_width += (float)(u32)images->unk528;
+    title_width += (float)(u32)images[82].width;
     self->unk108 = 2.0f + 1.55f * (title_width * self->get_unka8());
-    BattleData_68_8c_4* line_images = texture_set->unk04;
-    float line_width = (float)(u32)line_images->unk588;
-    line_width += (float)(u32)line_images->unk598;
-    line_width += (float)(u32)line_images->unk5a8;
+    BattleImageRegion* line_images = texture_set->unk04;
+    float line_width = (float)(u32)line_images[88].width;
+    line_width += (float)(u32)line_images[89].width;
+    line_width += (float)(u32)line_images[90].width;
     self->unk10c = 1.1f * (line_width * self->get_unka8());
     self->unk114 = 0;
     return 1;

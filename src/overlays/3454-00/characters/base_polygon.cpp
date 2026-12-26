@@ -6,66 +6,29 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
 
-class Battle2703A0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(void* object0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* object0);
-};
-
 /** @brief Place the model at the position, rotation and scale of the object. */
 void BattleModelObject::update()
 {
     if (model != 0)
     {
-        Battle2703A0Object* root = (Battle2703A0Object*)sound_emitter;
+        LibTransform* root = (LibTransform*)sound_emitter;
 
         if (root != 0)
         {
-            root->func_slot34(&rotation);
-            ((Battle2703A0Object*)sound_emitter)->func_slot44(&model_scale);
-            ((Battle2703A0Object*)sound_emitter)->func_slot20(&position);
+            root->set_orientation((const LibVector4*)&rotation);
+            ((LibTransform*)sound_emitter)->set_scale_vector((const LibVector4*)&model_scale);
+            ((LibTransform*)sound_emitter)->set_translation_vector((const LibVector4*)&position);
         }
     }
 }
 
 /**
  * @brief Turn the fog on a model on or off.
- * @param self Body to change.
  * @param is_enabled Nonzero to turn it on.
  */
-void set_model_fog(BattleEffectBody* self, s32 is_enabled)
+void BattleEffectBody::set_model_fog(s32 is_enabled)
 {
-    void* model = self->model;
+    void* model = this->model;
 
     if (model != 0)
     {
@@ -75,15 +38,14 @@ void set_model_fog(BattleEffectBody* self, s32 is_enabled)
 
 /**
  * @brief Show or hide the model of a body.
- * @param self Body.
  * @param is_visible 1 to show it, anything else to hide it.
  */
-void battle_effect_body_set_visible(BattleEffectBody* self, u32 is_visible)
+void BattleEffectBody::battle_effect_body_set_visible(u32 is_visible)
 {
-    if (self->model != 0)
+    if (model != 0)
     {
-        self->pause_mask = is_visible;
-        lib_scene_set_hidden(self->model, (is_visible & 0xFF) != 1 != 0);
+        pause_mask = is_visible;
+        lib_scene_set_hidden(model, (is_visible & 0xFF) != 1 != 0);
     }
 }
 
@@ -101,20 +63,14 @@ class Battle270810Object4;
 class Battle270810Object5;
 struct Battle270810Object7;
 struct Battle270810Object8;
-class Battle270B40Object;
-struct Battle270B40Object10;
-class Battle270B40Object6;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
 struct Battle270F90Object;
 struct Battle271160Object;
 struct Battle271330Object10;
-struct Battle271330Object2;
 struct Battle271330Object3;
 struct Battle2716B0Object;
 class Battle2716B0Object6;
-class Battle272160Object3;
-
 extern u8 D_15E450[];
 extern u8 D_3DFED8[];
 extern u8 D_50CAF0[];
@@ -291,15 +247,14 @@ public:
  *
  * The game uses 2 while a model is see-through and 0 when it is solid.
  *
- * @param self Model object to change.
  * @param mode Draw mode.
  */
-void set_model_render_mode(BattleModelObject* self, u8 mode)
+void BattleModelObject::set_model_render_mode(u8 mode)
 {
-    if (self->render_mode != (mode & 0xFF) && (Battle270480Object*)self->model != 0)
+    if (render_mode != (mode & 0xFF) && (Battle270480Object*)this->model != 0)
     {
-        self->render_mode = mode;
-        Battle270480Object* model = (Battle270480Object*)self->model;
+        render_mode = mode;
+        Battle270480Object* model = (Battle270480Object*)this->model;
         s32 entry_count = model->unk20->count;
 
         for (s32 i = 0; i < entry_count; i++)
@@ -885,20 +840,19 @@ s32 func_00473940(void* object0, const char* name);
 
 /**
  * @brief Set one drawing flag on every part of a model, and count the models that have it.
- * @param self Body to change.
  * @param is_enabled Whether to set the flag.
  * @param force Nonzero to apply it without a change and without counting.
  *
  * TODO: My guess is that the flag highlights an actor that uses a strong attack.
  */
-void func_002709E0(BattleEffectBody* self, bool is_enabled, s32 force)
+void BattleEffectBody::func_002709E0(bool is_enabled, s32 force)
 {
-    if ((self->has_part_flag == is_enabled && force == 0) || self->model == 0)
+    if ((has_part_flag == is_enabled && force == 0) || model == 0)
     {
         return;
     }
 
-    Battle2709E0Object* part = (Battle2709E0Object*)func_00473940(self->model, 0);
+    Battle2709E0Object* part = (Battle2709E0Object*)func_00473940(model, 0);
 
     while (part != 0)
     {
@@ -915,7 +869,7 @@ void func_002709E0(BattleEffectBody* self, bool is_enabled, s32 force)
             part->unk59d_bits.bit0 = 1;
         }
 
-        part = (Battle2709E0Object*)lib_find_next_renderable_entry((LibEntryManager*)self->model, part);
+        part = (Battle2709E0Object*)lib_find_next_renderable_entry((LibEntryManager*)model, part);
     }
 
     if (force == 0)
@@ -930,7 +884,7 @@ void func_002709E0(BattleEffectBody* self, bool is_enabled, s32 force)
         }
     }
 
-    self->has_part_flag = is_enabled;
+    has_part_flag = is_enabled;
 }
 
 class Battle270B40Object4
@@ -949,86 +903,14 @@ public:
     virtual void func_slot1C();
 
     u8 unk04[0x4C];
-    Battle270B40Object10* unk50;
+    BattleScene* unk50;
     u8 unk54[0x4];
-    Battle270B40Object* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[16];
     u8 unk70[32];
     u8 unk90[48];
     u8 unkc0;
-};
-
-struct Battle270B40Object10
-{
-    u8 unk00[0x24];
-    Battle270B40Object6* unk24;
-    u8 unk28[0x89];
-    s8 unkb1;
-};
-
-class Battle270B40Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34(s32 value0);
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(s32 value0);
-};
-
-class Battle270B40Object6
-{
-public:
-    u8 unk00[0x4];
-    LibListSentinel* unk04;
-    u8 unk08[0x8];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C(s32 value0, s32 value1, s32 value2);
 };
 
 struct Battle270B40Object7
@@ -1072,7 +954,7 @@ void* func_00100AC0(s32 value0, s32 value1);
  *
  * TODO: My guess is that textures, resources and shadow hold what their names say.
  */
-u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resources, LibLightList* lights, void* shadow, Battle270B40Object6* render_list,
+u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resources, LibLightList* lights, void* shadow, LibRenderer* render_list,
                        u8 keeps_ambient, s32 list_mode, u8 flag)
 {
     if (self->unk50 == 0)
@@ -1120,7 +1002,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
     }
     else if (list_mode == 2 || list_mode == 3)
     {
-        LibListSentinel* list_head = render_list->unk04;
+        LibListSentinel* list_head = render_list->sentinel.previous;
         loaded = func_00474010(self->unk50, textures, resources, lights, shadow, render_list, flag != 0);
 
         if (loaded)
@@ -1130,7 +1012,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
             bool done;
             Battle270B40Object7* node = (Battle270B40Object7*)list_head->next;
             done = false;
-            void* last = render_list->unk04;
+            void* last = render_list->sentinel.previous;
 
             do
             {
@@ -1144,7 +1026,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
                 if (list_mode == 3 || node->unk6c == 0x110)
                 {
                     func_004D65C0(node);
-                    render_list->func_slot2C(g_battle->app->unk100, (s32)node, -1);
+                    render_list->insert_node_after((void*)g_battle->app->unk100, (void*)((s32)node), -1);
                 }
 
                 node = next;
@@ -1185,10 +1067,10 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
 
                 next = next->unk04;
                 func_004D65C0(node);
-                render_list->func_slot2C((s32)render_list, (s32)node, -1);
+                render_list->insert_node_after((void*)((s32)render_list), (void*)((s32)node), -1);
             }
 
-            self->unk50->unk24 = render_list;
+            self->unk50->renderer = render_list;
 
             if (list != 0)
             {
@@ -1224,12 +1106,12 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
         lights->ambient.z = blue;
     }
 
-    self->unk58 = (Battle270B40Object*)func_00473530(self->unk50, D_3DFED8);
+    self->unk58 = (LibTransform*)func_00473530(self->unk50, D_3DFED8);
     self->func_slot1C();
-    self->unk58->func_slot34((s32)self->unk90);
-    self->unk58->func_slot44((s32)self->unk70);
-    self->unk58->func_slot20((s32)self->unk60);
-    func_002709E0((BattleEffectBody*)self, 0, 1);
+    self->unk58->set_orientation((const LibVector4*)((s32)self->unk90));
+    self->unk58->set_scale_vector((const LibVector4*)((s32)self->unk70));
+    self->unk58->set_translation_vector((const LibVector4*)((s32)self->unk60));
+    ((BattleEffectBody*)self)->func_002709E0(0, 1);
     return 1;
 }
 
@@ -1305,21 +1187,20 @@ void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
 
 /**
  * @brief Delete the model of an object.
- * @param self Object that owns the model.
  */
-void release_battle_model(BattleModelObject* self)
+void BattleModelObject::release_battle_model()
 {
-    if (self->model_registered != 0)
+    if (model_registered != 0)
     {
-        self->model_registered = 0;
-        ((LibScene*)self->model)->lib_update_renderable_entries();
+        model_registered = 0;
+        ((LibScene*)this->model)->lib_update_renderable_entries();
     }
 
-    BattleScene* model = self->model;
+    BattleScene* model = this->model;
 
     delete model;
 
-    self->model = 0;
+    this->model = 0;
 }
 
 struct Battle271160Object2

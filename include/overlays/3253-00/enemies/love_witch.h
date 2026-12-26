@@ -60,7 +60,7 @@ public:
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleGeneralAttack> stars[4];
-    s32 unk2fe4;
+    s32 sequencer;
     u8 unk2fe8[0x8];
 };
 

@@ -34,7 +34,6 @@ struct Battle2DC520Object2
 #pragma optimization_level 4
 /**
  * @brief Hit an actor with the current punch. The fast punches land at a random point near the fist, and the last two knock the target away.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
@@ -43,45 +42,45 @@ struct Battle2DC520Object2
  * @param unused3 Not used.
  * @param unused4 Not used.
  */
-void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, Battle2DC520Object2* point, void* hit_actor, s32 unused, s32 unused2,
+void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, Battle2DC520Object2* point, void* hit_actor, s32 unused, s32 unused2,
                                   s32 unused3, s32 unused4)
 {
     BattleActor* attacker;
     bool has_override;
     Battle2B2050Object* node;
     FieldVec4A position = point->unk00;
-    u8 window = self->window_index;
-    attacker = (BattleActor*)self->unk338;
+    u8 window = window_index;
+    attacker = (BattleActor*)this->attacker;
 
     switch (window)
     {
     case 1:
         s32 enabled = 1;
-        attacker->unk541_bits.touches_ground = enabled;
-        attacker->unk541_bits.ignores_gravity = enabled;
-        attacker->unk542_bits.overrides_silent_hit = enabled;
-        attacker->unk542_bits.silent_hit = enabled;
+        attacker->overrides_knockback = enabled;
+        attacker->overrides_hit_sound = enabled;
+        attacker->overrides_knockback_resistance = enabled;
+        attacker->overrides_down_chance = enabled;
         has_override = enabled;
         attacker->knockback_forward = 30.0f;
         attacker->knockback_up = 50.0f;
         attacker->hit_sound = 0x167;
         attacker->knockback_resistance = (void*)0x20;
-        attacker->unk5c8 = 0xFF;
+        attacker->down_chance = 0xFF;
         break;
     case 2:
-        attacker->unk541_bits.touches_ground = 1;
-        attacker->unk541_bits.ignores_gravity = 1;
-        attacker->unk542_bits.overrides_silent_hit = 1;
-        attacker->unk542_bits.silent_hit = 1;
+        attacker->overrides_knockback = 1;
+        attacker->overrides_hit_sound = 1;
+        attacker->overrides_knockback_resistance = 1;
+        attacker->overrides_down_chance = 1;
         has_override = 1;
         attacker->knockback_forward = 70.0f;
         attacker->knockback_up = 10.0f;
         attacker->hit_sound = 0x167;
         attacker->knockback_resistance = (void*)0x20;
-        attacker->unk5c8 = 0xFF;
+        attacker->down_chance = 0xFF;
         break;
     default:
-        node = self->fist_node;
+        node = fist_node;
 
         if (node != 0)
         {
@@ -98,28 +97,28 @@ void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, 
         else
         {
             position = attacker->position;
-            position.x += 100.0f * self->direction.x;
+            position.x += 100.0f * direction.x;
             position.y -= 0.5f * attacker->height;
-            position.z += 100.0f * self->direction.z;
+            position.z += 100.0f * direction.z;
         }
 
-        position.x += self->direction.x * battle_random_scaled(50.0f);
+        position.x += direction.x * battle_random_scaled(50.0f);
         position.y += 50.0f - battle_random_scaled(100.0f);
-        position.z += self->direction.z * battle_random_scaled(50.0f);
+        position.z += direction.z * battle_random_scaled(50.0f);
         has_override = 0;
         break;
     }
 
-    battle_apply_attack_hit(attacker, hit_actor, &position, self->attack_kind, self->attack_index, origin, (s32)(self->power_rate * self->power), 0, 0);
-    self->is_finished = 1;
-    self->has_hit = 1;
+    attacker->battle_apply_attack_hit((BattleActor*)hit_actor, &position, attack_kind, attack_index, (const FieldVec4A*)origin, (s32)(power_rate * power), 0, 0);
+    is_finished = 1;
+    has_hit = 1;
 
     if (has_override)
     {
-        attacker->unk541_bits.touches_ground = 0;
-        attacker->unk541_bits.ignores_gravity = 0;
-        attacker->unk542_bits.overrides_silent_hit = 0;
-        attacker->unk542_bits.silent_hit = 0;
+        attacker->overrides_knockback = 0;
+        attacker->overrides_hit_sound = 0;
+        attacker->overrides_knockback_resistance = 0;
+        attacker->overrides_down_chance = 0;
     }
 }
 #pragma pop
@@ -140,7 +139,7 @@ void BattleFlashChariotEffect::update()
     FieldVec4A direction;
     BattleFlashChariotEffect* self = (BattleFlashChariotEffect*)this;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
     {
         func_003C83D0((Battle3C83D0Object6*)self);
 
@@ -149,17 +148,17 @@ void BattleFlashChariotEffect::update()
             return;
         }
 
-        switch (self->unk36f)
+        switch (self->third_step)
         {
         case 0:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 166.0f))
             {
                 if (g_battle->status->phase == 4)
                 {
-                    start_effect_sequencer(self, (void*)self->end_sequence, 1);
+                    self->start_effect_sequencer((void*)self->end_sequence, 1);
                 }
 
-                self->unk36f++;
+                self->third_step++;
                 return;
             }
 
@@ -167,8 +166,8 @@ void BattleFlashChariotEffect::update()
         case 1:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 200.0f))
             {
-                battle_actor_turn_to_actor((BattleActor*)self->unk338, (BattleActor*)self->target, 0.16666667f);
-                self->unk36f++;
+                ((BattleActor*)self->attacker)->battle_actor_turn_to_actor((BattleActor*)self->target, 0.16666667f);
+                self->third_step++;
                 return;
             }
 
@@ -176,12 +175,12 @@ void BattleFlashChariotEffect::update()
         case 2:
             if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 210.0f))
             {
-                rotation = ((Battle2DC9C0Object2*)self->unk338)->unk90;
+                rotation = ((Battle2DC9C0Object2*)self->attacker)->unk90;
                 self->rotation = rotation;
                 func_004CCBE0(&rotation, &direction);
                 self->direction = direction;
-                vu0_move_against_xyz((u8*)&self->position, ((Battle2DC9C0Object2*)self->unk338)->unk60, &direction, 279.579f);
-                self->unk36f++;
+                vu0_move_against_xyz((u8*)&self->position, ((Battle2DC9C0Object2*)self->attacker)->unk60, &direction, 279.579f);
+                self->third_step++;
             }
 
             break;

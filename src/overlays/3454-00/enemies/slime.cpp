@@ -128,32 +128,6 @@ struct Battle34E280Object7
     s32 unk2f9c;
 };
 
-class Battle34E280Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-};
-
 class Battle34E280Object4
 {
 public:
@@ -269,7 +243,7 @@ void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
         {
             ball->unk174 = self->unkb88;
             ball->unk178 = self;
-            ((Battle34E280Object3*)&ball->unkd0)->func_slot2C();
+            ((BattleEffectOwner*)&ball->unkd0)->link_owner();
             ball->unk198 = 1;
             ball->unk19c = action;
             ball->unk220 = D_3E1AA0[0];
@@ -277,7 +251,7 @@ void shoot_slime_ball(Battle34E280Object7* self, float angle, s32 action)
             ball->unk2b5 = 1;
             ball->unkd8 = 1;
             ball->unkdc = 300.0f;
-            set_hit_flash((Battle3B4160Object*)&ball->unkd0, 0, 0);
+            set_hit_flash((BattleEffectOwner*)&ball->unkd0, 0, 0);
             Battle34E280Object4* node = (Battle34E280Object4*)func_00473390(self->unk50, D_3E3E60);
 
             if (node->unk61 == 0)
@@ -432,11 +406,14 @@ void BattleSlimeActor::update_attack()
 struct Battle34E880Object2
 {
     u8 unk00[0x544];
-    union
-    {
-    u8 unk544;
-    BattleFlagBits unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x2A4B];
     float unk2f90[1];
 };
@@ -446,7 +423,7 @@ void BattleSlimeActor::update()
 {
     Battle34E880Object2* self = (Battle34E880Object2*)this;
 
-    if (self->unk544_bits.is_countered != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

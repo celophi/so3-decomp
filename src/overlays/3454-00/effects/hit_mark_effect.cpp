@@ -191,137 +191,11 @@ void* func_003A61C0(Battle3A61C0Object* self, s16 flags)
 
 struct Battle3A6210Object10
 {
-    Battle3A6210Object* unk00;
-    Battle3A6210Object6* unk04;
+    BattleRootParticleObject* unk00;
+    BattleRootParticleObject* unk04;
     s8 unk08;
     u8 unk09[0x3];
     s32 unk0c;
-};
-
-class Battle3A6210Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xB];
-    u8 unk0f;
-    u8 unk10[0xC0];
-    u8 unkd0[24];
-    s32 unke8;
-    u8 unkec[0x134];
-    s32 unk220;
-    s32 unk224;
-    s32 unk228;
-    s32 unk22c;
-    s32 unk230;
-    u8 unk234[0xC];
-    s32 unk240;
-    u8 unk244[0xC];
-    FieldVec4A unk250;
-    s32 unk260;
-    float unk264;
-    s32 unk268;
-    float unk26c;
-    s8 unk270;
-};
-
-class Battle3A6210Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0xB];
-    u8 unk0f;
-    u8 unk10[0xC0];
-    u8 unkd0[24];
-    s32 unke8;
-    u8 unkec[0x134];
-    s32 unk220;
-    s32 unk224;
-    s32 unk228;
-    s32 unk22c;
-    s32 unk230;
-    u8 unk234[0xC];
-    s32 unk240;
-    u8 unk244[0xC];
-    FieldVec4A unk250;
-    s32 unk260;
-    float unk264;
-    s32 unk268;
-    float unk26c;
-    s8 unk270;
 };
 
 struct Battle3A6210Object11
@@ -472,36 +346,36 @@ void* func_003A6210(Battle3A6210Object10* self)
     FieldVec4A mp_light_color;
     self->unk0c = (s32)D_16ED10;
     set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    Battle3A6210Object* hp_mark = (Battle3A6210Object*)new (0) Battle3A6210ObjectLayoutMade;
+    BattleRootParticleObject* hp_mark = (BattleRootParticleObject*)new (0) Battle3A6210ObjectLayoutMade;
 
-    if (hp_mark != 0 && hp_mark->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&file_list, 1), 0, 0) & 0xFF &&
+    if (hp_mark != 0 && hp_mark->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 1)), 0, 0) & 0xFF &&
         battle_add_effect_entry(g_battle->app->effects, hp_mark, 1, 0) >= 0)
     {
         self->unk00 = hp_mark;
         hp_light_color.x = 1.0f;
         hp_light_color.y = 0.5f;
         hp_light_color.z = 0.0f;
-        hp_mark->unk250 = hp_light_color;
-        hp_mark->unk264 = 0.5f;
-        hp_mark->unk268 = 0x3D088889;
-        hp_mark->unk26c = 300.0f;
-        hp_mark->unk0f |= 4;
+        hp_mark->light_color = hp_light_color;
+        hp_mark->light_brightness = 0.5f;
+        hp_mark->light_fade_rate = 0.033333335f;
+        hp_mark->light_radius = 300.0f;
+        hp_mark->object_kind |= 4;
     }
 
-    Battle3A6210Object6* mp_mark = (Battle3A6210Object6*)new (0) Battle3A6210Object6LayoutMade2;
+    BattleRootParticleObject* mp_mark = (BattleRootParticleObject*)new (0) Battle3A6210Object6LayoutMade2;
 
-    if (mp_mark != 0 && mp_mark->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&file_list, 2), 0, 0) & 0xFF &&
+    if (mp_mark != 0 && mp_mark->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 2)), 0, 0) & 0xFF &&
         battle_add_effect_entry(g_battle->app->effects, mp_mark, 1, 0) >= 0)
     {
         self->unk04 = mp_mark;
         mp_light_color.x = 1.0f;
         mp_light_color.y = 0.6f;
         mp_light_color.z = 0.9f;
-        mp_mark->unk250 = mp_light_color;
-        mp_mark->unk264 = 0.5f;
-        mp_mark->unk268 = 0x3D088889;
-        mp_mark->unk26c = 300.0f;
-        mp_mark->unk0f |= 4;
+        mp_mark->light_color = mp_light_color;
+        mp_mark->light_brightness = 0.5f;
+        mp_mark->light_fade_rate = 0.033333335f;
+        mp_mark->light_radius = 300.0f;
+        mp_mark->object_kind |= 4;
     }
 
     self->unk08 = 1;

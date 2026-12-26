@@ -41,12 +41,6 @@ struct Battle271330Object6
     FieldVec4A unk00;
 };
 
-struct Battle271330Object2
-{
-    u8 unk00[0x78];
-    Battle271330Object3* unk78[1];
-};
-
 struct Battle271330Object3
 {
     u8 unk00[0x294];
@@ -80,9 +74,9 @@ struct Battle271330Object10
  * @param battle Battle.
  * @return Actor list.
  */
-static inline Battle271330Object2* get_manager(BattleState* battle)
+static inline BattleCharacterManager* get_manager(BattleState* battle)
 {
-    return (Battle271330Object2*)battle->app->characters;
+    return battle->app->characters;
 }
 
 /**
@@ -99,7 +93,7 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
     bool hit;
     s32 i;
     Battle271330Object3* actor;
-    Battle271330Object2* characters;
+    BattleCharacterManager* characters;
     float radius = end->radius;
     float x = end->x;
 
@@ -146,7 +140,7 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
 
         for (i = 0; i < 0xB; i++)
         {
-            actor = characters->unk78[i];
+            actor = (Battle271330Object3*)characters->actors[i];
 
             if (actor != 0 && !battle_actor_is_down((BattleActor*)actor) && (s32)actor != self->unk20 && func_0046F370(actor->unk294, start, end))
             {
@@ -624,11 +618,11 @@ s32 follow_path_points(Battle271FE0Object* self, void* velocity, float speed, fl
     self->unk2c = climb_speed;
     self->unk30 = (s32)velocity;
 
-    if (g_battle->unk2c_bits.bit3 == 0)
+    if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
     {
-        g_battle->unk2c_bits.bit3 = 1;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
         step_path_on_scratchpad(self);
-        g_battle->unk2c_bits.bit3 = 0;
+        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -718,24 +712,6 @@ struct Battle272160Object
     BattleActor* unk78[1];
 };
 
-class Battle272160Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-};
-
 /**
  * @brief Move actors back that have left the stage or fallen through the ground.
  * @param self Character manager.
@@ -761,7 +737,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                 if (actor != 0 && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     position = actor->position;
-                    float min_x = stage->unk1b4;
+                    float min_x = stage->min_x;
 
                     if (position.x <= min_x)
                     {
@@ -769,7 +745,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                     }
                     else
                     {
-                        float max_x = stage->unk1b8;
+                        float max_x = stage->max_x;
 
                         if (!(position.x < max_x))
                         {
@@ -777,7 +753,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                         }
                     }
 
-                    float min_z = stage->unk1bc;
+                    float min_z = stage->min_z;
                     float z = position.z;
 
                     if (z <= min_z)
@@ -786,7 +762,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                     }
                     else
                     {
-                        float max_z = stage->unk1c0;
+                        float max_z = stage->max_z;
 
                         if (!(z < max_z))
                         {
@@ -809,7 +785,7 @@ void keep_actors_on_stage(Battle272160Object* self)
                         actor->velocity = no_velocity;
                     }
 
-                    ((Battle272160Object3*)actor->sound_emitter)->func_slot20(&actor->position);
+                    actor->sound_emitter->set_translation_vector((const LibVector4*)&actor->position);
                 }
             }
         }

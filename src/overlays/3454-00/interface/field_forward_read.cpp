@@ -482,42 +482,6 @@ bool read_field_files(Battle251B40Object* self)
     return false;
 }
 
-struct Battle255530Entry
-{
-    u8 unk00[0x18];
-};
-
-/** List object that loads eight files, with vtable D_15E9A0 in main data. */
-class BattleEndFileLoader : public LibListObject
-{
-public:
-    BattleEndFileLoader()
-    {
-    step = 0;
-    file_count = 0;
-    next_file = 0;
-    file_reader = (s32)g_battle->app->file_reader;
-    requested_files = (void*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
-    is_finished = 0;
-    has_all_memory = 0;
-    memset_guess(files, 0, sizeof(files));
-    }
-
-    virtual ~BattleEndFileLoader();
-
-    /** @brief Queue the requests, then wait until they have loaded. */
-    virtual void update();
-
-    Battle255530Entry files[8];
-    s32 step;
-    s32 file_count;
-    s32 next_file;
-    s32 file_reader;
-    void* requested_files;
-    u8 is_finished : 1;
-    u8 has_all_memory : 1;
-};
-
 /** @brief List the field's files, then read them until all are done. */
 void BattleEndFileLoader::update()
 {

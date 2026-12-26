@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_body_parts.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -35,7 +36,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-class Battle32CC80Object2;
 class Battle32CC80Object3;
 struct Battle32D070Object8;
 class Battle32D070Object9;
@@ -53,61 +53,6 @@ u32 func_0010DA50();
 struct Battle32CC80Object4
 {
     FieldVec4A unk00;
-};
-
-struct Battle32CC80Object
-{
-    u8 unk00[0x2FC0];
-    Battle32CC80Object2* unk2fb0[3];
-};
-
-class Battle32CC80Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    u8 unk04[0x21C];
-    float unk220;
-    float unk224;
-    float unk228;
-    float unk22c;
-    u8 unk230[16];
-    u8 unk240[16];
-    u8 unk250[16];
-    float unk260;
-    s32 unk264;
-    float unk268;
-    u8 unk26c[0x8];
-    s32 unk274;
-    float unk278;
-    float unk27c;
-    float unk280;
-    u8 unk284[0x4];
-    s8 unk288;
-    s8 unk289;
-    s8 unk28a;
-    u8 unk28b;
-    s8 unk28c;
-    s8 unk28d;
-    s8 unk28e;
-    s8 unk28f;
-    s8 unk290;
-    s8 unk291;
-    u8 unk292[0x2];
-    s32 unk294;
-    s32 unk298;
 };
 
 class Battle32CC80Object3
@@ -134,37 +79,13 @@ public:
 
 s32 func_00100E70(u32 size, s32 line, const char* file);
 
-struct Battle32CC80Layer
-{
-    FieldVec4A size;
-    FieldVec4A end_size;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    float unk38;
-    s32 unk3c;
-    u8 unk40[0x4];
-    u32 color;
-    u8 unk48[0x8];
-};
-
-struct Battle32CC80Particles
-{
-    Battle32CC80Layer layers[2];
-    FieldVec4A position;
-    s32 unkb0;
-    s16 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 /**
  * @brief Find the first empty slot of a list.
  * @param slots Slots to look through.
  * @param count Number of slots.
  * @return Index of the slot, or -1 when none is free.
  */
-static inline s32 find_free_slot(Battle32CC80Object2** slots, s32 count)
+static inline s32 find_free_slot(LibLight** slots, s32 count)
 {
     if (slots != 0)
     {
@@ -186,103 +107,103 @@ static inline s32 find_free_slot(Battle32CC80Object2** slots, s32 count)
  * @param position Place of both.
  * TODO: My guess is that this is the flash of a shot.
  */
-void func_0031E1F0(Battle32CC80Object* self, Battle32CC80Object4* position)
+void func_0031E1F0(BattleBelialActor* self, Battle32CC80Object4* position)
 {
     FieldVec4A size;
     FieldVec4A end_size;
-    Battle32CC80Particles particles;
+    BattleMultiWaveSettings particles;
     FieldVec4A light_position;
     clear_vector((LibVector4*)&size);
     clear_vector((LibVector4*)&end_size);
     size.x = size.y = 500.0f;
     end_size.x = end_size.y = 1000.0f;
-    particles.layers[0].unk38 = 200.0f;
-    particles.layers[0].unk30 = -400.0f;
-    particles.layers[1].unk30 = -400.0f;
-    particles.layers[0].color = 0x80808080;
-    particles.layers[0].unk34 = -250.0f;
-    particles.layers[1].unk34 = -250.0f;
-    particles.layers[0].unk3c = 0;
-    particles.layers[1].unk38 = 0.0f;
-    particles.layers[1].unk3c = 0;
-    particles.layers[1].color = 0;
-    particles.layers[0].size = size;
-    particles.layers[0].end_size = end_size;
+    particles.rings[0].radius = 200.0f;
+    particles.rings[0].alpha_speed = -400.0f;
+    particles.rings[1].alpha_speed = -400.0f;
+    particles.rings[0].color = 0x80808080;
+    particles.rings[0].alpha_acceleration = -250.0f;
+    particles.rings[1].alpha_acceleration = -250.0f;
+    particles.rings[0].height = 0;
+    particles.rings[1].radius = 0.0f;
+    particles.rings[1].height = 0;
+    particles.rings[1].color = 0;
+    particles.rings[0].velocity = size;
+    particles.rings[0].acceleration = end_size;
     size.x = size.y = 500.0f;
     end_size.x = end_size.y = 1000.0f;
-    particles.layers[1].size = size;
-    particles.layers[1].end_size = end_size;
+    particles.rings[1].velocity = size;
+    particles.rings[1].acceleration = end_size;
     particles.position = position->unk00;
     particles.position.y = -15.0f;
-    particles.unkb0 = 36;
-    particles.unkb4 = -1;
-    particles.unkb8 = 0;
-    particles.unkbc = 0;
-    (s32) battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
-    s32 free_index = find_free_slot(self->unk2fb0, 3);
+    particles.segment_count = 36;
+    particles.texture_region = -1;
+    particles.end_mode = 0;
+    particles.end_limit = 0;
+    (s32) battle_create_multi_wave(&particles, 1, 0);
+    s32 free_index = find_free_slot(self->lights, 3);
 
     if (free_index >= 0)
     {
-        Battle32CC80Object2* light = (Battle32CC80Object2*)new (562, D_3E7598) LibLight;
+        LibLight* light = new (562, D_3E7598) LibLight;
 
         if (light != 0)
         {
-            self->unk2fb0[free_index] = light;
+            self->lights[free_index] = light;
             light_position = position->unk00;
             light_position.y -= 30.0f;
-            light->func_slot20(&light_position);
-            light->unk294 = 5;
-            light->unk28b = 2;
+            light->set_translation_vector((const LibVector4*)&light_position);
+            light->kind = 5;
+            light->falloff = 2;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float light_range = light->unk27c;
-                float light_distance = light->unk268;
-                light->unk280 = light_distance * light_distance / (light_range * light_range);
+                float light_range = light->cutoff_distance;
+                float light_distance = light->range;
+                light->cutoff_attenuation = light_distance * light_distance / (light_range * light_range);
                 break;
             }
 
-            light->unk220 = 1.0f;
-            light->unk224 = 1.0f;
-            light->unk228 = 0.5f;
-            light->unk22c = 1.0f;
-            light->unk268 = 220.0f;
+            light->color.x = 1.0f;
+            light->color.y = 1.0f;
+            light->color.z = 0.5f;
+            light->color.w = 1.0f;
+            light->range = 220.0f;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float light_range2 = light->unk27c;
-                float light_distance2 = light->unk268;
-                light->unk280 = light_distance2 * light_distance2 / (light_range2 * light_range2);
+                float light_range2 = light->cutoff_distance;
+                float light_distance2 = light->range;
+                light->cutoff_attenuation = light_distance2 * light_distance2 / (light_range2 * light_range2);
                 break;
             }
 
-            light->unk298 = 3;
+            light->mask = 3;
             light->unk289 = 1;
             light->unk288 = 1;
             light->unk28e = 1;
-            light->unk28d = 1;
-            light->unk27c = 550.0f;
+            light->has_cutoff = 1;
+            light->cutoff_distance = 550.0f;
 
-            switch (light->unk28b)
+            switch (light->falloff)
             {
             case 0:
             case 1:
-                light->unk280 = light->unk268 / light->unk27c;
+                light->cutoff_attenuation = light->range / light->cutoff_distance;
                 break;
             case 2:
-                float light_range3 = light->unk27c;
-                float light_distance3 = light->unk268;
-                light->unk280 = light_distance3 * light_distance3 / (light_range3 * light_range3);
+                float light_range3 = light->cutoff_distance;
+                float light_distance3 = light->range;
+                light->cutoff_attenuation = light_distance3 * light_distance3 / (light_range3 * light_range3);
                 break;
             }
 
@@ -971,8 +892,8 @@ void BattleBelialActor::update_skill_1()
             shoot_belial_flight((Battle32D070Object8*)self, 6, 0x5DC, 1);
             shoot_belial_flight((Battle32D070Object8*)self, 7, 0x5DC, 1);
             resident_sound_play_at(g_sound, 0x1D0, self->unk268, 0, 0, 0x7F, 0);
-            func_0031E1F0((Battle32CC80Object*)self, (Battle32CC80Object4*)self->unk60);
-            func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)self->unk60, 0, 100.0f);
+            func_0031E1F0((BattleBelialActor*)self, (Battle32CC80Object4*)self->unk60);
+            func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)self->unk60, 0, 100.0f);
             self->unk570++;
         }
 
@@ -1097,8 +1018,8 @@ void BattleBelialActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 13)
     {
-        flag54b = 1;
-        flag54c = 1;
+        unk545_2 = 1;
+        aligns_to_model = 1;
     }
 
     for (s32 i = 0; i < 2; i++)
@@ -1118,7 +1039,7 @@ void BattleBelialActor::on_state_change(u8 new_state, u8 previous_state)
 /** @brief Update the enemy and fade its lights. */
 void BattleBelialActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8)
         {

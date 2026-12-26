@@ -13,6 +13,4 @@ class BattleVersusTimer;
  */
 void draw_versus_timer(Battle1FAC70Owner* self);
 
-s32 set_up_versus_timer(BattleVersusTimer* self);
-
 #endif

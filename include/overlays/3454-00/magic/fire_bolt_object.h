@@ -6,8 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 
 class Battle38C870Object3;
-struct Battle38C870Object9;
-
+class BattleLightMapModel;
 /** Battle object with vtable D_16C660 in main data. */
 class BattleFireBoltEffect : public BattleModelEffect
 {
@@ -33,7 +32,7 @@ public:
     FieldVec4A hit_position;
     void* glow;
     Battle38C870Object3* light;
-    Battle38C870Object9* unk238;
+    BattleLightMapModel* unk238;
     void* explosion;
     s32 explosion_data;
     s32 explosion_sequence;

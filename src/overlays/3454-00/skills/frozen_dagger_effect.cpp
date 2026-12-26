@@ -17,7 +17,6 @@ struct Battle2B8150Object3;
 struct Battle2B8150Object4;
 struct Battle2B8150Object5;
 class Battle2B8480Object5;
-struct Battle2B8480Object8;
 struct Battle39D770Object2;
 
 extern u8 D_15FD70[];
@@ -355,7 +354,7 @@ struct Battle2B8480Object9
 struct Battle2B8480Object7
 {
     u8 unk00[0x28];
-    Battle2B8480Object8* unk28;
+    BattlePeppitaActor* unk28;
     s32 unk2c;
     BattleIndexedData* unk30;
     Battle2B8480Object9 unk34[1];
@@ -429,14 +428,6 @@ public:
     float unk26c;
 };
 
-struct Battle2B8480Object8
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[1];
-};
-
 struct Battle2B8480Object4
 {
     FieldVec4A unk00;
@@ -494,7 +485,7 @@ public:
     s32 unk2a8;
     u8 unk2ac[0x88];
     s32 unk334;
-    Battle2B8480Object8* unk338;
+    BattlePeppitaActor* unk338;
     u8 unk33c[0x1C];
     s32 unk358;
     s32 unk35c;
@@ -529,7 +520,7 @@ struct Battle2B8480Object5Layout
     void* unk2a8;
     u8 unk2ac[0x88];
     s32 unk334;
-    Battle2B8480Object8* unk338;
+    BattlePeppitaActor* unk338;
     u8 unk33c[0x1C];
     s32 unk358;
     s32 unk35c;
@@ -698,9 +689,9 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
     }
 
     self->unk54 = splinters;
-    position = self->unk28->unk60;
+    position = self->unk28->position;
     position.y -= 150.0f;
-    rotation = (Battle2B8480Object4*)self->unk28->unk90;
+    rotation = (Battle2B8480Object4*)&self->unk28->rotation;
     func_004CCBE0(rotation, &forward);
     float side = forward.z;
     float front = -forward.x;

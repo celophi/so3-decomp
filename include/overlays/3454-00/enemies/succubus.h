@@ -45,6 +45,24 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2);
 
+    /**
+     * @brief Load the flight and make its hits silent.
+     * @param model_data Model file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    u8 func_003C9A00(void* model_data, s32 shape_data, s32 owns_shape_data);
+
+    /**
+     * @brief Load the shot and look up its spinning node and its animated part.
+     * @param model_data Model file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the shot.
+     * @return Whether loading worked.
+     */
+    s32 load_succubus_shot(void* model_data, s32 shape_data, s32 owns_shape_data);
+
     s32 spinning_node;
     Battle36B3F0Object3* scrolling_part;
     float scroll_time;
@@ -75,6 +93,8 @@ public:
 
     virtual void update_special_attack_1();
 
+    void* create_succubus_effect(Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent, Battle36B5B0Object6* handle, float duration);
+
     s32 variant;
     BattleObjectRef<BattleEffect> effect;
     BattleObjectRef<BattleGeneralAttack> attack;
@@ -86,8 +106,6 @@ public:
     float idle_skill_delay;
     u8 unk2ffc[0x4];
 };
-
-void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent, Battle36B5B0Object6* handle, float duration);
 
 /**
  * @brief Confuse every male character within a radius once, and show an effect on those it worked on.

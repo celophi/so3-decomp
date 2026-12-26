@@ -1,5 +1,6 @@
 #include "overlays/3454-00/magic/fire_bolt.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
@@ -47,71 +48,6 @@ struct Battle38D680Object2
     BattleMagicScriptEffect unke0[4];
 };
 
-class Battle38D680Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
-struct Battle38D680Object7
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-};
-
 /**
  * @brief Shoot one to four bolts by the level of the spell. They leave the hand of the caster in different directions.
  * @param self Spell script.
@@ -120,17 +56,17 @@ void create_fire_bolts(Battle38D680Object2* self)
 {
     s32 shape_entry = battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)1);
     s32 shape_size = battle_get_indexed_entry((BattleIndexedData*)self->unkd8, (s32)2) - shape_entry;
-    Battle38D680Object* hand = (Battle38D680Object*)self->unk54->control_joint2;
+    LibTransform* hand = (LibTransform*)self->unk54->control_joint2;
 
-    if (hand->unk61 == 0)
+    if (hand->matrix_ready == 0)
     {
-        hand->func_slot60();
+        hand->update_transform_matrix();
     }
 
     FieldVec4A hand_position;
-    hand_position.x = hand->unk9c;
-    hand_position.y = hand->unkac;
-    hand_position.z = hand->unkbc;
+    hand_position.x = hand->transform.m[0][3];
+    hand_position.y = hand->transform.m[1][3];
+    hand_position.z = hand->transform.m[2][3];
     hand_position.w = 1.0f;
     u8 made_count = 0;
     s32 level = self->unk54->get_ability_mastery(1);
@@ -176,21 +112,21 @@ void create_fire_bolts(Battle38D680Object2* self)
         if (bolt != 0)
         {
             bolt->target = target_actor;
-            bolt->unk338 = self->unk54;
+            bolt->attacker = self->unk54;
             static_cast<BattleEffectOwner&>(*bolt).link_owner();
             bolt->attack_kind = 0;
             bolt->attack_index = 1;
 
             if (count == 1 || index == 3)
             {
-                bolt->rotation = ((Battle38D680Object7*)self->unk54->sound_emitter)->unk30;
+                bolt->rotation = *(FieldVec4A*)&((LibTransform*)self->unk54->sound_emitter)->orientation;
             }
             else
             {
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
                 FieldVec4A direction;
-                func_004CCBE0(&((Battle38D680Object7*)self->unk54->sound_emitter)->unk30, &direction);
+                func_004CCBE0((FieldVec4A*)&((LibTransform*)self->unk54->sound_emitter)->orientation, &direction);
 
                 if (index <= 1)
                 {
@@ -298,15 +234,6 @@ struct Battle38DB70Object8
     BattleMagicScriptEffect unke0[1];
 };
 
-struct Battle38DB70Object5
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    u8 unk20[0x10];
-    float unk30;
-    float unk34;
-    u8 unk38[0x8];
-};
 class Battle38DB70Object3
 {
 public:
@@ -448,67 +375,8 @@ public:
     u8 unk830[0xE0];
     FieldVec4A unk910;
     u8 unk920[0x50];
-    Battle38DB70Object5 unk970;
-    Battle38DB70Object5 unk9b0;
-};
-
-class Battle38DB70Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
+    BattleWaveMotion unk970;
+    BattleWaveMotion unk9b0;
 };
 
 struct Battle38DB70Object7
@@ -516,15 +384,6 @@ struct Battle38DB70Object7
     u8 unk00[0x1DD];
     u8 unk1dd;
 };
-
-static inline void set_shape(Battle38DB70Object5* shape, const FieldVec4A& size, const FieldVec4A& half_size)
-{
-    shape->unk00 = size;
-    vu0_scale_xyz(&shape->unk10, &half_size, 0.5f);
-    shape->unk30 = -500.0f;
-    shape->unk34 = -300.0f;
-    shape->unk34 *= 0.5f;
-}
 
 /**
  * @brief Run the spell Fire Bolt: shoot the bolts with a wave at the hand of the caster and end when all bolts are gone.
@@ -570,16 +429,16 @@ void update_fire_bolt_spell(Battle38DB70Object8* self)
                     set_shared_texture((Battle39B040Object2*)wave, 0x12, -1);
                     func_004CCBE0((void*)((s32)self->unk54->sound_emitter + 0x30), &direction);
                     wave->unk910 = direction;
-                    Battle38DB70Object4* hand = (Battle38DB70Object4*)self->unk54->control_joint2;
+                    LibTransform* hand = (LibTransform*)self->unk54->control_joint2;
 
-                    if (hand->unk61 == 0)
+                    if (hand->matrix_ready == 0)
                     {
-                        hand->func_slot60();
+                        hand->update_transform_matrix();
                     }
 
-                    position.x = hand->unk9c;
-                    position.y = hand->unkac;
-                    position.z = hand->unkbc;
+                    position.x = hand->transform.m[0][3];
+                    position.y = hand->transform.m[1][3];
+                    position.z = hand->transform.m[2][3];
                     position.w = 1.0f;
                     position.x += 20.0f * direction.x;
                     position.z += 20.0f * direction.z;
@@ -591,10 +450,10 @@ void update_fire_bolt_spell(Battle38DB70Object8* self)
                     size.x = size.y = 500.0f;
                     clear_vector((LibVector4*)&growth);
                     growth.x = growth.y = 200.0f;
-                    Battle38DB70Object5* start_shape = &wave->unk970;
-                    set_shape(start_shape, size, growth);
-                    Battle38DB70Object5* end_shape = &wave->unk9b0;
-                    set_shape(end_shape, size, growth);
+                    BattleWaveMotion* start_shape = &wave->unk970;
+                    start_shape->set(size, growth, -500.0f, -300.0f);
+                    BattleWaveMotion* end_shape = &wave->unk9b0;
+                    end_shape->set(size, growth, -500.0f, -300.0f);
                     bool was_added = 0;
 
                     if (wave->func_slot108(end_shape, start_shape) != 0)

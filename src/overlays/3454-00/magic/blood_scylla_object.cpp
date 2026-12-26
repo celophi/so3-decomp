@@ -90,9 +90,8 @@ public:
 
 /**
  * @brief Make the sparks that fly from the targets to a point 200 units above the effect.
- * @param self Effect to work on.
  */
-void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
+void BattleBloodScyllaEffect::create_blood_scylla_sparks()
 {
     Battle3923F0Object* sparks = (Battle3923F0Object*)func_00100AC0(0x10, 0);
 
@@ -105,9 +104,9 @@ void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
     {
         Battle3923F0Object5 settings;
         sparks->func_slot10(&settings);
-        settings.unk00 = self->position;
+        settings.unk00 = position;
         settings.unk00.y -= 200.0f;
-        self->drain_position = settings.unk00;
+        drain_position = settings.unk00;
         settings.unk14 = -0.5f;
         settings.unk88 = 0x40;
         settings.unk8c = 1.0f;
@@ -158,7 +157,7 @@ void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
         }
     }
 
-    self->sparks = (Battle392CD0Object*)sparks;
+    this->sparks = (Battle392CD0Object*)sparks;
 }
 
 struct Battle3925E0Object9
@@ -417,10 +416,10 @@ void BattleBloodScyllaEffect::update()
         self->unk36c = 3;
         void* caster = self->unk338;
 
-        if (!battle_actor_is_down((BattleActor*)caster) && !is_out_of_battle((const BattleObjectB84*)caster))
+        if (!((BattleActor*)caster)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)caster))
         {
-            lose_hp((BattleActor*)caster, -self->unk4c0, 1, 0, 0);
-            lose_mp((BattleActor*)caster, -self->unk4c4, 1, 0, 0);
+            ((BattleActor*)caster)->lose_hp(-self->unk4c0, 1, 0, 0);
+            ((BattleActor*)caster)->lose_mp(-self->unk4c4, 1, 0, 0);
         }
     }
 
@@ -430,7 +429,7 @@ void BattleBloodScyllaEffect::update()
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 145.0f))
         {
             self->unk36c = 1;
-            create_blood_scylla_sparks((BattleBloodScyllaEffect*)self);
+            ((BattleBloodScyllaEffect*)self)->create_blood_scylla_sparks();
         }
 
         break;
@@ -448,7 +447,7 @@ void BattleBloodScyllaEffect::update()
                 entry->unk04 = 30.0f;
                 BattleActor* target = entry->unk00;
 
-                if (!battle_actor_is_down(target) && !is_out_of_battle((const BattleObjectB84*)target))
+                if (!target->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)target))
                 {
                     offset = target->position;
                     offset.x -= center.x;
@@ -488,7 +487,7 @@ void BattleBloodScyllaEffect::update()
                         direction_z *= inverse_distance;
                         hit_position.x += direction_x * radius;
                         hit_position.z += direction_z * radius;
-                        battle_apply_attack_hit(self->unk338, target, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * self->unk390), 0,
+                        ((BattleActor*)self->unk338)->battle_apply_attack_hit(target, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * self->unk390), 0,
                                                 0);
                         s32 hp_damage = target->last_hp_damage;
 
@@ -525,10 +524,10 @@ void BattleBloodScyllaEffect::update()
             self->unk36c = 3;
             void* living_caster = self->unk338;
 
-            if (!battle_actor_is_down((BattleActor*)living_caster) && !is_out_of_battle((const BattleObjectB84*)living_caster))
+            if (!((BattleActor*)living_caster)->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)living_caster))
             {
-                lose_hp((BattleActor*)living_caster, -self->unk4c0, 1, 0, 0);
-                lose_mp((BattleActor*)living_caster, -self->unk4c4, 1, 0, 0);
+                ((BattleActor*)living_caster)->lose_hp(-self->unk4c0, 1, 0, 0);
+                ((BattleActor*)living_caster)->lose_mp(-self->unk4c4, 1, 0, 0);
                 void* effect_position = &self->unk60;
                 void* rotation = self->unk90;
                 settings.unk1c = 0;
@@ -579,7 +578,7 @@ void BattleBloodScyllaEffect::update()
 
         if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && are_sparks_done)
         {
-            release_effect_with_children((BattleBloodScyllaEffect*)self);
+            ((BattleBloodScyllaEffect*)self)->release_effect_with_children();
         }
 
         break;
@@ -605,7 +604,7 @@ static inline s32 collect_side(BattleBloodScyllaEffect* self, bool state)
     {
         void* actor = (target2->actors)[i];
 
-        if (actor != 0 && state == (battle_get_side((BattleActor*)actor, self->unk338) & 0xFF))
+        if (actor != 0 && state == (((BattleActor*)actor)->battle_get_side(self->attacker) & 0xFF))
         {
             entry->unk00 = (s32)actor;
             count++;
@@ -619,21 +618,20 @@ static inline s32 collect_side(BattleBloodScyllaEffect* self, bool state)
 
 /**
  * @brief Load the effect and list the actors of one side as its victims.
- * @param self Object to work on.
  * @param model_data Model file.
  * @param animation_data Animation file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Whether the effect frees the hit shape.
  * @return One if the effect was loaded, zero otherwise.
  */
-s32 load_blood_scylla(BattleBloodScyllaEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleBloodScyllaEffect::load_blood_scylla(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->victim_count = collect_side(self, (battle_get_side((BattleActor*)self->unk338, self->unk338) & 0xFF) == 0);
+    victim_count = collect_side(this, (((BattleActor*)attacker)->battle_get_side(attacker) & 0xFF) == 0);
     return 1;
 }
 

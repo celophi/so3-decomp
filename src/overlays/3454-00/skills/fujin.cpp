@@ -19,29 +19,27 @@
 
 /**
  * @brief Let the whirlwind end.
- * @param self Whirlwind effect.
  */
-void fade_out_fujin(BattleFujinEffect* self)
+void BattleFujinEffect::fade_out_fujin()
 {
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        self->state = 2;
-        self->advances_motion = 0;
+        state = 2;
+        advances_motion = 0;
     }
 
-    self->fade_timer += g_frame_ticks;
+    fade_timer += g_frame_ticks;
 }
 
 /**
  * @brief Hit an actor with the whirlwind. The hit has no origin.
- * @param self Whirlwind effect.
  * @param origin Unused.
  * @param contact_point Point of contact.
  * @param actor Actor that was hit.
  */
-void hit_actor_with_fujin(BattleEffect* self, s32 origin, void* contact_point, void* actor)
+void BattleEffect::hit_actor_with_fujin(s32 origin, void* contact_point, void* actor)
 {
-    battle_apply_attack_hit(self->unk338, actor, contact_point, self->attack_kind, self->attack_index, 0, self->power_rate * self->power, 0, 0);
+    ((BattleActor*)attacker)->battle_apply_attack_hit((BattleActor*)actor, (const FieldVec4A*)contact_point, attack_kind, attack_index, 0, power_rate * power, 0, 0);
 }
 
 /** @brief Find the two wind models and the three nodes that spin. */
@@ -160,16 +158,6 @@ public:
     float unk7d0;
 };
 
-class Battle2D01A0Object3
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /**
  * @brief Update the whirlwind: spin it around Nel and hit whoever touches it. When its time is up it stays where it is, gets wider and fades out.
  */
@@ -273,7 +261,7 @@ void BattleFujinEffect::update()
         hit_position = self->unk60;
         float height = self->unk338->height;
         hit_position.y -= 0.5f * height;
-        test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position, 3, 4);
+        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, 3, 4);
         float time = self->unk368 + g_frame_ticks;
         self->unk368 = time;
 
@@ -325,13 +313,13 @@ void BattleFujinEffect::update()
 
         break;
     default:
-        if (!has_live_particles((Battle3B5CC0Object7*)self->unk290))
+        if (!((BattleEffectOwner*)self->unk290)->has_live_particles())
         {
             self->unk39d = 1;
 
             if (self->unk481 != 0)
             {
-                ((Battle2D01A0Object3*)self->unk290)->func_slot0C();
+                ((BattleEffectOwner*)self->unk290)->release();
             }
         }
 
@@ -346,59 +334,58 @@ BattleFujinEffect::~BattleFujinEffect()
 
 /**
  * @brief Remove the whirlwind once it has finished and end the ability. When the battle is over it is faded out.
- * @param self Nel.
  */
-void update_active_fujin(BattleNelActor* self)
+void BattleNelActor::update_active_fujin()
 {
     if (g_battle->status->phase <= 4)
     {
-        Battle2CD5C0Object2* effect = self->fujin_effect.object;
+        BattleFujinEffect* effect = fujin_effect.object;
 
         if (effect != 0)
         {
-            if (effect->unk39d != 0)
+            if (effect->is_finished != 0)
             {
-                self->ability_active = 0;
-                self->unkcda = 0;
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->fujin_effect.pool, self->fujin_effect.slot);
-                void* sequencer = (void*)(s32)self->sequencer;
+                ability_active = 0;
+                has_placed_object = 0;
+                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, fujin_effect.pool, fujin_effect.slot);
+                void* sequencer = (void*)(s32)this->sequencer;
 
                 if (sequencer != 0)
                 {
                     schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-                    self->sequencer = 0;
+                    this->sequencer = 0;
                 }
             }
         }
         else
         {
-            self->ability_active = 0;
-            self->unkcda = 0;
-            void* leftover_sequencer = (void*)(s32)self->sequencer;
+            ability_active = 0;
+            has_placed_object = 0;
+            void* leftover_sequencer = (void*)(s32)this->sequencer;
 
             if (leftover_sequencer != 0)
             {
                 schedule_sequencer_release(g_battle->app->sequencers, leftover_sequencer, 3);
-                self->sequencer = 0;
+                this->sequencer = 0;
             }
         }
     }
     else
     {
-        Battle2CD5C0Object2* ending_effect = self->fujin_effect.object;
+        BattleFujinEffect* ending_effect = fujin_effect.object;
 
         if (ending_effect != 0)
         {
-            bool is_loaded = self->fujin_effect.is_registered();
+            bool is_loaded = fujin_effect.is_registered();
 
             if (is_loaded != 0)
             {
-                ending_effect->unk3a9 = 1;
-                ending_effect->unk360 = 0x3D124925;
-                ending_effect->unk481 = 1;
+                ending_effect->is_fading = 1;
+                ending_effect->fade_rate = 0.035714287f;
+                ending_effect->releases_itself = 1;
             }
 
-            self->fujin_effect.clear();
+            fujin_effect.clear();
         }
     }
 }
@@ -631,10 +618,10 @@ void update_fujin_skill(Battle2D07E0Object4* self)
     {
     case 0:
 
-        stop_nel_skill_effects((BattleNelActor*)self);
+        ((BattleNelActor*)self)->stop_nel_skill_effects();
         self->unkcd1 = 1;
         self->unkcda = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         void* old_sequencer = (void*)self->unkbb8;
 
         if (old_sequencer != 0)
@@ -643,7 +630,7 @@ void update_fujin_skill(Battle2D07E0Object4* self)
             self->unkbb8 = 0;
         }
 
-        void* ability_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        void* ability_data = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 5));
         Battle2D07E0Object2* made = (Battle2D07E0Object2*)new (0) BattleFujinEffect;
         Battle2D07E0Object2* effect = made;

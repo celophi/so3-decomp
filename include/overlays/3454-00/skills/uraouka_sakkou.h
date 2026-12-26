@@ -22,23 +22,10 @@ public:
 };
 
 /**
- * @brief Turn the attack like its owner and put it on the ground at one of the listed distances.
- * @param self Attack to place.
- * @param index Distance to use.
- */
-void place_uraouka_sakkou(BattleGeneralAttack* self, s32 index);
-
-/**
  * @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run.
  * @param self Attack effect.
  */
 void start_uraouka_sakkou_strikes(Battle2D0C20Object* self);
-
-/**
- * @brief Stop Uraouka Sakkou: end its sounds and fade the attack out.
- * @param self Nel.
- */
-void stop_uraouka_sakkou(BattleNelActor* self);
 
 /**
  * @brief Update Uraouka Sakkou.

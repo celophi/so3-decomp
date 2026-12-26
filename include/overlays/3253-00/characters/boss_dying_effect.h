@@ -20,17 +20,17 @@ public:
     BattleBossDyingEffect()
     {
         model_owner = 0;
-        unk488 = 0;
+        emitters = 0;
         eyes = 0;
         is_start_requested = 0;
         is_started = 0;
         shrinks_boss = 1;
-        unk4b0 = 0;
+        sequencer = 0;
         sequencer_data = 0;
         noise = 0;
         boss = 0;
         file = 0;
-        unk4a3 = 0;
+        is_finished = 0;
         is_release_allowed = 0;
     }
 
@@ -44,8 +44,8 @@ public:
 
     void* boss;
     void* model_owner;
-    s32 unk488;
-    s32 unk48c;
+    s32 emitters;
+    s32 emitter_count;
     s32 eyes;
     s32 eye_count;
     s32 file;
@@ -53,12 +53,12 @@ public:
     u8 is_start_requested;
     u8 is_started;
     u8 shrinks_boss;
-    u8 unk4a3;
+    u8 is_finished;
     u8 is_release_allowed;
     u8 unk4a5[0x3];
     float shrink_time;
     s32 sequencer_data;
-    Battle26FA20Object* unk4b0;
+    Battle26FA20Object* sequencer;
     u8 unk4b4[0xC];
 };
 

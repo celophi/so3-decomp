@@ -25,6 +25,48 @@ public:
 
     virtual void update_ability();
 
+    /**
+     * @brief Stop the running ability when Peppita changes her state.
+     * @param new_state State to enter.
+     * @param previous_state State to leave.
+     */
+    void change_peppita_state(u8 new_state, s32 previous_state);
+
+    /** @brief Update the ability in which Peppita hits in two phases of one motion. The second phase throws the target far away. */
+    void func_002BEFF0();
+
+    /**
+     * @brief Check whether the caught actor is still at the end of the cord and can be hit.
+     * @return Nonzero if it is still caught.
+     */
+    s32 is_lure_target_caught();
+
+    /** @brief Give up on the caught actor and start to pull the cord back. */
+    void retract_beyond_lure();
+
+    /** @brief Turn a close attack into its counter version when the target faces Peppita and is attacking. She cannot be hit for a while then. */
+    void start_peppita_counter();
+
+    /** @brief Stop the ability and throw its weapon away. */
+    void stop_dream_combo();
+
+    /** @brief Stop the ability and let the fairy leave at its next exit time. */
+    void stop_fairy_arts();
+
+    /** @brief Stop the dance and the effects on everybody it works on. */
+    void stop_souffle_dance();
+
+    /**
+     * @brief Update the ability that throws a cord at the target.
+     *
+     * The cord stretches for 8 ticks. An actor it catches is either pulled to Peppita, or she pulls herself to it and hits it. Without a catch the cord comes back.
+     *
+     */
+    void update_beyond_lure_skill();
+
+    /** @brief Update the ability that hits the target with a blast. From level 4 on it also hits other opponents near the target. */
+    void update_doqun_blast();
+
     BattleEffectHandle<BattleEffect> ability_effect;
     u8 unk2ecc[0x24];
     FieldVec4A pull_position;
@@ -45,12 +87,6 @@ public:
  * @param actor Peppita.
  */
 void update_peppita_long_light_attack(void* actor);
-
-/**
- * @brief Turn a close attack into its counter version when the target faces Peppita and is attacking. She cannot be hit for a while then.
- * @param self Peppita.
- */
-void start_peppita_counter(BattlePeppitaActor* self);
 
 void* func_002BAB50(Battle2BAB50Object* self);
 

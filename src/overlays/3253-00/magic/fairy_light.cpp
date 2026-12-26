@@ -11,7 +11,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
-class Battle38E0A0Object4;
 class BattleEffect;
 
 class BattleEnemyActor;
@@ -159,20 +158,20 @@ BattleFairyLightEffect::~BattleFairyLightEffect()
         unk4a0 = 0;
     }
 
-    Battle38E0A0Object4* target2 = light;
+    LibLight* target2 = light;
 
     if (target2 != 0)
     {
-        target2->func_slot10();
+        target2->destroy();
         light = 0;
     }
 
-    void* value490 = unk490;
+    void* value490 = sequencer;
 
     if (value490 != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, value490, 0);
-        unk490 = 0;
+        sequencer = 0;
     }
 }
 
@@ -188,7 +187,7 @@ public:
 BattleFairyLightEffect::BattleFairyLightEffect()
 {
     state = 0;
-    unk490 = 0;
+    sequencer = 0;
     glow = 0;
     light = 0;
     unk4a0 = 0;
@@ -199,12 +198,6 @@ BattleFairyLightEffect::BattleFairyLightEffect()
     reset_trail_state((BattleResetFields69020*)curve);
     is_fading_in = 0;
 }
-
-struct Battle38F170Object7
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-};
 
 /**
  * @brief Set the four parts of a vector.
@@ -241,11 +234,11 @@ void create_fairy_lights(BattleMagicScript* self)
         if (effect != 0)
         {
             effect->target = target_actor;
-            effect->unk338 = self->caster;
+            effect->attacker = self->caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->attack_kind = 0;
             effect->attack_index = 3;
-            center = ((Battle38F170Object7*)target_actor->sound_emitter)->unk20;
+            center = *(FieldVec4A*)&target_actor->sound_emitter->translation;
             center.y -= target_actor->height;
             set_vector(&direction, 50.0f + 50.0f * battle_random_fraction(), -50.0f - 50.0f * battle_random_fraction(),
                        50.0f + 50.0f * battle_random_fraction(), 1.0f);
@@ -313,7 +306,7 @@ void create_fairy_lights(BattleMagicScript* self)
                         battle_show_debug_text(new (195, D_3E8ED8) BattleDebugText, D_3E8EF0);
                     }
 
-                    effect->unk490 = sequencer;
+                    effect->sequencer = sequencer;
                 }
             }
 
@@ -378,24 +371,24 @@ void update_fairy_light_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit != 0)
+            if (self->state.is_caster_free != 0)
             {
-                self->unkd6_bits.slows_in_air = 1;
+                self->state.is_finished = 1;
                 self->file_index = 0;
-                self->unkd6_bits.ignores_invincibility = 0;
+                self->state.is_running = 0;
             }
 
             break;
         }
 
-        if (self->unkd6_bits.overrides_silent_hit == 0)
+        if (self->state.is_caster_free == 0)
         {
             float time = self->timer + g_frame_ticks;
             self->timer = time;
 
             if (!(time < 60.0f))
             {
-                self->unkd6_bits.overrides_silent_hit = 1;
+                self->state.is_caster_free = 1;
             }
         }
     }

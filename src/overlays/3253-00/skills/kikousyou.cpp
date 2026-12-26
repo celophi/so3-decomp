@@ -87,8 +87,8 @@ void update_albel_kikousyou(BattleAlbelActor* self)
                     effect->waits_for_particles = 1;
                     effect->set_range(3, 0);
                     has_failed = 0;
-                    effect->unk290 = 4;
-                    effect->unk294 = slot;
+                    effect->pool = 4;
+                    effect->slot = slot;
                     self->skill_effect.pool = 4;
                     self->skill_effect.slot = slot;
                     self->skill_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 4, slot);
@@ -163,8 +163,8 @@ void update_albel_kikousyou(BattleAlbelActor* self)
                         if (slot >= 0)
                         {
                             has_failed = 0;
-                            shot->unk290 = 2;
-                            shot->unk294 = slot;
+                            shot->pool = 2;
+                            shot->slot = slot;
                         }
                     }
 

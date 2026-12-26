@@ -75,26 +75,25 @@ struct Battle2DE2C0Object
 
 /**
  * @brief Stop Might Discharge early. The effect only fades if the charge is not complete.
- * @param self Actor to work on.
  */
-void stop_cliff_might_discharge(BattleCliffActor* self)
+void BattleCliffActor::stop_cliff_might_discharge()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2DE2C0Object* effect = (Battle2DE2C0Object*)self->skill_effect.object;
+        Battle2DE2C0Object* effect = (Battle2DE2C0Object*)skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded && effect->unk36c == 0)
             {
@@ -110,12 +109,12 @@ void stop_cliff_might_discharge(BattleCliffActor* self)
                 effect->unk368 = 0.0f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }
 
@@ -333,7 +332,7 @@ void update_cliff_might_discharge(Battle2DE3D0Object3* self)
     {
     case 0:
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         void* old_sequencer = (void*)self->unkbb8;
 
@@ -343,7 +342,7 @@ void update_cliff_might_discharge(Battle2DE3D0Object3* self)
             self->unkbb8 = 0;
         }
 
-        void* data_or_effects = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, self->unkcdf)];
+        void* data_or_effects = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot(self->unkcdf)];
         self->unkbb8 = (s32)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)data_or_effects, 5));
         Battle2DE3D0Object* new_effect = (Battle2DE3D0Object*)new (0) BattleMightDischargeEffect;
         Battle2DE3D0Object* effect = new_effect;

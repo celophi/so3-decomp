@@ -6,7 +6,6 @@
 struct Battle3A5550Object3;
 struct Battle3A5C30Object2;
 class FieldVec4A;
-class FieldVec4A;
 struct FieldArgumentStore12;
 
 /**

@@ -93,65 +93,6 @@ struct Battle33DF60Object3
     u16 unk04;
 };
 
-class Battle33DF60Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 float func_004E8EE0(void* object0, const void* object1);
 
 void set_model_render_mode(BattleModelObject* self, u8 value);
@@ -187,23 +128,23 @@ void BattleGhostlyHagActor::update_skill_1()
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
         {
             clear_vector((LibVector4*)&color);
-            Battle33DF60Object4* bone = (Battle33DF60Object4*)func_004A0B70(self->unk50, D_3E76D8);
+            LibTransform* bone = (LibTransform*)func_004A0B70(self->unk50, D_3E76D8);
 
             if (bone == 0)
             {
                 func_115C20(200, D_3E76E0, 0x18A89, 0, 0, 0, 0);
             }
 
-            if (bone->unk61 == 0)
+            if (bone->matrix_ready == 0)
             {
-                bone->func_slot60();
+                bone->update_transform_matrix();
             }
 
             for (s32 i = 0; i < 4; i++)
             {
-                joint_position.x = bone->unk9c;
-                joint_position.y = bone->unkac;
-                joint_position.z = bone->unkbc;
+                joint_position.x = bone->transform.m[0][3];
+                joint_position.y = bone->transform.m[1][3];
+                joint_position.z = bone->transform.m[2][3];
                 joint_position.y -= 15.0f * i;
                 joint_position.w = 1.0f;
                 ball_offset.y = D_3DE020[i];
@@ -393,7 +334,7 @@ void BattleGhostlyHagActor::update_attack()
 /** @brief Update the hag like any other enemy. */
 void BattleGhostlyHagActor::update()
 {
-    if (flag546 != 0)
+    if (is_ready != 0)
     {
         update_enemy_actor((Battle27F800Object4*)this);
     }

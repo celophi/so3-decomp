@@ -61,12 +61,6 @@ struct Battle315670Object3
     s32 unk960;
 };
 
-struct Battle315670Object4
-{
-    u8 unk00[0x78];
-    Battle315670Object5* unk78[1];
-};
-
 struct Battle315670Object5
 {
     u8 unk00[0x60];
@@ -93,11 +87,14 @@ struct Battle315670Object6Bits543
 struct Battle315670Object6
 {
     u8 unk00[0x543];
-    union
-    {
-        u8 unk543;
-        Battle315670Object6Bits543 unk543_bits;
-    };
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
 };
 
 class Battle315670Object10
@@ -152,16 +149,6 @@ public:
 };
 
 class Battle315670Object9
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
-class Battle315670Object11
 {
 public:
     u8 unk00[0x18];
@@ -252,12 +239,12 @@ void update_petrifying_gas(Battle315670Object12* self)
 
                     BattleState* battle = g_battle;
                     position = vortex->unk20;
-                    Battle315670Object4* characters = (Battle315670Object4*)battle->app->characters;
+                    BattleCharacterManager* characters = battle->app->characters;
                     s32 index2 = 0;
 
                     while (index2 < 0xB)
                     {
-                        Battle315670Object5* actor = characters->unk78[index2];
+                        Battle315670Object5* actor = (Battle315670Object5*)characters->actors[index2];
 
                         if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && self->unk68[index2] <= 0.0f &&
                             !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
@@ -274,10 +261,10 @@ void update_petrifying_gas(Battle315670Object12* self)
                             hit_position.x += x * radius;
                             hit_position.z += z * radius;
                             Battle315670Object6* owner = self->unk98;
-                            owner->unk543_bits.bit1 = 1;
-                            owner->unk543_bits.bit2 = 1;
+                            owner->overrides_silent_hit = 1;
+                            owner->silent_hit = 1;
                             battle_apply_attack_hit(owner, actor, &hit_position, 1, 0x12, 0, 0x100, 0, 0);
-                            owner->unk543_bits.bit1 = 0;
+                            owner->overrides_silent_hit = 0;
                             self->unk68[index2] = 45.0f;
                         }
 
@@ -347,7 +334,7 @@ void update_petrifying_gas(Battle315670Object12* self)
 
             Battle315670Object10* particles = self->unk94;
 
-            if (particles != 0 && has_live_particles((Battle3B5CC0Object7*)particles->unkd0))
+            if (particles != 0 && has_live_particles((BattleEffectOwner*)particles->unkd0))
             {
                 is_finished = 0;
             }
@@ -358,7 +345,7 @@ void update_petrifying_gas(Battle315670Object12* self)
 
                 if (particles2 != 0)
                 {
-                    ((Battle315670Object11*)particles2->unkd0)->func_slot0C();
+                    ((BattleModelSettings*)particles2->unkd0)->release();
                     self->unk94 = 0;
                 }
 

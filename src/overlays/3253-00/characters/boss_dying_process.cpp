@@ -18,8 +18,6 @@ class BattleActor;
 class BattleEnemyActor;
 
 struct Battle1DF530Object;
-struct Battle2492C0Object6;
-struct Battle249620Object;
 struct Battle2584D0Object3;
 struct Battle258A30Object3;
 struct Battle258B00Object2;
@@ -461,8 +459,8 @@ void update_boss_dying_process(Battle26F220Object3* self)
             if (get_dying_effect_kind((BattleActor*)self->unk14) == 4)
             {
                 void* camera = g_battle->app->camera;
-                set_camera_actor((Battle249620Object*)camera, (s32)self->unk14);
-                set_camera_mode((Battle2492C0Object6*)camera, (s32)0xE, (s32)1);
+                set_camera_actor((BattleCamera*)camera, (s32)self->unk14);
+                set_camera_mode((BattleCamera*)camera, (s32)0xE, (s32)1);
                 gather_party_for_dying_boss((Battle26F0F0Object*)self);
             }
 
@@ -725,7 +723,7 @@ static inline void release_slot(Battle26FA20Object5* slots, Battle26FA20Object* 
 /** @brief Schedule the release of the effect's sequencer and free the lists of the boss model. */
 BattleBossDyingEffect::~BattleBossDyingEffect()
 {
-    Battle26FA20Object* sequencer = unk4b0;
+    Battle26FA20Object* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
@@ -734,12 +732,12 @@ BattleBossDyingEffect::~BattleBossDyingEffect()
 
     if (&model_owner != 0)
     {
-        void* emitters = (void*)unk488;
+        void* emitters = (void*)this->emitters;
 
         if (emitters != 0)
         {
             func_00100CB0(emitters);
-            unk488 = 0;
+            this->emitters = 0;
         }
 
         void* eyes = (void*)this->eyes;

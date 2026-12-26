@@ -33,7 +33,7 @@ public:
     {
         is_falling = 0;
         has_moved = 0;
-        unk47a = 0;
+        is_fading = 0;
     }
 
     virtual ~BattlePressBunny();
@@ -47,7 +47,7 @@ public:
     float fall_speed;
     u8 is_falling;
     u8 has_moved;
-    u8 unk47a;
+    u8 is_fading;
     u8 unk47b[0x5];
 };
 

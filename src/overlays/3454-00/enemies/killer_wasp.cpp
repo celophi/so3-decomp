@@ -43,11 +43,14 @@ public:
     u8 unk1f0[816];
     float unk520;
     u8 unk524[0x1E];
-    union
-    {
-    u8 unk542;
-    Battle344350Object4Bits542 unk542_bits;
-    };
+    u8 overrides_knockback_power : 1;
+    u8 overrides_knockback_resistance : 1;
+    u8 unk542_2 : 1;
+    u8 suppresses_hits : 1;
+    u8 renews_disable_2 : 1;
+    u8 is_changing_equipment : 1;
+    u8 renews_disable_4 : 1;
+    u8 is_updating_conditions : 1;
     u8 unk543[0x1E];
     u8 unk561;
     u8 unk562[0xE];
@@ -121,7 +124,7 @@ void BattleKillerWaspActor::update_attack()
     case 0:
         self->unk2f98 = 0;
         self->unk2f94 = 0;
-        self->unk542_bits.bit3 = 1;
+        self->suppresses_hits = 1;
         self->unk570++;
         break;
     case 1:
@@ -136,7 +139,7 @@ void BattleKillerWaspActor::update_attack()
             if (self->unk561 == 6)
             {
                 self->func_slot20(0x59, 0.0f, 0, 0);
-                self->unk542_bits.bit3 = 0;
+                self->suppresses_hits = 0;
                 self->unk570++;
             }
             else
@@ -153,7 +156,7 @@ void BattleKillerWaspActor::update_attack()
 
                 if (target_distance < 50.0f + (self->unk520 + self->unkb88->unk520))
                 {
-                    self->unk542_bits.bit3 = 0;
+                    self->suppresses_hits = 0;
                     u8 value5612 = self->unk561;
 
                     if (value5612 == 0)
@@ -170,7 +173,7 @@ void BattleKillerWaspActor::update_attack()
                 }
                 else
                 {
-                    self->unk542_bits.bit3 = 1;
+                    self->suppresses_hits = 1;
                     u8 value561 = self->unk561;
 
                     if (value561 == 0)
@@ -210,8 +213,7 @@ void BattleKillerWaspActor::update_attack()
             }
             else
             {
-                u8 unused = self->unk542;
-                self->unk542_bits.bit3 = 1;
+                self->suppresses_hits = 1;
                 self->func_slot20(90, 0.0f, 0, 0);
             }
 
@@ -240,11 +242,14 @@ struct Battle344740Object5
     u8 unka0[1152];
     float unk520;
     u8 unk524[0x20];
-    union
-    {
-    u8 unk544;
-    Battle344740Object5Bits544 unk544_bits;
-    };
+    u8 was_strengthened : 1;
+    u8 has_petrify_tint : 1;
+    u8 has_poison_tint : 1;
+    u8 has_freeze_tint : 1;
+    u8 slows_in_air : 1;
+    u8 is_ready : 1;
+    u8 touches_ground : 1;
+    u8 ignores_gravity : 1;
     u8 unk545[0x2A4F];
     Battle344740Object6* unk2f94;
     s32 unk2f98;
@@ -305,7 +310,7 @@ void BattleKillerWaspActor::update()
     FieldVec4A angles22;
     FieldVec4A angles3;
 
-    if (self->unk544_bits.bit5 != 0)
+    if (self->is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 

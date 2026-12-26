@@ -6,9 +6,7 @@
 class BattleBodyPart;
 struct Battle2AFB00Object10;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle2B0020Object2;
-struct Battle2B0140Object3;
 class BattleBodyPart;
 
 /**
@@ -46,6 +44,6 @@ void update_battle_motion(Battle2AFB00Object10* self, FieldVec4A* movement_out, 
 
 void* destroy_motion(Battle2B0020Object2* self, s16 flags);
 
-void* construct_motion(Battle2B0140Object3* self);
+void* construct_motion(BattleBodyPart* self);
 
 #endif

@@ -22,11 +22,6 @@ class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-class Battle353110Object;
-struct Battle353700Object3;
-struct Battle353700Object4;
-class Battle353700Object5;
-
 extern u8 D_3E1828[];
 
 struct Battle352EF0Object5
@@ -97,8 +92,6 @@ public:
     float unkbc;
 };
 
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Hit every character within 3 meters of the tail node once.
  * @param self Enemy that acts.
@@ -127,7 +120,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
     {
         BattleActor* actor = characters->actors[0];
 
-        if (actor != 0 && battle_get_side(actor, 0) == 0)
+        if (actor != 0 && actor->battle_get_side(0) == 0)
         {
             is_new = 1;
 
@@ -142,7 +135,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
                 }
             }
 
-            if (is_new && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 300.0f))
+            if (is_new && !actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, actor, 300.0f))
             {
                 float tail_y = tail_position.y;
                 float center_y = center.y;
@@ -162,7 +155,7 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
 
                 if (is_level)
                 {
-                    battle_apply_attack_hit(self, actor, &center, 1, 0x13, 0, 0x100, 0, 0);
+                    ((BattleActor*)self)->battle_apply_attack_hit(actor, &center, 1, 0x13, 0, 0x100, 0, 0);
                     self->unk2f90[self->unk2f9c] = actor;
                     self->unk2f9c++;
                 }
@@ -174,89 +167,26 @@ void hit_actors_near_scorpion_tail(Battle352EF0Object5* self)
     } while (i < 0xB);
 }
 
-struct Battle353110Object3 : public BattleEnemyActor
-{
-    u8 unk2f90[0x10];
-    Battle353110Object* unk2fa0;
-    s32 unk2fa4;
-    s32 unk2fa8;
-};
-
-class Battle353110Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    FieldVec4A unk70;
-    u8 unk80[0x10];
-    FieldVec4A unk90;
-    u8 unka0[0x30];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s32 unke8;
-    u8 unkec[0xF3];
-    s8 unk1df;
-};
-
 /**
  * @brief Start the effect and the sound at the tail node, if they are not running yet.
  * @param self Enemy that acts.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void start_scorpion_tail_effect(Battle353110Object3* self)
+void BattleScorpionActor::start_scorpion_tail_effect()
 {
     FieldVec4A scale;
     FieldVec4A position;
     FieldVec4A rotation;
 
-    if (self->unk2fa0 == 0 && g_battle->status->phase <= 4)
+    if ((BattleModelEffect*)this->effect == 0 && g_battle->status->phase <= 4)
     {
-        self->unk2fa8 = resident_sound_play_at(g_sound, 0x1EE, self->sound_emitter, 0, 0, 100, 0x5DC);
-        Battle353110Object* new_effect = (Battle353110Object*)new (0) BattleModelEffect;
-        Battle353110Object* effect = new_effect;
+        effect_sound = resident_sound_play_at(g_sound, 0x1EE, sound_emitter, 0, 0, 100, 0x5DC);
+        BattleModelEffect* new_effect = new (0) BattleModelEffect;
+        BattleModelEffect* effect = new_effect;
 
         if (effect != 0)
         {
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E3860);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3860);
 
             if (!node->matrix_ready)
             {
@@ -268,42 +198,39 @@ void start_scorpion_tail_effect(Battle353110Object3* self)
             position.z = node->transform.m[2][3];
             position.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, &node->transform);
-            effect->unk60 = position;
-            effect->unk90 = rotation;
-            self->unk2fa4 = 50;
+            effect->position = position;
+            effect->rotation = rotation;
+            effect_time = 50;
             bool has_failed = 1;
-            effect->unk1df = 1;
+            effect->ends_itself = 1;
             scale.x = 4.0f;
             scale.y = 4.0f;
             scale.z = 4.0f;
             scale.w = 1.0f;
-            effect->unk70 = scale;
+            effect->model_scale = scale;
 
-            if (effect->func_slot50(battle_get_indexed_entry(&self->effect_records, 0x11), 0, 0) & 0xFF)
+            if (effect->load((void*)battle_get_indexed_entry(&effect_records, 0x11), 0, 0) & 0xFF)
             {
                 s32 slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, effect, 1, 2);
 
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    effect->unkd0 = 2;
-                    effect->unkd4 = slot;
+                    effect->pool = 2;
+                    effect->slot = slot;
                 }
             }
 
             if (has_failed)
             {
-                if (effect != 0)
-                {
-                    effect->func_slot08(1);
-                }
+                delete effect;
 
                 effect = 0;
                 FlushCache(0);
             }
         }
 
-        self->unk2fa0 = effect;
+        this->effect = (BattleEffect*)effect;
     }
 }
 
@@ -318,7 +245,7 @@ void BattleScorpionActor::update_skill_2()
             resident_sound_play_at(g_sound, 0x1ED, sound_emitter, 0, 0, 0x7F, 0x5DC);
             BattleEffect* effect = this->effect;
             effect->unk1e9 = 1;
-            effect->unk1a0 = 0x3EAAAAAB;
+            effect->unk1a0 = 0.33333334f;
             this->effect = 0;
         }
 
@@ -331,7 +258,7 @@ void BattleScorpionActor::update_skill_2()
         if (!(battle_get_part_frame(&part_set) < 103.0f))
         {
             hit_count = 0;
-            start_scorpion_tail_effect((Battle353110Object3*)this);
+            start_scorpion_tail_effect();
             action_step++;
         }
 
@@ -385,11 +312,11 @@ void BattleScorpionActor::on_state_change(u8 new_state, u8 previous_state)
         resident_sound_play_at(g_sound, 0x1ED, sound_emitter, 0, 0, 0x7F, 0x5DC);
         BattleEffect* effect = this->effect;
         effect->unk1e9 = 1;
-        effect->unk1a0 = 0x3EAAAAAB;
+        effect->unk1a0 = 0.33333334f;
         this->effect = 0;
     }
 
-    reset_enemy_plan_on_state_change((BattleEnemyActor*)(Obj27E060*)this, new_state, previous_state);
+    ((BattleEnemyActor*)((Obj27E060*)this))->reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Update the scorpion and keep the tail effect on its node until its time is over. */
@@ -398,7 +325,7 @@ void BattleScorpionActor::update()
     FieldVec4A position;
     FieldVec4A rotation;
 
-    if (unk544_bits.is_countered != 0)
+    if (is_ready != 0)
     {
         BattleStatus* status = g_battle->status;
 
@@ -412,7 +339,7 @@ void BattleScorpionActor::update()
                 resident_sound_play_at(g_sound, 0x1ED, sound_emitter, 0, 0, 0x7F, 0x5DC);
                 BattleEffect* effect = this->effect;
                 effect->unk1e9 = 1;
-                effect->unk1a0 = 0x3EAAAAAB;
+                effect->unk1a0 = 0.33333334f;
                 this->effect = 0;
             }
             else

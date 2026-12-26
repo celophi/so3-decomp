@@ -366,8 +366,8 @@ void retract_beyond_lure(BattlePeppitaActor* self)
         if (is_loaded != 0)
         {
             set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
-            resume_motion((BattlePartSet*)&effect->part_set);
-            battle_set_part_frame((BattlePartSet*)&effect->part_set, 200.0f);
+            resume_motion(&effect->part_set);
+            battle_set_part_frame(&effect->part_set, 200.0f);
             effect->is_ending = 1;
         }
 
@@ -557,7 +557,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
         if (effect != 0)
         {
             effect->target = self->target;
-            effect->unk338 = self;
+            effect->attacker = self;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             s32 action = self->ability;
             effect->attack_kind = 2;
@@ -581,8 +581,8 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
 
                     if (slot >= 0)
                     {
-                        effect->unk290 = 4;
-                        effect->unk294 = slot;
+                        effect->pool = 4;
+                        effect->slot = slot;
                         failed = false;
                         set_motion_hold(&effect->part_set, 1);
                         self->ability_effect.pool = 4;
@@ -1061,18 +1061,18 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
                         z *= factor;
                         point.x += x * radius;
                         point.z += z * radius;
-                        self->unk541_bits.touches_ground = 1;
-                        self->unk542_bits.overrides_silent_hit = 1;
-                        self->unk542_bits.silent_hit = 1;
+                        self->overrides_knockback = 1;
+                        self->overrides_knockback_resistance = 1;
+                        self->overrides_down_chance = 1;
                         self->knockback_forward = 25.0f;
                         self->knockback_up = 20.0f;
                         self->knockback_resistance = (void*)0x20;
-                        self->unk5c8 = 0xFF;
+                        self->down_chance = 0xFF;
                         place = *position_of(self);
                         battle_apply_attack_hit(self, target, &point, 2, self->ability, &place, 0x100, 0, 0);
-                        self->unk541_bits.touches_ground = 0;
-                        self->unk542_bits.overrides_silent_hit = 0;
-                        self->unk542_bits.silent_hit = 0;
+                        self->overrides_knockback = 0;
+                        self->overrides_knockback_resistance = 0;
+                        self->overrides_down_chance = 0;
                         visible = false;
                     }
                 }
@@ -1213,7 +1213,7 @@ void hit_actor_with_beyond_lure(BattleBeyondLureEffect* self, void* origin, void
     set_attack_windows_enabled((Battle3C8350Object*)self, 0);
     self->hit_actor = (BattleActor*)hit_actor;
     self->has_hit = 1;
-    battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power, 0, 0);
+    battle_apply_attack_hit(self->attacker, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power, 0, 0);
 }
 
 struct Battle2BCB50Object
@@ -1226,7 +1226,7 @@ void BattleBeyondLureEffect::update()
 {
     FieldVec4A position;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         if (is_finished == 0)
         {
@@ -1255,12 +1255,12 @@ void BattleBeyondLureEffect::update()
                 if (!(is_motion_held((BattlePartSet*)part_set.parts) == 0) || battle_part_is_finished((BattlePartSet*)part_set.parts))
                 {
                     is_finished = 1;
-                    stop_effect_emitters(&unk290);
+                    stop_effect_emitters(&pool);
                     advances_motion = 0;
                 }
             }
         }
-        else if (!has_live_particles((Battle3B5CC0Object7*)&unk290))
+        else if (!has_live_particles((BattleEffectOwner*)&pool))
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -1278,7 +1278,7 @@ void BattleBeyondLureEffect::update()
  */
 s32 load_beyond_lure(BattleGeneralAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_general_attack((BattleGeneralAttack*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_general_attack(self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

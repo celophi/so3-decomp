@@ -9,7 +9,6 @@
 struct Battle32F6D0Object5;
 struct Battle32F6D0Object6;
 class FieldVec4A;
-class FieldVec4A;
 struct Battle32F6D0Object9;
 class BattleBreathObject;
 

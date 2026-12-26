@@ -99,9 +99,8 @@ struct Battle2E5640Params
 
 /**
  * @brief Create the particle emitter of the effect. It also shows what is drained from the victims.
- * @param self Effect to work on.
  */
-void create_makousen_particles(BattleMakousenEffect* self)
+void BattleMakousenEffect::create_makousen_particles()
 {
     Battle2E5640Object* emitter = (Battle2E5640Object*)func_00100AC0(0x10, 0);
 
@@ -114,9 +113,9 @@ void create_makousen_particles(BattleMakousenEffect* self)
     {
         Battle2E5640Params params;
         emitter->func_slot10(&params);
-        params.unk00 = self->position;
+        params.unk00 = position;
         params.unk00.y -= 150.0f;
-        self->particle_position = params.unk00;
+        particle_position = params.unk00;
         params.unk14 = -0.5f;
         params.unk88 = 0x40;
         params.unk20 = 112.0f;
@@ -171,7 +170,7 @@ void create_makousen_particles(BattleMakousenEffect* self)
         }
     }
 
-    self->emitter = (Battle2E5E60Object*)emitter;
+    this->emitter = (Battle2E5E60Object*)emitter;
 }
 
 struct Battle2E5850Object11
@@ -422,7 +421,7 @@ void BattleMakousenEffect::update()
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 60.0f))
             {
                 self->unk36c = 1;
-                create_makousen_particles((BattleMakousenEffect*)self);
+                ((BattleMakousenEffect*)self)->create_makousen_particles();
             }
 
             break;
@@ -447,7 +446,7 @@ void BattleMakousenEffect::update()
                         victim->unk04 = 35.0f;
                         BattleActor* actor = victim->unk00;
 
-                        if (!battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+                        if (!actor->battle_actor_is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             offset = actor->position;
                             offset.x -= center.x;
@@ -475,7 +474,7 @@ void BattleMakousenEffect::update()
                                 dz *= inverse_distance;
                                 hit_position.x += dx * radius;
                                 hit_position.z += dz * radius;
-                                battle_apply_attack_hit(self->unk338, actor, &hit_position, self->unk358, self->unk35c, &center,
+                                self->unk338->battle_apply_attack_hit(actor, &hit_position, self->unk358, self->unk35c, &center,
                                                         (s32)(self->unk394 * self->unk390), 0, 0);
                                 s32 hp_gain = actor->last_hp_damage;
 
@@ -516,8 +515,8 @@ void BattleMakousenEffect::update()
                                 }
                                 else
                                 {
-                                    lose_hp(self->unk338, hp_gain, 1, 0, 0);
-                                    lose_mp(self->unk338, mp_gain, 1, 0, 0);
+                                    self->unk338->lose_hp(hp_gain, 1, 0, 0);
+                                    self->unk338->lose_mp(mp_gain, 1, 0, 0);
                                 }
                             }
                         }
@@ -557,7 +556,7 @@ void BattleMakousenEffect::update()
                 has_ended = 1;
             }
 
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && !has_live_particles((Battle3B5CC0Object7*)self->unk290) && has_ended)
+            if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && !((BattleEffectOwner*)self->unk290)->has_live_particles() && has_ended)
             {
                 ((Battle2E5850Object7*)self->unk290)->func_slot0C();
             }
@@ -577,22 +576,21 @@ struct Battle2E5D70Object3
 
 /**
  * @brief Load the effect and list all actors it can drain.
- * @param self Effect to work on.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    bool side = (battle_get_side((BattleActor*)(Battle2B9CC0Object2*)self->unk338, (Battle2B9CC0Object2*)self->unk338) & 0xFF) == 0;
-    Battle2B9CC0Object2* victim = (Battle2B9CC0Object2*)&self->victims;
+    bool side = (((BattleActor*)((Battle2B9CC0Object2*)attacker))->battle_get_side((Battle2B9CC0Object2*)attacker) & 0xFF) == 0;
+    Battle2B9CC0Object2* victim = (Battle2B9CC0Object2*)&victims;
     s32 count = 0;
     s32 i;
     Battle2E5D70Object3* manager = (Battle2E5D70Object3*)g_battle->app->characters;
@@ -601,7 +599,7 @@ s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 anima
     {
         void* actor = (void*)(&manager->unk78)[i];
 
-        if (actor != 0 && side == (battle_get_side((BattleActor*)actor, (Battle2B9CC0Object2*)self->unk338) & 0xFF))
+        if (actor != 0 && side == (((BattleActor*)actor)->battle_get_side((Battle2B9CC0Object2*)attacker) & 0xFF))
         {
             victim->unk00 = (s32)actor;
             count++;
@@ -610,7 +608,7 @@ s32 load_makousen_effect(BattleMakousenEffect* self, void* model_data, s32 anima
         }
     }
 
-    self->victim_count = count;
+    victim_count = count;
     return 1;
 }
 
@@ -640,26 +638,25 @@ BattleMakousenEffect::~BattleMakousenEffect()
 
 /**
  * @brief Stop Makousen early and fade out its effect.
- * @param self Actor to work on.
  */
-void stop_albel_makousen(BattleAlbelActor* self)
+void BattleAlbelActor::stop_albel_makousen()
 {
-    self->ability_active = 0;
-    void* sequencer = (void*)(s32)self->sequencer;
+    ability_active = 0;
+    void* sequencer = (void*)(s32)this->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 3);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 6)
     {
-        BattleEffect* effect = self->skill_effect.object;
+        BattleEffect* effect = skill_effect.object;
 
         if (effect != 0)
         {
-            bool is_loaded = self->skill_effect.is_registered();
+            bool is_loaded = skill_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -667,11 +664,11 @@ void stop_albel_makousen(BattleAlbelActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.clear();
+            skill_effect.clear();
         }
     }
     else
     {
-        self->skill_effect.object = 0;
+        skill_effect.object = 0;
     }
 }

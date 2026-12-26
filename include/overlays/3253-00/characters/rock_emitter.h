@@ -11,10 +11,10 @@ struct Battle267990Owner;
 class Battle268550Object4;
 
 /** Battle effect with vtable D_15A750 in main data. */
-class BattleClass15F0C0 : public BattleEffect, public BattleClass15EEC0
+class BattleContactEffect : public BattleEffect, public BattleContactHandler
 {
 public:
-    virtual ~BattleClass15F0C0();
+    virtual ~BattleContactEffect();
 
     virtual void update();
 
@@ -26,7 +26,7 @@ public:
     u8 unk484[0xC];
     u8 contact_flags;
     u8 pad491[0x2F];
-    FieldVec4A unk4c0;
+    FieldVec4A velocity;
 };
 
 /**

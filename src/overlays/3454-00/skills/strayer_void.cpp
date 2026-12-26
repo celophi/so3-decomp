@@ -80,16 +80,17 @@ struct Battle2B64D0Object3
 struct Battle2B64D0Object9
 {
     u8 unk00[0x543];
-    union
-    {
-    u8 unk543;
-    BattleFlagBits unk543_bits;
-    };
+    u8 unk543_0 : 1;
+    u8 overrides_silent_hit : 1;
+    u8 silent_hit : 1;
+    u8 skips_push_turn : 1;
+    u8 has_attack_connected : 1;
+    u8 is_countered : 1;
+    u8 has_neck_joint : 1;
+    u8 is_strengthened : 1;
 };
 
 float func_004CE4C0(void* object0, const void* object1);
-
-float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
  * @brief Update the field of strikes.
@@ -172,7 +173,7 @@ void BattleStrayerVoidEffect::update()
             break;
         case 1:
             position = self->unk60;
-            s32 side = battle_get_side(self->unk334, self->unk338) & 0xFF;
+            s32 side = self->unk334->battle_get_side(self->unk338) & 0xFF;
 
             if (g_battle->status->phase <= 4)
             {
@@ -184,7 +185,7 @@ void BattleStrayerVoidEffect::update()
                 {
                     BattleActor* target = characters->actors[j];
 
-                    if (target != 0 && (side & 0xFF) == (battle_get_side(target, self->unk338) & 0xFF) && !battle_actor_is_down(target) &&
+                    if (target != 0 && (side & 0xFF) == (target->battle_get_side(self->unk338) & 0xFF) && !target->battle_actor_is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)target) && is_actor_in_range(&position, target, 1000.0f))
                     {
                         if (hit_timer->unk00 <= 0.0f && (func_0010CF80() & 0xFF) <= 0x12)
@@ -202,16 +203,16 @@ void BattleStrayerVoidEffect::update()
                             distance *= reach;
                             hit_point.x += offset.x * distance;
                             hit_point.z += offset.z * distance;
-                            self->unk338->unk543_bits.overrides_silent_hit = 1;
-                            self->unk338->unk543_bits.silent_hit = 1;
-                            battle_apply_attack_hit(self->unk338, target, &hit_point, self->unk358, self->unk35c, &hit_origin,
+                            self->unk338->overrides_silent_hit = 1;
+                            self->unk338->silent_hit = 1;
+                            ((BattleActor*)self->unk338)->battle_apply_attack_hit(target, &hit_point, self->unk358, self->unk35c, &hit_origin,
                                                     (s32)(self->unk394 * (32.0f + 32.0f * func_0010C8E0())), 0, 0);
-                            self->unk338->unk543_bits.overrides_silent_hit = 0;
+                            self->unk338->overrides_silent_hit = 0;
                         }
 
-                        if (!get_actor_disable_flags((BattleActor*)(Battle290B90Object*)target) && is_actor_invincible(target) == 0)
+                        if (!((BattleActor*)((Battle290B90Object*)target))->get_actor_disable_flags() && target->is_actor_invincible() == 0)
                         {
-                            func_002AA980(target);
+                            target->func_002AA980();
                         }
                     }
 
@@ -230,43 +231,40 @@ void BattleStrayerVoidEffect::update()
     }
 }
 
-void set_model_render_mode(BattleModelObject* self, u8 value);
-
 /**
  * @brief Stop the ability, fade its effect out and make Fayt visible again.
- * @param self Fayt.
  */
-void stop_strayer_void(BattleFaytActor* self)
+void BattleFaytActor::stop_strayer_void()
 {
-    self->ability_active = 0;
-    BattleSequencer* sequencer = self->sequencer;
+    ability_active = 0;
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
         sequencer->signal7 = 1;
     }
 
-    BattleSequencer* sequencer2 = self->sequencer;
+    BattleSequencer* sequencer2 = this->sequencer;
 
     if (sequencer2 != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer2, 0xC);
-        self->sequencer = 0;
+        this->sequencer = 0;
     }
 
     if (g_battle->status->phase <= 5)
     {
-        self->ability_effect.release(0.035714287f);
+        ability_effect.release(0.035714287f);
     }
     else
     {
-        self->ability_effect.object = 0;
+        ability_effect.object = 0;
     }
 
-    set_model_render_mode((BattleModelObject*)self, 0);
-    FieldVec4A color = self->scale;
+    set_model_render_mode(0);
+    FieldVec4A color = scale;
     color.w = 1.0f;
-    battle_effect_body_set_color((Battle270810Object6*)self, &color);
+    battle_effect_body_set_color((Battle270810Object6*)this, &color);
 }
 
 class Battle2B2050Object;
@@ -648,12 +646,12 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
     switch (self->unk570)
     {
     case 0:
-        end_enchant_weapon((BattleFaytActor*)self);
+        ((BattleFaytActor*)self)->end_enchant_weapon();
         self->unkcd1 = 1;
-        self->func_slot20(find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
+        self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
         self->unk570++;
         self->unk2ee8 = 0;
-        void* record = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+        void* record = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
         BattleSequencer* sequencer = self->unkbb8;
 
         if (sequencer != 0)
@@ -677,7 +675,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
             rotation = self->unk90;
             effect->unk90 = rotation;
             effect->unk399 = 0xD;
-            void* record2 = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+            void* record2 = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
             s32 source = battle_get_indexed_entry((BattleIndexedData*)record2, (s32)3);
             s32 copy = battle_copy_aligned(source, battle_get_indexed_entry((BattleIndexedData*)record2, (s32)4) - source);
             bool has_failed = 1;
@@ -729,7 +727,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
 
         break;
     case 2:
-        if (self->unk571 == 0 && check_chain_input((BattlePlayerActor*)self, (s32)0x1A, (s32)0, -100) != 0)
+        if (self->unk571 == 0 && ((BattlePlayerActor*)self)->check_chain_input((s32)0x1A, (s32)0, -100) != 0)
         {
             self->unk571 = 1;
         }
@@ -742,7 +740,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
         {
             self->unk2efc = 0.0f;
 
-            if (self->unk571 != 0 && pay_skill_step_fury((BattlePlayerActor*)self, (s32)0x1A, (s32)0, (s32)1) != 0)
+            if (self->unk571 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury((s32)0x1A, (s32)0, (s32)1) != 0)
             {
                 self->unk571 = 0;
             }
@@ -798,7 +796,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
 
         if (!(frame < 146.0f))
         {
-            set_model_render_mode((BattleModelObject*)self, (s32)2);
+            ((BattleModelObject*)self)->set_model_render_mode((s32)2);
             color = self->unk40;
             float frames_left = 151.0f - frame;
             frames_left = ee_max(frames_left, 0.0f);
@@ -861,7 +859,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
             Battle2B6A60Object6* target = self->unkb88;
             self->unkb88 = 0;
 
-            if (find_reachable_place((BattleActor*)self, &place, 1))
+            if (((BattleActor*)self)->find_reachable_place(&place, 1))
             {
                 self->unkb88 = target;
                 has_place = 1;
@@ -870,7 +868,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
             {
                 self->unkb88 = target;
 
-                if (find_reachable_place((BattleActor*)self, &place, 1))
+                if (((BattleActor*)self)->find_reachable_place(&place, 1))
                 {
                     has_place = 1;
                 }
@@ -901,7 +899,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
                 transform->unk20e_bits.bit0 = 1;
                 transform->unk20e_bits.bit1 = 0;
                 ee_transpose_matrix(transform->unk150, transform->unk90);
-                void* record3 = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
+                void* record3 = &self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)];
                 settings.unk1c = 0;
                 settings.unk18 = 0;
                 settings.unk10 = 0;
@@ -928,7 +926,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
 
         if (!(timer2 < 5.0f))
         {
-            set_model_render_mode((BattleModelObject*)self, (s32)0);
+            ((BattleModelObject*)self)->set_model_render_mode((s32)0);
             timer2 = 5.0f;
             self->unk570++;
         }
@@ -941,7 +939,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
     default:
         if (self->unk2ee8 == 0)
         {
-            update_player_action((BattleActor*)self);
+            ((BattleActor*)self)->update_player_action();
         }
 
         if (battle_part_is_finished((BattlePartSet*)self->unk1f0))

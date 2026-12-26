@@ -135,8 +135,8 @@ void BattleGravitationEffect::update()
                 shake.unk04 = 6.0f;
                 position = self->unk60;
                 start_battle_camera_shake((g_battle->app->camera), (FieldVec4A*)&shake, (FieldVec4A*)&position, 416.0f, 0.1f);
-                void* field_modifiers = (void*)g_battle->app->stage_holder->stage->unk178;
-                BattleClass16F490* modifier = (BattleClass16F490*)new (184, D_3E8B50) BattleClass16F490;
+                void* field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
+                BattleSinkingGround* modifier = (BattleSinkingGround*)new (184, D_3E8B50) BattleSinkingGround;
 
                 if (modifier != 0)
                 {
@@ -146,7 +146,7 @@ void BattleGravitationEffect::update()
                     modifier->unk28 = 50.0f;
                     modifier->unk2c = 20.0f;
                     modifier->unk54 = 2;
-                    add_field_modifier((Battle3B1590Object2*)field_modifiers, (Battle3B1590Object*)modifier);
+                    add_field_modifier((Battle3B1590Object2*)field_modifiers, (BattleFieldModifier*)modifier);
                 }
 
                 if (modifier == 0)
@@ -195,8 +195,8 @@ void BattleGravitationEffect::update()
 
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 320.0f))
             {
-                void* old_field_modifiers = (void*)g_battle->app->stage_holder->stage->unk178;
-                BattleClass16F470* end_modifier = (BattleClass16F470*)new (247, D_3E8B50) BattleClass16F470;
+                void* old_field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
+                BattleRisingGround* end_modifier = (BattleRisingGround*)new (247, D_3E8B50) BattleRisingGround;
 
                 if (end_modifier != 0)
                 {
@@ -206,7 +206,7 @@ void BattleGravitationEffect::update()
                     end_modifier->unk28 = 50.0f;
                     end_modifier->unk2c = 20.0f;
                     end_modifier->unk54 = 2;
-                    add_field_modifier((Battle3B1590Object2*)old_field_modifiers, (Battle3B1590Object*)end_modifier);
+                    add_field_modifier((Battle3B1590Object2*)old_field_modifiers, (BattleFieldModifier*)end_modifier);
                 }
 
                 if (end_modifier == 0)
@@ -241,7 +241,7 @@ s32 load_gravitation(BattleGravitationEffect* self, void* model_data, s32 animat
         return 0;
     }
 
-    s32 level = ((BattleActor*)self->unk338)->get_ability_mastery(0x18);
+    s32 level = ((BattleActor*)self->attacker)->get_ability_mastery(0x18);
 
     if (level < 0)
     {

@@ -395,36 +395,6 @@ void lob_grape_vine_seed(Battle33FF70Object8* self, FieldVec4A* position, void* 
     }
 }
 
-class Battle340310Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(void* object0, s32 value1);
-};
-
 struct Battle340310Object4
 {
     u8 unk00[0x10];
@@ -432,47 +402,46 @@ struct Battle340310Object4
 
 /**
  * @brief Let an attack come out of the ground under the target.
- * @param self Enemy.
  * @param down_chance Chance to knock the target down, or -1 for the normal one.
  * @param forward_knockback Knockback along the ground.
  * @param up_knockback Knockback into the air.
  * TODO: My guess is that the attack shows a root.
  */
-void create_grape_vine_root(BattleGrapeVineActor* self, s32 down_chance, float forward_knockback, float up_knockback)
+void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward_knockback, float up_knockback)
 {
     FieldVec4A root_position;
     Battle340310Object4 rotation;
     FieldVec4A root_angles;
-    root_position = self->target->position;
-    root_position.y = ((Battle340310Object5*)g_battle->app->stage_holder->stage)->func_slot38(&root_position, 0);
-    FieldVec4A* origin = &self->position;
+    root_position = target->position;
+    root_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&root_position, 0);
+    FieldVec4A* origin = &position;
     root_angles.y = atan2f(root_position.x - origin->x, root_position.z - origin->z);
     root_angles.w = 1.0f;
     root_angles.x = 0.0f;
     root_angles.z = 0.0f;
     lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&root_angles);
-    self->root_attack.object =
-        (BattleGeneralAttack*)battle_enemy_create_attack(self, (Battle27BF90Object6*)D_3E2030, 0, (Battle27BF90Object7*)&root_position,
-                                                         (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&self->root_attack.slot, 0.0f);
+    root_attack.object =
+        (BattleGeneralAttack*)battle_enemy_create_attack((Battle27BF90Object6*)D_3E2030, 0, (Battle27BF90Object7*)&root_position,
+                                                         (Battle27BF90Object8*)&rotation, 0, (Battle27BF90Object9*)&root_attack.slot, 0.0f);
 
-    BattleGeneralAttack* attack = self->root_attack.get();
+    BattleGeneralAttack* attack = root_attack.get();
 
     if (is_other_object(attack, 0) != 0)
     {
         attack->hit_interval = 3.4028235e+38f;
-        s32 window_index = add_attack_window((Battle3C8390Object2*)self->root_attack.object, 4, 0.0f, 3.4028235e38f);
+        s32 window_index = add_attack_window((Battle3C8390Object2*)root_attack.object, 4, 0.0f, 3.4028235e38f);
 
         if (down_chance != -1)
         {
-            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)self->root_attack.object, window_index, forward_knockback, up_knockback);
-            set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)self->root_attack.object, window_index, down_chance);
-            set_attack_window_knockback_power((IndexedRecordTableOwnertext_003C1A40*)self->root_attack.object, window_index, 0x20);
-            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)self->root_attack.object, window_index, 0);
-            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)self->root_attack.object, window_index, 0x18D);
+            set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, forward_knockback, up_knockback);
+            set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, down_chance);
+            set_attack_window_knockback_power((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, 0x20);
+            set_attack_window_knockback_resistance((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, 0);
+            set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)root_attack.object, window_index, 0x18D);
         }
 
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->unkf0, (Battle3BCBE0Object3*)&root_position, 0, 10.0f);
-        resident_sound_play_at(g_sound, 0x1B9, self->root_attack.object->sound_emitter, 0, 0, 0x7F, 0x5DC);
+        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&root_position, 0, 10.0f);
+        resident_sound_play_at(g_sound, 0x1B9, root_attack.object->sound_emitter, 0, 0, 0x7F, 0x5DC);
     }
 }
 
@@ -495,7 +464,7 @@ void BattleGrapeVineActor::update_skill_3()
     {
     case 0:
         D_3DD9F4[0] = 0x1C;
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DD9F0, &position,
+        effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3DD9F0, &position,
                                                                  &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
@@ -504,14 +473,14 @@ void BattleGrapeVineActor::update_skill_3()
 
         if (!(battle_get_part_frame(&part_set) < root_event->unk00))
         {
-            create_grape_vine_root(this, 0xFF, root_event->unk04, root_event->unk08);
+            create_grape_vine_root(0xFF, root_event->unk04, root_event->unk08);
             action_counter2++;
         }
 
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 class Battle340630Object3
@@ -640,7 +609,7 @@ void BattleGrapeVineActor::update_skill_2()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 class Battle340870Object3
@@ -781,7 +750,7 @@ void BattleGrapeVineActor::update_skill_1()
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run the special attack: play its effect. */
@@ -796,13 +765,13 @@ void BattleGrapeVineActor::update_special_attack_1()
     {
     case 0:
         ((s32*)D_3DD9F4)[0] = 0x1B;
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DD9F0, &position,
+        effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3DD9F0, &position,
                                                                  &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /** @brief Run the attacks: an effect, or an attack from the ground under the target. */
@@ -821,7 +790,7 @@ void BattleGrapeVineActor::update_attack()
         {
         case 0:
             ((s32*)D_3DD9F4)[0] = 0x1A;
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DD9F0, &position,
+            effect.object = (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3DD9F0, &position,
                                                                      &rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
@@ -836,7 +805,7 @@ void BattleGrapeVineActor::update_attack()
 
             if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
             {
-                create_grape_vine_root(this, -1, -1.0f, -1.0f);
+                create_grape_vine_root(-1, -1.0f, -1.0f);
                 action_step++;
             }
 
@@ -844,7 +813,7 @@ void BattleGrapeVineActor::update_attack()
         }
     }
 
-    battle_enemy_update_action(this);
+    battle_enemy_update_action();
 }
 
 /**
@@ -872,7 +841,7 @@ void BattleGrapeVineActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect.object = 0;
     }
 
-    reset_enemy_plan_on_state_change(this, new_state, previous_state);
+    reset_enemy_plan_on_state_change(new_state, previous_state);
 }
 
 /** @brief Pick the variant from the character number. */
