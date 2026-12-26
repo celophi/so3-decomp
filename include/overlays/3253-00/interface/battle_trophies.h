@@ -21,13 +21,6 @@ void refresh_party_item_effects(void* self);
 void refresh_item_factors(Battle230EA0Object4* self);
 
 /**
- * @brief Read the definition index from an item record.
- * @param record Item record.
- * @return The definition index.
- */
-u16 get_item_definition_index(ItemCreationAllocationRecord* record);
-
-/**
  * @brief Award the trophies that are still open, up to the limit of one battle.
  * @param self Trophy conditions.
  */

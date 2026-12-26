@@ -51,6 +51,7 @@ void update_sophia_efreet(BattleSophiaActor* self)
         {
             battle_show_debug_text(new (63, D_3E49E0) BattleDebugText, D_3E4A00);
         }
+
         start_magic_on_target(g_battle->app->magic, self->ability, self, (s32)self->target, resource_block, 0);
         break;
     default:

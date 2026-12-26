@@ -3058,16 +3058,6 @@ void check_win_trophies(BattleTrophies* self, BattleActor* actor)
 }
 
 /**
- * @brief Read the definition index from an item record.
- * @param record Item record.
- * @return The definition index.
- */
-u16 get_item_definition_index(ItemCreationAllocationRecord* record)
-{
-    return record->definition_index();
-}
-
-/**
  * @brief Read a character's level.
  * @param record Character record.
  * @return Level, or one for a failed checksum.

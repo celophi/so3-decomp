@@ -48,6 +48,7 @@ void update_sophia_blood_scylla(BattleSophiaActor* self)
         {
             battle_show_debug_text(new (63, D_3E4960) BattleDebugText, D_3E4980);
         }
+
         start_magic_on_target(g_battle->app->magic, self->ability, self, (s32)self->target, resource_block, 0);
         break;
     default:
