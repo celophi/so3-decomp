@@ -25,8 +25,12 @@ public:
     void* emitter;
     void* repeating_requests;
     s32 user_count;
+#ifndef SO3_BATTLE_3253
     float idle_time;
+#endif
+#ifndef SO3_BATTLE_3253
     u8 unk234[0xC];
+#endif
 };
 
 /** Battle object with vtable D_16E6C0 in main data. */
@@ -48,6 +52,14 @@ public:
         }
     }
 
+#ifdef SO3_BATTLE_3253
+    /**
+     * @brief Create the effect with room for a number of lights.
+     * @param count Number of lights.
+     */
+    BattleRootParticleObject(s32 count);
+#endif
+
     virtual ~BattleRootParticleObject();
 
     virtual void update();
@@ -61,7 +73,11 @@ public:
     float light_brightness;
     float light_fade_rate;
     float light_radius;
+#ifdef SO3_BATTLE_3253
+    s8 unk270;
+#else
     s32 unk270;
+#endif
     u8 unk274[0xC];
 };
 

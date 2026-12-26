@@ -198,11 +198,13 @@ public:
     /** @brief Clear the key storage, counts, modes and cached indices. */
     virtual void reset_state() = 0;
 
+#ifndef SO3_BATTLE_3253
     /**
      * @brief Return the number of keys the storage can hold.
      * @return Key capacity.
      */
     virtual s16 get_key_capacity() = 0;
+#endif
 };
 
 #endif

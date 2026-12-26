@@ -96,11 +96,17 @@ public:
 
     virtual s32 is_ability_active();
 
+#ifndef SO3_BATTLE_3253
     virtual s32 get_chain_bonus();
+#endif
 
+#ifndef SO3_BATTLE_3253
     virtual s32 get_chain_count();
+#endif
 
+#ifndef SO3_BATTLE_3253
     virtual void reset_chain();
+#endif
 
     virtual void refresh_equipment();
 
@@ -152,7 +158,9 @@ public:
     u8 is_control_known;
     u8 expected_cancel_buttons;
     u8 expected_chain_buttons;
+#ifndef SO3_BATTLE_3253
     u8 encoded_chain_bonus_copy;
+#endif
     u8 ability;
     u8 ability_slot;
     u8 used_ability_slot;
@@ -160,8 +168,12 @@ public:
     u8 buttons;
     u8 previous_buttons;
     u8 dodge_motion;
+#ifndef SO3_BATTLE_3253
     u8 encoded_chain_bonus;
+#endif
+#ifndef SO3_BATTLE_3253
     u8 chain_count;
+#endif
     s8 is_first_button_far;
     s8 is_second_button_far;
     s8 item_target_count;
@@ -169,24 +181,32 @@ public:
     u8 weapon_variant;
     s8 hp_cost_bonus;
     s8 mp_cost_bonus;
+#ifndef SO3_BATTLE_3253
     u8 unkcef[0x1];
+#endif
     s16 used_item_id;
     u16 item_effects[9];
     s32 item_targets[11];
     s32 used_item_flags;
     s32 used_item_flags2;
     s32 chain_flags;
+#ifndef SO3_BATTLE_3253
     u8 unkd3c[0x4];
+#endif
     FieldVec4A fixed_position;
     void* selected_target;
     s32 motion_file;
     LibCharacterEquipment* equipment;
     s32 ability_files[6];
+#ifndef SO3_BATTLE_3253
     s32 ability_file_allocations[6];
+#endif
     s32 slot_abilities[6];
     BattleIndexedData ability_data[6];
     s32 ready_slot;
+#ifndef SO3_BATTLE_3253
     s32 attack_slot;
+#endif
     s32 ready_action;
     void* dash_effect;
     s16 dash_effect_slot;
@@ -204,14 +224,20 @@ public:
     s32 damage_by_attacker[11];
     s32 hit_streak;
     s32 unk2e0c;
+#ifndef SO3_BATTLE_3253
     s32 largest_hp_damage;
+#endif
+#ifndef SO3_BATTLE_3253
     s32 largest_mp_damage;
+#endif
     u8 is_walking_to_evade;
     u8 is_planned_speed_known;
     u8 is_plan_running;
     u8 unk2e1b[0x1];
     u8 is_recovering_fury;
+#ifndef SO3_BATTLE_3253
     u8 plan_mode;
+#endif
     u8 is_evading;
     u8 prefers_side_dodge;
     u8 is_following_up;
@@ -219,20 +245,28 @@ public:
     u8 unk2e22;
     u8 continues_chain;
     u8 is_chain_decided;
+#ifndef SO3_BATTLE_3253
     u8 has_given_up_recovery;
+#endif
+#ifndef SO3_BATTLE_3253
     u8 unk2e26[0x2];
+#endif
     float approach_check_timer;
     float attack_check_timer;
     float support_check_timer;
     u8 unk2e34[0x4];
     float reaction_check_timer;
     float sight_range;
+#ifndef SO3_BATTLE_3253
     float plan_mode_time;
+#endif
     u8 plan;
     u8 plan_action;
     u8 unk2e46[0x2];
     void* plan_target;
+#ifndef SO3_BATTLE_3253
     s32 spell_target;
+#endif
     u8 active_plan;
     u8 active_plan_action;
     u8 unk2e52[0x2];

@@ -604,6 +604,24 @@ static inline void vu0_end_move_along_xyz(void* out)
         : "memory");
 }
 
+#ifdef SO3_BATTLE_3253
+/**
+ * @brief Second half of vu0_move_along_xyzw: vf1 plus vf2 times vf3, stored; the accumulator takes all four parts of vf1.
+ * @param out Aligned destination.
+ * @see VMADD in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); create_earth_grave_attack in 3253-00.
+ */
+static inline void vu0_end_move_along_xyzw(void* out)
+{
+    asm __volatile__(
+        "vmulaw.xyzw $ACC, $vf1, $vf0w\n"
+        "vmaddx.xyz $vf1, $vf2, $vf3x\n"
+        "sqc2       $vf1, 0x0(%0)\n"
+        :
+        : "r"(out)
+        : "memory");
+}
+#endif
+
 /**
  * @brief Subtract the xyz lanes of two vectors, loading the subtrahend first.
  * @param out Receives first - second; w comes from first.

@@ -142,6 +142,11 @@ public:
      */
     virtual s32 replace_texture(void* image, s32 index);
 
+#ifdef SO3_BATTLE_3253
+    virtual void build_packet(const void* matrix, void* context);
+
+    s32 unk820;
+#endif
     BattleModelTextureSet* texture_sets[8];
 };
 
@@ -375,7 +380,11 @@ public:
 
     FieldVec4A spin_velocity;
     FieldVec4A spin_acceleration;
+#ifdef SO3_BATTLE_3253
+    u8 unk970[0x94];
+#else
     u8 unk970[0x98];
+#endif
     s32 unka08;
     u8 unka0c[0x30];
     FieldVec4A* rings;
@@ -390,7 +399,11 @@ public:
     s8 follows_ground;
     s8 hides_next;
     s8 hits_actors;
+#ifdef SO3_BATTLE_3253
+    u8 unka5a[0xA];
+#else
     u8 unka5a[0x6];
+#endif
 };
 
 /** BattleBufferedModel with vtable D_16EA00 in main data. */
@@ -562,7 +575,12 @@ public:
         FieldVec4A zero;
         clear_vector((LibVector4*)&zero);
         *(FieldVec4A*)&base_color_factor = zero;
+#ifndef SO3_FIELD_1070
         update_combined_color_factor();
+#endif
+#ifdef SO3_BATTLE_3253
+        vu0_multiply_xyzw(&combined_color_factor, &base_color_factor, &color_modulation);
+#endif
         is_fading_in = 1;
     }
 

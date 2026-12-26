@@ -906,12 +906,21 @@ struct ItemCreationCategoryDefinition
     u32 base_price : 24;
     u32 unlimited_stock : 1;
     u32 sort_order : 10;
+#ifdef SO3_BATTLE_3253
+    u32 unk05_3 : 17;
+    u32 weapon_variant : 4;
+#else
     u32 unk05_3 : 7;
     u32 attack : 14;
+#endif
     u32 model_index : 10;
     u32 category : 3;
     u32 unk09_5 : 1;
+#ifdef SO3_BATTLE_3253
+    u32 unk09_6 : 4;
+#else
     u32 weapon_variant : 4;
+#endif
     u32 defense : 14;
     u32 agility : 14;
     u32 unk0d_6 : 8;

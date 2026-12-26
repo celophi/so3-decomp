@@ -1,0 +1,147 @@
+#ifndef SO3_OVERLAYS_3253_00_SKILLS_CANNON_SHIELD_OBJECT_H
+#define SO3_OVERLAYS_3253_00_SKILLS_CANNON_SHIELD_OBJECT_H
+
+#include "types.h"
+#include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_effect.h"
+#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_flight.h"
+#include "overlays/3454-00/battle_root_particle.h"
+#include "overlays/3253-00/characters/character_animation.h"
+
+class BattleCannonShieldEffect;
+class BattleCannonShieldMissile;
+class BattleClass170350;
+class BattleRogerActor;
+struct Battle2C74B0Object3;
+
+/** Battle object with vtable D_15BAF0 in main data. */
+class BattleCannonShieldMissile : public BattleGeneralFlight
+{
+public:
+    BattleCannonShieldMissile()
+    {
+        waypoint_timer = 0;
+        has_hit_ground = 0;
+    }
+
+    virtual ~BattleCannonShieldMissile();
+
+    virtual void on_hit_ground();
+
+    virtual void update_homing();
+
+    FieldVec4A waypoint;
+    float waypoint_timer;
+    u8 has_hit_ground;
+    u8 unk525[0xB];
+};
+
+/** Battle object with vtable D_15BB80 in main data. */
+class BattleCannonShieldEffect : public BattleEffect
+{
+public:
+    BattleCannonShieldEffect()
+    {
+        state = 0;
+        trail_particles = 0;
+        burst_effect = 0;
+
+        for (s32 i = 0; i < 9; i++)
+        {
+            missiles[i] = 0;
+        }
+    }
+
+    virtual ~BattleCannonShieldEffect();
+
+    virtual void update();
+
+    virtual void fade_out();
+
+    BattleRogerActor* caster;
+    s32 missile_model_data;
+    s32 missile_animation_data;
+    s32 missile_shape_data;
+    s32 missile_shape_size;
+    s32 burst_data;
+    s32 trail_data;
+    s32 explosion_model_data;
+    s32 explosion_animation_data;
+    s32 explosion_shape_data;
+    s32 explosion_shape_size;
+    BattleRootParticle* trail_particles;
+    BattleClass170350* burst_effect;
+    BattleCannonShieldMissile* missiles[9];
+    u8 unk4b8[0x8];
+};
+
+/** Battle object with vtable D_16A0E0 in main data. */
+class BattleClass170350 : public BattleModelEffect
+{
+public:
+    BattleClass170350()
+    {
+        bursts = 0;
+    }
+
+    virtual ~BattleClass170350();
+
+    virtual void update();
+
+    void* bursts;
+    u8 unk224[0xC];
+};
+
+/** Battle list node with vtable D_15B0C0 in main data. */
+class BattleClass15FA70 : public LibListSentinel
+{
+public:
+    BattleClass15FA70()
+    {
+        unk24 = 0;
+        unk30 = 0;
+        unk40 = 0;
+        unk4c = 0;
+    }
+
+    virtual ~BattleClass15FA70();
+
+    FieldVec4A unk10;
+    float unk20;
+    s32 unk24;
+    s32 unk28;
+    float unk2c;
+    s32 unk30;
+    s32 unk34;
+    float unk38;
+    float unk3c;
+    s32 unk40;
+    u8 unk44[0x8];
+    u8 unk4c;
+    u8 unk4d[0x3];
+};
+
+/**
+ * @brief Fire one missile from a node of the cannon. A lobbed missile goes up and comes down at a random place near the cannon, the others look for the target.
+ * @param self Cannon effect.
+ * @param node_name Name of the node the missile starts at.
+ * @param is_lobbed 1 for a lobbed missile.
+ * @return The missile, or null if it could not be made.
+ */
+BattleCannonShieldMissile* create_cannon_missile(BattleCannonShieldEffect* self, void* node_name, u8 is_lobbed);
+
+/**
+ * @brief Jump to a time of the motions of a part set.
+ * @param motions Part set to change.
+ * @param frame Time to jump to.
+ */
+void battle_set_part_frame(BattlePartSet* motions, float frame);
+
+/**
+ * @brief Stop Cannon Shield: release the sounds and skip the shots that are left.
+ * @param self Roger.
+ */
+void stop_cannon_shield(BattleRogerActor* self);
+
+#endif

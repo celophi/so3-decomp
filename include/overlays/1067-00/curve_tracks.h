@@ -437,7 +437,9 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 #endif
 
     /**
@@ -884,7 +886,9 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 #endif
 
     /**
@@ -1226,7 +1230,9 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 #endif
 
     /**
@@ -1503,7 +1509,9 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 #endif
 
     /**
@@ -1726,7 +1734,9 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 #endif
 
     /**
@@ -1950,7 +1960,9 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 #endif
 
     /**
@@ -2178,7 +2190,9 @@ public:
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
+#ifndef SO3_BATTLE_3253
     virtual s16 get_key_capacity();
+#endif
 #endif
 
     /**

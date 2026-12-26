@@ -46,6 +46,11 @@ class LibTransform;
 class LibShapeLines : public FieldGsRegisterTransform
 {
 public:
+#ifdef SO3_BATTLE_3253
+    /** @brief Start without shapes. */
+    LibShapeLines();
+#endif
+
     /**
      * @brief Create the lines for every shape of a resource.
      * @param resource Shape resource.

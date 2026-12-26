@@ -63,7 +63,11 @@ public:
     float unk1b8;
     float unk1bc;
     float unk1c0;
+#ifdef SO3_BATTLE_3253
+    u8 unk1c4[0x8];
+#else
     u8 unk1c4[0x28];
+#endif
     s32 dim_request_count;
     u8 is_ready;
     s8 is_dimmed;

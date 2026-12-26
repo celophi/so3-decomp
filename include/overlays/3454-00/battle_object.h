@@ -95,9 +95,15 @@ public:
     u8 model_registered;
     u8 pause_mask;
     u8 render_mode;
+#ifdef SO3_BATTLE_3253
+    u8 unk57[0x5];
+#else
     u8 unk57[0x1];
+#endif
     ResidentSoundEmitter* sound_emitter;
+#ifndef SO3_BATTLE_3253
     u8 unk5c[0x4];
+#endif
     FieldVec4A position;
     FieldVec4A model_scale;
     FieldVec4A unk80;

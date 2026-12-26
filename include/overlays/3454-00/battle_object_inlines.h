@@ -12,7 +12,9 @@ inline BattleRootParticle::BattleRootParticle()
     requests = 0;
     repeating_requests = 0;
     user_count = 0;
+#ifndef SO3_BATTLE_3253
     idle_time = 0;
+#endif
 }
 
 inline BattleSparkEmitter::BattleSparkEmitter()

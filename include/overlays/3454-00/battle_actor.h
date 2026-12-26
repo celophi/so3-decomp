@@ -98,17 +98,45 @@ public:
         BattleFlagBits unk544_bits;
     };
 
+#ifdef SO3_BATTLE_3253
+    u8 flag545;
+
+    u8 flag546;
+
+    u8 flag547;
+
+    u8 flag548;
+
+    u8 flag549;
+
+    u8 flag54a;
+
+    u8 flag54b;
+
+    u8 flag54c;
+
+    u8 flag54d;
+
+    u8 flag54e;
+
+    u8 flag54f;
+
+    u8 flag550;
+#else
     union
     {
         u8 unk545;
         BattleFlagBits unk545_bits;
     };
+#endif
 
+#ifndef SO3_BATTLE_3253
     union
     {
         u8 unk546;
         BattleFlagBits unk546_bits;
     };
+#endif
 
     union
     {
@@ -118,7 +146,11 @@ public:
 
     u8 are_feet_down[0x5];
     u8 was_foot_down;
+#ifdef SO3_BATTLE_3253
+    u8 were_feet_down[0x4];
+#else
     u8 were_feet_down[0x5];
+#endif
     u8 controller;
     u8 has_step_motions;
     u8 defeat_resistance;
@@ -158,7 +190,9 @@ public:
     s8 weight;
     s8 gauge_bonus;
     s8 echo_count;
+#ifndef SO3_BATTLE_3253
     u8 unk57f[0x1];
+#endif
     u16 survive_chance;
     s16 appearance_delay;
     s16 voice_set;
@@ -250,7 +284,9 @@ public:
     float freeze_timer;
     float silence_timer;
     float down_invincibility_timer;
+#ifndef SO3_BATTLE_3253
     float dodge_invincibility_cooldown;
+#endif
     float confusion_damage_timer;
     float poison_damage_timer;
     float approach_timer;
@@ -284,7 +320,11 @@ public:
     float battle_time;
     s32 delayed_damage_head;
     s32 delayed_damage_tail;
+#ifdef SO3_BATTLE_3253
+    u8 delayed_damage[0x284];
+#else
     u8 delayed_damage[0x288];
+#endif
     FieldVec4A turn_target_rotation;
     FieldVec4A turn_start_rotation;
     FieldVec4A previous_position;
@@ -394,11 +434,17 @@ public:
 
     virtual s32 is_ability_active();
 
+#ifndef SO3_BATTLE_3253
     virtual s32 get_chain_bonus();
+#endif
 
+#ifndef SO3_BATTLE_3253
     virtual s32 get_chain_count();
+#endif
 
+#ifndef SO3_BATTLE_3253
     virtual void reset_chain();
+#endif
 
     virtual void refresh_equipment();
 
@@ -444,7 +490,11 @@ public:
     u8 unkbc0[0xC];
     s32 blocking_actors;
     u8 unkbd0[0x28];
+#ifdef SO3_BATTLE_3253
+    BattleActionData* action_data[41];
+#else
     BattleActionData* action_data[36];
+#endif
     s32 voice_handles[2];
     u8 voice_index;
     u8 unkc91[0x3];
@@ -459,15 +509,30 @@ public:
     u8 places_on_ground;
     u8 unkcaf[0x1];
     s32 place_mode;
+#ifdef SO3_BATTLE_3253
+    u8 unkcb4[0x8];
+#else
     u8 unkcb4[0xC];
+#endif
 };
+
+class LibTransform;
+struct BattleIndexedData;
 
 /** First 0x24 bytes of BattleTriFunnelState: its data ahead of the vtable pointer. */
 struct BattleTriFunnelStateData
 {
+#ifdef SO3_BATTLE_3253
+    u8 departure_point[0x10];
+    BattleIndexedData* record;
+    LibTransform* weapon_node;
+    float attack_timer;
+    float duration;
+#else
     u8 unk00[0x18];
     float attack_timer;
     u8 unk1c[0x4];
+#endif
     u8 is_ending;
     u8 unk21[0x3];
 };

@@ -1173,6 +1173,42 @@
     {
       "source": "src/main/thread.cpp",
       "flags": ["-inline", "deferred"]
+    },
+    {
+      "source": "src/overlays/3253-00/init.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_system.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_interface.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_characters.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_skills.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_enemies.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_magic.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_effects.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/3253-00/battle_tutorial.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
     }
   ],
   "source": "tools/so3/build/probes/main.c",

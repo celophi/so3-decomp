@@ -51,7 +51,9 @@ public:
         interval_timer = 0.0f;
         pause_mask = 0;
         is_ending = 0;
+#ifndef SO3_BATTLE_3253
         is_released = 0;
+#endif
     }
 
     virtual ~BattleTimedEmitter()
@@ -81,9 +83,15 @@ public:
     float interval;
     float interval_timer;
     u8 pause_mask;
+#ifndef SO3_BATTLE_3253
     u8 is_released;
+#endif
     u8 is_ending;
+#ifdef SO3_BATTLE_3253
+    u8 unk2f[0x2];
+#else
     u8 unk2f[0x1];
+#endif
 };
 
 /** Second base of the battle objects that draw their image model, with vtable D_16E590. */
@@ -122,7 +130,9 @@ public:
         slot = -1;
         sound_handles = 0;
         sound_count = 0;
+#ifndef SO3_BATTLE_3253
         is_released = 0;
+#endif
     }
 
     virtual ~BattlePooledEffect();

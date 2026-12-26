@@ -28,7 +28,9 @@ public:
         unk29c = 0;
         unk2a0 = -1.0f;
         unk2a4 = 0;
+#ifndef SO3_BATTLE_3253
         unk2a5 = 0;
+#endif
     }
 
     void set_range(s32 value, float value2)

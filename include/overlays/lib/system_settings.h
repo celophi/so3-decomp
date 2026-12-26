@@ -135,6 +135,10 @@ struct LibChunkData
         func_00456D60(chunk);
     }
 
+    LibChunkData()
+    {
+    }
+
 #endif
     /**
      * @brief Find the first DTT chunk in a chunk list.
