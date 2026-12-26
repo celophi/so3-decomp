@@ -21,8 +21,6 @@ struct Battle221920Object2;
 struct Battle23DAE0Object6;
 class Battle265080Object;
 struct Battle266080Object2;
-struct Battle277AB0Object;
-
 /** The battle app's copies of the party's records and equipment. */
 struct BattlePartyRecords
 {
@@ -31,25 +29,12 @@ struct BattlePartyRecords
     void* equipment[3];
 };
 
-/** The battle setup's fields that place the party. */
-struct Battle1E8DE0Object8
-{
-    u8 unk00[0x50];
-    s16 member_count;
-    u8 unk52[0x4];
-    s16 member_file_counts[6];
-    s16 member_slots[43];
-    BattleData_18* app;
-    u8 unkbc[0x4];
-    LibBattleSetup* files;
-};
-
 /**
  * @brief Create the stage for the battle's place, then the actors of the party, the battle kernel, the menu, the
  *        trophies and the notices.
  * @param self Battle setup.
  */
-void create_stage_and_party(Battle1E8DE0Object8* self)
+void create_stage_and_party(BattleSetup* self)
 {
     BattleActor* actor;
     void* characters;
@@ -118,7 +103,7 @@ void create_stage_and_party(Battle1E8DE0Object8* self)
         {
             actor = (BattleActor*)create_party_actor(self, character_id);
             actor->record = ((BattlePartyRecords*)self->app)->records[member];
-            set_player_equipment((Battle277AB0Object*)actor, (LibCharacterEquipment*)((BattlePartyRecords*)self->app)->equipment[member]);
+            set_player_equipment((BattlePlayerActor*)actor, (LibCharacterEquipment*)((BattlePartyRecords*)self->app)->equipment[member]);
             register_battle_actor((Battle273350Object2*)characters, (BattleEnemyActor*)actor, 0);
             s32 file_count = 0;
 

@@ -22,12 +22,11 @@ struct Battle38C150Object9;
 class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
 struct Battle270410Object;
-struct Battle270480Object4;
 struct Battle270F90Object2;
 struct Battle2AEAA0Object;
 struct Battle389DD0Object11;
@@ -63,7 +62,7 @@ void find_gremlin_rabbit_joints(BattleEffect* self)
     if (model != 0)
     {
         self->position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C70);
-        self->body_joint = (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C78);
+        self->body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C78);
         self->BattleEffectBody::on_model_created();
     }
 }
@@ -88,7 +87,7 @@ public:
     u8 unk04[0x3C];
     FieldVec4A unk40;
     u8 unk50[0xC];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     u8 unk70[0x20];
     u8 unk90[352];
@@ -393,7 +392,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 vector4 = self->unk60;
                 vector5 = self->unk334->position;
                 vector6 = self->unk2b0;
-                turn_direction_by_yaw_pitch(&vector4, &vector5, (Battle3AE190Object*)&vector6, 0.06981317f, 0.0f);
+                turn_direction_by_yaw_pitch(&vector4, &vector5, (FieldVec4A*)&vector6, 0.06981317f, 0.0f);
                 self->unk2b0 = vector6;
                 clear_vector((LibVector4*)&vector7);
                 func_004E9850(&vector7, &vector6, 0.0f);
@@ -531,7 +530,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 {
                     if (!(scale12 < 45.0f))
                     {
-                        set_model_render_mode((Battle270480Object4*)self, 2);
+                        set_model_render_mode((BattleModelObject*)self, 2);
                         scale12 = 0.0f;
                         self->unk36e++;
                     }
@@ -802,7 +801,7 @@ void BattleClass16C580::on_model_created()
     if (model != 0)
     {
         position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C70);
-        body_joint = (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C78);
+        body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C78);
         this->BattleEffectBody::on_model_created();
     }
 }
@@ -827,7 +826,7 @@ public:
     u8 unk04[0x3C];
     FieldVec4A unk40;
     u8 unk50[0xC];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     u8 unk70[0x20];
     u8 unk90[352];
@@ -1160,7 +1159,7 @@ void BattleClass16C580::update()
                 vector4 = self->unk60;
                 vector5 = self->unk334->position;
                 vector6 = self->unk2b0;
-                turn_direction_by_yaw_pitch(&vector4, &vector5, (Battle3AE190Object*)&vector6, 0.06981317f, 0.0f);
+                turn_direction_by_yaw_pitch(&vector4, &vector5, (FieldVec4A*)&vector6, 0.06981317f, 0.0f);
                 self->unk2b0 = vector6;
 
                 if (self->unk49c == 1)
@@ -1332,7 +1331,7 @@ void BattleClass16C580::update()
                 {
                     if (!(scale10 < 45.0f))
                     {
-                        set_model_render_mode((Battle270480Object4*)self, 2);
+                        set_model_render_mode((BattleModelObject*)self, 2);
                         scale10 = 0.0f;
                         self->unk36e++;
                     }

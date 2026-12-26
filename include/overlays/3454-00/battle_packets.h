@@ -176,7 +176,8 @@ public:
 
     u8 step;
     u8 texture_step;
-    u8 pade2[0x6];
+    s8 unke2;
+    u8 pade3[0x5];
     void* texture_allocation;
     u8 padec[0x4];
     s64 sprite_tag;
@@ -245,13 +246,17 @@ public:
     virtual void set_default_draw_bucket();
 
     u8 step;
-    u8 pade1[0x7];
+    s8 unke1;
+    s8 unke2;
+    s8 unke3;
+    u8 pade4[0x4];
     u8 sprite_tag[16];
     u8 shaded_quad_tag[16];
     float x;
     float y;
     float slide_x;
-    u8 pad114[0xC];
+    s8 unk114;
+    u8 unk115[0xB];
 };
 
 /** Packet object with vtable D_15C230 in main data. */
@@ -758,7 +763,9 @@ public:
     LibListObject* prompt_label;
     u8 unk148[0x4];
     float pulse;
-    u8 pad150[0x44];
+    float unk150;
+    float unk154[8];
+    float unk174[8];
     LibListObject* screen_fade;
 };
 

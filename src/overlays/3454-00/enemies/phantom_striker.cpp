@@ -132,9 +132,8 @@ void hit_actors_around_phantom_striker(void* enemy, s32 hit_kind, s32 action, fl
     BattleState* battle = g_battle;
     center = self->unk60;
     characters = (Battle3634B0Object3*)battle->app->characters;
-    i = 0;
 
-    while (i < 0xB)
+    for (i = 0; i < 0xB; i++)
     {
         actor = characters->unk78[i];
 
@@ -142,50 +141,45 @@ void hit_actors_around_phantom_striker(void* enemy, s32 hit_kind, s32 action, fl
         {
             bool is_enabled = 1;
 
-            if (self->unk600[i] == 0)
+            if (self->unk600[i] != 0)
             {
-                if (is_enabled && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
-                {
-                    contact = actor->unk60;
-                    subtract_xyz(&contact, &contact, &center);
-
-                    float distance = vector_length(&contact);
-                    distance -= radius + actor->unk520;
-
-                    if (distance < 0.0f)
-                    {
-                        func_004CF5E0(&contact);
-                        float actor_radius = actor->unk520;
-                        contact.x *= actor_radius;
-                        contact.y *= actor_radius;
-                        contact.z *= actor_radius;
-                        contact.w *= actor_radius;
-                        unused_copy = contact;
-                        node = actor->unk28c;
-
-                        if (node->unk61 == 0)
-                        {
-                            node->func_slot60();
-                        }
-
-                        node_position.x = node->unk9c;
-                        node_position.y = node->unkac;
-                        node_position.z = node->unkbc;
-                        node_position.w = 1.0f;
-                        add_xyz(&contact, &contact, &node_position);
-                        battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
-                        self->unk600[i]++;
-                    }
-                }
-
-                goto block_11;
+                break;
             }
 
-            break;
-        }
+            if (is_enabled && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+            {
+                contact = actor->unk60;
+                subtract_xyz(&contact, &contact, &center);
 
-    block_11:
-        i++;
+                float distance = vector_length(&contact);
+                distance -= radius + actor->unk520;
+
+                if (distance < 0.0f)
+                {
+                    func_004CF5E0(&contact);
+                    float actor_radius = actor->unk520;
+                    contact.x *= actor_radius;
+                    contact.y *= actor_radius;
+                    contact.z *= actor_radius;
+                    contact.w *= actor_radius;
+                    unused_copy = contact;
+                    node = actor->unk28c;
+
+                    if (node->unk61 == 0)
+                    {
+                        node->func_slot60();
+                    }
+
+                    node_position.x = node->unk9c;
+                    node_position.y = node->unkac;
+                    node_position.z = node->unkbc;
+                    node_position.w = 1.0f;
+                    add_xyz(&contact, &contact, &node_position);
+                    battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
+                    self->unk600[i]++;
+                }
+            }
+        }
     }
 }
 
@@ -243,14 +237,6 @@ struct Battle3638F0Object3
     u16 unk04;
 };
 
-struct Battle3638F0Object5
-{
-    u8 unk00[0x350];
-    s32 unk350;
-    u8 unk354[0x29C];
-    s32 unk5f0;
-};
-
 struct Battle3638F0Object6
 {
     u8 unk00[0x2];
@@ -279,15 +265,7 @@ void BattlePhantomStrikerActor::update_skill_3()
                                                                                            (Battle27BF90Object7*)position, (Battle27BF90Object8*)rotation,
                                                                                            (s32)model, (Battle27BF90Object9*)&this->attack.slot, (float)0.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        void* attack = this->attack.object;
+        void* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -315,19 +293,19 @@ void BattlePhantomStrikerActor::update_skill_3()
             place.y += own_position->y;
             place.z += own_position->z;
             place.w = own_position->w;
-            Battle3638F0Object5* burst =
-                (Battle3638F0Object5*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1450, (s32)4, (Battle27BF90Object7*)&place,
+            BattleGeneralAttack* burst =
+                (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1450, (s32)4, (Battle27BF90Object7*)&place,
                                                                       (Battle27BF90Object8*)0, (s32)0, (Battle27BF90Object9*)0, (float)0.0f);
 
             if (burst != 0)
             {
                 Battle3638F0Object2* burst_action_data = (Battle3638F0Object2*)this->action_data[action];
-                set_attack_windows_enabled((Battle3C8350Object*)burst, 0);
-                burst->unk5f0 = 0;
+                set_attack_windows_enabled(burst, 0);
+                burst->window_count = 0;
                 Battle3638F0Object6* burst_timing = (Battle3638F0Object6*)burst_action_data->unk30;
                 add_attack_window((Battle3C8390Object2*)burst, (s8)4, (float)(u32)burst_timing->unk02, (float)(u32)burst_timing->unk04);
                 set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)burst, 0, burst_action_data->unk56);
-                burst->unk350 = 0x477FFF00;
+                burst->hit_interval = 65535.0f;
             }
 
             action_counter2++;
@@ -549,8 +527,8 @@ void BattlePhantomStrikerActor::update_skill_1()
             burst_position.w = 1.0f;
             clear_vector((LibVector4*)&burst_rotation);
             burst_rotation.w = 1.0f;
-            void* effect = (void*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E13F0, (Battle27BD10Object4*)&burst_position,
-                                                                 (Battle27BD10Object5*)&burst_rotation, 0, 0, 0.0f);
+            void* effect = (void*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E13F0, &burst_position,
+                                                                 &burst_rotation, 0, 0, 0.0f);
 
             if (effect != 0)
             {
@@ -700,15 +678,7 @@ void BattlePhantomStrikerActor::update_attack()
                 (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1400, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-            {
-                this->attack.slot = -1;
-                this->attack.serial = -1;
-                this->attack.pool = -1;
-                this->attack.object = 0;
-            }
-
-            BattleGeneralAttack* target = this->attack.object;
+            BattleGeneralAttack* target = this->attack.get();
 
             if (is_other_object(target, 0) != 0)
             {
@@ -746,15 +716,7 @@ void BattlePhantomStrikerActor::update_attack()
                 (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1410, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-            {
-                this->attack.slot = -1;
-                this->attack.serial = -1;
-                this->attack.pool = -1;
-                this->attack.object = 0;
-            }
-
-            BattleGeneralAttack* attack = this->attack.object;
+            BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
@@ -787,15 +749,7 @@ void BattlePhantomStrikerActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-    {
-        this->attack.slot = -1;
-        this->attack.serial = -1;
-        this->attack.pool = -1;
-        this->attack.object = 0;
-    }
-
-    BattleGeneralAttack* attack = this->attack.object;
+    BattleGeneralAttack* attack = this->attack.get();
 
     if (is_other_object(attack, 0) != 0)
     {
@@ -862,7 +816,7 @@ struct Battle364780Object3
     float unk3ec;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Return a number without its sign.
@@ -958,7 +912,7 @@ void BattlePhantomStrikerActor::update()
                     case 1:
                         if (opacity == 1.0f)
                         {
-                            set_model_render_mode((Battle270480Object4*)this, 2);
+                            set_model_render_mode((BattleModelObject*)this, 2);
                         }
 
                         float new_opacity = opacity - 0.04f * g_frame_ticks;
@@ -997,7 +951,7 @@ void BattlePhantomStrikerActor::update()
                         {
                             opacity = 1.0f;
                             this->vanish_step = 0;
-                            set_model_render_mode((Battle270480Object4*)this, 0);
+                            set_model_render_mode((BattleModelObject*)this, 0);
                         }
 
                         Battle364780Object3* shadow_part2 = this->shadow_part;

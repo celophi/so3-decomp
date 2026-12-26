@@ -3,8 +3,7 @@
 
 #include "types.h"
 
-struct Battle385070Object4;
-
-void create_press_effect(Battle385070Object4* self);
+class BattleMagicScript;
+void create_press_effect(BattleMagicScript* self);
 
 #endif

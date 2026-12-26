@@ -64,7 +64,7 @@ struct Battle3368F0Object
     float unk7d8;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /** @brief Move the shot through its steps and animate its color. */
 void BattleLesserDemonShot::update()
@@ -107,7 +107,7 @@ void BattleLesserDemonShot::update()
     case 1:
         if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
         {
-            set_model_render_mode((Battle270480Object4*)self, 2);
+            set_model_render_mode((BattleModelObject*)self, 2);
             self->unk4f4 = 1;
             self->unk510++;
         }
@@ -177,7 +177,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 class BattleLesserDemonActor;
@@ -1092,8 +1092,8 @@ void BattleLesserDemonActor::update_skill_1()
     {
     case 0:
         self->unk2fc0 =
-            (Battle337800Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5FA0, (Battle27BD10Object4*)self->unk60,
-                                                            (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fb4, (float)0.0f);
+            (Battle337800Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5FA0, (FieldVec4A*)self->unk60,
+                                                            (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fb4, (float)0.0f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fbc, self->unk2fb4, self->unk2fb8) == 0)
         {
@@ -1361,21 +1361,13 @@ void BattleLesserDemonActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 0xC)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
-        {
-            shot_slot = -1;
-            shot_serial = -1;
-            shot_pool = -1;
-            this->shot = 0;
-        }
-
-        shot = this->shot;
+        shot = this->shot.get();
 
         if (is_other_object(shot, 0) != 0)
         {
             shot->unk3a9 = 1;
             shot->unk360 = 0x3D124925;
-            this->shot = 0;
+            this->shot.object = 0;
         }
 
         skill_effect = this->skill_effect.get();

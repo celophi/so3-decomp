@@ -310,17 +310,6 @@ void hit_ground_with_novas_blaze_shot(Battle36F900Object2* self, s32 origin, voi
     self->func_slot88((s32)position);
 }
 
-struct Battle36FA00Object
-{
-    u8 unk00[0x290];
-    u8 unk290[269];
-    s8 unk39d;
-    u8 unk39e[0x15E];
-    s8 unk4fc;
-    u8 unk4fd[0x17];
-    s32 unk514;
-};
-
 /**
  * @brief Hit an actor. Only the first hit counts, but the shot flies on.
  * @param self Shot that hits.
@@ -328,13 +317,13 @@ struct Battle36FA00Object
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_novas_blaze_shot(Battle36FA00Object* self, s32 origin, void* point, void* hit_actor)
+void hit_actor_with_novas_blaze_shot(BattleNovasBlazeShot* self, s32 origin, void* point, void* hit_actor)
 {
     if (self->unk514 == 0)
     {
-        hit_actor_with_effect((Battle3B41F0Object2*)self->unk290, origin, (s32)point, (s32)hit_actor);
-        self->unk4fc = 1;
-        self->unk39d = 0;
+        hit_actor_with_effect((Battle3B41F0Object2*)&self->unk290, origin, (s32)point, (s32)hit_actor);
+        self->has_ended = 1;
+        self->is_finished = 0;
         self->unk514++;
     }
 }
@@ -364,25 +353,18 @@ void BattleLarvaCrabShot::update()
     func_003C8B30((Battle3C8B30Object4*)this);
 }
 
-struct Battle36FBC0Object
-{
-    u8 unk00[0x290];
-    u8 unk290[640];
-    float unk510;
-};
-
 /**
  * @brief Hit an object: show sparks, at most every 10 ticks.
  * @param self Shot that hits.
  * @param origin Unused.
  * @param point Position of the contact.
  */
-void hit_object_with_larva_crab_shot(Battle36FBC0Object* self, s32 origin, s32 point)
+void hit_object_with_larva_crab_shot(BattleLarvaCrabShot* self, s32 origin, s32 point)
 {
     if (self->unk510 <= 0.0f)
     {
         self->unk510 = 10.0f;
-        show_hit_flash((Battle3B3DF0Object*)self->unk290, (const FieldVec4A*)point);
+        show_hit_flash((Battle3B3DF0Object*)&self->unk290, (const FieldVec4A*)point);
     }
 }
 
@@ -644,17 +626,6 @@ void hit_ground_with_frey_shot(Battle36FDD0Object2* self, s32 origin, void* posi
     self->func_slot84((s32)position);
 }
 
-struct Battle36FEC0Object
-{
-    u8 unk00[0xD0];
-    u8 unkd0[269];
-    s8 unk1dd;
-    u8 unk1de[0xDE];
-    s8 unk2bc;
-    u8 unk2bd[0x17];
-    s32 unk2d4;
-};
-
 /**
  * @brief Hit an actor. Only the first hit counts, but the shot flies on.
  * @param self Shot that hits.
@@ -662,13 +633,13 @@ struct Battle36FEC0Object
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_frey_shot(Battle36FEC0Object* self, s32 origin, void* point, void* hit_actor)
+void hit_actor_with_frey_shot(BattleFreyShot* self, s32 origin, void* point, void* hit_actor)
 {
     if (self->unk2d4 == 0)
     {
-        hit_actor_with_effect((Battle3B41F0Object2*)self->unkd0, origin, (s32)point, (s32)hit_actor);
-        self->unk2bc = 1;
-        self->unk1dd = 0;
+        hit_actor_with_effect((Battle3B41F0Object2*)&self->unk290, origin, (s32)point, (s32)hit_actor);
+        self->has_ended = 1;
+        self->is_finished = 0;
         self->unk2d4++;
     }
 }
@@ -834,14 +805,6 @@ struct Battle3704C0Object4
     FieldVec4A unk00;
 };
 
-struct Battle3704C0Object
-{
-    u8 unk00[0x334];
-    s32 unk334;
-    u8 unk338[0x18];
-    float unk350;
-};
-
 /**
  * @brief Hit the ground: one kind explodes, the other stays there and turns into an attack of its own.
  * @param self Shot that landed.
@@ -875,18 +838,18 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, B
 
         if (g_battle->status->phase <= 4)
         {
-            Battle3704C0Object* attack = (Battle3704C0Object*)battle_enemy_create_attack((BattleEnemyActor*)owner, (Battle27BF90Object6*)D_3E3300, 0,
+            BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack((BattleEnemyActor*)owner, (Battle27BF90Object6*)D_3E3300, 0,
                                                                                          (Battle27BF90Object7*)&center, 0, 0, 0, 0.0f);
 
             if (attack != 0)
             {
                 start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack,
                                        (void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x40), 0);
-                attack->unk334 = opponent;
+                attack->target = (void*)opponent;
                 s32 window = add_attack_window((Battle3C8390Object2*)attack, 4, 10.0f, 50.0f);
                 set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, window, 0xFF);
                 set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, window, 20.0f, 25.0f);
-                attack->unk350 = 20.0f;
+                attack->hit_interval = 20.0f;
             }
         }
 
@@ -911,19 +874,6 @@ struct Battle370690Object4
     u8 unk558;
 };
 
-struct Battle370690Object3
-{
-    u8 unk00[0x290];
-    u8 unk290[269];
-    s8 unk39d;
-    u8 unk39e[0x15E];
-    s8 unk4fc;
-    u8 unk4fd[0x13];
-    s32 unk510;
-    u8 unk514[0x18];
-    float unk52c;
-};
-
 struct Battle370690Object
 {
     float unk00;
@@ -943,18 +893,18 @@ struct Battle370690Object2
  * @param hit_actor Actor that was hit.
  * @param unused Unused.
  */
-void hit_actor_with_lucifer_after_shot(Battle370690Object3* self, s32 origin, s32 point, Battle370690Object4* hit_actor, s32 unused)
+void hit_actor_with_lucifer_after_shot(BattleLuciferAfterShot* self, s32 origin, s32 point, Battle370690Object4* hit_actor, s32 unused)
 {
     s32 timer_offset = hit_actor->unk558 * 4;
-    Battle370690Object* timer_owner = (Battle370690Object*)(timer_offset + self->unk510);
+    Battle370690Object* timer_owner = (Battle370690Object*)(timer_offset + self->shooter);
     timer_owner++;
 
     if (timer_owner->unk00 <= 0.0f)
     {
-        hit_actor_with_effect((Battle3B41F0Object2*)self->unk290, origin, (s32)((void*)point), (s32)hit_actor);
-        self->unk4fc = 1;
-        self->unk39d = 0;
-        Battle370690Object2* timer = (Battle370690Object2*)(timer_offset + self->unk510 + 0x2FE4);
+        hit_actor_with_effect((Battle3B41F0Object2*)&self->unk290, origin, (s32)((void*)point), (s32)hit_actor);
+        self->has_ended = 1;
+        self->is_finished = 0;
+        Battle370690Object2* timer = (Battle370690Object2*)(timer_offset + self->shooter + 0x2FE4);
         timer->unk00 = self->unk52c;
     }
 }
@@ -1951,7 +1901,7 @@ void BattleFireCorpseActor::record_damage_taken(void* attacker, s32 unused, s32 
         dissolve_time = 1.0f;
     }
 
-    record_enemy_damage((Battle28BEC0Object18*)this, (Battle28BEC0Object19*)attacker, unused, flags, hp_damage, mp_damage, unused2);
+    record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, flags, hp_damage, mp_damage, unused2);
 }
 
 /** @brief Destroy the object. */
@@ -2131,15 +2081,13 @@ void BattleEarthDragonActor::start_skill(s32 action, s32 opponent)
         {
             return;
         }
-
-        goto block_6;
     }
-
-    if (action == 0x13)
+    else if (action != 0x13)
     {
-    block_6:
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        return;
     }
+
+    start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
 }
 
 /**
@@ -2185,17 +2133,13 @@ void begin_earth_dragon_skill(BattleEarthDragonActor* self, s32 announces, s32 u
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
             return;
         }
-
-        goto block_6;
     }
-
-    if (self->action != 0x13)
+    else if (self->action != 0x13)
     {
         battle_actor_set_state((Battle2A0720Object4*)self, 0);
         return;
     }
 
-block_6:
     ((BattleEnemyActor*)(Battle27DDF0Object3*)self)->BattleEnemyActor::begin_skill(announces);
 }
 

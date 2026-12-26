@@ -28,7 +28,7 @@ void BattleShellbyActor::update_skill_2()
     {
     case 0:
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E17E0, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E17E0, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         void* effect = (void*)(s32)this->effect.get();
@@ -128,7 +128,7 @@ void BattleShellbyActor::update_skill_1()
 
             if (self->unk2f90 != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)self->unk2f90, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
+                start_breath_sequencer(self->unk2f90, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
             }
         }
 

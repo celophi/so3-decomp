@@ -346,13 +346,6 @@ void stop_beyond_lure(Battle2BADB0Object7* self)
     self->func_slot20(motion, 0.0f, 0, 0);
 }
 
-struct Battle2BAFF0Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[0x3E8];
-    s8 unk608;
-};
-
 /**
  * @brief Give up on the caught actor and start to pull the cord back.
  * @param self Peppita.
@@ -364,7 +357,7 @@ void retract_beyond_lure(BattlePeppitaActor* self)
     self->action_step = 6;
     self->step_timer = 0;
     self->lure_target = 0;
-    Battle2BAFF0Object* effect = (Battle2BAFF0Object*)self->ability_effect.object;
+    BattleBeyondLureEffect* effect = (BattleBeyondLureEffect*)self->ability_effect.object;
 
     if (effect != 0)
     {
@@ -373,9 +366,9 @@ void retract_beyond_lure(BattlePeppitaActor* self)
         if (is_loaded != 0)
         {
             set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
-            resume_motion((BattlePartSet*)effect->unk1f0);
-            battle_set_part_frame((BattlePartSet*)effect->unk1f0, 200.0f);
-            effect->unk608 = 1;
+            resume_motion((BattlePartSet*)&effect->part_set);
+            battle_set_part_frame((BattlePartSet*)&effect->part_set, 200.0f);
+            effect->is_ending = 1;
         }
 
         self->ability_effect.object = 0;
@@ -403,7 +396,7 @@ s32 is_lure_target_caught(BattlePeppitaActor* self)
     tip_position.w = 1.0f;
     vu0_move_along_xyz(&tip_position, &tip_position, (u8*)&self->lure_direction, 80.0f);
 
-    if (!(battle_point_near_actor((Battle3ACC50Object*)&tip_position, (Battle3ACC50Object2*)self->lure_target, 80.0f) & 0xFF) ||
+    if (!(battle_point_near_actor((Battle3ACC50Object*)&tip_position, (BattleActor*)self->lure_target, 80.0f) & 0xFF) ||
         battle_actor_is_down((BattleActor*)self->lure_target) || is_out_of_battle((const BattleObjectB84*)self->lure_target))
     {
         return 0;
@@ -556,7 +549,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
         aim = target->position;
         float height = target->height;
         aim.y -= 0.5f * height;
-        turn_direction_by_yaw_pitch(&start, &aim, (Battle3AE190Object*)&direction, 0.0f, 0.6981317f);
+        turn_direction_by_yaw_pitch(&start, &aim, (FieldVec4A*)&direction, 0.0f, 0.6981317f);
         direction.w = ee_sqrt_in_place(1.0f - direction.y * direction.y);
         self->lure_direction = direction;
         BattleBeyondLureEffect* effect = new (140, D_3E2718) BattleBeyondLureEffect;
@@ -868,7 +861,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
                 float push_speed = -10.0f * strength;
                 push.x *= push_speed;
                 push.z *= push_speed;
-                knock_back_actor((Battle2928D0Object2*)self->lure_target, (Battle2928D0Object3*)&push, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self->lure_target, (FieldVec4A*)&push, 0, 1);
 
                 if (g_battle->status->phase < 5 && !get_actor_disable_flags((BattleActor*)self->lure_target))
                 {
@@ -915,7 +908,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
             end.w = 1.0f;
             vu0_move_along_xyz(&end, &end, &direction, 80.0f);
 
-            if (!(battle_point_near_actor((Battle3ACC50Object*)&end, (Battle3ACC50Object2*)target, 80.0f) & 0xFF))
+            if (!(battle_point_near_actor((Battle3ACC50Object*)&end, (BattleActor*)target, 80.0f) & 0xFF))
             {
                 visible = false;
             }
@@ -1053,7 +1046,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
 
                     float radius = self->radius;
 
-                    if (battle_point_near_actor((Battle3ACC50Object*)&place, (Battle3ACC50Object2*)target, 2.0f * radius) & 0xFF)
+                    if (battle_point_near_actor((Battle3ACC50Object*)&place, (BattleActor*)target, 2.0f * radius) & 0xFF)
                     {
                         FieldVec4A point;
                         self->action_counter4 = 1;
@@ -1259,16 +1252,8 @@ void BattleBeyondLureEffect::update()
 
             if (is_ending != 0)
             {
-                if (is_motion_held((BattlePartSet*)part_set.parts) == 0)
+                if (!(is_motion_held((BattlePartSet*)part_set.parts) == 0) || battle_part_is_finished((BattlePartSet*)part_set.parts))
                 {
-                    if (battle_part_is_finished((BattlePartSet*)part_set.parts))
-                    {
-                        goto block_10;
-                    }
-                }
-                else
-                {
-                block_10:
                     is_finished = 1;
                     stop_effect_emitters(&unk290);
                     advances_motion = 0;
@@ -1293,7 +1278,7 @@ void BattleBeyondLureEffect::update()
  */
 s32 load_beyond_lure(BattleGeneralAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_general_attack((Battle3C8640Object*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_general_attack((BattleGeneralAttack*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

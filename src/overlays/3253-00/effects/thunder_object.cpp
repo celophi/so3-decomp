@@ -17,8 +17,6 @@ struct Battle3984E0Object6;
 struct Battle3984E0Object7;
 struct Battle3984E0Object9;
 struct Battle3993A0Object4;
-struct Battle3ADD30Object;
-
 extern u8 D_167AB0[];
 extern u8 D_167B74[];
 extern u8 D_167B90[];
@@ -1482,7 +1480,7 @@ struct Battle3993A0Object3
     s8 unkea;
 };
 
-void turn_direction_toward(void* self, void* object, Battle3ADD30Object* object2, float amount, s32 value);
+void turn_direction_toward(void* self, void* object, FieldVec4A* object2, float amount, s32 value);
 
 /**
  * @brief Block that follows another in a file.
@@ -1687,7 +1685,7 @@ void emit_thunder_strands(Battle3993A0Object2* self)
                 clear_vector((LibVector4*)&origin);
                 random_direction(&axis);
                 origin.w = 1.0f;
-                turn_direction_toward(&origin, &axis, (Battle3ADD30Object*)&direction, angle_spread, 0);
+                turn_direction_toward(&origin, &axis, (FieldVec4A*)&direction, angle_spread, 0);
             }
         }
 

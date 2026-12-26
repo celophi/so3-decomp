@@ -17,11 +17,9 @@
 struct BattlePartSet;
 
 struct Battle24FE90Object;
-struct Battle270480Object4;
 struct Battle38F8C0Object;
 struct Battle38FA60Object2;
 class Battle38FB60Object8;
-class Battle38FB60Object9;
 struct Battle3B5870Object;
 
 extern const u8 D_3E8F28[];
@@ -68,7 +66,7 @@ void fade_out_explosion(Battle38F8C0Object3* self)
     if (self->unk364 == 0.0f)
     {
         ((BattleEffectOwner*)self->unk290)->BattleEffectOwner::fade_out();
-        set_model_render_mode((Battle270480Object4*)self, 2);
+        set_model_render_mode((BattleModelObject*)self, 2);
 
         if (self->unk36c <= 5)
         {
@@ -208,7 +206,7 @@ struct Battle38FB60Object15
     s16 unk490;
     s16 unk492;
     u8 unk494[0x4];
-    Battle38FB60Object9* unk498;
+    BattleMultiWaveModel* unk498;
     float unk49c;
     s32 unk4a0;
     s8 unk4a4;
@@ -274,148 +272,6 @@ struct Battle38FB60Object16
     u8 unk24[0xC];
 };
 
-class Battle38FB60Object9
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* value0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-
-    virtual void func_slotD8();
-
-    virtual void func_slotDC();
-
-    virtual void func_slotE0();
-
-    virtual void func_slotE4();
-
-    virtual void func_slotE8();
-
-    virtual void func_slotEC();
-
-    virtual void func_slotF0();
-
-    virtual void func_slotF4();
-
-    virtual void func_slotF8();
-
-    virtual void func_slotFC();
-
-    virtual s32 func_slot108();
-
-    u8 unk04[0x81C];
-    s32 unk820;
-    s32 unk824;
-    s32 unk828;
-    s32 unk82c;
-    u8 unk830[0x108];
-    s32 unk938;
-    u8 unk93c[0x114];
-    s8 unka54;
-    u8 unka55[0x1];
-    s8 unka56;
-};
-
 /**
  * @brief Set how one edge of a wave grows and how its alpha changes.
  * @param motion Edge to set.
@@ -459,7 +315,7 @@ static inline FieldVec4A* make_scale(FieldVec4A* out, float scale)
 static inline void add_flash(void* flashes, const FieldVec4A* place, float scale, float value, float value2)
 {
     FieldVec4A size;
-    start_battle_camera_shake((BattleCamera*)flashes, (Battle249480Object2*)(make_scale(&size, scale)), (Battle249480Object3*)((void*)place), value, value2);
+    start_battle_camera_shake((BattleCamera*)flashes, (FieldVec4A*)(make_scale(&size, scale)), (FieldVec4A*)((void*)place), value, value2);
 }
 
 /**
@@ -686,7 +542,7 @@ void BattleExplosionEffect::update()
                     if (allocate_waves((Battle3A16D0Object3*)grid, 4) != 0)
                     {
                         grid->unk938 = 1;
-                        set_shared_texture((Battle39B040Object2*)grid, 0x2C, 1);
+                        set_shared_texture((BattleBufferedModel*)grid, 0x2C, 1);
                         FieldVec4A place = self->unk60;
                         place.y = -30.0f;
                         grid->set_translation_vector((LibVector4*)&place);
@@ -714,7 +570,7 @@ void BattleExplosionEffect::update()
                     }
                 }
 
-                self->unk498 = (Battle38FB60Object9*)grid;
+                self->unk498 = (BattleMultiWaveModel*)grid;
             }
 
             self->unk36c = 5;
@@ -743,7 +599,7 @@ void BattleExplosionEffect::update()
             if (self->unk49c >= 15.0f)
             {
                 self->unk49c -= 15.0f;
-                Battle38FB60Object9* grid = self->unk498;
+                BattleMultiWaveModel* grid = self->unk498;
 
                 if (grid != 0)
                 {
@@ -822,11 +678,11 @@ void BattleExplosionEffect::update()
     case 6:
         if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
         {
-            Battle38FB60Object9* grid = self->unk498;
+            BattleMultiWaveModel* grid = self->unk498;
 
             if (grid != 0)
             {
-                grid->unka56 = 1;
+                grid->ends_when_idle = 1;
                 self->unk498 = 0;
             }
 

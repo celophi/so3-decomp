@@ -7,12 +7,11 @@
 
 class BattleBlairActor;
 class BattleGeneralAttack;
-struct Battle360570Object;
+class FieldVec4A;
 struct Battle360650Object3;
-struct Battle360650Object4;
+class FieldVec4A;
 struct Battle360650Object5;
-struct Battle360650Object6;
-
+class FieldVec4A;
 /** Battle object with vtable D_16AE00 in main data. */
 class BattleBlairActor : public BattleEnemyActor
 {
@@ -49,7 +48,7 @@ public:
  * @param start_size Size at the start.
  * @param end_radius Size at the end.
  */
-void create_blair_ripple(void* unused, Battle360570Object* position, float inner_height, float outer_height, float start_size, float end_radius);
+void create_blair_ripple(void* unused, FieldVec4A* position, float inner_height, float outer_height, float start_size, float end_radius);
 
 /**
  * @brief Shoot the wave of attack 6.
@@ -61,6 +60,6 @@ void create_blair_ripple(void* unused, Battle360570Object* position, float inner
  * @param range Distance it flies.
  * @return Shot, or null if it could not be created.
  */
-void* shoot_blair_wave(BattleBlairActor* self, Battle360650Object3* records, Battle360650Object4* position, Battle360650Object5* direction, Battle360650Object6* handle, float range);
+void* shoot_blair_wave(BattleBlairActor* self, Battle360650Object3* records, FieldVec4A* position, Battle360650Object5* direction, FieldVec4A* handle, float range);
 
 #endif

@@ -19,8 +19,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2B7DA0Object2;
-struct Battle2B7DA0Object7;
-
 struct Battle2B7C80Object
 {
     u8 unk00[0x470];
@@ -89,10 +87,7 @@ void stop_souffle_dance(BattlePeppitaActor* self)
                 }
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else
@@ -245,7 +240,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2B7DA0Object7* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -268,12 +263,6 @@ public:
     u8 unk4f8[0x8];
     s32 unk500;
     s8 unk504;
-};
-
-struct Battle2B7DA0Object7
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -366,7 +355,7 @@ void update_souffle_dance_skill(Battle2B7DA0Object4* self)
             effect->unk500 = battle_get_indexed_entry((BattleIndexedData*)record, (s32)5);
             effect->unk458 = 0;
             bool has_failed = 1;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
 
             if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0), battle_get_indexed_entry((BattleIndexedData*)record, (s32)1),
                                     0, 0) &

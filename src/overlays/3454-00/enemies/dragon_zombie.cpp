@@ -235,11 +235,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle345B10Object4
-{
-    FieldVec4A unk00;
-};
-
 struct Battle345B10Object6
 {
     FieldVec4A unk00;
@@ -266,7 +261,7 @@ struct Battle345B10Object3
  * @param duration Life time in ticks.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, Battle345B10Object4* position, Battle345B10Object5* direction,
+void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction,
                                 Battle345B10Object6* rotation, float duration)
 {
     Battle345B10Object* flight = (Battle345B10Object*)new (0) BattleGeneralFlightModel;
@@ -285,7 +280,7 @@ void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Objec
         flight->unkdc = duration;
         flight->unk2b5 = 1;
         flight->unk220 = D_3E1E60[0];
-        flight->unk60 = position->unk00;
+        flight->unk60 = (*position);
         flight->unk90 = rotation->unk00;
         flight->unkf0 = direction->unk00;
         flight->unk1e2 = 0;
@@ -378,7 +373,7 @@ void BattleDragonZombieActor::update_skill_2()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1C));
                 }
             }
 
@@ -472,7 +467,7 @@ void BattleDragonZombieActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1B));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1B));
                 }
             }
 
@@ -613,7 +608,7 @@ void BattleDragonZombieActor::update_attack()
                     muzzle_position = func_004DA6F0(this->shot_node);
                     func_004CBAC0(&rotation, (void*)((s32)sound_emitter + 0x90));
                     func_004CCBE0(&rotation, &forward);
-                    shoot_dragon_zombie_flight(this, (Battle345B10Object3*)D_3E1E40, (Battle345B10Object4*)&muzzle_position, &forward, &rotation, 700.0f);
+                    shoot_dragon_zombie_flight(this, (Battle345B10Object3*)D_3E1E40, &muzzle_position, &forward, &rotation, 700.0f);
                 }
 
                 action_step++;
@@ -648,7 +643,7 @@ void BattleDragonZombieActor::update_attack()
 
                     if (this->breath != 0)
                     {
-                        start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1C));
+                        start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x1C));
                     }
                 }
 
@@ -691,7 +686,7 @@ void BattleDragonZombieActor::update_attack()
 void BattleDragonZombieActor::record_damage_taken(void* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3)
 {
     splash_dragon_zombie_attacker((Battle345970Object3*)this, (Battle345970Object4*)attacker);
-    record_enemy_damage((Battle28BEC0Object18*)this, (Battle28BEC0Object19*)attacker, unused, unused2, hp_damage, mp_damage, unused3);
+    record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, unused2, hp_damage, mp_damage, unused3);
 }
 
 /**

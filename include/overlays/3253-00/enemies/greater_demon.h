@@ -10,12 +10,11 @@ class BattleEffect;
 class BattleGeneralAttack;
 class BattleGreaterDemonActor;
 class BattleModelEffect;
-struct Battle369BD0Object;
+class FieldVec4A;
 struct Battle369D00Object3;
-struct Battle369D00Object4;
+class FieldVec4A;
 struct Battle369D00Object5;
-struct Battle369D00Object6;
-
+class FieldVec4A;
 /** Battle object with vtable D_165400 in main data. */
 class BattleGreaterDemonActor : public BattleEnemyActor
 {
@@ -58,7 +57,7 @@ public:
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void push_actors_near_greater_demon(void* unused, Battle369BD0Object* position, float radius);
+void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float radius);
 
 /**
  * @brief Shoot one shot of the special attack.
@@ -69,7 +68,7 @@ void push_actors_near_greater_demon(void* unused, Battle369BD0Object* position, 
  * @param handle Receives the effect slot and the shot, or null.
  * @param range Distance it flies.
  */
-void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3* records, Battle369D00Object4* position,
-                              Battle369D00Object5* direction, Battle369D00Object6* handle, float range);
+void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3* records, FieldVec4A* position,
+                              Battle369D00Object5* direction, FieldVec4A* handle, float range);
 
 #endif

@@ -31,7 +31,7 @@ void stop_piercing_claw(BattleRogerActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+        BattleEffect* effect = self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -39,14 +39,11 @@ void stop_piercing_claw(BattleRogerActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else
@@ -181,7 +178,7 @@ public:
     u8 unkce0[0xC4];
     Battle2C86F0Object5 unkda4[1059];
     u8 unk2ebc[0x4];
-    Battle2C86F0Object2* unk2ec0;
+    BattleEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
@@ -210,22 +207,6 @@ struct Battle2C86F0Object4
     s32 unk3c;
 };
 
-struct Battle2C86F0Object2
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x2E8];
-    s32 unk33c;
-    u8 unk340[0x54];
-    float unk394;
-    u8 unk398[0xD];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-    u8 unk3a8[0x2];
-    s8 unk3aa;
-};
-
 /**
  * @brief Update Piercing Claw: create an attack that follows Roger and can hit from frame 57 to 115.
  * @param self Roger.
@@ -249,7 +230,7 @@ void update_piercing_claw_skill(Battle2C86F0Object3* self)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -258,8 +239,8 @@ void update_piercing_claw_skill(Battle2C86F0Object3* self)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;
@@ -300,16 +281,16 @@ void update_piercing_claw_skill(Battle2C86F0Object3* self)
         settings.unk2c = 2;
         settings.unk30 = self->unkcdf;
         settings.unk34 = 25.0f;
-        Battle2C86F0Object2* attack = (Battle2C86F0Object2*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
         if (attack != 0)
         {
-            attack->unk3a5 = 1;
-            attack->unk3a6 = 1;
-            attack->unk3a7 = 0;
-            attack->unk394 = from_sixteenths(self->func_slotC8());
-            attack->unk3aa = 1;
-            attack->unk33c = (s32)lib_find_named_entry(attack->unk50, (char*)D_3E05E8);
+            attack->follows_owner_position = 1;
+            attack->follows_owner_rotation = 1;
+            attack->follows_owner_direction = 0;
+            attack->power_rate = from_sixteenths(self->func_slotC8());
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E05E8));
             add_attack_window((Battle3C8390Object2*)attack, 4, 57.0f, 115.0f);
             self->unk2ec6 = settings.unk3a;
             self->unk2ec4 = settings.unk38;

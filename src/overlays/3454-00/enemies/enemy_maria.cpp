@@ -32,7 +32,6 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -44,8 +43,6 @@ struct Battle2D89B0Object;
 struct Battle2D8E80Object4;
 struct Battle2D9510Object;
 class Battle305C10Object3;
-struct Battle306290Object;
-struct Battle306290Object5;
 class Battle306920Object;
 struct Battle306ED0Object3;
 class Battle307380Object;
@@ -494,20 +491,6 @@ void BattleEnemyMariaActor::update_skill_4()
     }
 }
 
-struct Battle306290Object
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
-struct Battle306290Object5
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
 /** @brief Run Laser Blast: create the beam effect at the right frame and wait for the motion to end. */
 void BattleEnemyMariaActor::update_skill_3()
 {
@@ -522,7 +505,7 @@ void BattleEnemyMariaActor::update_skill_3()
             this->sequencer = 0;
         }
 
-        Battle306290Object* skill_attack = (Battle306290Object*)this->skill_attack.object;
+        BattleGeneralAttack* skill_attack = this->skill_attack.object;
 
         if (skill_attack != 0)
         {
@@ -530,8 +513,8 @@ void BattleEnemyMariaActor::update_skill_3()
 
             if (is_loaded)
             {
-                skill_attack->unk3a9 = 1;
-                skill_attack->unk360 = 0x3D124925;
+                skill_attack->is_fading = 1;
+                skill_attack->fade_rate = 0.035714287f;
             }
 
             this->skill_attack.object = 0;
@@ -559,7 +542,7 @@ void BattleEnemyMariaActor::update_skill_3()
             memory->attack_kind = 1;
             memory->attack_index = action;
             memory->unk458[0] = 0;
-            ((Battle306290Object5*)memory->model)->unk7c = (s32)model;
+            memory->model->linked = (LibEntryManager*)((s32)model);
             FieldVec4A position = this->position;
             memory->position = position;
             FieldVec4A rotation = this->rotation;
@@ -1113,7 +1096,7 @@ s32 update_enemy_maria_dodge(Battle306D60Object* self)
     case 0:
         self->unkd4 = -1;
         self->func_slot20(self->unk2feb, 0.0f, 0, 0);
-        resident_sound_play_at(g_sound, 0x14E, (ResidentSoundEmitter*)self->get_unk58(), 0, 0, 0x68, 0x5DC);
+        resident_sound_play_at(g_sound, 0x14E, (LibTransform*)self->get_unk58(), 0, 0, 0x68, 0x5DC);
         self->unk570++;
     case 1:
         get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
@@ -1455,11 +1438,6 @@ public:
     float unkbc;
 };
 
-struct Battle307090Object4
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Shoot a laser from the gun.
  * @param self Enemy that acts.
@@ -1473,7 +1451,7 @@ struct Battle307090Object4
  * TODO: My guess is that hit_count limits how many actors one laser can hit.
  */
 void shoot_enemy_maria_laser(BattleEnemyMariaActor* self, s32 hit_count, s32 attack_kind, float speed, float range, float length, s32 attack_index,
-                             Battle307090Object4* direction)
+                             FieldVec4A* direction)
 {
     FieldVec4A position;
     FieldVec4A direction2;
@@ -1521,7 +1499,7 @@ void shoot_enemy_maria_laser(BattleEnemyMariaActor* self, s32 hit_count, s32 att
 
         if (direction != 0)
         {
-            direction2 = direction->unk00;
+            direction2 = (*direction);
         }
         else
         {
@@ -1768,7 +1746,7 @@ void update_enemy_maria_shot(BattleEnemyMariaActor* self, s32 shot_index)
         if (!(frame < shot_frame))
         {
             self->has_fired = 1;
-            shoot_enemy_maria_laser(self, 5, 1, 150.0f, 800.0f, 2500.0f, self->action, (Battle307090Object4*)&self->aim_direction);
+            shoot_enemy_maria_laser(self, 5, 1, 150.0f, 800.0f, 2500.0f, self->action, &self->aim_direction);
             self->action_step++;
             return;
         }
@@ -2192,10 +2170,7 @@ BattleEnemyMariaActor::BattleEnemyMariaActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
     skill_attack.object = 0;
     is_aiming = 0;
 }

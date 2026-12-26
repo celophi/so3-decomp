@@ -161,7 +161,6 @@ class Battle3A2630Object;
 class Battle3A2630Object10;
 class Battle3A2630Object11;
 struct Battle3A2630Object19;
-class Battle3A2630Object3;
 class Battle3A2630Object4;
 class Battle3A2630Object5;
 struct Battle3A2630Object6;
@@ -1271,7 +1270,7 @@ struct Battle3A2630Object12
     Battle3A2630Object4* unk34;
     Battle3A2630Object5* unk38;
     Battle3A2630Object7* unk3c[2];
-    Battle3A2630Object3* unk44;
+    BattleSparkEmitter* unk44;
     Battle3A2630Object10* unk48;
     u8 unk4c[0xC];
     s32 unk58;
@@ -1338,21 +1337,6 @@ public:
     float unkac;
     u8 unkb0[0xC];
     float unkbc;
-};
-
-class Battle3A2630Object3
-{
-public:
-    s32 unk00;
-    s32 unk04;
-    s8 unk08;
-    u8 unk09[0x3];
-
-    virtual void func_slot08(s32 value0);
-
-    virtual s32 func_slot0C(void* value0);
-
-    virtual void func_slot10(void* value0);
 };
 
 struct Battle3A2630Object4Bits59d
@@ -2191,12 +2175,12 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
     position.z = node->unkbc;
     position.w = 1.0f;
     s32 is_player = is_player_side((void*)self->unk28);
-    Battle3A2630Object3* emitter = (Battle3A2630Object3*)new (0) BattleSparkEmitter;
+    BattleSparkEmitter* emitter = new (0) BattleSparkEmitter;
 
     if (emitter != 0)
     {
         Battle3A2630Params params;
-        emitter->func_slot10(&params);
+        emitter->set_default_settings(&params);
         params.unk00 = position;
         params.unk80 = texture;
         params.unk88 = 2;
@@ -2232,16 +2216,13 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
         params.unkdc = 40;
         params.unke0 = 3;
 
-        if (emitter->func_slot0C(&params) != 0)
+        if (emitter->create_model(&params) != 0)
         {
             self->unk44 = emitter;
         }
         else
         {
-            if (emitter != 0)
-            {
-                emitter->func_slot08(1);
-            }
+            delete emitter;
 
             func_00121FE0(0);
         }

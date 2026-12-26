@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle28FD00Object;
+class BattleActor;
 class BattleActor;
 
 /**
@@ -27,7 +27,7 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
  * @param elements Elements of the hit.
  * @return Factor for the damage; 10 for a deadly weakness.
  */
-float get_element_damage_rate(void* self, Battle28FD00Object* target, u32 elements);
+float get_element_damage_rate(void* self, BattleActor* target, u32 elements);
 
 /**
  * @brief Return the side of an actor.

@@ -20,7 +20,7 @@
 
 class BattleActor;
 class BattleEffect;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -32,8 +32,6 @@ struct Battle32BC30Object12;
 struct BattleEmitterNode;
 struct Battle32BC30Object4;
 class Battle32BC30Object5;
-struct Battle32BC30Object7;
-
 extern u8 D_3E6260[];
 extern u8 D_3E6270[];
 extern u8 D_3E6280[];
@@ -280,7 +278,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
     forward.z = 1.0f;
     vu0_dot_matrix_rows(&rotation_matrix, &forward, &forward);
     Battle32B480Object3* flight = (Battle32B480Object3*)battle_enemy_create_flight_model(
-        (Battle27B870Object5*)self, (Battle27B870Object6*)D_3E6260, hit_value, (Battle27B870Object7*)&joint_position, (Battle27B870Object8*)self->get_unk90(),
+        (Battle27B870Object5*)self, (Battle27B870Object6*)D_3E6260, hit_value, (FieldVec4A*)&joint_position, (FieldVec4A*)self->get_unk90(),
         (Battle27B870Object9*)D_3E6280, 0);
 
     if (flight != 0)
@@ -353,7 +351,7 @@ void BattleMothGiantActor::update_skill_1()
 struct Battle32B8B0Object4
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x190];
     u8 unk1f0[0x37A];
     u8 unk561;
@@ -627,12 +625,6 @@ struct Battle32BC30Object6
     }
 };
 
-struct Battle32BC30Object7
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -659,11 +651,11 @@ void BattleMothGiantActor::update()
                     if (particles != 0)
                     {
                         s32 particle_count = particles->unk00;
-                        Battle32BC30Object7* characters = (Battle32BC30Object7*)g_battle->app->characters;
+                        BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
 
                         for (s32 j = 0; j < 11; j++)
                         {
-                            BattleActor* member = characters->unk78[j];
+                            BattleActor* member = characters->actors[j];
 
                             if (member != 0 && member->is_enemy == 0)
                             {
@@ -678,7 +670,7 @@ void BattleMothGiantActor::update()
                                                 FieldVec4A hit_position;
                                                 vu0_apply_matrix(particle_emitter->unk60, (void*)(particle_emitter->func_slot1C(k) + 0x10), &hit_position);
 
-                                                if (battle_point_near_actor((Battle3ACC50Object*)&hit_position, (Battle3ACC50Object2*)member, 1.0f))
+                                                if (battle_point_near_actor((Battle3ACC50Object*)&hit_position, (BattleActor*)member, 1.0f))
                                                 {
                                                     s32 attack_action = 5;
 

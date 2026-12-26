@@ -71,7 +71,7 @@ void update_lobbed_flight(Battle32A320Object* self)
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -79,8 +79,6 @@ struct Obj27E060;
 
 struct Battle32A420Object5;
 struct Battle32A420Object6;
-struct Battle32A420Object7;
-struct Battle32A420Object8;
 class Battle32A960Object7;
 class Battle32B250Object;
 
@@ -181,7 +179,7 @@ public:
 
     s32 unk20;
     u8 unk24[0x58];
-    ResidentSoundEmitter* unk78;
+    LibTransform* unk78;
     FieldVec4A unk80;
     u8 unk90[0x20];
     FieldVec4A unkb0;
@@ -246,16 +244,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle32A420Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle32A420Object8
-{
-    FieldVec4A unk00;
-};
-
 struct Battle32A420Object6
 {
     s32 unk00;
@@ -313,7 +301,7 @@ public:
  * @param duration Life time in ticks.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void shoot_pyro_hydra_fireball(Battle32A420Object5* self, Battle32A420Object6* files, Battle32A420Object7* position, Battle32A420Object8* rotation,
+void shoot_pyro_hydra_fireball(Battle32A420Object5* self, Battle32A420Object6* files, FieldVec4A* position, FieldVec4A* rotation,
                                float duration)
 {
     Battle32A420Object* fireball = (Battle32A420Object*)new (385, D_3E7548) BattleLobbedFlightModel;
@@ -337,8 +325,8 @@ void shoot_pyro_hydra_fireball(Battle32A420Object5* self, Battle32A420Object6* f
         fireball->unkfc = duration;
         fireball->unk2d5 = 1;
         fireball->unk240 = D_3E62C0[0];
-        fireball->unk80 = position->unk00;
-        fireball->unkb0 = rotation->unk00;
+        fireball->unk80 = (*position);
+        fireball->unkb0 = (*rotation);
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04 + 1) - record_entry);
         bool has_failed = 1;
@@ -577,8 +565,8 @@ void BattlePyroHydraActor::update_skill_3()
                 angles.x *= -0.6981317f;
                 angles.x += 0.17453292f;
                 func_004E8EE0(&rotation, &angles);
-                shoot_pyro_hydra_fireball((Battle32A420Object5*)self, (Battle32A420Object6*)D_3E62B0, (Battle32A420Object7*)&position,
-                                          (Battle32A420Object8*)&rotation, 2000.0f);
+                shoot_pyro_hydra_fireball((Battle32A420Object5*)self, (Battle32A420Object6*)D_3E62B0, (FieldVec4A*)&position,
+                                          (FieldVec4A*)&rotation, 2000.0f);
             }
 
             break;
@@ -602,7 +590,7 @@ struct Battle32ACC0Object4
     u8 unkcc0_old[0x10];
     u8 unkcc0[8916];
     BattleBreathObject* unk2f94[1];
-    Battle3B6630Object* unk2f98;
+    BattleBreathObject* unk2f98;
     u8 unk2f9c[0x4];
     float unk2fa0;
 };
@@ -809,7 +797,7 @@ void BattlePyroHydraActor::update_skill_1()
 
                     if (breath != 0)
                     {
-                        start_breath_sequencer((Battle3B6630Object*)breath, (void*)battle_get_indexed_entry((BattleIndexedData*)files, (s32)0x1C));
+                        start_breath_sequencer((BattleBreathObject*)breath, (void*)battle_get_indexed_entry((BattleIndexedData*)files, (s32)0x1C));
                     }
 
                     self->unk2f94[i] = breath;

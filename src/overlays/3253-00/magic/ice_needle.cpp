@@ -20,8 +20,6 @@ class Battle387B00Object2;
 class Battle387B00Object3;
 class Battle388210Object2;
 struct Battle39DE90Object;
-class Battle3ACD10Object2;
-
 float func_004E7600(void* object0, void* object1);
 
 /** @brief Destroy the object. */
@@ -555,7 +553,7 @@ void update_ice_needle_spell(BattleMagicScript* self)
                             {
                                 FieldVec4A position = needle->position;
                                 hit_place->func_slot20(&position);
-                                void* sequencer = start_transform_sequencer((Battle3ACD10Object2*)hit_place,
+                                void* sequencer = start_transform_sequencer((LibTransform*)hit_place,
                                                                             (void*)battle_get_indexed_entry(&self->data, 5), 1);
 
                                 if (sequencer == 0)

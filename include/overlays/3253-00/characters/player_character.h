@@ -5,19 +5,19 @@
 
 struct Battle273B70Object4;
 class Battle2743D0Object5;
-struct Battle274730Object5;
-struct Battle274900Object2;
+class BattlePlayerActor;
+class BattlePlayerActor;
 class Battle274A90Object3;
 struct Battle275090Object4;
-struct Battle275090Object5;
-struct Battle275CA0Object;
+class FieldVec4A;
+class BattlePlayerActor;
 struct Battle275CA0Object2;
 struct Battle275CA0Object3;
 class Battle276030Object;
-struct Battle276030Object2;
+class BattleActor;
 class Battle276C80Actor;
 class Battle2775F0Object2;
-struct Battle277AB0Object;
+class BattlePlayerActor;
 class BattlePlayerActor;
 struct LibCharacterEquipment;
 
@@ -61,7 +61,7 @@ void update_item_use(Battle2743D0Object5* self);
  * @param item_id Allocation number of the item.
  * @return 1 if it was stored, 0 if another item is still working.
  */
-s32 prepare_item_use(Battle274730Object5* self, s16 item_id);
+s32 prepare_item_use(BattlePlayerActor* self, s16 item_id);
 
 /**
  * @brief Store the actors an item is used on, unless another item is still working.
@@ -69,7 +69,7 @@ s32 prepare_item_use(Battle274730Object5* self, s16 item_id);
  * @param count Number of targets.
  * @param targets Target actors.
  */
-void set_item_targets(Battle274900Object2* self, s32 count, const s32* targets);
+void set_item_targets(BattlePlayerActor* self, s32 count, const s32* targets);
 
 /**
  * @brief Roll the special effects of the ability that is linked to an attack, and return its fury factor.
@@ -91,7 +91,7 @@ void release_dash_effect(BattlePlayerActor* self);
  * @param self Character that rushes.
  * @param offset Offset from the character, or null for the usual one.
  */
-void create_dash_effect(Battle275090Object4* self, Battle275090Object5* offset);
+void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset);
 
 /**
  * @brief Update an attack in which the character rushes forward with a repeated motion.
@@ -125,7 +125,7 @@ void update_dash_attack(BattlePlayerActor* self, float end_frame);
  * @param mp_output Receives the MP cost, or null.
  * @return 1 if it can pay and would keep at least one HP and one MP.
  */
-s32 can_pay_slot_cost(Battle275CA0Object* self, s32 slot, Battle275CA0Object2* hp_output, Battle275CA0Object3* mp_output);
+s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, Battle275CA0Object2* hp_output, Battle275CA0Object3* mp_output);
 
 /**
  * @brief Select the dash attack in a slot when its target is in reach.
@@ -137,7 +137,7 @@ s32 can_pay_slot_cost(Battle275CA0Object* self, s32 slot, Battle275CA0Object2* h
  * @return Number of the ability, or 0 if it cannot be used.
  * TODO: My guess is that keep_height tests how far the target is above the character.
  */
-s32 select_dash_attack(Battle276030Object* self, s32 slot, Battle276030Object2* target, bool keep_height, bool play_sound);
+s32 select_dash_attack(Battle276030Object* self, s32 slot, BattleActor* target, bool keep_height, bool play_sound);
 
 /**
  * @brief Take stamina for the state a character enters, and clear what belonged to the old one.
@@ -179,6 +179,6 @@ s32 find_ability_slot(BattlePlayerActor* self, s32 ability);
  * @param self Character.
  * @param equipment Equipment of the character.
  */
-void set_player_equipment(Battle277AB0Object* self, LibCharacterEquipment* equipment);
+void set_player_equipment(BattlePlayerActor* self, LibCharacterEquipment* equipment);
 
 #endif

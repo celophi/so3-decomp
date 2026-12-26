@@ -17,8 +17,6 @@
 #include "overlays/3454-00/battle_random.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
 
-struct Battle270480Object4;
-struct Battle3ADD30Object;
 struct Battle3B4160Object;
 struct Battle3B5A00Object;
 struct Battle3C6640Object;
@@ -285,7 +283,7 @@ void BattleTriFunnelBee::update()
                 goal.z += 400.0f * away.z;
                 direction = this->direction;
                 float turn = random_turn(0.20943952f);
-                turn_direction_by_yaw_pitch(&this->position, &goal, (Battle3AE190Object*)&direction, turn, turn);
+                turn_direction_by_yaw_pitch(&this->position, &goal, (FieldVec4A*)&direction, turn, turn);
                 this->direction = direction;
                 FieldVec4A moved;
                 const FieldVec4A* place = &this->position;
@@ -310,7 +308,7 @@ void BattleTriFunnelBee::update()
     case 1:
         FieldVec4A heading = this->direction;
         float step = 0.08726646f * g_frame_ticks;
-        turn_direction_by_yaw_pitch(&this->position, departure_point, (Battle3AE190Object*)&heading, step, step);
+        turn_direction_by_yaw_pitch(&this->position, departure_point, (FieldVec4A*)&heading, step, step);
         this->direction = heading;
         FieldVec4A rotation;
         clear_vector((LibVector4*)&rotation);
@@ -325,7 +323,7 @@ void BattleTriFunnelBee::update()
         case 0:
             if (time >= 30.0f)
             {
-                set_model_render_mode((Battle270480Object4*)this, 2);
+                set_model_render_mode((BattleModelObject*)this, 2);
                 unk36d = 1;
                 this->timer = 0.0f;
             }
@@ -430,7 +428,7 @@ void BattleTriFunnelBall::on_model_created()
     weapon_node = (LibTransform*)func_4A0B70((u32)model, D_3E2B38);
 }
 
-void turn_direction_toward(void* self, void* object, Battle3ADD30Object* object2, float amount, s32 value);
+void turn_direction_toward(void* self, void* object, FieldVec4A* object2, float amount, s32 value);
 
 /**
  * @brief Get a sine wave that repeats once per second.
@@ -497,7 +495,7 @@ void BattleTriFunnelBall::update()
             goal = target->position;
             float height = target->height;
             goal.y -= 100.0f + height;
-            turn_direction_toward(&this->position, &goal, (Battle3ADD30Object*)&direction,
+            turn_direction_toward(&this->position, &goal, (FieldVec4A*)&direction,
                                   (g_frame_ticks * (0.08726646f + 0.05235988f * battle_random_fraction())), 0);
             this->direction = direction;
             const void* current_position = &this->position;
@@ -607,7 +605,7 @@ void BattleTriFunnelBall::update()
 
             break;
         case 1:
-            turn_direction_toward(&this->position, departure_point, (Battle3ADD30Object*)&direction, (0.08726646f * g_frame_ticks), 0);
+            turn_direction_toward(&this->position, departure_point, (FieldVec4A*)&direction, (0.08726646f * g_frame_ticks), 0);
             this->direction = direction;
             const void* current_position2 = &this->position;
             vu0_move_along_xyz(&base_position, current_position2, &direction, 10.0f * g_frame_ticks);
@@ -617,7 +615,7 @@ void BattleTriFunnelBall::update()
             case 0:
                 if (!(time < 30.0f))
                 {
-                    set_model_render_mode((Battle270480Object4*)this, 2);
+                    set_model_render_mode((BattleModelObject*)this, 2);
                     unk36d = 1;
                     this->timer = 0.0f;
                 }
@@ -916,7 +914,6 @@ void BattleTriFunnelFish::on_model_created()
  */
 void BattleTriFunnelFish::update()
 {
-
     if (g_battle->status->phase > 5 || this->is_ending != 0)
     {
         if (this->state != 1)
@@ -1000,7 +997,7 @@ void BattleTriFunnelFish::update()
             if (this->turn_timer >= 12.0f)
             {
                 this->turn_timer -= 12.0f;
-                turn_direction_toward(&this->position, &goal, (Battle3ADD30Object*)&direction, (float)1.3089969f, (s32)1);
+                turn_direction_toward(&this->position, &goal, (FieldVec4A*)&direction, (float)1.3089969f, (s32)1);
                 this->direction = direction;
             }
 
@@ -1091,7 +1088,7 @@ void BattleTriFunnelFish::update()
         case 0:
             if (time >= 30.0f)
             {
-                set_model_render_mode((Battle270480Object4*)this, 2);
+                set_model_render_mode((BattleModelObject*)this, 2);
                 unk36d = 1;
             }
 

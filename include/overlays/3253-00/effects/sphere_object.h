@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle39B040Object2;
+class BattleBufferedModel;
 struct Battle39B100Object;
 
 /**
@@ -12,7 +12,7 @@ struct Battle39B100Object;
  * @param region Part of the texture.
  * @param texture_setting Setting drawn with the texture, or minus one for the one stored with the part.
  */
-void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setting);
+void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setting);
 
 /**
  * @brief Set the texture of a ring or sphere effect.

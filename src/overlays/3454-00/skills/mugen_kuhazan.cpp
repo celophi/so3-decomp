@@ -333,7 +333,6 @@ void update_albel_mugen_kuhazan(Battle2E71A0Object4* self)
 
         if (self->unk572 == 0 && (section == 1 || section == 2))
         {
-
             if (!(get_motion_channel((BattlePartSet*)self->unk1f0, 8) <= 0.0f))
             {
                 hand_node = self->unk264;

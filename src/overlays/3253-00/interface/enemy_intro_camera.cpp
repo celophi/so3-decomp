@@ -1895,26 +1895,7 @@ struct Battle247B30Object3
     s16 unk144;
     s16 unk146;
     u8 unk148[0x4];
-    Battle247B30Object2* unk14c;
-};
-
-struct Battle247B30Object2
-{
-    u8 unk00[0x274];
-    s32 unk274;
-    u8 unk278[0x2A8];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk6a0;
-    u8 unk6a4[0x8];
-    float unk6ac;
-    u8 unk6b0[0x4D4];
-    Battle247B30Object4* unkb84;
-};
-
-struct Battle247B30Object4
-{
-    s16 unk00;
+    BattleActor* unk14c;
 };
 
 /**
@@ -1991,7 +1972,7 @@ void update_enemy_shot(Battle247B30Object3* self)
             break;
         }
 
-        s16 kind = self->unk14c->unkb84->unk00;
+        s16 kind = self->unk14c->record->character_id;
         s32 random_number = func_0010D570(100);
 
         switch (kind)
@@ -2122,16 +2103,16 @@ void update_enemy_shot(Battle247B30Object3* self)
             }
             else
             {
-                Battle247B30Object2* enemy = self->unk14c;
-                float radius = enemy->unk520;
+                BattleActor* enemy = self->unk14c;
+                float radius = enemy->radius;
 
-                if (radius < 65.0f && !(enemy->unk6a0 <= 100.0f))
+                if (radius < 65.0f && !(enemy->height <= 100.0f))
                 {
                     self->unk140 = D_1B6090[(u32)random_number % 3];
                 }
-                else if (2.0f * radius < enemy->unk6a0)
+                else if (2.0f * radius < enemy->height)
                 {
-                    if (enemy->unk6ac < 0.1f && enemy->unk274 != 0)
+                    if (enemy->default_flight_height < 0.1f && (s32)enemy->head_joint != 0)
                     {
                         self->unk140 = D_1B6094[(u32)random_number % 3];
                     }

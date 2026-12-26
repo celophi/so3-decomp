@@ -3,7 +3,6 @@
 #include "overlays/3454-00/system/screen_pass.h"
 #include "overlays/3454-00/outside_functions.h"
 
-struct Battle25F570Object4;
 struct Battle25F570Object5;
 
 struct Battle25E910Buffer
@@ -265,16 +264,6 @@ void draw_actor_marker(Battle25E910Object* self)
 }
 #pragma pop
 
-struct Battle25F570Object
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x3C];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle25F570Object4* unk68;
-};
-
 struct Battle25F570Object3
 {
     u8 unk00[0xB8];
@@ -291,12 +280,6 @@ struct Battle25F570Object3
     float unk138;
     u8 unk13c[0x4];
     FieldVec4A unk140;
-};
-
-struct Battle25F570Object4
-{
-    u8 unk00[0x2];
-    u8 unk02;
 };
 
 struct Battle25F570Object5
@@ -316,10 +299,10 @@ struct Battle25F570Object5
 void BattleActorMarker::update()
 {
     Battle25F570Object3* self = (Battle25F570Object3*)this;
-    float speed = ((Battle25F570Object*)g_battle)->unk58;
+    float speed = ((BattleState*)g_battle)->frame_ticks;
     s32 ticks = speed;
 
-    if (self->unke0 == 0 || !(((Battle25F570Object*)g_battle)->unk68->unk02 & 0x29))
+    if (self->unke0 == 0 || !(((BattleState*)g_battle)->status->pause_flags & 0x29))
     {
         switch (self->unke0)
         {
@@ -362,7 +345,7 @@ void BattleActorMarker::update()
 
             break;
         case 3:
-            if (!(((Battle25F570Object*)g_battle)->unk68->unk02 & 1))
+            if (!(((BattleState*)g_battle)->status->pause_flags & 1))
             {
                 self->unke1 += ticks & 0xFF;
 
@@ -389,11 +372,11 @@ void BattleActorMarker::update()
     }
 
     FieldVec4A* screen;
-    Battle25F570Object* battle = ((Battle25F570Object*)g_battle);
+    BattleState* battle = ((BattleState*)g_battle);
     FieldVec4A position = self->unke8->unk60;
     position.y -= 5.0f + self->unke8->get_unk698();
     screen = &self->unk140;
-    vu0_load_matrix((void*)(battle->unk18 + 0x120));
+    vu0_load_matrix((void*)((s32)battle->app + 0x120));
     vu0_start_microprogram_vf5(&position);
     vu0_wait_store_vf6(screen);
     screen->y += self->unk134;

@@ -8,7 +8,7 @@
 #include "overlays/3253-00/characters/character_voice.h"
 #include "overlays/3253-00/system/battle_app.h"
 
-struct Battle37B590Object2;
+class BattleMagicScript;
 class BattleActor;
 class BattleMagicScript;
 
@@ -23,7 +23,7 @@ class BattleMagicScript;
  */
 void show_item_result(BattleMagicScript* self, s32 message, BattleActor* target, BattleActor* source, s32 plays_effect, s32 notifies);
 
-void show_item_found(Battle37B590Object2* self, BattleActor* actor);
+void show_item_found(BattleMagicScript* self, BattleActor* actor);
 
 /**
  * @brief Change the HP and MP of the target by a share of their maximum.

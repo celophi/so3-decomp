@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
@@ -35,10 +36,7 @@ public:
     u8 unk2ed0[0x20];
     BattleEffectHandle<BattleRaikouhaEffect> raikouha_effect;
     BattleEffectHandle<BattleFujinEffect> fujin_effect;
-    void* kokuyousen_effect;
-    s16 kokuyousen_effect_slot;
-    s16 kokuyousen_effect_pool;
-    s32 kokuyousen_effect_serial;
+    BattleEffectHandle<void> kokuyousen_effect;
     BattleEffectHandle<BattleEffect> attack_effect;
     u8 unk2f20[0x10];
     FieldVec4A previous_run_position;

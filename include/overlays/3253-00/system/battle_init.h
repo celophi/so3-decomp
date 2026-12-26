@@ -11,7 +11,7 @@ struct Battle1E17F0Object3;
 struct Battle1E1870Object9;
 struct Battle1E2240Object;
 struct Battle1E2240Object3;
-struct Battle1E2330Object4;
+class BattleSetup;
 struct BattleData_68_84;
 
 /**
@@ -69,6 +69,6 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter);
  *        zero.
  * @param self Battle setup.
  */
-void create_enemy_records(Battle1E2330Object4* self);
+void create_enemy_records(BattleSetup* self);
 
 #endif

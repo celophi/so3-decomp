@@ -12,7 +12,7 @@ class BattleGeneralAttack;
 struct Battle30FFE0Object;
 struct Battle3100F0Object4;
 struct Battle310730Object7;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 /** Battle object with vtable D_163390 in main data. */
 class BattleLuciferAfterShot : public BattleGeneralFlight
@@ -84,7 +84,7 @@ public:
     s32 wing_nodes[2];
     Battle313FC0Object4* wing_node;
     float wing_fade_time;
-    ResidentSoundEmitter* unk2fe0;
+    LibTransform* unk2fe0;
     float unk2fe4[11];
     void* screen_fade;
     s16 screen_fade_slot;

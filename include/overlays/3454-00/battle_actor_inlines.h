@@ -143,11 +143,11 @@ inline BattleEarthDragonActor::BattleEarthDragonActor()
 
 inline BattleBrassDragonActor::BattleBrassDragonActor()
 {
-    aura_slot = -1;
-    aura_serial = -1;
-    aura_pool = -1;
-    aura = 0;
-    aura = 0;
+    aura.slot = -1;
+    aura.serial = -1;
+    aura.pool = -1;
+    aura.object = 0;
+    aura.object = 0;
     breath = 0;
     second_breath = 0;
     wants_idle_skill = 0;
@@ -166,7 +166,7 @@ inline BattleMachine03Actor::BattleMachine03Actor()
 inline BattleNortonActor::BattleNortonActor()
 {
     func_001F5ED0((RecordF5C*)&muzzle_effect);
-    func_001F5ED0((RecordF5C*)&loading_effect_slot);
+    func_001F5ED0((RecordF5C*)&loading_effect);
     func_001F5EB0((RecordF5C*)&attack);
 
     func_001F5E60((StateF5E60*)this);
@@ -374,12 +374,12 @@ inline BattlePuppetGolemActor::BattlePuppetGolemActor()
 inline BattleNovasBlazeActor::BattleNovasBlazeActor()
 {
     func_001F5EB0((RecordF5C*)&attack);
-    func_001F5DB0((RecordF5C*)&shot_slot);
+    func_001F5DB0((RecordF5C*)&shot);
 
     breath = 0;
     breath2 = 0;
     func_001F5E90((RecordF5C*)&attack, 0);
-    func_001F5DA0((RecordF5C*)&shot_slot, 0);
+    func_001F5DA0((RecordF5C*)&shot, 0);
 }
 
 inline BattleHugeSpiderActor::BattleHugeSpiderActor()
@@ -476,10 +476,10 @@ inline BattleStagBeetleActor::BattleStagBeetleActor()
     func_001F5DD0((RecordF5C*)&start_position);
     func_001F5DD0((RecordF5C*)&move_start);
     func_001F5DD0((RecordF5C*)&move_end);
-    func_001F5ED0((RecordF5C*)&grab_effect_slot);
+    func_001F5ED0((RecordF5C*)&grab_effect);
 
     must_face_target = 0;
-    func_001F5EA0((RecordF5C*)&grab_effect_slot, 0);
+    func_001F5EA0((RecordF5C*)&grab_effect, 0);
     wants_flight_change = 0;
     flight_change_delay = 0.0f;
 }
@@ -614,11 +614,11 @@ inline BattleSoldier04Actor::BattleSoldier04Actor()
 inline BattleLesserDemonActor::BattleLesserDemonActor()
 {
     func_001F5EB0((RecordF5C*)&attack);
-    func_001F5D50((RecordF5C*)&shot_slot);
+    func_001F5D50((RecordF5C*)&shot);
     func_001F5ED0((RecordF5C*)&skill_effect);
 
     func_001F5E90((RecordF5C*)&attack, 0);
-    func_001F5D40((RecordF5C*)&shot_slot, 0);
+    func_001F5D40((RecordF5C*)&shot, 0);
     func_001F5EA0((RecordF5C*)&skill_effect, 0);
     wave_model = 0;
     wants_to_switch_flight = 0;
@@ -819,16 +819,16 @@ inline BattleShadowSavantActor::BattleShadowSavantActor()
         slot++;
     } while (slot != (RecordF5C*)&hit_delays[0]);
 
-    func_001F5DF0((RecordF5C*)&flight_slot);
-    func_001F5ED0((RecordF5C*)&model_effect_slot);
-    func_001F5D10((RecordF5C*)&skill_effect_slot);
+    func_001F5DF0((RecordF5C*)&flight);
+    func_001F5ED0((RecordF5C*)&model_effect);
+    func_001F5D10((RecordF5C*)&skill_effect);
 
     func_001F5E90((RecordF5C*)&orbit_attacks[0], 0);
     func_001F5E90((RecordF5C*)&orbit_attacks[1], 0);
     func_001F5E90((RecordF5C*)&orbit_attacks[2], 0);
-    func_001F5DE0((RecordF5C*)&flight_slot, 0);
-    func_001F5EA0((RecordF5C*)&model_effect_slot, 0);
-    func_001F5D00((RecordF5C*)&skill_effect_slot, 0);
+    func_001F5DE0((RecordF5C*)&flight, 0);
+    func_001F5EA0((RecordF5C*)&model_effect, 0);
+    func_001F5D00((RecordF5C*)&skill_effect, 0);
     sound_handle = -1;
     unk3030 = 0;
     is_orbiting = 0;
@@ -892,11 +892,11 @@ inline BattleNoblemanActor::BattleNoblemanActor()
 
 inline BattleMasqueActor::BattleMasqueActor()
 {
-    replacement_slot = -1;
-    replacement_serial = -1;
-    replacement_pool = -1;
-    replacement = 0;
-    replacement = 0;
+    replacement.slot = -1;
+    replacement.serial = -1;
+    replacement.pool = -1;
+    replacement.object = 0;
+    replacement.object = 0;
     victim = 0;
     replacement_time = 0.0f;
     follow_up_delay = 0.0f;
@@ -916,10 +916,10 @@ inline BattleIseriaQueenActor::BattleIseriaQueenActor()
 {
     func_001F5EB0((RecordF5C*)&attack);
     func_001F5ED0((RecordF5C*)&star_effect);
-    func_001F5EB0((RecordF5C*)&binding_field_slot);
+    func_001F5EB0((RecordF5C*)&binding_field);
 
     func_001F5E90((RecordF5C*)&attack, 0);
-    func_001F5E90((RecordF5C*)&binding_field_slot, 0);
+    func_001F5E90((RecordF5C*)&binding_field, 0);
     cylinder_node = 0;
     func_001F5EA0((RecordF5C*)&star_effect, 0);
     skill_sequencer = 0;
@@ -973,12 +973,12 @@ inline BattleExecutioner03Actor::BattleExecutioner03Actor()
     func_001F5ED0((RecordF5C*)&effect);
     func_001F5EB0((RecordF5C*)&attack);
     func_001F5DF0((RecordF5C*)&destruction_flight);
-    func_001F5D10((RecordF5C*)&ground_effect_slot);
+    func_001F5D10((RecordF5C*)&ground_effect);
 
     func_001F5EA0((RecordF5C*)&effect, 0);
     func_001F5E90((RecordF5C*)&attack, 0);
     func_001F5DE0((RecordF5C*)&destruction_flight, 0);
-    func_001F5D00((RecordF5C*)&ground_effect_slot, 0);
+    func_001F5D00((RecordF5C*)&ground_effect, 0);
     first_dummy_node = 0;
     second_dummy_node = 0;
 }

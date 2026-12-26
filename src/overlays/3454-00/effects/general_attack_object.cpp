@@ -19,8 +19,6 @@ struct Battle3B5870Object;
 struct Battle3C83D0Object3;
 struct Battle3C83D0Object7;
 struct Battle3C83D0Object8;
-struct Battle3C83D0Object9;
-
 struct Battle3C7E70Object4
 {
     float unk0;
@@ -293,12 +291,6 @@ void make_hit_window_silent(IndexedRecordTableOwnertext_003C1A40* attack, s32 in
     window->flags24 |= 0x20;
 }
 
-struct Battle3C8350Object
-{
-    u8 unk00[0x460];
-    u8 unk460[1];
-};
-
 struct Battle3C8350Object2
 {
     u8 unk00[0x26];
@@ -311,7 +303,7 @@ struct Battle3C8350Object2
  * @param self Attack to work on.
  * @param enabled Nonzero to let the windows hit.
  */
-void set_attack_windows_enabled(Battle3C8350Object* self, s8 enabled)
+void set_attack_windows_enabled(BattleGeneralAttack* self, s8 enabled)
 {
     Battle3C8350Object2* window = (Battle3C8350Object2*)self->unk460;
 
@@ -390,19 +382,6 @@ struct Battle3C83D0Object6
     u8 unk5f9;
 };
 
-struct Battle3C83D0Object
-{
-    u8 unk00[0x68];
-    Battle3C83D0Object9* unk68;
-};
-
-struct Battle3C83D0Object9
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
-
 struct Battle3C83D0Object2
 {
     u8 unk00[0x1C];
@@ -453,11 +432,11 @@ void BattleGeneralAttack::update()
     Battle3C83D0Object7* target;
     void* parts;
     u8 ignored_pauses;
-    Battle3C83D0Object9* status;
+    BattleStatus* status;
     ignored_pauses = self->unk2a4;
-    status = ((Battle3C83D0Object*)g_battle)->unk68;
+    status = ((BattleState*)g_battle)->status;
 
-    if (has_missing_bits(status->unk02, ignored_pauses) || status->unk01 >= 9)
+    if (has_missing_bits(status->pause_flags, ignored_pauses) || status->phase >= 9)
     {
         return;
     }
@@ -477,7 +456,7 @@ void BattleGeneralAttack::update()
                 frame = battle_get_part_frame((BattlePartSet*)parts);
             }
 
-            can_hit = ((Battle3C83D0Object*)g_battle)->unk68->unk01 < 5;
+            can_hit = ((BattleState*)g_battle)->status->phase < 5;
             window = (Battle3C83D0Object2*)self->unk460;
             index = 0;
 
@@ -586,7 +565,7 @@ void* func_003C8680(void* object)
     func_003B3430(self);
     self->unk00 = (s32)D_170160;
     self->unk2a8 = (s32)D_170184;
-    set_attack_windows_enabled((Battle3C8350Object*)self, 0);
+    set_attack_windows_enabled((BattleGeneralAttack*)self, 0);
     self->unk5f0 = 0;
     self->unk5f5 = 0;
     self->unk5f6 = 0;

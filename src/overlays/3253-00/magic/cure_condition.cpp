@@ -32,14 +32,6 @@ struct Battle391CC0Object2
     s32 unk688;
 };
 
-struct Battle391CC0Object
-{
-    u8 unk00[0x1A0];
-    s32 unk1a0;
-    u8 unk1a4[0x38];
-    s8 unk1e9;
-};
-
 /**
  * @brief Release the dark circle and what it owns.
  * @param self Effect to work on.
@@ -56,7 +48,7 @@ void* func_0038A910(Battle391CC0Object2* self, s16 flags)
 
         for (s32 i = 0; i < self->unk688; i++)
         {
-            Battle391CC0Object* target = self->unk604[i].soul;
+            BattleGeneralFlightModel* target = self->unk604[i].soul;
 
             if (target != 0)
             {
@@ -65,8 +57,8 @@ void* func_0038A910(Battle391CC0Object2* self, s16 flags)
 
                 if (result != 0)
                 {
-                    target->unk1e9 = 1;
-                    target->unk1a0 = 0x3D124925;
+                    target->is_fading = 1;
+                    target->fade_rate = 0.035714287f;
                 }
 
                 self->unk604[i].soul = 0;

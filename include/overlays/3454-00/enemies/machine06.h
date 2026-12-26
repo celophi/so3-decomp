@@ -8,12 +8,12 @@
 class BattleEffect;
 class BattleMachine06Actor;
 struct Battle330370Object5;
-struct Battle330370Object6;
+class FieldVec4A;
 struct Battle330370Object7;
-struct Battle330370Object8;
-struct Battle330370Object9;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle330610Object4;
-struct Battle330610Object5;
+class FieldVec4A;
 struct Battle330830Object5;
 
 /** Battle object with vtable D_165730 in main data. */
@@ -51,7 +51,7 @@ public:
     u8 unk2fec[0x4];
 };
 
-void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, Battle330370Object6* position, Battle330370Object7* rotation, Battle330370Object8* direction, Battle330370Object9* velocity);
+void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation, FieldVec4A* direction, FieldVec4A* velocity);
 
 /**
  * @brief Hit every opponent near a point.
@@ -62,7 +62,7 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_machine06_point(Battle330610Object4* self, Battle330610Object5* center, float radius);
+void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* center, float radius);
 
 /**
  * @brief Create a ring for the flame of the machine.

@@ -15,7 +15,7 @@
 
 class BattleActor;
 class BattleEffect;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -231,7 +231,7 @@ void shoot_porcupine_needle(Battle34EB00Object6* self, s32 unused)
         clear_vector((LibVector4*)&rotation);
         rotation.w = 1.0f;
         Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)self, (Battle27B870Object6*)D_3E5580, 150.0f,
-                                                                                             (Battle27B870Object7*)&start, (Battle27B870Object8*)&rotation,
+                                                                                             (FieldVec4A*)&start, (FieldVec4A*)&rotation,
                                                                                              (Battle27B870Object9*)D_3E5530, 0);
 
         if (flight != 0)
@@ -393,7 +393,7 @@ void BattlePorcupineActor::update_skill_1()
 struct Battle34F290Object2
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x30];
     FieldVec4A unk90;
     float unka0;

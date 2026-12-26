@@ -277,7 +277,7 @@ void draw_radar(Battle206230Object11* self, s32 index)
             {
                 color = 0xA85018;
             }
-            else if (is_hp_low((Battle290E00Object*)entry))
+            else if (is_hp_low((BattleActor*)entry))
             {
                 color = 0x30A0B8;
             }

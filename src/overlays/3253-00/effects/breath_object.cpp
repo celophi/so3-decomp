@@ -13,19 +13,13 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 
-class Battle295C00Object2;
-class Battle3ACD10Object2;
 class Battle3B6750Object3;
 class Battle3B6750Object4;
 class Battle3B7710Object3;
 class BattleActor;
 class LibImageModel;
 struct Battle243E90Object3;
-struct Battle3ADD30Object;
-struct Battle3B6750Object2;
 struct Battle3B6750Object5;
-struct Battle3B6750Object7;
-struct Battle3B6750Object8;
 struct Battle3B6B80Settings;
 struct Battle3B7850Object3;
 struct Battle3B79D0Object3;
@@ -293,23 +287,16 @@ void BattleBreathObject::stop()
     }
 }
 
-struct Battle3B6630Object
-{
-    u8 unk00[0x40];
-    s32 unk40;
-    Battle3ACD10Object2* unk44;
-};
-
 /**
  * @brief Start a sequence at the node the breath comes from.
  * @param self Breath to work on.
  * @param data Sequence data.
  */
-void start_breath_sequencer(Battle3B6630Object* self, void* data)
+void start_breath_sequencer(BattleBreathObject* self, void* data)
 {
-    self->unk40 = (s32)start_transform_sequencer(self->unk44, data, 0);
+    self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer((LibTransform*)self->node, data, 0));
 
-    if (self->unk40 == 0)
+    if ((s32)self->sequencer == 0)
     {
         battle_show_debug_text(new (1528, D_3EA570) BattleDebugText, D_3EA590);
     }
@@ -432,21 +419,6 @@ void BattleBreathObject::set_default_settings(void* settings)
     object->unk13a = 0;
 }
 
-struct Battle3B6750Object
-{
-    u8 unk00[0x18];
-    Battle3B6750Object7* unk18;
-    u8 unk1c[0x4C];
-    Battle3B6750Object8* unk68;
-};
-
-struct Battle3B6750Object8
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
-
 class Battle3B6750Object6
 {
 public:
@@ -475,7 +447,7 @@ public:
     u8 unk2e;
     Battle3B6750Object5* unk30;
     u8 unk34[0xC];
-    Battle3B6750Object2* unk40;
+    BattleSequencer* unk40;
     Battle3B6750Object4* unk44;
     Battle3B6750Object3* unk48;
     float unk4c;
@@ -484,18 +456,6 @@ public:
     float unk58;
     u8 unk5c;
     u8 unk5d;
-};
-
-struct Battle3B6750Object2
-{
-    u8 unk00[0x1F7];
-    s8 unk1fb;
-};
-
-struct Battle3B6750Object7
-{
-    u8 unk00[0xB4];
-    void* unkb8;
 };
 
 class Battle3B6750Object3
@@ -590,20 +550,20 @@ void BattleBreathObject::update()
     FieldVec4A offset;
     float level;
 
-    if (!has_missing_bits(((Battle3B6750Object*)g_battle)->unk68->unk02, self->unk2c))
+    if (!has_missing_bits(((BattleState*)g_battle)->status->pause_flags, self->unk2c))
     {
-        if (((Battle3B6750Object*)g_battle)->unk68->unk01 >= 5)
+        if (((BattleState*)g_battle)->status->phase >= 5)
         {
-            Battle3B6750Object2* sequencer = self->unk40;
+            BattleSequencer* sequencer = self->unk40;
 
             if (sequencer != 0)
             {
-                sequencer->unk1fb = 1;
-                Battle3B6750Object2* released_sequencer = self->unk40;
+                sequencer->signal7 = 1;
+                BattleSequencer* released_sequencer = self->unk40;
 
                 if (released_sequencer != 0)
                 {
-                    schedule_sequencer_release(((Battle3B6750Object*)g_battle)->unk18->unkb8, released_sequencer, 20);
+                    schedule_sequencer_release(((BattleState*)g_battle)->app->sequencers, released_sequencer, 20);
                     self->unk40 = 0;
                 }
             }
@@ -701,11 +661,11 @@ void BattleBreathObject::update()
             breath_model2->unkb50 = direction;
         }
 
-        if (!has_missing_bits(((Battle3B6750Object*)g_battle)->unk68->unk02, self->unk2c))
+        if (!has_missing_bits(((BattleState*)g_battle)->status->pause_flags, self->unk2c))
         {
             if (self->unk2e == 0)
             {
-                if (((Battle3B6750Object*)g_battle)->unk68->unk01 < 5)
+                if (((BattleState*)g_battle)->status->phase < 5)
                 {
                     level = self->unk28 - D_1B66B4;
                     self->unk28 = level;
@@ -2601,7 +2561,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                                 else
                                 {
                                     origin = attacker->unk60;
-                                    apply_item_hit((Battle295C00Object2*)attacker, victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
+                                    apply_item_hit((BattleActor*)attacker, victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
                                 }
 
                                 attacker->unk543_bits.bit1 = false;
@@ -2908,7 +2868,7 @@ void emit_breath_particles(Battle3B91A0Object2* self)
             {
                 FieldVec4A origin;
                 clear_vector((LibVector4*)&origin);
-                turn_direction_toward(&origin, &random, (Battle3ADD30Object*)&direction, spread_angle * battle_random_fraction(), 0);
+                turn_direction_toward(&origin, &random, (FieldVec4A*)&direction, spread_angle * battle_random_fraction(), 0);
             }
             else
             {

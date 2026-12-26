@@ -929,18 +929,6 @@ struct Battle24B930ObjectBits2c
     u8 bit7 : 1;
 };
 
-struct Battle24B930Object
-{
-    u8 unk00[0x2C];
-    union
-    {
-        u8 unk2c;
-        Battle24B930ObjectBits2c unk2c_bits;
-    };
-    u8 unk2d[0x2B];
-    float unk58;
-};
-
 struct Battle24B930Object4
 {
     u8 unk00[0x274];
@@ -960,7 +948,7 @@ void update_intro_pull_back(Battle24B930Object2* self)
     FieldVec4A moved;
     FieldVec4A offset_copy;
     FieldVec4A moved_copy;
-    float ticks = ((Battle24B930Object*)g_battle)->unk58;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
 
     switch (self->unk140)
     {
@@ -1584,6 +1572,7 @@ void update_defeat_camera(Battle24CBA0Object* self)
     FieldVec4A start_pitch;
     FieldVec4A goal_yaw;
     FieldVec4A goal_pitch;
+
     s32 step = self->unk140;
 
     if (step == 0)
@@ -1622,11 +1611,8 @@ void update_defeat_camera(Battle24CBA0Object* self)
         float goal_distance = 950.0f;
         self->unk64 = center.y - goal_pitch.w * goal_distance;
         self->unk68 = center.z + goal_yaw.w * (950.0f * goal_pitch.z);
-        self->unk140++;
-        goto block_5;
-    }
-
-    if (step == 1)
+        self->unk140++;    }
+    else if (step == 1)
     {
         self->unk142++;
 
@@ -1635,7 +1621,6 @@ void update_defeat_camera(Battle24CBA0Object* self)
             self->unk194 = 0x3B23D70A;
             self->unk142 = 0;
             self->unk140++;
-        block_5:;
         }
     }
 }
@@ -1785,23 +1770,13 @@ struct Battle24D4E0Object2
     float unk9c;
     FieldVec4A unka0;
     u8 unkb0[0x98];
-    Battle24D4E0Object* unk148;
+    BattleActor* unk148;
     u8 unk14c[0x18];
     float unk164;
     u8 unk168[0x38];
     float unk1a0;
     u8 unk1a4[0x61];
     u8 unk205;
-};
-
-struct Battle24D4E0Object
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x630];
-    float unk698;
-    u8 unk69c[0x4E0];
-    LibCharacterRecord* unkb84;
 };
 
 /**
@@ -1817,10 +1792,10 @@ void update_near_camera(Battle24D4E0Object2* self)
     float pitch;
     float distance;
     func_004E6CF0(0.017453292f * self->unk164, &side);
-    Battle24D4E0Object* actor = self->unk148;
-    float height = actor->unk698;
+    BattleActor* actor = self->unk148;
+    float height = actor->height;
 
-    if (character_flags(actor->unkb84) & 1)
+    if (character_flags(actor->record) & 1)
     {
         height = 85.0f;
     }
@@ -1841,9 +1816,9 @@ void update_near_camera(Battle24D4E0Object2* self)
     }
 
     self->unk9c = 1.0f;
-    self->unk70 = self->unk148->unk60;
-    self->unka0 = self->unk148->unk60;
-    self->unka0.y -= 0.74f * self->unk148->unk698;
+    self->unk70 = self->unk148->position;
+    self->unka0 = self->unk148->position;
+    self->unka0.y -= 0.74f * self->unk148->height;
     center = self->unk70;
     center.x += self->unk90;
     center.y += self->unk94;
@@ -2250,36 +2225,13 @@ struct Battle24E280Object2
     u8 unkb0[0x10];
     FieldVec4A unkc0;
     u8 unkd0[0x78];
-    Battle24E280Object5* unk148;
+    BattleActor* unk148;
     u8 unk14c[0x18];
     float unk164;
     float unk168;
     float unk16c;
     u8 unk170[0x30];
     float unk1a0;
-};
-
-struct Battle24E280Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x630];
-    float unk6a0;
-    u8 unk6a4[0x38C];
-    FieldVec4A unka30;
-    u8 unka40[0x10];
-    FieldVec4A unka50;
-    FieldVec4A unka60;
-    u8 unka70[0x118];
-    Battle24E280Object3* unkb88;
-};
-
-struct Battle24E280Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x630];
-    float unk6a0;
 };
 
 /**
@@ -2342,8 +2294,8 @@ void update_target_camera(Battle24E280Object2* self)
     FieldVec4A shake_copy;
     FieldVec4A position_copy;
     FieldVec4A last;
-    motion = self->unk148->unka50;
-    target_motion = self->unk148->unka60;
+    motion = self->unk148->last_movement;
+    target_motion = self->unk148->previous_movement;
 
     if (!(vector_length(&motion) <= 35.0f))
     {
@@ -2403,16 +2355,16 @@ void update_target_camera(Battle24E280Object2* self)
     scaled_copy = step;
     add_in_place(self->unkc0, step);
     shake_copy = self->unkc0;
-    position = self->unk148->unk60;
-    Battle24E280Object3* target = self->unk148->unkb88;
+    position = self->unk148->position;
+    BattleActor* target = self->unk148->target;
 
     if (target == 0)
     {
-        target_position = self->unk148->unka30;
+        target_position = self->unk148->destination;
     }
     else
     {
-        target_position = target->unk60;
+        target_position = target->position;
     }
 
     float yaw = func_00133158(target_position.z - position.z, target_position.x - position.x);
@@ -2476,13 +2428,13 @@ void update_target_camera(Battle24E280Object2* self)
 
     float size;
 
-    if (target != 0 && target->unk6a0 > self->unk148->unk6a0)
+    if (target != 0 && target->height > self->unk148->height)
     {
-        size = target->unk6a0;
+        size = target->height;
     }
     else
     {
-        size = self->unk148->unk6a0;
+        size = self->unk148->height;
     }
 
     if (!(target_position.y <= position.y))
@@ -2538,7 +2490,7 @@ void update_target_camera(Battle24E280Object2* self)
     self->unk90.z = forward;
     self->unk90.w = 1.0f;
     self->unka0 = position;
-    float height2 = self->unk148->unk6a0;
+    float height2 = self->unk148->height;
     self->unka0.y -= 0.74f * height2;
     add_in_place(position, self->unkc0);
     position_copy = position;
@@ -2585,7 +2537,7 @@ struct Battle24EB80Object
     u8 unkb0[0x40];
     FieldVec4A unkf0;
     u8 unk100[0x48];
-    Battle24EB80Actor* unk148;
+    BattleActor* unk148;
     u8 unk14c[0x4];
     float unk150;
     float unk154;
@@ -2613,20 +2565,6 @@ struct Battle24EB80Object
     u8 unk20a;
 };
 
-struct Battle24EB80Actor
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-    u8 unk69c[0x38C];
-    FieldVec4A unka30;
-    u8 unka40[0x148];
-    Battle24EB80Actor* unkb88;
-};
-
 /**
  * @brief Keep the acting actor, its target and the focus position on the screen during a skill or a spell.
  * @param self Battle camera.
@@ -2652,18 +2590,18 @@ void update_action_camera(Battle24EB80Object* self)
     float height;
     float rise;
     float tilt;
-    Battle24EB80Actor* near = self->unk148;
-    near_position.set(near->unk60);
+    BattleActor* near = self->unk148;
+    near_position.set(near->position);
 
     if (self->unk205 == 4 || self->unk1fc == 0)
     {
-        if (near->unkb88 == 0)
+        if (near->target == 0)
         {
-            far_position.set(near->unka30);
+            far_position.set(near->destination);
         }
         else
         {
-            far_position.set(near->unkb88->unk60);
+            far_position.set(near->target->position);
         }
     }
     else
@@ -2720,22 +2658,22 @@ void update_action_camera(Battle24EB80Object* self)
         if (i == 0)
         {
             point = *(FieldVec4A*)&near_position;
-            radius = near->unk520;
-            bottom = point.y - near->unk698;
+            radius = near->radius;
+            bottom = point.y - near->height;
         }
         else if (i == 1 && (self->unk205 == 4 || (self->unk200 & 1)))
         {
-            Battle24EB80Actor* far = near->unkb88;
+            BattleActor* far = near->target;
 
             if (far != 0)
             {
-                point = far->unk60;
-                radius = far->unk520;
-                bottom = point.y - far->unk698;
+                point = far->position;
+                radius = far->radius;
+                bottom = point.y - far->height;
             }
             else
             {
-                point = near->unka30;
+                point = near->destination;
                 radius = 0.0f;
                 bottom = point.y;
             }
@@ -2865,7 +2803,7 @@ void update_action_camera(Battle24EB80Object* self)
     self->unk70.z = center.z;
     self->unk70.w = center.w;
     self->unka0 = *(FieldVec4A*)&center;
-    float target_height = self->unk148->unk698;
+    float target_height = self->unk148->height;
     self->unka0.y -= 0.74f * target_height;
     delta = self->unk70 + self->unk90;
     place_on_orbit(self->unk60, delta, self->unk164, 6.0f + tilt, distance);

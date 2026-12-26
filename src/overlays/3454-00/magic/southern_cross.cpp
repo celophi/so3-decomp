@@ -92,16 +92,8 @@ void update_southern_cross_spell(BattleMagicScript* self)
             self->step = 1;
             break;
         case 1:
-            if (self->timer < 180.0f)
+            if (!(self->timer < 180.0f) || status->phase >= 6)
             {
-                if (status->phase >= 6)
-                {
-                    goto block_12;
-                }
-            }
-            else
-            {
-            block_12:
                 self->unkd6_bits.overrides_silent_hit = 1;
                 self->step = 2;
             }

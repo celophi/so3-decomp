@@ -9,7 +9,7 @@ class Battle3461A0Object4;
 class BattleBreathObject;
 class BattleDragonZombieActor;
 struct Battle345B10Object3;
-struct Battle345B10Object4;
+class FieldVec4A;
 struct Battle345B10Object5;
 struct Battle345B10Object6;
 
@@ -46,7 +46,7 @@ public:
  */
 void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker);
 
-void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, Battle345B10Object4* position,
+void shoot_dragon_zombie_flight(BattleDragonZombieActor* self, Battle345B10Object3* files, FieldVec4A* position,
                                 Battle345B10Object5* direction, Battle345B10Object6* rotation, float duration);
 
 #endif

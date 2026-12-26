@@ -121,21 +121,13 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 struct BattlePartSet;
 
-struct Battle294160Object2;
 struct Battle36B5B0Object3;
-struct Battle36B5B0Object4;
 struct Battle36B5B0Object5;
 struct Battle36B5B0Object6;
-struct Battle36B5B0Object7;
-struct Battle36B840Object3;
-struct Battle36B840Object5;
 struct Battle36BA60Object5;
-struct Battle36CD40Object;
-
 extern u8 D_3E4BD8[];
 extern u8 D_3E4BE0[];
 extern u8 D_3E4BF0[];
@@ -190,7 +182,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle36B5B0Object7* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -251,17 +243,6 @@ struct Battle36B5B0Object3
     s32 unk08;
 };
 
-struct Battle36B5B0Object7
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
-struct Battle36B5B0Object4
-{
-    FieldVec4A unk00;
-};
-
 struct Battle36B5B0Object5
 {
     FieldVec4A unk00;
@@ -287,7 +268,7 @@ struct Battle36B5B0Object6
  * @return Effect, or null if it could not be created.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* records, Battle36B5B0Object4* position, Battle36B5B0Object5* rotation, s32 parent,
+void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* records, FieldVec4A* position, Battle36B5B0Object5* rotation, s32 parent,
                              Battle36B5B0Object6* handle, float duration)
 {
     s32 serial;
@@ -323,7 +304,7 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
         else
         {
             pool = 4;
-            effect->unk50->unk7c = parent;
+            effect->unk50->linked = (LibEntryManager*)parent;
         }
 
         if (duration < 0.0f)
@@ -350,7 +331,7 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
 
         if (position != 0)
         {
-            effect->unk60 = position->unk00;
+            effect->unk60 = (*position);
         }
 
         if (rotation != 0)
@@ -407,12 +388,6 @@ void* create_succubus_effect(BattleSuccubusActor* self, Battle36B5B0Object3* rec
     return effect;
 }
 
-struct Battle36B840Object5
-{
-    u8 unk00[0x78];
-    Battle36B840Object3* unk78[1];
-};
-
 struct Battle36B840Object6
 {
     u8 unk00[0xC];
@@ -422,18 +397,10 @@ struct Battle36B840Object6
 struct Battle36B840Object2
 {
     u8 unk00[0x2FC4];
-    Battle36B840Object3* unk2fb4[3];
+    BattleActor* unk2fb4[3];
     Battle36B840Object6 unk2fc0[1];
     u8 unk2fd0[0x20];
     s32 unk2ff0;
-};
-
-struct Battle36B840Object3
-{
-    u8 unk00[0x6A0];
-    float unk698;
-    u8 unk69c[0x4E0];
-    LibCharacterRecord* unkb84;
 };
 
 /**
@@ -446,18 +413,18 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
 {
     s32 i;
     s32 charmed_count;
-    Battle36B840Object5* characters;
-    Battle36B840Object3* actor;
+    BattleCharacterManager* characters;
+    BattleActor* actor;
     FieldVec4A center;
     FieldVec4A effect_offset;
     s32 character_id;
 
     center = *(const FieldVec4A*)position;
-    characters = (Battle36B840Object5*)g_battle->app->characters;
+    characters = (BattleCharacterManager*)g_battle->app->characters;
 
     for (i = 0; i < 0xB; i++)
     {
-        actor = characters->unk78[i];
+        actor = characters->actors[i];
 
         if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0)
         {
@@ -473,22 +440,22 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
             }
 
             if (j == charmed_count && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)&center, (Battle3ACC50Object2*)((s32)actor), radius) &&
-                ((character_id = actor->unkb84->character_id, character_id == 1) || character_id == 4 || character_id == 6 || character_id == 7))
+                battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)((s32)actor), radius) &&
+                ((character_id = actor->record->character_id, character_id == 1) || character_id == 4 || character_id == 6 || character_id == 7))
             {
-                confuse_actor((Battle294160Object2*)actor);
+                confuse_actor((BattleActor*)actor);
                 self->unk2fb4[charmed_count] = actor;
                 self->unk2ff0++;
 
-                if (character_flags(actor->unkb84) & 0x10)
+                if (character_flags(actor->record) & 0x10)
                 {
-                    float offset_y = 0.5f * -actor->unk698;
+                    float offset_y = 0.5f * -actor->height;
                     effect_offset.x = 0.0f;
                     effect_offset.y = offset_y;
                     effect_offset.z = 0.0f;
                     effect_offset.w = 1.0f;
                     self->unk2fc0[charmed_count].unk0c =
-                        (s32)create_succubus_effect((BattleSuccubusActor*)self, (Battle36B5B0Object3*)D_3E4C10, (Battle36B5B0Object4*)&effect_offset, 0, 0,
+                        (s32)create_succubus_effect((BattleSuccubusActor*)self, (Battle36B5B0Object3*)D_3E4C10, (FieldVec4A*)&effect_offset, 0, 0,
                                                     (Battle36B5B0Object6*)&self->unk2fc0[charmed_count], 0.0f);
                 }
             }
@@ -608,11 +575,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle36BA60Object7
-{
-    FieldVec4A unk00;
-};
-
 struct Battle36BA60Object6
 {
     s32 unk00;
@@ -627,7 +589,7 @@ struct Battle36BA60Object6
  * @param angle Angle to turn by.
  * @param range Distance it flies.
  */
-void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record, Battle36BA60Object7* position, float angle, float range)
+void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record, FieldVec4A* position, float angle, float range)
 {
     FieldVec4A direction;
     FieldVec4A turn[4];
@@ -647,7 +609,7 @@ void shoot_succubus_shot(Battle36BA60Object5* self, Battle36BA60Object6* record,
         shot->unkdc = range;
         shot->unk2b5 = 1;
         set_hit_flash((Battle3B4160Object*)&shot->unkd0, 0x16, 0);
-        shot->unk60 = position->unk00;
+        shot->unk60 = (*position);
         shot->unk220 = D_3E4C30[0];
         func_004EA970(turn);
         func_004CFEE0(turn, angle);
@@ -826,15 +788,15 @@ void BattleSuccubusActor::update_skill_2()
                 if ((s32)shot_index & 1)
                 {
                     angle += 0.017453292f * (float)(u32)timing->end_frame;
-                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (Battle36BA60Object7*)&start, angle, 700.0f);
+                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&start, angle, 700.0f);
                 }
                 else
                 {
-                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (Battle36BA60Object7*)&start, -angle, 700.0f);
+                    shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&start, -angle, 700.0f);
                 }
             }
 
-            resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 472, (LibTransform*)node, 0, 0, 0x7F, 0);
         }
 
         break;
@@ -857,7 +819,7 @@ void BattleSuccubusActor::update_skill_1()
     switch (step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_succubus_effect(this, (Battle36B5B0Object3*)D_3E4C00, (Battle36B5B0Object4*)&position, 0, (s32)model,
+        effect.object = (BattleEffect*)create_succubus_effect(this, (Battle36B5B0Object3*)D_3E4C00, (FieldVec4A*)&position, 0, (s32)model,
                                                               (Battle36B5B0Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
@@ -985,8 +947,8 @@ void BattleSuccubusActor::update_attack()
                 }
 
                 start = func_004DA6F0(node);
-                shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (Battle36BA60Object7*)&start, 0.0f, 700.0f);
-                resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+                shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&start, 0.0f, 700.0f);
+                resident_sound_play_at(g_sound, 472, (LibTransform*)node, 0, 0, 0x7F, 0);
             }
 
             break;
@@ -1034,15 +996,15 @@ void BattleSuccubusActor::update_attack()
                     if (i & 1)
                     {
                         angle += 0.017453292f * (float)(u32)timing->end_frame;
-                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (Battle36BA60Object7*)&fan_start, angle, 700.0f);
+                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&fan_start, angle, 700.0f);
                     }
                     else
                     {
-                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (Battle36BA60Object7*)&fan_start, -angle, 700.0f);
+                        shoot_succubus_shot((Battle36BA60Object5*)this, (Battle36BA60Object6*)D_3E4BD8, (FieldVec4A*)&fan_start, -angle, 700.0f);
                     }
                 }
 
-                resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)node2, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 472, (LibTransform*)node2, 0, 0, 0x7F, 0);
             }
 
             break;
@@ -1059,14 +1021,6 @@ void BattleSuccubusActor::update_attack()
     battle_enemy_update_action(this);
 }
 
-struct Battle36CD40Object
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x38];
-    s8 unk3a9;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -1077,12 +1031,12 @@ struct Battle36CD40Object
  */
 void BattleSuccubusActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    Battle36CD40Object* effect = (Battle36CD40Object*)this->effect.get();
+    BattleEffect* effect = (BattleEffect*)this->effect.get();
 
     if (is_other_object(effect, 0) != 0)
     {
-        effect->unk3a9 = 1;
-        effect->unk360 = 0x3D124925;
+        effect->is_fading = 1;
+        effect->fade_rate = 0.035714287f;
         this->effect.object = 0;
     }
 

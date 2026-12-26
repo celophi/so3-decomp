@@ -61,7 +61,6 @@ void fade_out_fairy_light(Battle38DFF0Object* self)
 class Battle38E0A0Object2;
 class Battle38E0A0Object4;
 
-struct Battle270480Object4;
 class Battle38E0A0Object12;
 class Battle38E0A0Object13;
 class Battle38E0A0Object3;
@@ -400,7 +399,7 @@ void BattleFairyLightEffect::update()
 
         if (opacity == 1.0f)
         {
-            set_model_render_mode((Battle270480Object4*)self, (u8)0);
+            set_model_render_mode((BattleModelObject*)self, (u8)0);
             self->unk4b0 = 0;
         }
     }
@@ -602,7 +601,7 @@ void BattleFairyLightEffect::update()
         }
         else if (fade_step == 0 && !(time <= 60.0f))
         {
-            set_model_render_mode((Battle270480Object4*)self, (u8)2);
+            set_model_render_mode((BattleModelObject*)self, (u8)2);
             self->unk36d = 1;
             stop_effect_emitters(self->unk290);
         }
@@ -849,7 +848,7 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
         return 0;
     }
 
-    set_model_render_mode((Battle270480Object4*)self, 2);
+    set_model_render_mode((BattleModelObject*)self, 2);
     FieldVec4A black;
     clear_vector((LibVector4*)&black);
     battle_effect_body_set_color((Battle270810Object6*)self, &black);

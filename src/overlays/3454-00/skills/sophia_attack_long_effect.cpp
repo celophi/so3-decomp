@@ -14,13 +14,11 @@
 
 class Battle2B2050Object;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
 
-struct Battle2EA5D0Object5;
-struct Battle2EA5D0Object7;
 struct Battle3ADD30Object;
 
 extern u8 D_3E0EF8[];
@@ -272,44 +270,6 @@ s32 load_pachinko_shot(BattleSophiaPachinkoShot* self, void* model_data, s32 ani
     return 1;
 }
 
-struct Battle2EA5D0Object4
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    Battle2EA5D0Object5* unk334;
-    Battle2EA5D0Object7* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xC];
-    u8 unk36c;
-    u8 unk36d[0x3C];
-    u8 unk3a9;
-    u8 unk3aa[0xB6];
-    s32 unk460;
-    s32 unk464;
-    s32 unk468;
-    s32 unk46c;
-    u8 unk470;
-};
-
-struct Battle2EA5D0Object7
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x4];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x4E8];
-    u8 unk558;
-};
-
 class Battle2EA5D0Object2
 {
 public:
@@ -365,8 +325,8 @@ public:
     u8 unk2ac[0x4];
     FieldVec4A unk2b0;
     u8 unk2c0[0x74];
-    Battle2EA5D0Object5* unk334;
-    Battle2EA5D0Object7* unk338;
+    BattleActor* unk334;
+    BattleActor* unk338;
     u8 unk33c[0x14];
     float unk350;
     u8 unk354[0x4];
@@ -405,12 +365,6 @@ struct Battle2EA5D0Object9
     u8 unk10[0x8];
 };
 
-struct Battle2EA5D0Object5
-{
-    u8 unk00[0x28C];
-    Battle2B2050Object* unk28c;
-};
-
 struct Battle2EA5D0Object8
 {
     u8 unk00[0x8];
@@ -419,18 +373,18 @@ struct Battle2EA5D0Object8
 /** @brief Update the charge and fire the shot at the right frame. The kind of shot sets its range and homing. */
 void BattleSophiaPachinkoCharge::update()
 {
-    Battle2EA5D0Object4* self = (Battle2EA5D0Object4*)this;
+    BattleSophiaPachinkoCharge* self = (BattleSophiaPachinkoCharge*)this;
     float range;
     float turn_limit;
     u8 leaves_rings;
     bool is_dash_shot;
     void* shot_data;
     s32 model_data;
-    Battle2EA5D0Object5* shot_target;
+    BattleActor* shot_target;
     Battle2B2050Object* target_node;
     s32 shape_start;
     s32 shape_data;
-    Battle2EA5D0Object7* owner;
+    BattleActor* owner;
     Battle2EA5D0Object8 resource;
     Battle2EA5D0Object9 homing;
     Battle2C6CB0Object6 dash_homing;
@@ -440,22 +394,22 @@ void BattleSophiaPachinkoCharge::update()
     FieldVec4A velocity;
     float fire_frame;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4) && (func_003B2750((Battle3B2750Object11*)self), self->unk3a9 == 0))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4) && (func_003B2750((Battle3B2750Object11*)self), self->is_fading == 0))
     {
-        switch (self->unk36c)
+        switch (self->state)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 50.0f))
+            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 50.0f))
             {
-                resident_sound_play_at(g_sound, 0x15B, self->unk338->unk58, 0, 0, 0x7F, 0);
-                self->unk36c++;
+                resident_sound_play_at(g_sound, 0x15B, ((BattleActor*)self->unk338)->sound_emitter, 0, 0, 0x7F, 0);
+                self->state++;
                 return;
             }
 
             break;
         case 1:
-            float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
-            u8 shot_kind = self->unk470;
+            float frame = battle_get_part_frame((BattlePartSet*)&self->part_set);
+            u8 shot_kind = self->shot_kind;
             is_dash_shot = 0;
             leaves_rings = 0;
 
@@ -478,19 +432,19 @@ void BattleSophiaPachinkoCharge::update()
 
             if (!(frame < fire_frame))
             {
-                self->unk36c++;
+                self->state++;
                 Battle2EA5D0Object2* shot = (Battle2EA5D0Object2*)new (0) BattleSophiaPachinkoShot;
 
                 if (shot != 0)
                 {
-                    shot_target = self->unk334;
-                    owner = self->unk338;
+                    shot_target = (BattleActor*)self->target;
+                    owner = (BattleActor*)self->unk338;
                     shot->unk334 = shot_target;
                     shot->unk338 = owner;
                     ((Battle2B2F50Object2*)&shot->unk290)->func_slot2C();
                     s32 kind;
-                    s32 attack_index = self->unk35c;
-                    kind = self->unk358;
+                    s32 attack_index = self->attack_index;
+                    kind = self->attack_kind;
                     shot->unk358 = kind;
                     shot->unk35c = attack_index;
                     shot->unk4f5 = 1;
@@ -503,7 +457,7 @@ void BattleSophiaPachinkoCharge::update()
                         homing.unk0c = 0;
                         homing.unk04 = 0x3A89421E;
                         homing.unk08 = 0x3CD67750;
-                        set_flight_homing((Battle3C9A30Object*)&shot->unk460, 2, (Battle3C9A30Object2*)&homing, 50.0f);
+                        set_flight_homing((Battle3C9A30Object*)&shot->unk460, 2, (FieldVec4A*)&homing, 50.0f);
                         shot->unk298 = 1;
                         shot->unk29c = range;
                         shot->unk39a = 1;
@@ -515,10 +469,10 @@ void BattleSophiaPachinkoCharge::update()
                         dash_homing.unk04 = 0x3BC82B17;
                         dash_homing.unk0c = 0;
                         dash_homing.unk08 = 0x3EB2B8C2;
-                        set_flight_homing((Battle3C9A30Object*)&shot->unk460, 2, (Battle3C9A30Object2*)&dash_homing, 30.0f);
+                        set_flight_homing((Battle3C9A30Object*)&shot->unk460, 2, (FieldVec4A*)&dash_homing, 30.0f);
                         shot->unk298 = 1;
                         shot->unk29c = 850.0f;
-                        s32 animation_data = func_00473390(owner->unk50, D_3E0EF8);
+                        s32 animation_data = func_00473390(owner->model, D_3E0EF8);
 
                         if (animation_data != 0)
                         {
@@ -531,9 +485,9 @@ void BattleSophiaPachinkoCharge::update()
                         shot->unk350 = 12.0f;
                     }
 
-                    if (get_emitter_position((Battle3B5BE0Object3*)self->unk290, &position, 2) == 0)
+                    if (get_emitter_position((Battle3B5BE0Object3*)&self->unk290, &position, 2) == 0)
                     {
-                        position = owner->unk60;
+                        position = owner->position;
 
                         if (!is_dash_shot)
                         {
@@ -546,8 +500,8 @@ void BattleSophiaPachinkoCharge::update()
                     }
 
                     shot->unk60 = position;
-                    direction = self->unk2b0;
-                    target_node = shot_target->unk28c;
+                    direction = self->direction;
+                    target_node = (Battle2B2050Object*)shot_target->body_joint;
 
                     if (target_node->unk61 == 0)
                     {
@@ -565,19 +519,19 @@ void BattleSophiaPachinkoCharge::update()
                     velocity.x = 36.0f;
                     velocity.z = 36.0f;
                     shot->unk460 = velocity;
-                    shot_data = (void*)self->unk460;
+                    shot_data = (void*)self->shot_data;
 
                     if (shot_data == 0)
                     {
-                        set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[owner->unk558]));
+                        set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[owner->battle_slot]));
                         shot_data = &resource;
                     }
 
-                    shape_start = battle_get_indexed_entry((BattleIndexedData*)shot_data, self->unk46c);
-                    shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)shot_data, self->unk46c + 1) - shape_start);
-                    model_data = battle_get_indexed_entry((BattleIndexedData*)shot_data, self->unk464);
+                    shape_start = battle_get_indexed_entry((BattleIndexedData*)shot_data, self->shot_shape_entry);
+                    shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)shot_data, self->shot_shape_entry + 1) - shape_start);
+                    model_data = battle_get_indexed_entry((BattleIndexedData*)shot_data, self->shot_model_entry);
 
-                    s32 animation_data = battle_get_indexed_entry((BattleIndexedData*)shot_data, self->unk468);
+                    s32 animation_data = battle_get_indexed_entry((BattleIndexedData*)shot_data, self->shot_animation_entry);
                     bool has_failed = 1;
 
                     if (shot->func_slot54(model_data, animation_data, shape_data, 1) & 0xFF)
@@ -602,7 +556,7 @@ void BattleSophiaPachinkoCharge::update()
                     }
                 }
 
-                resident_sound_play_at(g_sound, 0x15C, self->unk338->unk58, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x15C, ((BattleActor*)self->unk338)->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             break;

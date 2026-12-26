@@ -22,11 +22,10 @@
 #include "overlays/3454-00/interface/technique_name.h"
 
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattlePlayerActor;
 
-struct Battle2497F0Object2;
 class Battle2763F0Object;
 struct Battle2763F0Object2;
 struct Battle277C90Object2;
@@ -38,7 +37,6 @@ struct Battle278C40Object;
 class Battle287720Object11;
 struct Battle2884C0Actor;
 struct Battle290620Object2;
-class Battle291410Object2;
 struct Battle2916B0Object4;
 class Battle291A40Object13;
 class Battle2A7900Object8;
@@ -1241,7 +1239,7 @@ public:
     virtual float func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x44];
     float unka0;
     float unka4;
@@ -1899,7 +1897,7 @@ void BattlePlayerActor::begin_ability()
                 float lift = 85.0f;
                 FieldVec4A* position = &self->unk60;
                 radius = self->unk520;
-                set_camera_focus(camera, (Battle2497F0Object2*)position, 1, near_range + radius, lift + height);
+                set_camera_focus(camera, position, 1, near_range + radius, lift + height);
             }
 
             set_camera_framing(camera, 1, 2, 0.0f);
@@ -2670,12 +2668,12 @@ void BattlePlayerActor::update()
                             if (!(self->unkccc <= 60.0f))
                             {
                                 self->unkccc = 0.0f;
-                                stun_actor((Battle294AA0Object3*)self, 1, 1);
+                                stun_actor((BattleActor*)self, 1, 1);
                             }
                         }
                         else if (g_battle->status->unk07_bits.is_escaping == 0)
                         {
-                            stun_actor((Battle294AA0Object3*)self, 1, 1);
+                            stun_actor((BattleActor*)self, 1, 1);
                         }
                     }
                 }
@@ -2794,7 +2792,7 @@ void BattlePlayerActor::update()
                 update_item_use((Battle2743D0Object5*)self);
                 break;
             case 0xF:
-                if (update_escape((Battle291410Object2*)self))
+                if (update_escape((BattleActor*)self))
                 {
                     battle_actor_set_state((Battle2A0720Object4*)self, (u8)0xFF);
                     self->func_slot20(0, 0.0f, 0, 0);
@@ -2916,21 +2914,15 @@ void* destroy_player_actor(Battle27AD10Object2* self, s16 mode)
     return self;
 }
 
-struct Battle27AE10Object
-{
-    s32 unk00;
-    s32 unk04;
-};
-
 /** @brief Construct a character with empty ability slots and a cleared plan. */
 BattlePlayerActor::BattlePlayerActor()
 {
-    Battle27AE10Object* data = (Battle27AE10Object*)ability_data;
+    BattleIndexedData* data = ability_data;
 
     do
     {
-        data->unk00 = 0;
-        data->unk04 = 0;
+        data->block = 0;
+        data->count = 0;
         data++;
     } while ((void*)data != (void*)&ready_slot);
 
@@ -2992,7 +2984,7 @@ BattlePlayerActor::BattlePlayerActor()
     reset_ally_plan((Battle28AA20Object2*)this);
     unk2e1b[0] = 0;
     unkcda = 0;
-    dash_effect = 0;
+    dash_effect.object = 0;
     input_index = 0;
     input_count = 0;
 }

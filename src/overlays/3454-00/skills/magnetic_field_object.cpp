@@ -30,38 +30,6 @@ struct ObjAAAA0;
 
 u32 func_0010CF80();
 
-struct Battle2D5D20Object14
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0x63];
-    float unk308[11];
-    BattleActor* unk334;
-    void* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x8];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d[0x23];
-    s32 unk390;
-    float unk394;
-    u8 unk398[0x5];
-    u8 unk39d;
-    u8 unk39e[0xC2];
-    Battle2D5D20Object3* unk460;
-    Battle2D5D20Object2* unk464;
-    float unk468;
-    s8 unk46c;
-};
-
 class Battle2D5D20Object2
 {
 public:
@@ -568,7 +536,7 @@ static inline float get_height(const BattleActor* target)
  */
 void BattleMagneticFieldEffect::update()
 {
-    Battle2D5D20Object14* self = (Battle2D5D20Object14*)this;
+    BattleMagneticFieldEffect* self = (BattleMagneticFieldEffect*)this;
     FieldVec4A center;
     FieldVec4A ring_values;
     FieldVec4A ring_values2;
@@ -582,54 +550,44 @@ void BattleMagneticFieldEffect::update()
     {
         func_003B2750((Battle3B2750Object11*)self);
 
-        if (self->unk39d == 0)
+        if (self->is_finished != 0 || g_battle->status->phase >= 7)
         {
-            if (g_battle->status->phase >= 7)
+            Battle2D5D20Object2* old_waves = (Battle2D5D20Object2*)self->waves;
+
+            if (old_waves != 0)
             {
-                goto block_8;
+                old_waves->unka56 = 1;
+                self->waves = 0;
             }
 
-            goto block_15;
+            Battle2D5D20Object3* old_sphere = (Battle2D5D20Object3*)self->sphere;
+
+            if (old_sphere != 0)
+            {
+                ((Battle2D5D20Object4*)&old_sphere->unk820)->func_slot0C();
+                self->sphere = 0;
+            }
+
+            if (self->is_finished != 0)
+            {
+                ((Battle2D5D20Object5*)&self->unk290)->func_slot0C();
+                return;
+            }
         }
 
-    block_8:
-        Battle2D5D20Object2* old_waves = self->unk464;
-
-        if (old_waves != 0)
-        {
-            old_waves->unka56 = 1;
-            self->unk464 = 0;
-        }
-
-        Battle2D5D20Object3* old_sphere = self->unk460;
-
-        if (old_sphere != 0)
-        {
-            ((Battle2D5D20Object4*)&old_sphere->unk820)->func_slot0C();
-            self->unk460 = 0;
-        }
-
-        if (self->unk39d != 0)
-        {
-            ((Battle2D5D20Object5*)self->unk290)->func_slot0C();
-            return;
-        }
-
-    block_15:
-
-        switch (self->unk36c)
+        switch (self->state)
         {
         case 0:
             if (g_battle->status->phase >= 6)
             {
-                self->unk36c = 3;
+                self->state = 3;
             }
-            else if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 46.0f))
+            else if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 46.0f))
             {
-                self->unk36c = 1;
-                self->unk368 = 0.0f;
-                self->unk46c = 1;
-                center = self->unk60;
+                self->state = 1;
+                self->timer = 0.0f;
+                self->has_started = 1;
+                center = self->position;
                 void* sphere_memory = (void*)func_00100AC0(0x980, 0);
 
                 if (sphere_memory != 0)
@@ -659,7 +617,7 @@ void BattleMagneticFieldEffect::update()
                             is_sphere_added = 1;
                             sphere->unk820 = 2;
                             sphere->unk824 = sphere_slot;
-                            self->unk460 = sphere;
+                            self->sphere = (void*)sphere;
                         }
                     }
 
@@ -701,8 +659,8 @@ void BattleMagneticFieldEffect::update()
                             {
                                 waves->unk820 = 2;
                                 waves->unk824 = waves_slot;
-                                self->unk464 = waves;
-                                self->unk468 = 12.0f;
+                                self->waves = (void*)waves;
+                                self->wave_timer = 12.0f;
                                 are_waves_added = 1;
                             }
                         }
@@ -772,7 +730,7 @@ void BattleMagneticFieldEffect::update()
                     }
                 }
 
-                s32 side = battle_get_side(self->unk334, self->unk338) & 0xFF;
+                s32 side = battle_get_side((BattleActor*)self->target, self->unk338) & 0xFF;
                 BattleCharacterManager* characters = g_battle->app->characters;
                 s32 index = 0;
 
@@ -794,7 +752,7 @@ void BattleMagneticFieldEffect::update()
                         dz *= inverse;
                         hit_position.x += dx * actor_radius;
                         hit_position.z += dz * actor_radius;
-                        battle_apply_attack_hit(self->unk338, actor, &hit_position, self->unk358, self->unk35c, &center, (s32)(self->unk394 * self->unk390), 0,
+                        battle_apply_attack_hit(self->unk338, actor, &hit_position, self->attack_kind, self->attack_index, &center, (s32)(self->power_rate * self->power), 0,
                                                 0);
                     }
 
@@ -804,19 +762,19 @@ void BattleMagneticFieldEffect::update()
 
             break;
         case 1:
-            Battle2D5D20Object3* growing_sphere = self->unk460;
+            Battle2D5D20Object3* growing_sphere = (Battle2D5D20Object3*)self->sphere;
 
             if (growing_sphere != 0)
             {
-                float growth_time = self->unk368 + D_1B6688;
+                float growth_time = self->timer + D_1B6688;
 
                 if (!(growth_time < 4.0f))
                 {
-                    self->unk36c = 2;
+                    self->state = 2;
                     growth_time = 4.0f;
                 }
 
-                self->unk368 = growth_time;
+                self->timer = growth_time;
                 float growth = 0.25f * growth_time;
                 growing_sphere->unk95c = 550.0f * growth;
                 u8 alpha = (u32)(128.0f * growth);
@@ -824,14 +782,14 @@ void BattleMagneticFieldEffect::update()
             }
             else
             {
-                self->unk36c = 2;
+                self->state = 2;
             }
 
             break;
         case 2:
-            field_center = self->unk60;
-            s32 field_side = battle_get_side(self->unk334, self->unk338) & 0xFF;
-            float* hit_timer = self->unk308;
+            field_center = self->position;
+            s32 field_side = battle_get_side((BattleActor*)self->target, self->unk338) & 0xFF;
+            float* hit_timer = self->hit_timers;
             BattleCharacterManager* field_characters = g_battle->app->characters;
             s32 field_index = 0;
 
@@ -846,7 +804,7 @@ void BattleMagneticFieldEffect::update()
 
                     if (*hit_timer <= 0.0f && ((u8)func_0010CF80() & 0xFF) < 0x13u)
                     {
-                        *hit_timer = self->unk350 + 25.0f * func_0010C8E0();
+                        *hit_timer = self->hit_interval + 25.0f * func_0010C8E0();
                         const FieldVec4A* field_actor_position = &field_actor->position;
                         later_hit_position = *field_actor_position;
                         later_hit_position.y -= 0.5f * get_height(field_actor);
@@ -858,8 +816,8 @@ void BattleMagneticFieldEffect::update()
                         field_dz *= field_inverse;
                         later_hit_position.x += field_dx * field_actor_radius;
                         later_hit_position.z += field_dz * field_actor_radius;
-                        battle_apply_attack_hit(self->unk338, field_actor, &later_hit_position, self->unk358, self->unk35c, &field_center,
-                                                (s32)(self->unk394 * (32.0f + 32.0f * func_0010C8E0())), 0, 0);
+                        battle_apply_attack_hit(self->unk338, field_actor, &later_hit_position, self->attack_kind, self->attack_index, &field_center,
+                                                (s32)(self->power_rate * (32.0f + 32.0f * func_0010C8E0())), 0, 0);
                     }
                 }
 
@@ -867,66 +825,66 @@ void BattleMagneticFieldEffect::update()
                 field_index++;
             }
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 263.0f))
+            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 263.0f))
             {
-                self->unk36c = 3;
-                self->unk368 = 0.0f;
-                Battle2D5D20Object2* ended_waves = self->unk464;
+                self->state = 3;
+                self->timer = 0.0f;
+                Battle2D5D20Object2* ended_waves = (Battle2D5D20Object2*)self->waves;
 
                 if (ended_waves != 0)
                 {
                     ended_waves->unka56 = 1;
-                    self->unk464 = 0;
+                    self->waves = 0;
                 }
             }
 
             break;
         case 3:
-            Battle2D5D20Object3* fading_sphere = self->unk460;
+            Battle2D5D20Object3* fading_sphere = (Battle2D5D20Object3*)self->sphere;
 
             if (fading_sphere != 0)
             {
-                float fade_time = self->unk368 + D_1B6688;
+                float fade_time = self->timer + D_1B6688;
 
                 if (!(fade_time < 37.0f))
                 {
-                    self->unk36c = 4;
+                    self->state = 4;
                     fade_time = 37.0f;
                     ((Battle2D5D20Object11*)&fading_sphere->unk820)->func_slot0C();
-                    self->unk460 = 0;
+                    self->sphere = 0;
                 }
 
                 float fade = 0.027027028f * fade_time;
-                self->unk368 = fade_time;
+                self->timer = fade_time;
                 fading_sphere->unk95c = 550.0f + 200.0f * fade;
                 fade = 1.0f - fade;
                 u8 fading_alpha = (u32)(128.0f * fade);
                 fading_sphere->unk960 = fading_alpha << 0x18;
             }
-            else if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            else if (battle_part_is_finished((BattlePartSet*)&self->part_set))
             {
-                self->unk36c = 4;
+                self->state = 4;
             }
 
             break;
         default:
-            if (!has_live_particles((Battle3B5CC0Object7*)self->unk290))
+            if (!has_live_particles((Battle3B5CC0Object7*)&self->unk290))
             {
-                ((Battle2D5D20Object5*)self->unk290)->func_slot0C();
+                ((Battle2D5D20Object5*)&self->unk290)->func_slot0C();
             }
 
             break;
         }
 
-        if (self->unk464 != 0)
+        if ((Battle2D5D20Object2*)self->waves != 0)
         {
-            float wave_time = self->unk468 + D_1B6688;
-            self->unk468 = wave_time;
+            float wave_time = self->wave_timer + D_1B6688;
+            self->wave_timer = wave_time;
 
             if (!(wave_time < 12.0f))
             {
-                self->unk468 = wave_time - 12.0f;
-                Battle2D5D20Object2* wave_object = self->unk464;
+                self->wave_timer = wave_time - 12.0f;
+                Battle2D5D20Object2* wave_object = (Battle2D5D20Object2*)self->waves;
                 s32 wave_index = find_free_wave((Battle39FF00Object2*)wave_object);
 
                 if (wave_index >= 0)

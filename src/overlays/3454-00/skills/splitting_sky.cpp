@@ -16,15 +16,6 @@
 #include "overlays/3454-00/skills/nel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2CBCA0Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[368];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
 /**
  * @brief Stop Splitting Sky: release its sounds, end the motion loop of the hit effect and fade it out.
  * @param self Nel.
@@ -42,7 +33,7 @@ void stop_splitting_sky(BattleNelActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2CBCA0Object* effect = (Battle2CBCA0Object*)self->ability_effect.object;
+        BattleEffect* effect = self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -50,15 +41,12 @@ void stop_splitting_sky(BattleNelActor* self)
 
             if (is_loaded != 0)
             {
-                set_motion_repeat((BattlePartSet*)effect->unk1f0, 0);
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                set_motion_repeat(&effect->part_set, 0);
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

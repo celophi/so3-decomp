@@ -12,11 +12,6 @@ class Battle3A5F90Object6;
 
 extern u8 D_168AC8[];
 
-struct Battle3A5F90Object3
-{
-    FieldVec4A unk00;
-};
-
 struct Battle3A5F90Object2
 {
     Battle3A5F90Object5* unk00;
@@ -132,14 +127,14 @@ public:
  * @param point Where the hit landed.
  * @param kind 0 for damage to HP, 1 for damage to MP.
  */
-void show_hit_mark(Battle3A5F90Object2* self, Battle3A5F90Object3* point, s32 kind)
+void show_hit_mark(Battle3A5F90Object2* self, FieldVec4A* point, s32 kind)
 {
     if (g_battle->status->phase > 6)
     {
         return;
     }
 
-    FieldVec4A position = point->unk00;
+    FieldVec4A position = (*point);
     float* values = &position.x;
     u32 random_bits;
     float offset;

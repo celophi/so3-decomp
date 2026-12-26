@@ -534,15 +534,12 @@ void start_gauge_particles(Battle20B6C0Object2* self, s32 count)
             particle->unk10 = 6.0f * battle_random_fraction() - 3.0f;
             particle->unk14 = -2.8f * battle_random_fraction();
 
-            if (started < count)
+            if (started >= count)
             {
-                goto block_7;
+                break;
             }
-
-            break;
         }
 
-    block_7:
         index++;
         particle++;
     } while (index < 230);

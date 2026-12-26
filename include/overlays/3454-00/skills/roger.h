@@ -3,10 +3,11 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2BF720Object2;
+class BattleEffect;
 struct Battle2C03B0Object;
 struct Battle2C03B0Object2;
 struct Battle2C03B0Object3;
@@ -36,31 +37,13 @@ public:
     u8 unk2ecc[0x24];
     s32 first_sound_sequencer;
     s32 second_sound_sequencer;
-    void* mines;
-    s16 mine_slot;
-    s16 mine_pool;
-    s32 mine_serial;
+    BattleEffectHandle<void> mines;
     u8 unk2f04[0x6C];
-    Battle2C03B0Object* tri_funnel_fish;
-    s16 tri_funnel_fish_slot;
-    s16 tri_funnel_fish_pool;
-    s32 tri_funnel_fish_serial;
-    Battle2C03B0Object2* tri_funnel_ball;
-    s16 tri_funnel_ball_slot;
-    s16 tri_funnel_ball_pool;
-    s32 tri_funnel_ball_serial;
-    Battle2C03B0Object3* tri_funnel_bee;
-    s16 tri_funnel_bee_slot;
-    s16 tri_funnel_bee_pool;
-    s32 tri_funnel_bee_serial;
-    Battle2BF720Object2* star_fall_effect;
-    s16 star_fall_effect_slot;
-    s16 star_fall_effect_pool;
-    s32 star_fall_effect_serial;
-    Battle2BF720Object2* attack_effect;
-    s16 attack_effect_slot;
-    s16 attack_effect_pool;
-    s32 attack_effect_serial;
+    BattleEffectHandle<Battle2C03B0Object> tri_funnel_fish;
+    BattleEffectHandle<Battle2C03B0Object2> tri_funnel_ball;
+    BattleEffectHandle<Battle2C03B0Object3> tri_funnel_bee;
+    BattleEffectHandle<BattleEffect> star_fall_effect;
+    BattleEffectHandle<BattleEffect> attack_effect;
     u8 unk2fac[0x4];
     FieldVec4A unk2fb0;
     float rush_timer;

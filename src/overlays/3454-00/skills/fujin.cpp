@@ -352,7 +352,7 @@ void update_active_fujin(BattleNelActor* self)
 {
     if (g_battle->status->phase <= 4)
     {
-        Battle2CD5C0Object2* effect = self->fujin_effect;
+        Battle2CD5C0Object2* effect = self->fujin_effect.object;
 
         if (effect != 0)
         {
@@ -360,7 +360,7 @@ void update_active_fujin(BattleNelActor* self)
             {
                 self->ability_active = 0;
                 self->unkcda = 0;
-                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->fujin_effect_pool, self->fujin_effect_slot);
+                battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, self->fujin_effect.pool, self->fujin_effect.slot);
                 void* sequencer = (void*)(s32)self->sequencer;
 
                 if (sequencer != 0)
@@ -385,12 +385,11 @@ void update_active_fujin(BattleNelActor* self)
     }
     else
     {
-        Battle2CD5C0Object2* ending_effect = self->fujin_effect;
+        Battle2CD5C0Object2* ending_effect = self->fujin_effect.object;
 
         if (ending_effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->fujin_effect_pool, self->fujin_effect_slot,
-                                                     self->fujin_effect_serial);
+            bool is_loaded = self->fujin_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -399,15 +398,11 @@ void update_active_fujin(BattleNelActor* self)
                 ending_effect->unk481 = 1;
             }
 
-            self->fujin_effect = 0;
-            self->fujin_effect_pool = -1;
-            self->fujin_effect_slot = -1;
-            self->fujin_effect_serial = -1;
+            self->fujin_effect.clear();
         }
     }
 }
 
-struct Battle2BF720Object2;
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;

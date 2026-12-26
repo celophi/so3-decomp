@@ -838,35 +838,16 @@ void set_camera_mode(Battle2492C0Object6* self, s32 mode, s32 restarts)
     }
 }
 
-struct Battle249480Object2
-{
-    FieldVec4A unk00;
-};
-
-struct Battle249480Object3
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Shake the battle camera, unless a longer shake is running.
  * @param self Battle camera.
  */
-void start_battle_camera_shake(BattleCamera* self, Battle249480Object2* object, Battle249480Object3* object2, float amount, float amount2)
+void start_battle_camera_shake(BattleCamera* self, FieldVec4A* object, FieldVec4A* object2, float amount, float amount2)
 {
     float scale = amount2;
 
-    if (!(self->shake_time_left < amount))
+    if (self->shake_time_left < amount || amount <= 0.0f)
     {
-        if (amount <= 0.0f)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
-
         if (amount <= 0.0f)
         {
             clear_vector((LibVector4*)&self->shake_amplitude);
@@ -875,7 +856,7 @@ void start_battle_camera_shake(BattleCamera* self, Battle249480Object2* object, 
             return;
         }
 
-        self->shake_amplitude = object->unk00;
+        self->shake_amplitude = (*object);
         self->shake_time_left = amount;
         self->shake_duration = amount;
 
@@ -890,9 +871,9 @@ void start_battle_camera_shake(BattleCamera* self, Battle249480Object2* object, 
 
         self->shake_falloff = scale;
 
-        if (object2 != 0 && object2->unk00.w != 999.9f)
+        if (object2 != 0 && (*object2).w != 999.9f)
         {
-            self->shake_origin = object2->unk00;
+            self->shake_origin = (*object2);
             return;
         }
 
@@ -984,7 +965,7 @@ void start_battle_camera_shake_at(void* self, void* object, Battle249560Object* 
         vector.w = 999.9f;
     }
 
-    start_battle_camera_shake((BattleCamera*)self, (Battle249480Object2*)object, (Battle249480Object3*)&vector, amount, amount2);
+    start_battle_camera_shake((BattleCamera*)self, (FieldVec4A*)object, (FieldVec4A*)&vector, amount, amount2);
 }
 
 struct Battle249620Object
@@ -1086,11 +1067,6 @@ void set_camera_framing(BattleCamera* self, s32 uses_focus_position, s32 framed_
     self->goal_yaw = yaw;
 }
 
-struct Battle2497F0Object2
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Give the action camera a place to keep on the screen.
  * @param self Battle camera.
@@ -1099,11 +1075,11 @@ struct Battle2497F0Object2
  * @param radius Radius of the place.
  * @param height Height of the cylinder.
  */
-void set_camera_focus(BattleCamera* self, Battle2497F0Object2* position, s8 shape, float radius, float height)
+void set_camera_focus(BattleCamera* self, FieldVec4A* position, s8 shape, float radius, float height)
 {
     if (position != 0)
     {
-        self->focus_position = position->unk00;
+        self->focus_position = (*position);
         self->focus_shape = shape;
         self->focus_radius = radius;
         self->focus_height = height;

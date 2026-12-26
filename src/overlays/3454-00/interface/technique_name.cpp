@@ -9,11 +9,8 @@ class BattleActor;
 
 struct Battle2601B0Object;
 struct Battle2601B0Object3;
-struct Battle260420Object2;
 struct Battle260420Object3;
 class Battle2607C0Object;
-struct Battle260870Object;
-
 extern u32 D_1B6098[2];
 extern s16 D_1B60A0[4];
 
@@ -51,15 +48,6 @@ struct Battle25F980Object
     float unk118;
     u8 unk11c[0x4];
     float unk120;
-};
-
-struct Battle25F980Texture
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x32];
-    BattleData_68_8c* unk8c;
 };
 
 struct Battle25F980Vertex
@@ -126,8 +114,8 @@ void draw_technique_name(Battle25F980Object* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     func_0011F140(buffer, *(s64*)0x4ED330);
-    u16 page = ((Battle25F980Texture*)g_battle->status)->unk56;
-    u16 block = ((Battle25F980Texture*)g_battle->status)->unk58;
+    u16 page = g_battle->status->image_address;
+    u16 block = g_battle->status->palette_address;
     func_0011F020(buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     func_0011F020(buffer, (u64)page | 0x626C20000ULL | (u64)block << 37);
     Battle25F980Packet* packet = (Battle25F980Packet*)func_0011F860(buffer, 9);
@@ -374,14 +362,6 @@ void show_technique_name(Battle2603B0Object* self, void* actor, s32 number, s32 
     }
 }
 
-struct Battle260420Object
-{
-    u8 unk00[0x58];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle260420Object2* unk68;
-};
-
 class Battle260420Object4
 {
 public:
@@ -408,13 +388,6 @@ public:
     u8 unk129;
 };
 
-struct Battle260420Object2
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
-
 struct Battle260420Object3
 {
     u8 unk00[0x18];
@@ -431,10 +404,10 @@ struct Battle260420Object3
 void BattleTechniqueName::update()
 {
     Battle260420Object4* self = (Battle260420Object4*)this;
-    float ticks = ((Battle260420Object*)g_battle)->unk58;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
     s32 whole_ticks = ticks;
 
-    if (self->unk129 != 0 || ((Battle260420Object*)g_battle)->unk68->unk01 >= 7)
+    if (self->unk129 != 0 || ((BattleState*)g_battle)->status->phase >= 7)
     {
         self->unkbe = 0;
         func_004D65C0(self);
@@ -442,7 +415,7 @@ void BattleTechniqueName::update()
         return;
     }
 
-    if (!(((Battle260420Object*)g_battle)->unk68->unk02 & 0x29))
+    if (!(((BattleState*)g_battle)->status->pause_flags & 0x29))
     {
         switch (self->unke0)
         {
@@ -627,7 +600,7 @@ struct Battle260870Object3
     u8 unke4[0x4];
     u8 unke8[16];
     u8 unkf8[20];
-    Battle260870Object* unk10c;
+    LibTextWidget* unk10c;
     u8 unk110[0x8];
     s32 unk118;
     s32 unk11c;
@@ -635,21 +608,6 @@ struct Battle260870Object3
     u8 unk124[0x4];
     s8 unk128;
     s8 unk129;
-};
-
-struct Battle260870Object
-{
-    s32 unk00;
-    u8 unk04[0x34];
-    s8 unk38;
-    u8 unk39[0x3];
-    s8 unk3c;
-    s8 unk3d;
-    u8 unk3e[0x42];
-    s32 unk80;
-    s32 unk84;
-    s32 unk88;
-    u8 unk8c[0x88];
 };
 
 s32 func_00100AC0(u32 value0, s32 value1);
@@ -666,24 +624,24 @@ BattleTechniqueName::BattleTechniqueName()
     unke3 = 0;
     init_shaded_quad_tag(&unke8);
     init_sprite_tag(&unkf8);
-    Battle260870Object* new_label = (Battle260870Object*)new (0) LibTextWidget;
+    LibTextWidget* new_label = new (0) LibTextWidget;
 
     if (new_label != 0)
     {
         func_004C7FE0(new_label, 0.0f, -292.0f, 0.0f, 0.0f, g_battle->status->technique_names, 1, 1);
-        new_label->unk84 = 0x3F6AAAAB;
-        new_label->unk80 = 0x3F6AAAAB;
-        new_label->unk3c = 1;
-        new_label->unk88 = 0x3F4CCCCD;
-        new_label->unk3c = 1;
-        new_label->unk3d = 0;
+        new_label->draw_scale_y = 0.9166667f;
+        new_label->draw_scale = 0.9166667f;
+        new_label->needs_redraw = 1;
+        new_label->unk88 = 0.8f;
+        new_label->needs_redraw = 1;
+        new_label->enabled = 0;
         func_004C6190(g_battle->app->back_layer, new_label);
     }
 
     text_width = 0;
     shown_time = 0;
     slide_offset = 0;
-    label = (LibListObject*)new_label;
+    label = new_label;
     closes_after_name = 0;
     is_finished = 0;
 }

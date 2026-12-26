@@ -92,7 +92,6 @@ class BattleActor;
 struct Battle265660Object2;
 class Battle270480Object;
 class Battle270480Object3;
-struct Battle270480Object5;
 struct Battle270480Object6;
 struct Battle2705C0Object10;
 class Battle2705C0Object4;
@@ -107,9 +106,7 @@ struct Battle270B40Object10;
 class Battle270B40Object6;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
-struct Battle270B40Object9;
 struct Battle270F90Object;
-class Battle271050Object;
 struct Battle271160Object;
 struct Battle271330Object10;
 struct Battle271330Object2;
@@ -128,14 +125,6 @@ void* func_00100B00(u32 value0, s32 value1);
 bool func_0045BD20(void* object0, void* object1, void* object2);
 
 s32 func_004D5160(void* object0, void* object1);
-
-struct Battle270480Object4
-{
-    u8 unk00[0x50];
-    Battle270480Object* unk50;
-    u8 unk54[0x2];
-    u8 unk56;
-};
 
 class Battle270480Object
 {
@@ -207,13 +196,7 @@ public:
     u8 unk04[0x14];
     s32 unk18;
     u8 unk1c[0x4];
-    Battle270480Object5* unk20;
-};
-
-struct Battle270480Object5
-{
-    u8 unk00[0x4];
-    s32 unk04;
+    LibEntryTableHeader* unk20;
 };
 
 struct Battle270480Object2
@@ -311,13 +294,13 @@ public:
  * @param self Model object to change.
  * @param mode Draw mode.
  */
-void set_model_render_mode(Battle270480Object4* self, u8 mode)
+void set_model_render_mode(BattleModelObject* self, u8 mode)
 {
-    if (self->unk56 != (mode & 0xFF) && self->unk50 != 0)
+    if (self->render_mode != (mode & 0xFF) && (Battle270480Object*)self->model != 0)
     {
-        self->unk56 = mode;
-        Battle270480Object* model = self->unk50;
-        s32 entry_count = model->unk20->unk04;
+        self->render_mode = mode;
+        Battle270480Object* model = (Battle270480Object*)self->model;
+        s32 entry_count = model->unk20->count;
 
         for (s32 i = 0; i < entry_count; i++)
         {
@@ -1024,7 +1007,7 @@ class Battle270B40Object6
 {
 public:
     u8 unk00[0x4];
-    Battle270B40Object9* unk04;
+    LibListSentinel* unk04;
     u8 unk08[0x8];
 
     virtual void func_slot08();
@@ -1046,12 +1029,6 @@ public:
     virtual void func_slot28();
 
     virtual void func_slot2C(s32 value0, s32 value1, s32 value2);
-};
-
-struct Battle270B40Object9
-{
-    u8 unk00[0x8];
-    Battle270B40Object7* unk08;
 };
 
 struct Battle270B40Object7
@@ -1143,7 +1120,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
     }
     else if (list_mode == 2 || list_mode == 3)
     {
-        Battle270B40Object9* list_head = render_list->unk04;
+        LibListSentinel* list_head = render_list->unk04;
         loaded = func_00474010(self->unk50, textures, resources, lights, shadow, render_list, flag != 0);
 
         if (loaded)
@@ -1151,7 +1128,7 @@ u8 create_battle_model(Battle270B40Object4* self, void* textures, void* resource
             func_00472720(self->unk50, 1);
             func_00472570(self->unk50, 1);
             bool done;
-            Battle270B40Object7* node = list_head->unk08;
+            Battle270B40Object7* node = (Battle270B40Object7*)list_head->next;
             done = false;
             void* last = render_list->unk04;
 
@@ -1326,12 +1303,6 @@ void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
     self->unk18 = (s32)data;
 }
 
-class Battle271050Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
-
 /**
  * @brief Delete the model of an object.
  * @param self Object that owns the model.
@@ -1344,12 +1315,9 @@ void release_battle_model(BattleModelObject* self)
         ((LibScene*)self->model)->lib_update_renderable_entries();
     }
 
-    Battle271050Object* model = (Battle271050Object*)self->model;
+    BattleScene* model = self->model;
 
-    if (model != 0)
-    {
-        model->func_slot08(1);
-    }
+    delete model;
 
     self->model = 0;
 }

@@ -16,11 +16,9 @@
 class Battle2B2050Object;
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
-struct Battle270480Object4;
 struct Battle2C0E00Object5;
-struct Battle2C10A0Object3;
 struct Battle2C10A0Object6;
 struct Battle2C1970Object;
 class Battle2C1970Object3;
@@ -112,7 +110,7 @@ public:
 struct Battle2C0E00Object6
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x234];
     u8 unk290[32];
     FieldVec4A unk2b0;
@@ -265,7 +263,7 @@ struct Battle2C10A0Object2Base290
     u8 unk2a5[0xB];
     FieldVec4A unk2b0;
     u8 unk2c0[0x78];
-    Battle2C10A0Object3* unk338;
+    BattleActor* unk338;
     u8 unk33c[0x2C];
     float unk368;
     u8 unk36c;
@@ -279,18 +277,6 @@ struct Battle2C10A0Object2Base290
 
 struct Battle2C10A0Object2 : public Battle2C10A0Object2Base, public Battle2C10A0Object2Base290
 {
-};
-
-struct Battle2C10A0Object3
-{
-    u8 unk00[0x10];
-    Battle2C10A0Object6* unk10;
-    u8 unk14[0x4C];
-    FieldVec4A unk60;
-    u8 unk70[0x628];
-    float unk698;
-    u8 unk69c[0x4EC];
-    BattleActor* unkb88;
 };
 
 struct Battle2C10A0Object6
@@ -440,7 +426,7 @@ void BattleTriFunnelBee::update()
                 }
                 else
                 {
-                    target = self->unk338->unkb88;
+                    target = self->unk338->target;
                 }
 
                 if (target != 0)
@@ -466,8 +452,8 @@ void BattleTriFunnelBee::update()
                 }
                 else
                 {
-                    Battle2C10A0Object3* owner = self->unk338;
-                    Battle2C10A0Object6* party = owner->unk10;
+                    BattleActor* owner = self->unk338;
+                    Battle2C10A0Object6* party = (Battle2C10A0Object6*)owner->owner;
                     s32 side = battle_get_side((BattleActor*)owner, owner) & 0xFF;
 
                     for (s32 i = 0; i < 0xB; i++)
@@ -493,8 +479,8 @@ void BattleTriFunnelBee::update()
             {
                 FieldVec4A goal;
                 FieldVec4A origin = self->unk60;
-                goal = self->unk338->unk60;
-                float height = self->unk338->unk698;
+                goal = self->unk338->position;
+                float height = self->unk338->height;
                 goal.y -= 100.0f + height;
                 FieldVec4A away;
                 away.x = goal.x - origin.x;
@@ -545,7 +531,7 @@ void BattleTriFunnelBee::update()
         case 0:
             if (time >= 30.0f)
             {
-                set_model_render_mode((Battle270480Object4*)self, 2);
+                set_model_render_mode((BattleModelObject*)self, 2);
                 self->unk36d = 1;
                 self->unk368 = 0.0f;
             }
@@ -644,21 +630,12 @@ s32 update_tri_funnel_bomb(Battle2C1970Object2* self)
     return 1;
 }
 
-class Battle2C1A90Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
-
 /** @brief Delete the model of the bomb. */
 BattleTriFunnelBomb::~BattleTriFunnelBomb()
 {
-    Battle2C1A90Object* model = (Battle2C1A90Object*)this->model;
+    BattleModelEffect* model = this->model;
 
-    if (model != 0)
-    {
-        model->func_slot08(1);
-    }
+    delete model;
 
     this->model = 0;
     FlushCache(0);
@@ -1272,7 +1249,7 @@ void BattleTriFunnelBall::update()
             case 0:
                 if (!(time < 30.0f))
                 {
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    set_model_render_mode((BattleModelObject*)self, 2);
                     self->unk36d = 1;
                     self->unk368 = 0.0f;
                 }
@@ -1832,7 +1809,7 @@ void BattleTriFunnelFish::update()
         case 0:
             if (time >= 30.0f)
             {
-                set_model_render_mode((Battle270480Object4*)self, 2);
+                set_model_render_mode((BattleModelObject*)self, 2);
                 self->unk1ad = 1;
             }
 

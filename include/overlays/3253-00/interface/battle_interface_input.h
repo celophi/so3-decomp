@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle220840Object;
-struct Battle220A60Object2;
+struct BattleState;
 struct BattleData_18;
 struct BattleState;
 struct BattleState;
@@ -32,7 +32,7 @@ s32 is_off_screen(BattleState* battle, const FieldVec4A* position);
  * @param self Battle state.
  * @param app Battle application, which holds the controllers and the display.
  */
-void init_battle_data(Battle220A60Object2* self, BattleData_18* app);
+void init_battle_data(BattleState* self, BattleData_18* app);
 
 /**
  * @brief Construct the shared battle state with the frame time of the current frame.

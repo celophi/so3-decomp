@@ -131,12 +131,6 @@ s32 BattleTexturedModel::replace_texture(void* image, s32 index)
     return 0;
 }
 
-struct Battle23E6F0Object2
-{
-    u8 unk00[0x14];
-    s32 unk14;
-};
-
 /**
  * @brief Find a texture of the model and its palette.
  * @param image Image header the record draws.
@@ -147,7 +141,7 @@ struct Battle23E6F0Object2
 s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
 {
     BattleModelTextureSet* set = texture_sets[index];
-    Battle23E6F0Object2* found = 0;
+    LibImageHeader* found = 0;
 
     if (set != 0)
     {
@@ -156,25 +150,13 @@ s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
         if (texture != 0)
         {
             s32 count = set->count;
-            s32 i = 0;
 
-            if (0 < count)
+            for (s32 i = 0; i < count; i++, texture++)
             {
-            loop_3:
-
                 if (texture->image == image)
                 {
-                    found = (Battle23E6F0Object2*)texture->replacement;
-                }
-                else
-                {
-                    i++;
-                    texture++;
-
-                    if (i < count)
-                    {
-                        goto loop_3;
-                    }
+                    found = (LibImageHeader*)texture->replacement;
+                    break;
                 }
             }
         }
@@ -182,7 +164,7 @@ s32 BattleTexturedModel::place_texture(void* image, s16 index, void** palette)
 
     if (found != 0)
     {
-        *palette = (void*)((s32)found + found->unk14 | 0x20000000);
+        *palette = (void*)((s32)found + found->palette_offset | 0x20000000);
         return g_texture_cache->acquire_clut((struct LibImageHeader*)found, index, 1);
     }
 

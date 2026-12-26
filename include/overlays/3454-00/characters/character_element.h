@@ -9,7 +9,7 @@ struct Battle2901D0Object3;
 struct Battle290590Object3;
 struct Battle290620Object2;
 struct Battle290E00Object;
-class Battle291410Object2;
+class BattleActor;
 struct Battle2916B0Object4;
 class Battle291A40Object13;
 class Battle2928D0Object2;
@@ -170,7 +170,7 @@ void update_actor_appearance(BattleEnemyActor* self);
  * @param self Actor that leaves.
  * @return Nonzero once it is gone.
  */
-u8 update_escape(Battle291410Object2* self);
+u8 update_escape(BattleActor* self);
 
 /**
  * @brief Hit every target inside the active windows of an attack.

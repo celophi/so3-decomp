@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class Battle357270Object3;
@@ -38,10 +39,7 @@ public:
     s32 muzzle_node;
     Battle357D80Object5* breath;
     BattleObjectRef<BattleEffect> muzzle_effect;
-    s32 loading_effect_slot;
-    s32 loading_effect_serial;
-    s32 loading_effect_pool;
-    BattleEffect* loading_effect;
+    BattleObjectRef<BattleEffect> loading_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
     Battle356E20Object2* trail_effect;
     s32 ammunition;

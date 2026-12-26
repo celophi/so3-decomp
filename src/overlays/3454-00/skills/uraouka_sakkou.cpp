@@ -152,7 +152,7 @@ void stop_uraouka_sakkou(BattleNelActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+        BattleEffect* effect = self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -160,14 +160,11 @@ void stop_uraouka_sakkou(BattleNelActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

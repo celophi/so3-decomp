@@ -36,8 +36,6 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
-struct Battle2CBCA0Object;
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
@@ -82,7 +80,7 @@ void record_nel_damage_dealt(BattleNelActor* self, void* target_actor, s32 unuse
         self->has_hit_target = 1;
     }
 
-    record_failed_player_hit(self, (Battle286650Object*)target_actor, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_failed_player_hit(self, (BattleActor*)target_actor, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /** @brief Update the ability Nel is using, unless the player cancels it into another one. */
@@ -167,12 +165,11 @@ void stop_nel_skill_effects(BattleNelActor* self)
         self->sequencer = 0;
     }
 
-    Battle2CD5C0Object* raikouha = self->raikouha_effect;
+    Battle2CD5C0Object* raikouha = self->raikouha_effect.object;
 
     if (raikouha != 0)
     {
-        bool is_raikouha_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->raikouha_effect_pool, self->raikouha_effect_slot,
-                                                          self->raikouha_effect_serial);
+        bool is_raikouha_loaded = self->raikouha_effect.is_registered();
 
         if (is_raikouha_loaded != 0)
         {
@@ -180,18 +177,15 @@ void stop_nel_skill_effects(BattleNelActor* self)
             raikouha->unk1dd = 1;
         }
 
-        self->raikouha_effect = 0;
-        self->raikouha_effect_pool = -1;
-        self->raikouha_effect_slot = -1;
-        self->raikouha_effect_serial = -1;
+        self->raikouha_effect.clear();
     }
 
-    Battle2CD5C0Object2* fujin = self->fujin_effect;
+    Battle2CD5C0Object2* fujin = self->fujin_effect.object;
 
     if (fujin != 0)
     {
         bool is_fujin_loaded =
-            battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->fujin_effect_pool, self->fujin_effect_slot, self->fujin_effect_serial);
+            self->fujin_effect.is_registered();
 
         if (is_fujin_loaded != 0)
         {
@@ -200,29 +194,22 @@ void stop_nel_skill_effects(BattleNelActor* self)
             fujin->unk481 = 1;
         }
 
-        self->fujin_effect = 0;
-        self->fujin_effect_pool = -1;
-        self->fujin_effect_slot = -1;
-        self->fujin_effect_serial = -1;
+        self->fujin_effect.clear();
     }
 
-    Battle2BF720Object2* kokuyousen = (Battle2BF720Object2*)self->kokuyousen_effect;
+    BattleEffect* kokuyousen = (BattleEffect*)self->kokuyousen_effect.object;
 
     if (kokuyousen != 0)
     {
-        bool is_kokuyousen_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->kokuyousen_effect_pool,
-                                                            self->kokuyousen_effect_slot, self->kokuyousen_effect_serial);
+        bool is_kokuyousen_loaded = self->kokuyousen_effect.is_registered();
 
         if (is_kokuyousen_loaded != 0)
         {
-            kokuyousen->unk3a9 = 1;
-            kokuyousen->unk360 = 0x3D124925;
+            kokuyousen->is_fading = 1;
+            kokuyousen->fade_rate = 0.035714287f;
         }
 
-        self->kokuyousen_effect = 0;
-        self->kokuyousen_effect_pool = -1;
-        self->kokuyousen_effect_slot = -1;
-        self->kokuyousen_effect_serial = -1;
+        self->kokuyousen_effect.clear();
     }
 }
 
@@ -1633,16 +1620,8 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
     {
         u32 new_state = state & 0xFF;
 
-        if (new_state - 6 > 1 && new_state != 0x10)
+        if ((new_state == 6 || new_state == 7 || new_state == 0x10) || (self->cancel_buttons != 0 && new_state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && new_state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
             u8 ability = self->ability;
 
             switch (ability)
@@ -1659,7 +1638,7 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
             case 0x43:
                 if (g_battle->status->phase <= 5)
                 {
-                    Battle2CD5C0Object2* fujin = self->fujin_effect;
+                    Battle2CD5C0Object2* fujin = self->fujin_effect.object;
 
                     if (fujin != 0 && fujin->unk480 == 0)
                     {
@@ -1687,7 +1666,7 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
 
                 if (g_battle->status->phase <= 5)
                 {
-                    Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+                    BattleEffect* effect = self->ability_effect.object;
 
                     if (effect != 0)
                     {
@@ -1695,14 +1674,11 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
 
                         if (is_loaded != 0)
                         {
-                            effect->unk3a9 = 1;
-                            effect->unk360 = 0x3D124925;
+                            effect->is_fading = 1;
+                            effect->fade_rate = 0.035714287f;
                         }
 
-                        self->ability_effect.object = 0;
-                        self->ability_effect.pool = -1;
-                        self->ability_effect.slot = -1;
-                        self->ability_effect.serial = -1;
+                        self->ability_effect.clear();
                     }
                 }
                 else
@@ -1717,25 +1693,21 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
 
     if ((previous_state & 0xFF) == 5)
     {
-        Battle2CBCA0Object* attack_effect = self->attack_effect;
+        BattleEffect* attack_effect = self->attack_effect.object;
 
         if (attack_effect != 0)
         {
-            bool is_attack_effect_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack_effect_pool,
-                                                                   self->attack_effect_slot, self->attack_effect_serial);
+            bool is_attack_effect_loaded = self->attack_effect.is_registered();
 
             if (is_attack_effect_loaded != 0)
             {
-                set_motion_hold((BattlePartSet*)attack_effect->unk1f0, 0);
-                resume_motion((BattlePartSet*)attack_effect->unk1f0);
-                attack_effect->unk3a9 = 1;
-                attack_effect->unk360 = 0x3D124925;
+                set_motion_hold(&attack_effect->part_set, 0);
+                resume_motion(&attack_effect->part_set);
+                attack_effect->is_fading = 1;
+                attack_effect->fade_rate = 0.035714287f;
             }
 
-            self->attack_effect = 0;
-            self->attack_effect_pool = -1;
-            self->attack_effect_slot = -1;
-            self->attack_effect_serial = -1;
+            self->attack_effect.clear();
         }
     }
 
@@ -1797,13 +1769,12 @@ void BattleNelActor::update()
 
             break;
         case 0x45:
-            BattleEffect* kokuyousen = (BattleEffect*)kokuyousen_effect;
+            BattleEffect* kokuyousen = (BattleEffect*)kokuyousen_effect.object;
             has_ended = 1;
 
             if (kokuyousen != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, kokuyousen_effect_pool, kokuyousen_effect_slot,
-                                                         kokuyousen_effect_serial);
+                bool is_loaded = kokuyousen_effect.is_registered();
 
                 if (is_loaded && kokuyousen->is_finished == 0)
                 {

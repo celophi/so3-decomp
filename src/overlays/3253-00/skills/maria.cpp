@@ -115,7 +115,7 @@ void check_maria_dodge_attack(BattleMariaActor* self)
     {
         self->action = 4;
 
-        if (func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->selected_target, 4) != 0)
+        if (func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 4) != 0)
         {
             self->action_step = 0;
             self->action_counter2 = 0;
@@ -127,7 +127,7 @@ void check_maria_dodge_attack(BattleMariaActor* self)
             func_004EA000(&push);
             push.x *= 20.0f;
             push.z *= 20.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&push, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&push, 0, 1);
             battle_set_part_frame(&self->part_set, 12.0f);
             battle_actor_turn_to_actor(self, (BattleActor*)self->selected_target, 0.1f);
         }
@@ -327,8 +327,6 @@ class LibTransform;
 
 class BattlePlayerActor;
 
-struct Battle3ADD30Object;
-
 extern u8 D_15C2D0[];
 extern u8 D_15C3E0[];
 extern u8 D_15C404[];
@@ -473,7 +471,7 @@ void aim_maria_gun(BattleMariaActor* self)
     goal.z = target_node->unkbc;
     goal.w = 1.0f;
     func_004E7600((void*)((s32)self->sound_emitter + 0x30), &direction);
-    turn_direction_by_yaw_pitch(&gun_position, &goal, (Battle3AE190Object*)&direction, 0.0f, 0.55850536f);
+    turn_direction_by_yaw_pitch(&gun_position, &goal, (FieldVec4A*)&direction, 0.0f, 0.55850536f);
 
     if (!(self->aim_flags & 0x10) && g_battle->status->pause_flags == 0)
     {
@@ -486,7 +484,7 @@ void aim_maria_gun(BattleMariaActor* self)
             component++;
         }
 
-        turn_direction_toward(&zero, random_direction, (Battle3ADD30Object*)&direction, 0.06981317f * battle_random_fraction(), 0);
+        turn_direction_toward(&zero, random_direction, (FieldVec4A*)&direction, 0.06981317f * battle_random_fraction(), 0);
     }
 
     self->aim_direction = direction;
@@ -650,7 +648,7 @@ void BattleMariaActor::update_attack()
             if (!(own_position.y - target_position.y < 150.0f))
             {
                 this->action = 3;
-                func_0027F830((Battle277C90Object4*)this, (Battle277C90Object5*)target, 3);
+                func_0027F830((Battle277C90Object4*)this, (BattleActor*)target, 3);
                 return;
             }
 
@@ -680,17 +678,8 @@ void change_maria_state(BattleMariaActor* self, u8 state, s32 previous_state)
     {
         s32 new_state = state & 0xFF;
 
-        if ((u32)(new_state - 6) > 1 && new_state != 0x10)
+        if ((new_state == 6 || new_state == 7 || new_state == 0x10) || (self->cancel_buttons != 0 && new_state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && new_state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x2B:

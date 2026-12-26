@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleEffect;
@@ -52,10 +53,7 @@ public:
     FieldVec4A start_position;
     FieldVec4A move_start;
     FieldVec4A move_end;
-    s32 grab_effect_slot;
-    s32 grab_effect_serial;
-    s32 grab_effect_pool;
-    BattleEffect* grab_effect;
+    BattleObjectRef<BattleEffect> grab_effect;
     void* held_actor;
     u8 must_face_target;
     u8 wants_flight_change;

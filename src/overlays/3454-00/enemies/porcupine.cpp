@@ -15,7 +15,7 @@
 
 class BattleActor;
 class BattleEffect;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -387,7 +387,7 @@ void BattlePorcupineActor::update_skill_1()
 struct Battle34F290Object2
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x34];
     FieldVec4A unk90;
     float unka0;

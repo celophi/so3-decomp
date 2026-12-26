@@ -749,11 +749,6 @@ struct Battle3AA510Object2
     s8 unk60;
 };
 
-struct Battle3AA510Object
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Construct a guard mark in front of an actor, on the side where the hit came from.
  * @param self Guard mark to construct.
@@ -785,8 +780,8 @@ s32 func_003AA510(Battle3AA510Object2* self, BattleActor* target, s32 hit_point)
     float half_height = 0.5f * height;
     float distance = ee_max(half_height, radius);
     vu0_load_vf1((void*)hit_point);
-    Battle3AA510Object* target_position = (Battle3AA510Object*)&target->position;
-    center = target_position->unk00;
+    FieldVec4A* target_position = (FieldVec4A*)&target->position;
+    center = (*target_position);
     center.y -= half_height;
     vu0_subtract_from_vf1_xyz(&direction, &center);
     func_004EA000(&direction);

@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
@@ -86,10 +87,7 @@ public:
 
     s32 variant;
     BattleObjectRef<BattleGeneralAttack> attack;
-    s32 shot_slot;
-    s32 shot_serial;
-    s32 shot_pool;
-    Battle337800Object2* shot;
+    BattleObjectRef<Battle337800Object2> shot;
     BattleObjectRef<BattleEffect> skill_effect;
     Battle3381F0Object5* wave_model;
     u8 wants_to_switch_flight;

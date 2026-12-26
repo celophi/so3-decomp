@@ -33,7 +33,6 @@ void fade_out_dream_combo(BattleEffect* self)
 
 struct BattlePartSet;
 
-struct Battle270480Object4;
 struct Battle3B5870Object;
 
 extern float D_3E1E90[][2];
@@ -214,7 +213,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
         self->timer = 0;
         self->holder = 0;
         self->advances_motion = 0;
-        set_model_render_mode((Battle270480Object4*)self, (bool)1);
+        set_model_render_mode((BattleModelObject*)self, (bool)1);
         Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&self->unk290, 0);
 
         if (emitter != 0)

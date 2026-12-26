@@ -58,16 +58,8 @@ void BattleSphereModelEntry::func_slot10(LibEntryOutput* output, s32 index)
     Battle39A370Object* position = (Battle39A370Object*)batch->vectors;
     Battle39A370Object2* color = (Battle39A370Object2*)batch->colors;
 
-    if (position == 0)
+    if (position != 0 || color != 0)
     {
-        if (color != 0)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         s32 count = batch->count;
         float radius = self->radius;
         s32 vertex_color = self->color;

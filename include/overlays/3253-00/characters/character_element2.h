@@ -9,7 +9,7 @@ struct Battle2AB240Object2;
 class Battle2AB440Object;
 class Battle2AB490Object3;
 struct Battle2AB980Object2;
-struct Battle2ABD90Object2;
+class BattleActor;
 class BattleActor;
 class BattleEnemyActor;
 struct ObjAAAA0;
@@ -152,6 +152,6 @@ void store_model_direction(BattleActor* self);
  * @param target Second actor, or null.
  * @return Distance without the radii, or the largest float.
  */
-float get_gap_between_actors(BattleActor* self, Battle2ABD90Object2* target);
+float get_gap_between_actors(BattleActor* self, BattleActor* target);
 
 #endif

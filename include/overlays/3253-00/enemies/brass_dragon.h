@@ -3,15 +3,16 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class Battle35BF10Object2;
 class BattleBrassDragonActor;
 class BattleBreathObject;
 struct Battle35B4B0Object4;
-struct Battle35B4B0Object5;
+class FieldVec4A;
 struct Battle35B6D0Object3;
-struct Battle35B6D0Object4;
+class FieldVec4A;
 struct Battle35B6D0Object5;
 struct Battle35B6D0Object6;
 struct Battle35C220Object3;
@@ -41,10 +42,7 @@ public:
     virtual void start_skill(s32 value0, s32 value1);
 
     s32 variant;
-    s32 aura_slot;
-    s32 aura_serial;
-    s32 aura_pool;
-    Battle35C220Object3* aura;
+    BattleObjectRef<Battle35C220Object3> aura;
     BattleBreathObject* breath;
     Battle35BF10Object2* second_breath;
     u8 unk2fac[0x2C];
@@ -59,7 +57,7 @@ public:
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_brass_dragon(Battle35B4B0Object4* self, Battle35B4B0Object5* position, float radius);
+void hit_actors_near_brass_dragon(Battle35B4B0Object4* self, FieldVec4A* position, float radius);
 
 /**
  * @brief Create an effect for the dragon and place it.
@@ -72,6 +70,6 @@ void hit_actors_near_brass_dragon(Battle35B4B0Object4* self, Battle35B4B0Object5
  * @param duration Time it lasts, or 0 to keep it until it is released.
  * @return Effect, or null if it could not be created.
  */
-void* create_brass_dragon_effect(BattleBrassDragonActor* self, Battle35B6D0Object3* records, Battle35B6D0Object4* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
+void* create_brass_dragon_effect(BattleBrassDragonActor* self, Battle35B6D0Object3* records, FieldVec4A* position, Battle35B6D0Object5* rotation, s32 parent, Battle35B6D0Object6* handle, float duration);
 
 #endif

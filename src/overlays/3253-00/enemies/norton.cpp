@@ -22,7 +22,7 @@
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
@@ -164,14 +164,14 @@ void create_norton_muzzle_effect(BattleNortonActor* self, float duration)
         if (duration < 0.0f)
         {
             effect = (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DDF40) + self->weapon * 0xC)),
-                                                              (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation, (s32)self->model,
+                                                              (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)self->model,
                                                               (Battle27BD10Object6*)&self->muzzle_effect.slot, duration);
             self->muzzle_effect.object = effect;
         }
         else
         {
             effect = (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)((void*)((s32)((Battle3564A0Object*)D_3DDF40) + self->weapon * 0xC)),
-                                                              (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation, (s32)self->model, 0, duration);
+                                                              (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)self->model, 0, duration);
         }
 
         if (effect != 0)
@@ -347,10 +347,10 @@ void shoot_norton_heavy_shot(BattleNortonActor* self)
             start.z = node->unkbc;
             start.w = 1.0f;
             rotation = self->rotation;
-            resident_sound_play_at(g_sound, self->weapon == 0 ? 0x16F : 0x16E, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, self->weapon == 0 ? 0x16F : 0x16E, (LibTransform*)node, 0, 0, 0x7F, 0);
             Battle356760Object4* flight =
                 (Battle356760Object4*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)record, D_3DDCF0[self->weapon],
-                                                                 (Battle27B490Object7*)&start, (Battle27B490Object8*)&rotation, (const FieldVec4A*)D_3E5280, 0);
+                                                                 (FieldVec4A*)&start, (FieldVec4A*)&rotation, (const FieldVec4A*)D_3E5280, 0);
 
             if (flight != 0)
             {
@@ -385,14 +385,14 @@ void shoot_norton_heavy_shot(BattleNortonActor* self)
             start2.z = node2->unkbc;
             start2.w = 1.0f;
             rotation2 = self->rotation;
-            resident_sound_play_at(g_sound, self->weapon == 0 ? 0x16F : 0x16E, (ResidentSoundEmitter*)node2, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, self->weapon == 0 ? 0x16F : 0x16E, (LibTransform*)node2, 0, 0, 0x7F, 0);
             model_record.unk00 = record->unk00;
             model_record.unk04 = record->unk08;
             model_record.unk08 = record->unk0c;
             model_record.unk0c = record->unk10;
             Battle356760Object5* flight_model = (Battle356760Object5*)battle_enemy_create_flight_model(
-                (Battle27B870Object5*)self, (Battle27B870Object6*)&model_record, D_3DDCF0[self->weapon], (Battle27B870Object7*)&start2,
-                (Battle27B870Object8*)&rotation2, (Battle27B870Object9*)D_3E5280, 0);
+                (Battle27B870Object5*)self, (Battle27B870Object6*)&model_record, D_3DDCF0[self->weapon], (FieldVec4A*)&start2,
+                (FieldVec4A*)&rotation2, (Battle27B870Object9*)D_3E5280, 0);
 
             if (flight_model != 0)
             {
@@ -531,10 +531,10 @@ void shoot_norton_bullet(BattleNortonActor* self)
         start.z = node->unkbc;
         start.w = 1.0f;
         rotation = self->rotation;
-        resident_sound_play_at(g_sound, self->weapon == 0 ? 0x16F : 0x16E, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, self->weapon == 0 ? 0x16F : 0x16E, (LibTransform*)node, 0, 0, 0x7F, 0);
         Battle356A40Object5* flight = (Battle356A40Object5*)battle_enemy_create_flight_model(
-            (Battle27B870Object5*)self, (Battle27B870Object6*)&D_3DDD00[shot_index], D_3DDCF0[self->weapon], (Battle27B870Object7*)&start,
-            (Battle27B870Object8*)&rotation, (Battle27B870Object9*)D_3E5270, 0);
+            (Battle27B870Object5*)self, (Battle27B870Object6*)&D_3DDD00[shot_index], D_3DDCF0[self->weapon], (FieldVec4A*)&start,
+            (FieldVec4A*)&rotation, (Battle27B870Object9*)D_3E5270, 0);
 
         if (flight != 0)
         {
@@ -566,7 +566,6 @@ void shoot_norton_bullet(BattleNortonActor* self)
  */
 void update_norton_heavy_attack(BattleNortonActor* self)
 {
-
     if (g_battle->status->phase >= 5)
     {
         self->action_step = 100;
@@ -581,7 +580,6 @@ void update_norton_heavy_attack(BattleNortonActor* self)
         {
             turn_norton_to_target((BattleNortonActor*)self);
             self->action_step++;
-        block_15:;
         }
 
         break;
@@ -592,7 +590,6 @@ void update_norton_heavy_attack(BattleNortonActor* self)
         {
             shoot_norton_heavy_shot(self);
             self->action_step++;
-            goto block_15;
         }
 
         break;
@@ -788,7 +785,7 @@ void load_norton_ammunition(BattleNortonActor* self, s32 kind)
         }
 
         self->loading_effect.object =
-            (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)effect_record, (Battle27BD10Object4*)&self->position, 0, (s32)self->model,
+            (BattleEffect*)create_enemy_model_effect(self, (Battle27BD10Object3*)effect_record, (FieldVec4A*)&self->position, 0, (s32)self->model,
                                                      (Battle27BD10Object6*)&self->loading_effect.slot, 0.0f);
 
         if (self->weapon == 1)
@@ -900,7 +897,7 @@ void update_norton_random_shot(BattleNortonActor* self)
         {
             self->action_step++;
             BattleIndexedData* records = &self->effect_records;
-            ResidentSoundEmitter* node = get_muzzle_joint(self);
+            LibTransform* node = get_muzzle_joint(self);
 
             if (node == 0)
             {

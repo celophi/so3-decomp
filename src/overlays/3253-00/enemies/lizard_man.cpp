@@ -84,7 +84,7 @@ void BattleLizardManActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
                 }
 
                 if (this->breath == 0)

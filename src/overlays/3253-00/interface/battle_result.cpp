@@ -1486,57 +1486,57 @@ void update_result_dialogs(Battle22E810Object7* self)
             self->unk144 = 0;
         }
 
-        if (self->unk13c == 0 && self->unk140 == 0 && self->unk144 == 0)
+        if (self->unk13c != 0 || self->unk140 != 0 || self->unk144 != 0)
         {
-            self->unk174++;
-        case_0:
-            s32 message = self->unk16c;
-
-            if (message != 0)
-            {
-                Battle22E810Object* new_message = (Battle22E810Object*)open_result_message((Battle22ECB0Object*)self, message);
-
-                if (new_message == 0)
-                {
-                    func_115C20(271, D_3E0D10, 0x74BAD0, 0, 0, 0, 0);
-                }
-
-                self->unk13c = new_message;
-                self->unk16c = 0;
-            }
-
-            if (self->unk170 == 1)
-            {
-                Battle22E810Object2* new_choice = (Battle22E810Object2*)create_yes_no_window((Battle22EB00Object3*)self);
-
-                if (new_choice == 0)
-                {
-                    func_115C20(279, D_3E0D10, 0x74BAD1, 0, 0, 0, 0);
-                }
-
-                self->unk140 = new_choice;
-                self->unk170 = 0;
-            }
-
-            if (self->unk170 == 2)
-            {
-                Battle22E810Object3* new_slots = (Battle22E810Object3*)create_card_slot_window((Battle22E9E0Object2*)self);
-
-                if (new_slots == 0)
-                {
-                    func_115C20(287, D_3E0D10, 0x74BAD2, 0, 0, 0, 0);
-                }
-
-                self->unk144 = new_slots;
-                self->unk170 = 0;
-            }
-
-            self->unk174 = 0;
+            break;
         }
 
-        break;
+        self->unk174++;
     case 3:
-        goto case_0;
+        s32 message = self->unk16c;
+
+        if (message != 0)
+        {
+            Battle22E810Object* new_message = (Battle22E810Object*)open_result_message((Battle22ECB0Object*)self, message);
+
+            if (new_message == 0)
+            {
+                func_115C20(271, D_3E0D10, 0x74BAD0, 0, 0, 0, 0);
+            }
+
+            self->unk13c = new_message;
+            self->unk16c = 0;
+        }
+
+        if (self->unk170 == 1)
+        {
+            Battle22E810Object2* new_choice = (Battle22E810Object2*)create_yes_no_window((Battle22EB00Object3*)self);
+
+            if (new_choice == 0)
+            {
+                func_115C20(279, D_3E0D10, 0x74BAD1, 0, 0, 0, 0);
+            }
+
+            self->unk140 = new_choice;
+            self->unk170 = 0;
+        }
+
+        if (self->unk170 == 2)
+        {
+            Battle22E810Object3* new_slots = (Battle22E810Object3*)create_card_slot_window((Battle22E9E0Object2*)self);
+
+            if (new_slots == 0)
+            {
+                func_115C20(287, D_3E0D10, 0x74BAD2, 0, 0, 0, 0);
+            }
+
+            self->unk144 = new_slots;
+            self->unk170 = 0;
+        }
+
+        self->unk174 = 0;
+
+        break;
     }
 }
 

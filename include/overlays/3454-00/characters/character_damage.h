@@ -3,14 +3,14 @@
 
 #include "types.h"
 
-struct Battle294F80Object3;
-class Battle294F80Object4;
-class Battle295C00Object2;
+class BattleActor;
+class BattleActor;
+class BattleActor;
 struct Battle29D5B0Object6;
 struct Battle29D5B0Object7;
-class Battle29DC00Object6;
-struct Battle29DC00Object7;
-struct Battle29E210Object2;
+class BattleActor;
+class FieldVec4A;
+class FieldVec4A;
 class BattleActor;
 class FieldVec4A;
 
@@ -23,7 +23,7 @@ class FieldVec4A;
  * @param attacker Actor that cast the spell.
  * @return 1 if the target was defeated, otherwise 0.
  */
-u8 try_dark_circle_defeat(Battle294F80Object3* target, Battle294F80Object4* attacker);
+u8 try_dark_circle_defeat(BattleActor* target, BattleActor* attacker);
 
 /**
  * @brief Apply fixed damage of an effect to an actor.
@@ -48,7 +48,7 @@ void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32
  * @param origin Place to push away from, or null.
  * @param center Center of the effect.
  */
-void apply_item_hit(Battle295C00Object2* self, BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center);
+void apply_item_hit(BattleActor* self, BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center);
 
 /**
  * @brief Calculate the HP and MP damage of a hit.
@@ -80,7 +80,7 @@ void calculate_damage(BattleActor* self, BattleActor* target, Battle29D5B0Object
  * @param heavy True if the hit breaks the aura.
  * @return 1 if the aura stopped the hit, otherwise 0.
  */
-s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, BattleActor* attacker, s32 damage, s32 mp_damage, bool heavy);
+s32 answer_hit_with_aura(BattleActor* self, FieldVec4A* hit, BattleActor* attacker, s32 damage, s32 mp_damage, bool heavy);
 
 /**
  * @brief Take HP and MP from an actor and make it react.
@@ -94,7 +94,7 @@ s32 answer_hit_with_aura(Battle29DC00Object6* self, Battle29DC00Object7* hit, Ba
  * @param shows_effect Nonzero to show the hit effect.
  * @param shows_number Nonzero to apply the amounts and show them.
  */
-void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, FieldVec4A* velocity, s32 reaction, Battle29E210Object2* hit, s32 shows_effect, u8 shows_number);
+void apply_damage(BattleActor* self, s32 hp_damage, s32 mp_damage, s32 flags, FieldVec4A* velocity, s32 reaction, FieldVec4A* hit, s32 shows_effect, u8 shows_number);
 
 /**
  * @brief Take MP from an actor, or give MP back for a negative amount.

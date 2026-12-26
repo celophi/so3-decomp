@@ -19,7 +19,7 @@
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 
@@ -30,8 +30,6 @@ struct Battle3A82D0Object;
 struct Battle3A8370Object2;
 struct Battle3A8370Object5;
 struct Battle3A8370Object6;
-struct Battle3A8370Object7;
-struct Battle3A8370Object8;
 struct Battle3A8610Object4;
 struct Battle3A8610Object7;
 struct Battle3A8610Object8;
@@ -297,7 +295,7 @@ struct Battle3A76E0Object3
     u8 unk00[0x10];
     Battle3A76E0Object19* unk10;
     u8 unk14[0x44];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
 };
 
 class Battle3A76E0Object4
@@ -1110,17 +1108,7 @@ struct Battle3A8370Object6
 struct Battle3A8370Object2
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-};
-
-struct Battle3A8370Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3A8370Object8
-{
-    FieldVec4A unk00;
+    LibTransform* unk58;
 };
 
 struct Battle3A8370Object10
@@ -1225,7 +1213,7 @@ struct Battle3A8370Object9
  * @param position Where the breath starts.
  * @param direction Direction of the breath.
  */
-void shoot_counter_breath(Battle3A8370Object6* self, Battle3A8370Object7* position, Battle3A8370Object8* direction)
+void shoot_counter_breath(Battle3A8370Object6* self, FieldVec4A* position, FieldVec4A* direction)
 {
     Battle3A8370Object9 file_list;
     Battle3A8370Object10 settings_tail;
@@ -1236,8 +1224,8 @@ void shoot_counter_breath(Battle3A8370Object6* self, Battle3A8370Object7* positi
     memcpy(&settings, (void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x2D)), 0x160);
     Battle3A8370Object2* owner = self->unk58;
     BattleState* battle = g_battle;
-    settings = position->unk00;
-    direction_copy = direction->unk00;
+    settings = (*position);
+    direction_copy = (*direction);
     settings_tail.unk98 = (s32)battle->app->clut_changer->unk00->unk220;
 
     if (battle_get_side((BattleActor*)owner, owner) == 0)
@@ -1314,38 +1302,6 @@ struct Battle3A8610Object4
     FieldVec4A unk60;
     u8 unk70[0x628];
     float unk698;
-};
-
-class Battle3A8610Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    u8 unk24[0x1];
-    s8 unk25;
-    u8 unk26[0xA];
-    FieldVec4A unk30;
-    s32 unk40;
-    s32 unk44;
-    Battle3A8610Object4* unk48;
-    s32 unk4c;
-    u8 unk50[0x8];
-    s32 unk58;
-    s32 unk5c;
 };
 
 struct Battle3A8610Object10
@@ -1443,7 +1399,7 @@ struct Battle3A8610Object9
  * @param first First end.
  * @param second Second end.
  */
-static inline void set_range(Battle3A8610Object2* target, s32 first, s32 second)
+static inline void set_range(BattleCounterAuraAroundEffect* target, s32 first, s32 second)
 {
     target->unk40 = first;
     target->unk44 = second;
@@ -1477,11 +1433,11 @@ void start_counter_aura_around(Battle3A8610Object8* self)
     center = self->unk58->unk60;
     float height = self->unk58->unk698;
     center.y -= 0.5f * height;
-    Battle3A8610Object2* around_effect = (Battle3A8610Object2*)new (0) BattleCounterAuraAroundEffect;
+    BattleCounterAuraAroundEffect* around_effect = new (0) BattleCounterAuraAroundEffect;
 
     if (around_effect != 0)
     {
-        around_effect->unk30 = center;
+        around_effect->position = center;
         around_effect->unk4c = request->unk10;
         around_effect->unk48 = self->unk58;
         set_range(around_effect, request->unk18, request->unk1c);
@@ -1489,12 +1445,12 @@ void start_counter_aura_around(Battle3A8610Object8* self)
 
         if (around_slot >= 0)
         {
-            around_effect->unk14 = 2;
-            around_effect->unk18 = around_slot;
+            around_effect->pool = 2;
+            around_effect->slot = around_slot;
         }
         else
         {
-            around_effect->func_slot10();
+            around_effect->destroy();
             func_00121FE0(0);
         }
     }
@@ -1833,7 +1789,7 @@ void start_counter_aura(Battle3A89C0Object* self)
     }
     default:
         aim_at(&position, &direction, owner, target);
-        shoot_counter_breath((Battle3A8370Object6*)self, (Battle3A8370Object7*)&position, (Battle3A8370Object8*)&direction);
+        shoot_counter_breath((Battle3A8370Object6*)self, &position, &direction);
         return;
     }
 

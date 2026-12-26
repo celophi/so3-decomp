@@ -30,7 +30,7 @@ void fade_out_gravity_bullet(BattleGravityBulletEffect* self)
     {
         battle_set_part_frame(&self->part_set, 168.0f);
         self->unk36d = 2;
-        Battle2D8E10Object* ground_effect = self->ground_effect;
+        Battle2D8E10Object* ground_effect = self->ground_effect.object;
 
         if (ground_effect != 0)
         {

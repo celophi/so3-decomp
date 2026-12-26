@@ -88,7 +88,6 @@ void update_cannon_shield_skill(BattleRogerActor* self)
 
                 if (effect_slot >= 0)
                 {
-
                     s32 shape_start = battle_get_indexed_entry(ability_data, 4);
                     s32 missile_shape_size = battle_get_indexed_entry(ability_data, 5) - shape_start;
                     s32 missile_model = battle_get_indexed_entry(ability_data, 2);

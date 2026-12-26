@@ -30,7 +30,7 @@ void stop_raging_helmet(BattleRogerActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+        BattleEffect* effect = self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -38,14 +38,11 @@ void stop_raging_helmet(BattleRogerActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else
@@ -233,7 +230,7 @@ void update_raging_helmet_skill(void* actor)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -242,8 +239,8 @@ void update_raging_helmet_skill(void* actor)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;

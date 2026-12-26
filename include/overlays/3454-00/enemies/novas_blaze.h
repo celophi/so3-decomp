@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
@@ -57,10 +58,7 @@ public:
     BattleBreathObject* breath;
     Battle33F3F0Object2* breath2;
     BattleObjectRef<BattleGeneralAttack> attack;
-    s32 shot_slot;
-    s32 shot_serial;
-    s32 shot_pool;
-    Battle33F000Object2* shot;
+    BattleObjectRef<Battle33F000Object2> shot;
     u8 unk2fbc[0x4];
 };
 

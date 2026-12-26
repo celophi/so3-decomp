@@ -17,7 +17,6 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;

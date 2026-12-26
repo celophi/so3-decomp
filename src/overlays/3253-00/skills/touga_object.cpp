@@ -5,8 +5,6 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class LibTransform;
-struct ResidentSoundEmitter;
-struct Battle270480Object4;
 struct Battle2D1AA0Object4;
 struct Battle2D1AA0Object5;
 
@@ -111,7 +109,7 @@ void BattleTougaKunai::update()
             if (!(distance < 1000.0f))
             {
                 unk4f4[0] = 1;
-                set_model_render_mode((Battle270480Object4*)this, 2);
+                set_model_render_mode((BattleModelObject*)this, 2);
                 *(float*)unk4e4 = 0.05f;
             }
         }
@@ -168,7 +166,7 @@ void BattleTougaKunai::update()
                 if (sound_place != 0)
                 {
                     sound_place->set_translation_vector((const LibVector4*)&last_position);
-                    sound = resident_sound_play_at(g_sound, 0x1A8, (ResidentSoundEmitter*)sound_place, 0, 0, 0x7F, 0);
+                    sound = resident_sound_play_at(g_sound, 0x1A8, (LibTransform*)sound_place, 0, 0, 0x7F, 0);
                     unk2d4 = (Battle2B8150Object6*)sound_place;
                 }
 

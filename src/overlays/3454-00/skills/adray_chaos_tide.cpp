@@ -160,7 +160,7 @@ u8 hit_actors_with_adray_chaos_tide(BattleAdrayActor* self, FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, self) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (Battle3ACC50Object2*)actor, 120.0f) != 0)
+                battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, 120.0f) != 0)
             {
                 position = actor->unk60;
                 vu0_subtract_xyz(&direction, &position, point);

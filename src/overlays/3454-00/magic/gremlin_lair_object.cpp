@@ -21,12 +21,11 @@ struct Battle38C150Object9;
 class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
 struct Battle270410Object;
-struct Battle270480Object4;
 struct Battle270F90Object2;
 struct Battle2AEAA0Object;
 struct Battle389DD0Object11;
@@ -62,7 +61,7 @@ void find_gremlin_rabbit_joints(BattleEffect* self)
     if (model != 0)
     {
         self->position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4100);
-        self->body_joint = (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4108);
+        self->body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4108);
         self->BattleEffectBody::on_model_created();
     }
 }
@@ -87,7 +86,7 @@ public:
     u8 unk04[0x3C];
     FieldVec4A unk40;
     u8 unk50[0x8];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -561,7 +560,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 {
                     if (!(scale12 < 45.0f))
                     {
-                        set_model_render_mode((Battle270480Object4*)self, 2);
+                        set_model_render_mode((BattleModelObject*)self, 2);
                         scale12 = 0.0f;
                         self->unk36e++;
                     }
@@ -854,7 +853,7 @@ void BattleClass16C580::on_model_created()
     if (model != 0)
     {
         position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4100);
-        body_joint = (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4108);
+        body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E4108);
         this->BattleEffectBody::on_model_created();
     }
 }
@@ -879,7 +878,7 @@ public:
     u8 unk04[0x3C];
     FieldVec4A unk40;
     u8 unk50[0x8];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -1420,7 +1419,7 @@ void BattleClass16C580::update()
                 {
                     if (!(scale10 < 45.0f))
                     {
-                        set_model_render_mode((Battle270480Object4*)self, 2);
+                        set_model_render_mode((BattleModelObject*)self, 2);
                         scale10 = 0.0f;
                         self->unk36e++;
                     }

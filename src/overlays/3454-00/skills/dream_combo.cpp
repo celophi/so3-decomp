@@ -28,7 +28,6 @@ class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 class Battle2BE9F0Object2;
-struct Battle2BE9F0Object7;
 struct Battle3C7E70Object3;
 
 extern float D_3E04C0[];
@@ -211,7 +210,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2BE9F0Object7* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -250,12 +249,6 @@ public:
     s32 unk478;
     u8 unk47c[0x34];
     s8 unk4b0;
-};
-
-struct Battle2BE9F0Object7
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -301,7 +294,7 @@ void update_dream_combo_skill(Battle2BE9F0Object4* self)
             effect->unk358 = 2;
             effect->unk35c = index;
             effect->unk458 = 0;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk460 = self;
             effect->unk60 = self->unk60;
             effect->unk90 = self->unk90;

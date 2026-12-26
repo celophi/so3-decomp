@@ -147,13 +147,13 @@ void update_sophia_dash_attack(BattleSophiaActor* self)
             {
                 create_dash_effect((Battle275090Object4*)self, 0);
 
-                if (self->dash_effect == 0)
+                if (self->dash_effect.object == 0)
                 {
                     battle_show_debug_text(new (419, D_3E4A20) BattleDebugText, D_3E4A30);
                 }
 
                 self->action_step++;
-                BattleEffect* effect = (BattleEffect*)self->dash_effect;
+                BattleEffect* effect = (BattleEffect*)self->dash_effect.object;
 
                 if (effect != 0)
                 {
@@ -167,7 +167,7 @@ void update_sophia_dash_attack(BattleSophiaActor* self)
             break;
         case 1:
         {
-            BattleEffect* effect = (BattleEffect*)self->dash_effect;
+            BattleEffect* effect = (BattleEffect*)self->dash_effect.object;
 
             if (effect != 0)
             {
@@ -513,10 +513,7 @@ void change_sophia_state(BattleSophiaActor* self, u8 new_state, s32 old_state)
                 charge->fade_rate = 0.035714287f;
             }
 
-            self->charge_effect.object = 0;
-            self->charge_effect.pool = -1;
-            self->charge_effect.slot = -1;
-            self->charge_effect.serial = -1;
+            self->charge_effect.clear();
         }
 
         BattleGeneralAttack* attack = self->attack_effect.object;
@@ -531,10 +528,7 @@ void change_sophia_state(BattleSophiaActor* self, u8 new_state, s32 old_state)
                 attack->fade_rate = 0.035714287f;
             }
 
-            self->attack_effect.object = 0;
-            self->attack_effect.pool = -1;
-            self->attack_effect.slot = -1;
-            self->attack_effect.serial = -1;
+            self->attack_effect.clear();
         }
     }
 

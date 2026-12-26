@@ -49,7 +49,7 @@ void record_albel_hit(BattleAlbelActor* self, void* hit_actor, s32 kind, s32 ind
         self->has_hit_target = 1;
     }
 
-    record_failed_player_hit(self, (Battle286650Object*)hit_actor, kind, index, hp_damage, mp_damage, is_guarded);
+    record_failed_player_hit(self, (BattleActor*)hit_actor, kind, index, hp_damage, mp_damage, is_guarded);
 }
 
 /** @brief Run the battle skill in use, unless it was canceled into another one. */
@@ -219,7 +219,7 @@ void update_albel_dash_attack(BattleAlbelActor* self)
                 velocity.y *= 50.0f;
                 velocity.z *= 50.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
                 self->dash_velocity = velocity;
                 direction = velocity;
                 func_004EA000(&direction);
@@ -227,14 +227,14 @@ void update_albel_dash_attack(BattleAlbelActor* self)
                 effect_velocity.x *= 32.0f;
                 effect_velocity.y *= 32.0f;
                 effect_velocity.z *= 32.0f;
-                create_dash_effect((Battle275090Object4*)self, (Battle275090Object5*)&effect_velocity);
+                create_dash_effect((Battle275090Object4*)self, (FieldVec4A*)&effect_velocity);
 
-                if (self->dash_effect == 0)
+                if (self->dash_effect.object == 0)
                 {
                     battle_show_debug_text(new (816, D_3E4648) BattleDebugText, D_3E4660);
                 }
 
-                BattleEffect* dash_effect = (BattleEffect*)self->dash_effect;
+                BattleEffect* dash_effect = (BattleEffect*)self->dash_effect.object;
 
                 if (dash_effect != 0)
                 {
@@ -267,7 +267,7 @@ void update_albel_dash_attack(BattleAlbelActor* self)
                 return;
             }
 
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&self->dash_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&self->dash_velocity, 0, 1);
             break;
         case 2:
             if (self->is_on_ground != 0 || self->is_blocked != 0 || self->flag547 != 0)
@@ -445,7 +445,7 @@ u8 update_albel_sidestep_attack(BattleAlbelActor* self)
         if (!(position.y - target_position.y < 150.0f))
         {
             self->action = 9;
-            func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, 9);
+            func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, 9);
             return 1;
         }
 
@@ -597,7 +597,7 @@ u8 update_albel_two_step_attack(BattleAlbelActor* self)
                 velocity.x *= 10.0f;
                 velocity.y = -5.0f;
                 velocity.z *= 10.0f;
-                knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
                 return 1;
             }
 
@@ -724,7 +724,7 @@ void BattleAlbelActor::update_attack()
                 velocity.y = -22.0f;
                 velocity.z *= 16.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&velocity, 0, 1);
             }
 
             break;
@@ -764,7 +764,6 @@ void BattleAlbelActor::update_attack()
     this->BattlePlayerActor::update_attack();
 }
 
-struct Battle2BF720Object2;
 class BattleActor;
 class BattleGeneralAttack;
 
@@ -790,17 +789,8 @@ void change_albel_state(BattleAlbelActor* self, u8 new_state, s32 old_state)
     {
         s32 state = new_state & 0xFF;
 
-        if ((u32)(state - 6) > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x51:
@@ -814,7 +804,7 @@ void change_albel_state(BattleAlbelActor* self, u8 new_state, s32 old_state)
             case 0x4B:
                 if (g_battle->status->phase <= 5)
                 {
-                    Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+                    BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
 
                     if (effect != 0)
                     {
@@ -822,14 +812,11 @@ void change_albel_state(BattleAlbelActor* self, u8 new_state, s32 old_state)
 
                         if (is_loaded)
                         {
-                            effect->unk3a9 = 1;
-                            effect->unk360 = 0x3D124925;
+                            effect->is_fading = 1;
+                            effect->fade_rate = 0.035714287f;
                         }
 
-                        self->skill_effect.object = 0;
-                        self->skill_effect.pool = -1;
-                        self->skill_effect.slot = -1;
-                        self->skill_effect.serial = -1;
+                        self->skill_effect.clear();
                     }
                 }
                 else
@@ -853,24 +840,7 @@ void change_albel_state(BattleAlbelActor* self, u8 new_state, s32 old_state)
 
     if ((old_state & 0xFF) == 5)
     {
-        BattleGeneralAttack* attack = self->attack_effect.object;
-
-        if (attack != 0)
-        {
-            bool is_attack_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack_effect.pool, self->attack_effect.slot,
-                                                            self->attack_effect.serial);
-
-            if (is_attack_loaded)
-            {
-                attack->is_fading = 1;
-                attack->fade_rate = 0.035714287f;
-            }
-
-            self->attack_effect.object = 0;
-            self->attack_effect.pool = -1;
-            self->attack_effect.slot = -1;
-            self->attack_effect.serial = -1;
-        }
+        self->attack_effect.release(0.035714287f);
     }
 
     update_player_on_state_change((Battle276C80Actor*)self, new_state, old_state);

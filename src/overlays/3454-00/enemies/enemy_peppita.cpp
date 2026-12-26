@@ -28,7 +28,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -36,14 +36,13 @@ struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle2A23E0Object;
 struct Battle2A23E0Object2;
-struct Battle2BCCD0Object;
+class BattleFairyArtsEffect;
 struct Battle2BD950Object;
 struct Battle2BDF60Object4;
 struct Battle2BE170Object;
 struct Battle2BE8D0Object;
 class Battle2FBAD0Object;
 struct Battle2FBAD0Object6;
-struct Battle2FBAD0Object7;
 struct Battle2FC2D0Object2;
 struct Battle2FC950Object2;
 struct Battle3AD460Object;
@@ -131,7 +130,7 @@ void stop_enemy_peppita_faerie_friend(BattleEnemyPeppitaActor* self)
 
             if (is_loaded != 0)
             {
-                cancel_fairy_arts((Battle2BCCD0Object*)skill_effect);
+                cancel_fairy_arts((BattleFairyArtsEffect*)skill_effect);
             }
 
             self->skill_effect.clear();
@@ -187,7 +186,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2FBAD0Object7* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -240,12 +239,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle2FBAD0Object7
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
 struct Battle2FBAD0Object6
 {
     u8 unk00[0x29];
@@ -293,7 +286,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
             effect->unk358 = 1;
             effect->unk35c = action;
             effect->unk458 = 0;
-            effect->unk50->unk7c = (s32)model;
+            effect->unk50->linked = (LibEntryManager*)((s32)model);
             effect->unk460 = this;
             effect->unk60 = position;
             effect->unk90 = rotation;
@@ -663,7 +656,7 @@ void hit_actor_with_instanto_blast(Battle2FC2D0Object3* self, BattleActor* targe
 
         if (returns_point && allocate_sound_slots((Battle3B5AC0Object2*)effect->unk290, 2) != 0)
         {
-            s32 sound = resident_sound_play_at(g_sound, 0x1B7, (ResidentSoundEmitter*)(((u32)effect->unk58)), 0, 0, 100, 0);
+            s32 sound = resident_sound_play_at(g_sound, 0x1B7, (LibTransform*)(((u32)effect->unk58)), 0, 0, 100, 0);
             Battle2FC2D0Object2* sounds = effect->unk344;
 
             if (sounds != 0)
@@ -671,7 +664,7 @@ void hit_actor_with_instanto_blast(Battle2FC2D0Object3* self, BattleActor* targe
                 sounds->unk00 = sound;
             }
 
-            s32 sound2 = resident_sound_play_at(g_sound, 0x1C6, (ResidentSoundEmitter*)(((u32)effect->unk58)), 0, 0, 0x7F, 0);
+            s32 sound2 = resident_sound_play_at(g_sound, 0x1C6, (LibTransform*)(((u32)effect->unk58)), 0, 0, 0x7F, 0);
             Battle2FC2D0Object2* sounds2 = effect->unk344;
 
             if (sounds2 != 0)
@@ -732,7 +725,7 @@ void BattleEnemyPeppitaActor::update_skill_2()
 
                     if (nearest != 0 && nearest != this->target && side == (battle_get_side((BattleActor*)nearest, 0) & 0xFF) &&
                         !battle_actor_is_down((BattleActor*)nearest) && !is_out_of_battle((const BattleObjectB84*)nearest) &&
-                        battle_point_near_actor((Battle3ACC50Object*)&hit_point, (Battle3ACC50Object2*)nearest, 500.0f) != 0)
+                        battle_point_near_actor((Battle3ACC50Object*)&hit_point, (BattleActor*)nearest, 500.0f) != 0)
                     {
                         hit_actor_with_instanto_blast((Battle2FC2D0Object3*)this, (BattleActor*)nearest, 0);
                     }
@@ -1144,19 +1137,7 @@ void update_enemy_peppita_close_attack(Battle2FCD90Object2* self)
         BattleActor* target_actor = self->unkb88;
         s32 state = target_actor->state;
 
-        if (state != 5)
-        {
-            if (state == 10)
-            {
-                goto block_4;
-            }
-
-            goto block_12;
-        }
-
-    block_4:
-
-        if (battle_get_angle_to((Battle3AD460Object*)target_actor, (Battle3AD460Object2*)self) <= 0.5235988f)
+        if ((state == 5 || state == 10) && battle_get_angle_to((Battle3AD460Object*)target_actor, (Battle3AD460Object2*)self) <= 0.5235988f)
         {
             if (self->unk561 == 0)
             {
@@ -1189,7 +1170,6 @@ void update_enemy_peppita_close_attack(Battle2FCD90Object2* self)
             return;
         }
 
-    block_12:
         self->unk570++;
     }
 }
@@ -1226,20 +1206,10 @@ void BattleEnemyPeppitaActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (action >= 0x12)
     {
-        u32 new_state2 = new_state;
-        new_state2 &= 0xFF;
+        s32 state = new_state;
 
-        if (new_state2 - 6 > 1)
+        if (state == 6 || state == 7 || state == 0x10)
         {
-            if (new_state2 == 0x10)
-            {
-                goto block_4;
-            }
-        }
-        else
-        {
-        block_4:
-
             switch (this->action)
             {
             case 0x12:
@@ -1298,8 +1268,5 @@ BattleEnemyPeppitaActor::BattleEnemyPeppitaActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
 }

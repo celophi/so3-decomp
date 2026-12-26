@@ -822,7 +822,7 @@ BattleElasticLineModel::~BattleElasticLineModel()
 struct Battle3ABA30Object3
 {
     s32 unk00;
-    Battle3ABA30Object2* unk04;
+    LibListSentinel* unk04;
     u8 unk08;
     u8 unk09[0x3];
     s32 unk0c;
@@ -839,12 +839,6 @@ public:
     virtual void func_slot08();
 
     virtual void func_slot0C();
-};
-
-class Battle3ABA30Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
 };
 
 /**
@@ -869,23 +863,17 @@ void* func_003ABA30(Battle3ABA30Object3* self, s16 flags)
 
         if (self->unk08 != 0)
         {
-            Battle3ABA30Object2* grid = self->unk04;
+            LibListSentinel* grid = self->unk04;
 
-            if (grid != 0)
-            {
-                grid->func_slot08(1);
-            }
+            delete grid;
 
             self->unk04 = 0;
         }
         else
         {
-            Battle3ABA30Object2* other_grid = self->unk04;
+            LibListSentinel* other_grid = self->unk04;
 
-            if (other_grid != 0)
-            {
-                other_grid->func_slot08(1);
-            }
+            delete other_grid;
 
             self->unk04 = 0;
         }

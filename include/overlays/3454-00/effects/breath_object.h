@@ -10,7 +10,7 @@ class BattleBreathGrid;
 class BattleBreathObject;
 class BattleSequencer;
 class FieldVec4A;
-struct Battle3B6630Object;
+class BattleBreathObject;
 struct Battle3B7850Object2;
 struct Battle3B79D0Object4;
 struct Battle3B91A0Object2;
@@ -58,7 +58,7 @@ BattleBreathObject* battle_create_breath(void* owner, void* settings, s32 node, 
  * @param self Breath to work on.
  * @param data Sequence data.
  */
-void start_breath_sequencer(Battle3B6630Object* self, void* data);
+void start_breath_sequencer(BattleBreathObject* self, void* data);
 
 /**
  * @brief Mark the targets that the breath may hit in this frame.

@@ -227,8 +227,8 @@ struct Battle377190ObjectBase290
     s32 unk298;
     s32 unk29c;
     u8 unk2a0[0x94];
-    Battle377190Object2* unk334;
-    Battle377190Object2* unk338;
+    BattleActor* unk334;
+    BattleActor* unk338;
     u8 unk33c[0x63];
     s8 unk39f;
     u8 unk3a0[0x1];
@@ -247,12 +247,6 @@ struct Battle377190Object : public Battle377190ObjectBase, public Battle377190Ob
 {
 };
 
-struct Battle377190Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Load an item effect and let it follow an actor.
  * @param self Item effect to work on.
@@ -261,12 +255,12 @@ struct Battle377190Object2
  * @param actor Actor that receives the effect.
  * @return One if the effect started, zero otherwise.
  */
-u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, Battle377190Object2* actor)
+u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, BattleActor* actor)
 {
     s32 slot;
     self->unk334 = actor;
     self->unk338 = actor;
-    FieldVec4A position = actor->unk60;
+    FieldVec4A position = actor->position;
     self->unk60 = position;
     self->unk3a5 = 1;
     self->unk3a6 = 0;
@@ -514,7 +508,6 @@ void update_item_light(Battle377550Object3* self, Battle377550Object4* links)
 
             if (light != 0 && image_model != 0)
             {
-
                 float frame = image_model->unkaac;
                 float progress = self->unk14 * frame;
                 progress = ee_max(progress, 0.0f);

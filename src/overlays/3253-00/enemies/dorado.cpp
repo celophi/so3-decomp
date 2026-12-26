@@ -153,8 +153,8 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
             clear_vector((LibVector4*)&position2);
             position2.w = 1.0f;
             self->unk2fa0 =
-                (Battle338840Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5F58, (Battle27BD10Object4*)&position,
-                                                                (Battle27BD10Object5*)&position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
+                (Battle338840Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5F58, (FieldVec4A*)&position,
+                                                                (FieldVec4A*)&position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
 
             if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
@@ -172,7 +172,7 @@ void update_dorado_rush(Battle338840Object4* self, s32 rush_count)
                 position.z = 1.07f;
                 self->unk2fa0->unk70 = position;
                 self->unk2fa0->unk58->unk208 = named48;
-                resident_sound_play_at(g_sound, 0x1D6, (ResidentSoundEmitter*)self->unk2fa0->unk58, 0, 0, 0x7F, 0x7D0);
+                resident_sound_play_at(g_sound, 0x1D6, (LibTransform*)self->unk2fa0->unk58, 0, 0, 0x7F, 0x7D0);
             }
 
             self->unk570++;

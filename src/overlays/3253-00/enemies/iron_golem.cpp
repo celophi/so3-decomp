@@ -22,7 +22,7 @@ extern const char D_3E7B30[];
 
 class BattleActor;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 class BattleIronGolemActor;
@@ -153,7 +153,7 @@ void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float 
     impact.w = 1.0f;
     battle_sample_ground_height((g_battle->app->stage_holder->stage), &impact, (Battle265660Object3*)&impact.y);
     func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&impact, 0, dust_size);
-    resident_sound_play_at(g_sound, 0x163, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, 0x163, (LibTransform*)node, 0, 0, 0x7F, 0);
     FieldVec4A size;
     FieldVec4A end_size;
     Battle3525E0Particles particles;
@@ -283,15 +283,7 @@ void BattleIronGolemActor::update_skill_1()
             (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E5350, 4, (Battle27BF90Object7*)&position,
                                                                   (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = this->attack.object;
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {

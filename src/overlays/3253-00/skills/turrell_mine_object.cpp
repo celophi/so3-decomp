@@ -33,7 +33,7 @@ struct Battle3ACB90Object2;
  */
 static inline s32 play_sound(s32 sound, s32 source, s32 pitch)
 {
-    return resident_sound_play_at(g_sound, sound, (ResidentSoundEmitter*)source, 0, 0, 0x7F, pitch);
+    return resident_sound_play_at(g_sound, sound, (LibTransform*)source, 0, 0, 0x7F, pitch);
 }
 
 /**

@@ -292,7 +292,6 @@ s32 FieldDisplayScript::wait_for_movie(u32 count)
  */
 s32 FieldDisplayScript::start_movie(u32 count)
 {
-
     if (movie)
     {
         return 1;

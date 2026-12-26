@@ -17,7 +17,7 @@ struct Battle1ECB40Object8;
 struct Battle1ED0E0Object2;
 struct Battle1ED230Object3;
 struct Battle1EE070Object8;
-struct Battle1EE5A0Actor;
+class BattleActor;
 struct BattleIndexedData;
 struct CachedDescriptorF2520;
 struct BattleIndexedDataBlock;
@@ -106,7 +106,7 @@ void* construct_battle_setup(Battle1EE070Object8* self, Battle1DF7C0Object* app)
  * @param self Battle setup; unused.
  * @param enemy Enemy.
  */
-void scale_enemy_for_difficulty(void* self, Battle1EE5A0Actor* enemy);
+void scale_enemy_for_difficulty(void* self, BattleActor* enemy);
 
 /**
  * @brief Get the first word that belongs to an entry in the table of a file of indexed data.

@@ -15,9 +15,6 @@ class BattleEnemyActor;
 
 struct Battle2492C0Object6;
 struct Battle265660Object3;
-struct Battle292EA0Object2;
-class Battle294670Object2;
-class Battle294AA0Object3;
 class Battle2A0720Object4;
 
 extern s32 D_1B6630;
@@ -362,7 +359,7 @@ void run_tutorial_script(BattleTutorial* self)
             break;
         case 42:
             self->script++;
-            poison_actor((Battle292EA0Object2*)(g_battle->app->characters->actors[0]), 0);
+            poison_actor((g_battle->app->characters->actors[0]), 0);
             break;
         case 43:
         {
@@ -376,11 +373,11 @@ void run_tutorial_script(BattleTutorial* self)
         }
         case 44:
             self->script++;
-            paralyze_actor((Battle294670Object2*)(g_battle->app->characters->actors[0]), 0);
+            paralyze_actor((g_battle->app->characters->actors[0]), 0);
             break;
         case 45:
             self->script++;
-            stun_actor((Battle294AA0Object3*)(g_battle->app->characters->actors[0]), 0, 0);
+            stun_actor((g_battle->app->characters->actors[0]), 0, 0);
             break;
         }
     }

@@ -1956,15 +1956,6 @@ void stop_effect_emitters(void* owner)
     }
 }
 
-struct Battle3B5EA0Object
-{
-    u8 unk00[0xB0];
-    s32 unkb0;
-    Battle3B5EA0Object2* unkb4;
-    s32 unkb8;
-    s32 unkbc;
-};
-
 struct Battle3B5EA0Object2
 {
     s32 unk00[1];
@@ -1974,31 +1965,31 @@ struct Battle3B5EA0Object2
  * @brief Stop the sequencer and all sounds of an effect.
  * @param self Effect to silence.
  */
-void stop_effect_sounds(Battle3B5EA0Object* self)
+void stop_effect_sounds(BattleEffectOwner* self)
 {
-    void* sequencer = (void*)self->unkb0;
+    void* sequencer = (void*)(s32)self->sequencer;
 
     if (sequencer != 0)
     {
         schedule_sequencer_release(g_battle->app->sequencers, sequencer, 0);
-        self->unkb0 = 0;
+        self->sequencer = 0;
     }
 
-    if (self->unkb4 != 0)
+    if ((Battle3B5EA0Object2*)self->sounds != 0)
     {
-        for (s32 i = 0; i < self->unkb8; i++)
+        for (s32 i = 0; i < self->sound_count; i++)
         {
-            s32 sound = self->unkb4->unk00[i];
+            s32 sound = ((Battle3B5EA0Object2*)self->sounds)->unk00[i];
 
             if (sound >= 0)
             {
-                resident_sound_stop(g_sound, sound, self->unkbc);
-                self->unkb4->unk00[i] = -1;
+                resident_sound_stop(g_sound, sound, self->sound_fade_time);
+                ((Battle3B5EA0Object2*)self->sounds)->unk00[i] = -1;
             }
         }
 
-        operator delete[](self->unkb4);
-        self->unkb4 = 0;
+        operator delete[]((Battle3B5EA0Object2*)self->sounds);
+        self->sounds = 0;
     }
 }
 

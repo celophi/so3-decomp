@@ -45,7 +45,6 @@ void fade_out_thunder_flare(BattleThunderFlareEffect* self)
 class Battle37E5E0Object3;
 class BattleActor;
 
-struct Battle270480Object4;
 struct Battle270810Object6;
 struct Battle272A10Object;
 struct Battle37DC70Object5;
@@ -275,7 +274,7 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
                 }
                 else
                 {
-                    set_shared_texture((Battle39B040Object2*)wave, 0x12, 3);
+                    set_shared_texture((BattleBufferedModel*)wave, 0x12, 3);
                     set_ring_shape((Battle3AE210Object*)wave, 0x60808080, 0x60808080, 400.0f, 50.0f, 10.0f);
                 }
 
@@ -507,22 +506,12 @@ public:
     virtual void func_slot10(void* value0);
 };
 
-struct Battle37E480Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x3FC];
-    Battle37E480Object* unk47c;
-    u8 unk480[0x4];
-    s32 unk484;
-};
-
 /**
  * @brief Make the lightning that strikes out of the ball.
  * @param self Effect to work on.
  * @param height Not used.
  */
-void create_thunder_flare_bolts(Battle37E480Object2* self, float height)
+void create_thunder_flare_bolts(BattleThunderFlareEffect* self, float height)
 {
     Battle37E480Parameters settings;
     Battle37E480Object* bolts = (Battle37E480Object*)operator new(0x10, 754, D_3E82B0);
@@ -535,12 +524,12 @@ void create_thunder_flare_bolts(Battle37E480Object2* self, float height)
     if (bolts != 0)
     {
         bolts->func_slot10(&settings);
-        settings.position = self->unk60;
+        settings.position = self->position;
         settings.position.y -= 300.0f;
         settings.unk58 = 1;
         settings.unk5c = 50.0f;
         settings.unk64 = 300.0f;
-        settings.unk50 = self->unk484;
+        settings.unk50 = self->thunder_texture;
         settings.unk54 = 1;
         settings.unk68 = 300.0f;
         settings.unk6c = 2000.0f;
@@ -560,7 +549,7 @@ void create_thunder_flare_bolts(Battle37E480Object2* self, float height)
 
         if (bolts->func_slot0C(&settings) != 0)
         {
-            self->unk47c = bolts;
+            self->bolts = (Battle37FD20Object3*)bolts;
         }
         else
         {
@@ -1239,7 +1228,7 @@ void BattleThunderFlareEffect::update()
         if (!(scale < 1.0f))
         {
             self->unk36c = 1;
-            create_thunder_flare_bolts((Battle37E480Object2*)self, ground < height ? height - ground : 0.0f);
+            create_thunder_flare_bolts((BattleThunderFlareEffect*)self, ground < height ? height - ground : 0.0f);
             time = 45.0f;
             create_thunder_flare_sparks((Battle37E2E0Object2*)self);
         }
@@ -1925,7 +1914,7 @@ public:
     s32 unk298;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Load the ball of lightning and make its glow and its light.
@@ -1948,7 +1937,7 @@ s32 load_thunder_flare(Battle37F930Object5* self, void* model_data, s32 animatio
 
     clear_vector((LibVector4*)&color);
     self->unk70 = color;
-    set_model_render_mode((Battle270480Object4*)self, 2);
+    set_model_render_mode((BattleModelObject*)self, 2);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
     Battle37F930Object* glow = (Battle37F930Object*)operator new(0x960, 135, D_3E82B0);
 

@@ -20,8 +20,6 @@ struct FieldArgumentStore12;
 class Battle3832B0Object;
 struct Battle3832B0Object4;
 struct Battle3A5C30Object2;
-struct Battle3A5C30Object3;
-struct Battle3A5C30Object4;
 struct Battle3AC3F0Object5;
 struct Battle3ADD30Object;
 struct Battle3B5870Object;
@@ -585,7 +583,7 @@ void BattleRaySkyCircle::update()
                     end.x += 200.0f - 400.0f * battle_random_fraction();
                     end.y = 1000.0f;
                     end.z += 200.0f - 400.0f * battle_random_fraction();
-                    emit_laser_trail((this->lasers)->unk00, (Battle3A5C30Object3*)&start, (Battle3A5C30Object4*)&end);
+                    emit_laser_trail((this->lasers)->unk00, (FieldVec4A*)&start, (FieldVec4A*)&end);
                     index++;
                 }
 

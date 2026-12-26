@@ -396,7 +396,6 @@ s32 FieldGlowParticleBatch::cell_value()
  */
 void FieldGlowParticleBatch::finish_pass()
 {
-
 }
 
 /**
@@ -423,7 +422,6 @@ void FieldGlowParticleBatch::set_particle_size(float value)
  */
 void FieldGlowParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-
 }
 
 /**

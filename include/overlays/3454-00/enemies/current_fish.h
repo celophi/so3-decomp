@@ -6,9 +6,8 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle338E20Object6;
-struct Battle338E20Object7;
-struct Battle338E20Object8;
-
+class FieldVec4A;
+class FieldVec4A;
 /** Battle object with vtable D_166240 in main data. */
 class BattleCurrentFishActor : public BattleEnemyActor
 {
@@ -40,7 +39,7 @@ public:
  * @param position Start of the wave.
  * @param rotation Rotation of the wave.
  */
-void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, Battle338E20Object7* position, Battle338E20Object8* rotation);
+void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation);
 
 /**
  * @brief Shoot water, turned by an angle.

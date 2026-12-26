@@ -46,7 +46,6 @@ struct Battle346690Object
  */
 void stop_love_witch_attack_on_ground(Battle346690Object* self)
 {
-
     loop_motion_section((BattleActor*)self, 0, 1, 1, 0);
     self->unk298 = 2;
     self->unk29c = 10.0f;
@@ -345,7 +344,7 @@ void BattleLoveWitchActor::update_skill_2()
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -802,7 +801,6 @@ void BattleLoveWitchActor::update_skill_1()
 
                 if (is_other_object(self->unk2fa4[i].unk0c, 0) != 0)
                 {
-
                     func_004E6CF0(angle, &sine_cosine2);
                     sine_cosine2.x = sine_cosine2.w;
                     sine_cosine2.y = 0.0f;
@@ -910,7 +908,7 @@ public:
     u8 unk04[0x4C];
     void* unk50;
     u8 unk54[0x8];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     u8 unk70[0x220];
     s32 unk290;

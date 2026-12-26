@@ -229,21 +229,8 @@ void update_command_turn(Battle227B70Object2* self)
     float goal = self->unk158;
     position = self->unk14c + self->unk138 * g_field_runtime->rate;
 
-    if (!(self->unk138 < 0.0f))
+    if ((!(self->unk138 < 0.0f) && !(position < goal)) || (self->unk138 < 0.0f && position <= goal))
     {
-        if (position < goal)
-        {
-            goto block_5;
-        }
-
-        goto block_7;
-    }
-
-block_5:
-
-    if (self->unk138 < 0.0f && position <= goal)
-    {
-    block_7:
         self->unk150 = 7;
         position = goal;
         self->unk134->unk00++;
@@ -676,7 +663,6 @@ void turn_command_list(BattleCommandList* list)
 
     if (list->state_step == 0)
     {
-
         if (list->unk980 == 0 && list->selected_command == 5)
         {
             shift = 1;

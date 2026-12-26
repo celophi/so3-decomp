@@ -110,10 +110,7 @@ void stop_cliff_might_discharge(BattleCliffActor* self)
                 effect->unk368 = 0.0f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else

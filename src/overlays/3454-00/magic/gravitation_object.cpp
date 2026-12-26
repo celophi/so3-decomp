@@ -135,7 +135,7 @@ void BattleGravitationEffect::update()
                 shake.unk00 = 6.0f;
                 shake.unk04 = 6.0f;
                 position = self->unk60;
-                start_battle_camera_shake((g_battle->app->camera), (Battle249480Object2*)&shake, (Battle249480Object3*)&position, 416.0f, 0.1f);
+                start_battle_camera_shake((g_battle->app->camera), (FieldVec4A*)&shake, (FieldVec4A*)&position, 416.0f, 0.1f);
                 void* field_modifiers = (void*)g_battle->app->stage_holder->stage->unk178;
                 BattleClass16F490* modifier = (BattleClass16F490*)new (0) BattleClass16F490;
 

@@ -67,7 +67,7 @@ void record_nel_damage_dealt(BattleNelActor* self, void* target_actor, s32 unuse
         self->has_hit_target = 1;
     }
 
-    record_failed_player_hit(self, (Battle286650Object*)target_actor, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_failed_player_hit(self, (BattleActor*)target_actor, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /** @brief Update the ability Nel is using, unless the player cancels it into another one. */
@@ -131,8 +131,7 @@ void stop_nel_skill_effects(BattleNelActor* self)
 
     if (raikouha != 0)
     {
-        bool is_raikouha_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->raikouha_effect.pool, self->raikouha_effect.slot,
-                                                          self->raikouha_effect.serial);
+        bool is_raikouha_loaded = self->raikouha_effect.is_registered();
 
         if (is_raikouha_loaded != 0)
         {
@@ -140,10 +139,7 @@ void stop_nel_skill_effects(BattleNelActor* self)
             raikouha->is_finished = 1;
         }
 
-        self->raikouha_effect.object = 0;
-        self->raikouha_effect.pool = -1;
-        self->raikouha_effect.slot = -1;
-        self->raikouha_effect.serial = -1;
+        self->raikouha_effect.clear();
     }
 
     BattleFujinEffect* fujin = self->fujin_effect.object;
@@ -151,7 +147,7 @@ void stop_nel_skill_effects(BattleNelActor* self)
     if (fujin != 0)
     {
         bool is_fujin_loaded =
-            battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->fujin_effect.pool, self->fujin_effect.slot, self->fujin_effect.serial);
+            self->fujin_effect.is_registered();
 
         if (is_fujin_loaded != 0)
         {
@@ -160,18 +156,15 @@ void stop_nel_skill_effects(BattleNelActor* self)
             fujin->releases_itself = 1;
         }
 
-        self->fujin_effect.object = 0;
-        self->fujin_effect.pool = -1;
-        self->fujin_effect.slot = -1;
-        self->fujin_effect.serial = -1;
+        self->fujin_effect.clear();
     }
 
-    BattleEffect* kokuyousen = (BattleEffect*)self->kokuyousen_effect;
+    BattleEffect* kokuyousen = (BattleEffect*)self->kokuyousen_effect.object;
 
     if (kokuyousen != 0)
     {
-        bool is_kokuyousen_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->kokuyousen_effect_pool,
-                                                            self->kokuyousen_effect_slot, self->kokuyousen_effect_serial);
+        bool is_kokuyousen_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->kokuyousen_effect.pool,
+                                                            self->kokuyousen_effect.slot, self->kokuyousen_effect.serial);
 
         if (is_kokuyousen_loaded != 0)
         {
@@ -179,10 +172,10 @@ void stop_nel_skill_effects(BattleNelActor* self)
             kokuyousen->fade_rate = 0.035714287f;
         }
 
-        self->kokuyousen_effect = 0;
-        self->kokuyousen_effect_pool = -1;
-        self->kokuyousen_effect_slot = -1;
-        self->kokuyousen_effect_serial = -1;
+        self->kokuyousen_effect.object = 0;
+        self->kokuyousen_effect.pool = -1;
+        self->kokuyousen_effect.slot = -1;
+        self->kokuyousen_effect.serial = -1;
     }
 }
 
@@ -483,12 +476,12 @@ void update_nel_rush_attack(BattleNelActor* self)
             loop_motion_section(self, section, 2, 2, 0);
             create_dash_effect((Battle275090Object4*)self, 0);
 
-            if (self->dash_effect == 0)
+            if (self->dash_effect.object == 0)
             {
                 battle_show_debug_text(new (960, D_3E3418) BattleDebugText, D_3E3440);
             }
 
-            BattleDashEffect* dash_effect = (BattleDashEffect*)self->dash_effect;
+            BattleDashEffect* dash_effect = (BattleDashEffect*)self->dash_effect.object;
 
             if (dash_effect != 0)
             {
@@ -509,7 +502,7 @@ void update_nel_rush_attack(BattleNelActor* self)
 
         break;
     case 3:
-        BattleDashEffect* hidden_dash_effect = (BattleDashEffect*)self->dash_effect;
+        BattleDashEffect* hidden_dash_effect = (BattleDashEffect*)self->dash_effect.object;
 
         if (hidden_dash_effect != 0)
         {
@@ -528,7 +521,7 @@ void update_nel_rush_attack(BattleNelActor* self)
         float height = target_actor->height;
         goal.y -= 0.65f * height;
         goal.z -= direction.z * gap;
-        turn_direction_by_yaw_pitch(&own_position, &goal, (Battle3AE190Object*)&direction, 0.034906585f, 0.0f);
+        turn_direction_by_yaw_pitch(&own_position, &goal, (FieldVec4A*)&direction, 0.034906585f, 0.0f);
         float portion = g_frame_ticks / self->unk2f40;
         float distance = ground_distance(own_position, goal);
         float rate;
@@ -541,12 +534,12 @@ void update_nel_rush_attack(BattleNelActor* self)
         own_position.x += direction.x * speed;
         own_position.y += rate * (goal.y - own_position.y);
         own_position.z += direction.z * speed;
-        BattleDashEffect* moving_dash_effect = (BattleDashEffect*)self->dash_effect;
+        BattleDashEffect* moving_dash_effect = (BattleDashEffect*)self->dash_effect.object;
 
         if (moving_dash_effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->dash_effect_list, self->dash_effect_slot,
-                                                     self->dash_effect_resource);
+            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->dash_effect.pool, self->dash_effect.slot,
+                                                     self->dash_effect.serial);
 
             if (is_loaded)
             {
@@ -587,7 +580,7 @@ void update_nel_rush_attack(BattleNelActor* self)
                 direction.x *= -5.0f;
                 direction.y = -2.5f;
                 direction.z *= -5.0f;
-                knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&direction, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&direction, 0, 1);
                 stop_motion_section_loop((ObjAE500*)self);
                 battle_set_part_frame(&self->part_set, 65.0f);
                 release_dash_effect(self);
@@ -611,7 +604,7 @@ void update_nel_rush_attack(BattleNelActor* self)
             direction.x *= -5.0f;
             direction.y = -2.5f;
             direction.z *= -5.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&direction, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&direction, 0, 1);
             stop_motion_section_loop((ObjAE500*)self);
             battle_set_part_frame(&self->part_set, 65.0f);
             release_dash_effect(self);
@@ -670,11 +663,11 @@ void update_nel_rush_attack(BattleNelActor* self)
                 self->action = 4;
                 self->target = nearest;
 
-                if (func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)nearest, 4) != 0)
+                if (func_0027F830((Battle277C90Object4*)self, (BattleActor*)nearest, 4) != 0)
                 {
                     func_00278300(self, 0, 0);
                     clear_vector((LibVector4*)&no_movement);
-                    knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&no_movement, 0, 1);
+                    knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&no_movement, 0, 1);
                     self->action_step = 0;
                     float time = 0.033333335f * nearest_distance;
                     self->unk2f40 = ee_min(time, 30.0f);
@@ -921,7 +914,7 @@ void update_nel_dive_attack(BattleNelActor* self)
         float height = dive_target->height;
         goal.y -= 0.1f * height;
         goal.z -= dive_direction.z * gap;
-        turn_direction_by_yaw_pitch(&dive_position, &goal, (Battle3AE190Object*)&dive_direction, 0.03926991f, 0.0f);
+        turn_direction_by_yaw_pitch(&dive_position, &goal, (FieldVec4A*)&dive_direction, 0.03926991f, 0.0f);
         float rate = g_frame_ticks / self->unk2f40;
         float offset_x = goal.x - dive_position.x;
         float offset_z = goal.z - dive_position.z;
@@ -982,8 +975,7 @@ void update_nel_dive_attack(BattleNelActor* self)
 
             if (effect != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack_effect.pool, self->attack_effect.slot,
-                                                         self->attack_effect.serial);
+                bool is_loaded = self->attack_effect.is_registered();
 
                 if (is_loaded)
                 {
@@ -993,10 +985,7 @@ void update_nel_dive_attack(BattleNelActor* self)
                     effect->fade_rate = 0.035714287f;
                 }
 
-                self->attack_effect.object = 0;
-                self->attack_effect.pool = -1;
-                self->attack_effect.slot = -1;
-                self->attack_effect.serial = -1;
+                self->attack_effect.clear();
             }
 
             self->action_step++;
@@ -1028,7 +1017,7 @@ void update_nel_long_light_attack(BattleNelActor* self)
         movement.y = 0.0f;
         movement.x *= 40.0f;
         movement.z *= 40.0f;
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&movement, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&movement, 0, 1);
         battle_set_part_frame(&self->part_set, 26.0f);
         return;
     case 1:
@@ -1070,7 +1059,7 @@ s32 start_nel_crowd_attack(BattleNelActor* self)
     if (near_count >= 3)
     {
         self->action = 5;
-        func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, 5);
+        func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, 5);
         return 1;
     }
 
@@ -1289,16 +1278,8 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
     {
         u32 new_state = state & 0xFF;
 
-        if (new_state - 6 > 1 && new_state != 0x10)
+        if ((new_state == 6 || new_state == 7 || new_state == 0x10) || (self->cancel_buttons != 0 && new_state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && new_state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
             u8 ability = self->ability;
 
             switch (ability)
@@ -1349,10 +1330,7 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
                             effect->fade_rate = 0.035714287f;
                         }
 
-                        self->ability_effect.object = 0;
-                        self->ability_effect.pool = -1;
-                        self->ability_effect.slot = -1;
-                        self->ability_effect.serial = -1;
+                        self->ability_effect.clear();
                     }
                 }
                 else
@@ -1381,8 +1359,7 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
 
         if (attack_effect != 0)
         {
-            bool is_attack_effect_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack_effect.pool,
-                                                                   self->attack_effect.slot, self->attack_effect.serial);
+            bool is_attack_effect_loaded = self->attack_effect.is_registered();
 
             if (is_attack_effect_loaded != 0)
             {
@@ -1392,10 +1369,7 @@ void change_nel_state(BattleNelActor* self, u8 state, s32 previous_state)
                 attack_effect->fade_rate = 0.035714287f;
             }
 
-            self->attack_effect.object = 0;
-            self->attack_effect.pool = -1;
-            self->attack_effect.slot = -1;
-            self->attack_effect.serial = -1;
+            self->attack_effect.clear();
         }
     }
 
@@ -1438,13 +1412,13 @@ void BattleNelActor::update()
 
             break;
         case 0x45:
-            BattleEffect* kokuyousen = (BattleEffect*)kokuyousen_effect;
+            BattleEffect* kokuyousen = (BattleEffect*)kokuyousen_effect.object;
             has_ended = 1;
 
             if (kokuyousen != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, kokuyousen_effect_pool, kokuyousen_effect_slot,
-                                                         kokuyousen_effect_serial);
+                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, kokuyousen_effect.pool, kokuyousen_effect.slot,
+                                                         kokuyousen_effect.serial);
 
                 if (is_loaded && kokuyousen->is_finished == 0)
                 {

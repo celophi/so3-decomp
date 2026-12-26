@@ -513,7 +513,6 @@ void update_item_light(Battle377550Object3* self, Battle377550Object4* links)
 
             if (light != 0 && image_model != 0)
             {
-
                 float frame = image_model->unkaac;
                 float progress = self->unk14 * frame;
                 progress = ee_max(progress, 0.0f);

@@ -32,13 +32,8 @@ class Battle38C870Object3;
 struct Battle38C870Object9;
 class BattleActor;
 
-struct Battle270480Object4;
 class Battle38C870Object2;
-class Battle38C870Object7;
 class Battle38D1B0Object2;
-struct Battle3CA3C0Object;
-struct Battle3CA3C0Object3;
-
 extern u8 D_3E8D38[];
 extern u8 D_3E8D48[];
 extern u8 D_3E8D58[];
@@ -74,7 +69,7 @@ struct Battle38C870Object10
     Battle38C870Object2* unk230;
     Battle38C870Object3* unk234;
     Battle38C870Object9* unk238;
-    Battle38C870Object7* unk23c;
+    BattleClass170350* unk23c;
     s32 unk240;
     void* unk244;
 };
@@ -143,60 +138,6 @@ struct Battle38C870Object4
 {
     u8 unk00[0x3EC];
     s32 unk3ec;
-};
-
-class Battle38C870Object7
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x60];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x10];
-    s32 unke8;
-    u8 unkec[0xE5];
-    s8 unk1dd;
-    u8 unk1de[0x3E];
-    s32 unk220;
 };
 
 struct Battle38C870Object9
@@ -320,7 +261,7 @@ void BattleFireBoltEffect::update()
         {
             self->unk1ac = 2;
             scale2 = 0.0f;
-            set_model_render_mode((Battle270480Object4*)self, (u8)0);
+            set_model_render_mode((BattleModelObject*)self, (u8)0);
         }
 
         break;
@@ -334,7 +275,7 @@ void BattleFireBoltEffect::update()
             vector3 = self->unk174->position;
             vector3.y = lowered(vector3.y, self->unk174->height);
             float scale = to_radians(0.1f * scale2 * D_1B66B4);
-            turn_direction_by_yaw_pitch(state3, &vector3, (Battle3AE190Object*)&vector2, scale, 1.5f * scale);
+            turn_direction_by_yaw_pitch(state3, &vector3, (FieldVec4A*)&vector2, scale, 1.5f * scale);
             clear_vector((LibVector4*)&vector4);
             func_004E9850(&vector4, &vector2, 0.0f);
             func_004E8EE0(self->unk90, &vector4);
@@ -409,7 +350,7 @@ void BattleFireBoltEffect::update()
         self->unk60 = vector5;
         break;
     case 3:
-        set_model_render_mode((Battle270480Object4*)self, (u8)2);
+        set_model_render_mode((BattleModelObject*)self, (u8)2);
         clear_vector((LibVector4*)&vector6);
         battle_effect_body_set_color((Battle270810Object6*)self, &vector6);
         Battle38C870Object4* target7 = (Battle38C870Object4*)func_00473040(self->unk50, D_3E8D38);
@@ -462,7 +403,7 @@ void BattleFireBoltEffect::update()
                         target11->unk34 = 1;
                         target11->unk38 = 30.0f;
                         target11->unk3c = 25.0f;
-                        add_burst((Battle3CA3C0Object3*)target14, (Battle3CA3C0Object*)target11);
+                        add_burst((BattleClass170350*)target14, (BattleClass15FA70*)target11);
                         state2 = 0;
                     }
                 }
@@ -476,7 +417,7 @@ void BattleFireBoltEffect::update()
             }
         }
 
-        self->unk23c = (Battle38C870Object7*)target14;
+        self->unk23c = (BattleClass170350*)target14;
 
         if (target14 == 0)
         {
@@ -526,11 +467,11 @@ void BattleFireBoltEffect::update()
         vu0_load_vf1_advanced(&vector8, &self->unk60, 35.0f, D_1B66B4, 0.05f);
         vu0_store_grid_frame_vector(&vector9);
         self->unk60 = vector9;
-        Battle38C870Object7* target = self->unk23c;
+        BattleClass170350* target = self->unk23c;
 
         if (target != 0 && !(scale2 <= 30.0f))
         {
-            target->unk1dd = 1;
+            target->is_finished = 1;
             self->unk23c = 0;
         }
 
@@ -783,7 +724,7 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
         return 0;
     }
 
-    set_model_render_mode((Battle270480Object4*)self, 2);
+    set_model_render_mode((BattleModelObject*)self, 2);
     FieldVec4A color;
     clear_vector((LibVector4*)&color);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);

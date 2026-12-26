@@ -12,10 +12,10 @@ struct Battle3C92E0Object;
 struct Battle3C92E0Object2;
 struct Battle3C9360Object6;
 struct Battle3C9A30Object;
-struct Battle3C9A30Object2;
+class FieldVec4A;
 class Battle3C9A70Object;
-struct Battle3C9A70Object2;
-struct Battle3C9A70Object3;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle3C9DF0Object;
 class BattleGeneralFlight;
 class BattleGeneralFlightModel;
@@ -107,7 +107,7 @@ u8 func_003C9A00(BattleSuccubusShot* self, void* model_data, s32 shape_data, s32
  * @param settings Turn speeds of the mode, or null to keep them.
  * @param duration Time after which the flight stops turning, or zero for no limit.
  */
-void set_flight_homing(Battle3C9A30Object* self, s32 mode, Battle3C9A30Object2* settings, float duration);
+void set_flight_homing(Battle3C9A30Object* self, s32 mode, FieldVec4A* settings, float duration);
 
 /**
  * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
@@ -120,7 +120,7 @@ void set_flight_homing(Battle3C9A30Object* self, s32 mode, Battle3C9A30Object2* 
  * @param goal Point it flies to.
  * @param direction Direction, updated.
  */
-void move_flight(Battle3C9A70Object* self, Battle3C9A70Object2* position, void* goal, Battle3C9A70Object3* direction);
+void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, FieldVec4A* direction);
 
 void* func_003C9DF0(Battle3C9DF0Object* self);
 

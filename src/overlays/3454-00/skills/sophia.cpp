@@ -174,25 +174,25 @@ void update_sophia_dash_attack(BattleSophiaActor* self)
             {
                 create_dash_effect((Battle275090Object4*)self, 0);
                 self->action_step++;
-                Battle2E41D0Object2* effect = (Battle2E41D0Object2*)self->dash_effect;
+                BattleEffect* effect = (BattleEffect*)self->dash_effect.object;
 
                 if (effect != 0)
                 {
-                    FieldVec4A scale = effect->unk70;
+                    FieldVec4A scale = effect->model_scale;
                     scale.z = 0.4f;
-                    effect->unk70 = scale;
-                    lib_scene_set_hidden(effect->unk50, 1);
+                    effect->model_scale = scale;
+                    lib_scene_set_hidden(effect->model, 1);
                     return;
                 }
             }
 
             break;
         case 1:
-            Battle2E41D0Object2* hidden_effect = (Battle2E41D0Object2*)self->dash_effect;
+            BattleEffect* hidden_effect = (BattleEffect*)self->dash_effect.object;
 
             if (hidden_effect != 0)
             {
-                lib_scene_set_hidden(hidden_effect->unk50, 0);
+                lib_scene_set_hidden(hidden_effect->model, 0);
             }
 
             self->action_step++;
@@ -610,17 +610,6 @@ void BattleSophiaActor::update_attack()
     }
 }
 
-struct Battle2E9950Object
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x39];
-    s8 unk39d;
-    u8 unk39e[0xA];
-    s8 unk3a8;
-    s8 unk3a9;
-};
-
 /**
  * @brief Stop a spell early and end its effect.
  * @param self Actor to work on.
@@ -639,31 +628,27 @@ void stop_sophia_spell(BattleSophiaActor* self, u8 fades)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2E9950Object* effect = (Battle2E9950Object*)self->skill_effect[0].object;
+        BattleEffect* effect = self->skill_effect[0].object;
 
         if (effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->skill_effect[0].pool, self->skill_effect[0].slot,
-                                                     self->skill_effect[0].serial);
+            bool is_loaded = self->skill_effect[0].is_registered();
 
             if (is_loaded != 0)
             {
                 if (fades == 0)
                 {
-                    effect->unk39d = 1;
-                    effect->unk3a8 = 1;
+                    effect->is_finished = 1;
+                    effect->stops_emitters_at_end = 1;
                 }
                 else
                 {
-                    effect->unk3a9 = 1;
-                    effect->unk360 = 0x3D888889;
+                    effect->is_fading = 1;
+                    effect->fade_rate = 0.06666667f;
                 }
             }
 
-            self->skill_effect[0].object = 0;
-            self->skill_effect[0].pool = -1;
-            self->skill_effect[0].slot = -1;
-            self->skill_effect[0].serial = -1;
+            self->skill_effect[0].clear();
         }
     }
     else
@@ -710,43 +695,9 @@ void change_sophia_state(BattleSophiaActor* self, u8 new_state, s32 old_state)
     }
     else if ((old_state & 0xFF) == 5 && g_battle->status->phase <= 5)
     {
-        BattleEffect* charge = self->charge_effect.object;
+        self->charge_effect.release(0.035714287f);
 
-        if (charge != 0)
-        {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->charge_effect.pool, self->charge_effect.slot,
-                                                     self->charge_effect.serial);
-
-            if (is_loaded != 0)
-            {
-                charge->is_fading = 1;
-                charge->fade_rate = 0.035714287f;
-            }
-
-            self->charge_effect.object = 0;
-            self->charge_effect.pool = -1;
-            self->charge_effect.slot = -1;
-            self->charge_effect.serial = -1;
-        }
-
-        BattleGeneralAttack* attack = self->attack_effect.object;
-
-        if (attack != 0)
-        {
-            bool is_attack_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack_effect.pool, self->attack_effect.slot,
-                                                            self->attack_effect.serial);
-
-            if (is_attack_loaded != 0)
-            {
-                attack->is_fading = 1;
-                attack->fade_rate = 0.035714287f;
-            }
-
-            self->attack_effect.object = 0;
-            self->attack_effect.pool = -1;
-            self->attack_effect.slot = -1;
-            self->attack_effect.serial = -1;
-        }
+        self->attack_effect.release(0.035714287f);
     }
 
     update_player_on_state_change((Battle276C80Actor*)self, new_state, old_state);

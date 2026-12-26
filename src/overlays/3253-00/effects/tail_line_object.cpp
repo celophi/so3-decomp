@@ -11,7 +11,6 @@ class Battle3BDC80Object3;
 class LibImageModel;
 struct Battle3BDC80Object2;
 struct Battle3BDC80Object5;
-struct Battle3BDC80Object8;
 struct Battle3BDC80Object9;
 struct Battle3BDF80Object;
 struct Battle3D3C60Object2;
@@ -809,18 +808,6 @@ struct Battle3BDC80Object6
     s32 unk44;
 };
 
-struct Battle3BDC80Object
-{
-    u8 unk00[0x68];
-    Battle3BDC80Object8* unk68;
-};
-
-struct Battle3BDC80Object8
-{
-    u8 unk00[0x2];
-    u8 unk02;
-};
-
 struct Battle3BDC80Object2
 {
     u8 unk00[0x38];
@@ -891,7 +878,7 @@ void update_tail_lines(Battle3BDC80Object6* self, Battle3BDC80Object7* model)
     s32 line_count;
     self->unk44 = i;
     line_count = self->unk0c;
-    pause_flags = ((Battle3BDC80Object*)g_battle)->unk68->unk02;
+    pause_flags = ((BattleState*)g_battle)->status->pause_flags;
     s32 point_stride = self->unk10;
     Battle3BDC80Object2* line = &self->unk14[i];
 

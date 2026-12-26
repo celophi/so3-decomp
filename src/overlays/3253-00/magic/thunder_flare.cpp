@@ -204,16 +204,8 @@ void update_thunder_flare_spell(BattleMagicScript* self)
 
             break;
         case 2:
-            if (self->unkd6_bits.overrides_silent_hit == 0)
+            if (!(self->unkd6_bits.overrides_silent_hit == 0) || g_battle->status->phase >= 6)
             {
-                if (g_battle->status->phase >= 6)
-                {
-                    goto block_16;
-                }
-            }
-            else
-            {
-            block_16:
                 self->unkd6_bits.slows_in_air = 1;
                 self->file_index = 0;
                 self->unkd6_bits.ignores_invincibility = 0;

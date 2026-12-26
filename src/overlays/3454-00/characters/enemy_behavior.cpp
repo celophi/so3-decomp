@@ -40,98 +40,59 @@ s32 func_0010CF80();
 
 float func_004CCBE0(void* object0, void* object1);
 
-class Battle27D990Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x42];
-    u8 unk566;
-    u8 unk567[0x185];
-    float unk6ec;
-    u8 unk6f0[0x68];
-    float unk758;
-    float unk75c;
-    u8 unk760[0x428];
-    BattleActor* unkb88;
-    u8 unkb8c[0x180];
-    float unkd0c;
-    float unkd10;
-};
-
 /**
  * @brief Horizontal distance between two actors, less both radii.
  * @param self First actor.
  * @param other Second actor.
  * @return Distance, or the largest float without a second actor.
  */
-static inline float get_gap(Battle27D990Object3* self, BattleActor* other)
+static inline float get_gap(BattleEnemyActor* self, BattleActor* other)
 {
     if (other == 0)
     {
         return 3.4028235e38f;
     }
 
-    FieldVec4A offset = self->unk60;
+    FieldVec4A offset = self->position;
     const FieldVec4A* position = &other->position;
     offset.x -= position->x;
     offset.y = 0.0f;
     offset.z -= position->z;
     float radius = other->radius;
-    float own_radius = self->unk520;
+    float own_radius = self->radius;
     return vector_length(&offset) - radius - own_radius;
 }
 
 /** @brief Walk an enemy to its target and stop within reach, or give up after too long. */
 void BattleEnemyActor::update_approach()
 {
-    Battle27D990Object3* self = (Battle27D990Object3*)this;
+    BattleEnemyActor* self = this;
 
-    if (self->unkd0c > 0.0f)
+    if (self->behavior_time > 0.0f)
     {
-        self->unkd0c += g_battle->frame_ticks;
+        self->behavior_time += g_battle->frame_ticks;
 
-        if (self->unkd0c >= self->unkd10)
+        if (self->behavior_time >= self->behavior_duration)
         {
-            self->unk566 = 1;
+            self->path_state = 1;
         }
     }
 
-    if (self->unk566 == 1)
+    if (self->path_state == 1)
     {
-        self->func_slot28();
+        self->start_next_state();
         return;
     }
 
-    if (self->unk566 == 2)
+    if (self->path_state == 2)
     {
-        float gap2 = get_gap(self, self->unkb88);
-        float gap = get_gap(self, self->unkb88);
+        float gap2 = get_gap(self, self->target);
+        float gap = get_gap(self, self->target);
 
-        if (gap <= self->unk758)
+        if (gap <= self->max_reach)
         {
-            self->unk566 = 1;
-            self->func_slot28();
+            self->path_state = 1;
+            self->start_next_state();
             return;
         }
 
@@ -139,28 +100,28 @@ void BattleEnemyActor::update_approach()
         return;
     }
 
-    if (self->unkb88 == 0)
+    if (self->target == 0)
     {
         return;
     }
 
-    if (battle_actor_is_down(self->unkb88) || is_out_of_battle((const BattleObjectB84*)self->unkb88))
+    if (battle_actor_is_down(self->target) || is_out_of_battle((const BattleObjectB84*)self->target))
     {
         battle_actor_set_state((Battle2A0720Object4*)self, 0);
         return;
     }
 
-    float gap = get_gap(self, self->unkb88);
+    float gap = get_gap(self, self->target);
 
-    if (gap < self->unk75c)
+    if (gap < self->min_reach)
     {
-        self->unk6ec -= g_battle->frame_ticks;
+        self->approach_timer -= g_battle->frame_ticks;
     }
 
-    if ((gap <= self->unk758 && !(gap < self->unk75c)) || self->unk6ec <= 0.0f)
+    if ((gap <= self->max_reach && !(gap < self->min_reach)) || self->approach_timer <= 0.0f)
     {
-        self->unk566 = 1;
-        self->func_slot28();
+        self->path_state = 1;
+        self->start_next_state();
     }
 }
 

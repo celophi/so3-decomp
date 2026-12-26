@@ -87,7 +87,7 @@ void BattleMariaActor::update_back_dodge()
 
 class Battle2B2050Object;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 
@@ -261,11 +261,6 @@ public:
     s8 unk276;
 };
 
-struct Battle2D7110Object5
-{
-    FieldVec4A unk00;
-};
-
 struct Battle2D7110Object6
 {
     u8 unk00[0x8];
@@ -284,7 +279,7 @@ struct Battle2D7110Object6
  * @param power Power in sixteenths.
  */
 void create_laser_shot(BattleMariaActor* self, s32 step_count, s32 attack_kind, float speed, float max_length, float aim_range, s32 attack_index,
-                       Battle2D7110Object5* fixed_direction, u8 power)
+                       FieldVec4A* fixed_direction, u8 power)
 {
     Battle2D7110Object6 shot_data;
     FieldVec4A laser_position;
@@ -344,7 +339,7 @@ void create_laser_shot(BattleMariaActor* self, s32 step_count, s32 attack_kind, 
 
         if (fixed_direction != 0)
         {
-            direction = fixed_direction->unk00;
+            direction = (*fixed_direction);
         }
         else
         {
@@ -382,14 +377,13 @@ void create_laser_shot(BattleMariaActor* self, s32 step_count, s32 attack_kind, 
         }
     }
 
-    resident_sound_play_at(g_sound, 0x162, (ResidentSoundEmitter*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, 0x162, (LibTransform*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
 }
 
 class Battle2B2050Object;
 class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
-class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;
@@ -399,7 +393,6 @@ struct Battle2A23E0Object2;
 struct Battle2D8420Object2;
 class Battle2D8AD0Object2;
 class Battle2D8AD0Object4;
-struct Battle2D8AD0Object7;
 class Battle2D9570Object5;
 class Battle2D9E70Object5;
 class Battle2DA6B0Object7;
@@ -693,7 +686,7 @@ void update_maria_shot(BattleMariaActor* self, s32 shot)
                 }
 
                 self->has_shot = 1;
-                create_laser_shot(self, 5, 1, 150.0f, 800.0f, 1500.0f, self->action, (Battle2D7110Object5*)&self->aim_direction, 0x10);
+                create_laser_shot(self, 5, 1, 150.0f, 800.0f, 1500.0f, self->action, &self->aim_direction, 0x10);
                 self->action_step++;
             }
             else if (!(frame < shot_frame - 1.0f))
@@ -838,17 +831,8 @@ void change_maria_state(BattleMariaActor* self, u8 state, s32 previous_state)
     {
         s32 new_state = state & 0xFF;
 
-        if ((u32)(new_state - 6) > 1 && new_state != 0x10)
+        if ((new_state == 6 || new_state == 7 || new_state == 0x10) || (self->cancel_buttons != 0 && new_state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && new_state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x2B:

@@ -15,7 +15,6 @@ struct Battle3A4D40Object4;
 struct Battle3A4D40Object9;
 struct Battle3A5550Object3;
 struct Battle3A5550Object;
-struct Battle3ADD30Object;
 struct FieldArgumentStore12;
 
 struct Battle3A4420Object
@@ -847,28 +846,6 @@ struct Battle3A4FF0Trail
     u8 unkb2[0xE];
 };
 
-struct Battle3A4FF0Object
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    s32 unk10;
-    Battle3A4FF0Trail* unk14;
-    u8 unk18[0x4];
-    Battle3A4FF0Bits* unk1c;
-    Battle3A4FF0Segment* unk20;
-    u8 unk24[0x20];
-    s32 unk44;
-    u8 unk48[0xC];
-    float unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    s32 unk64;
-    u8 unk68[0x4];
-    float unk6c;
-    float unk70;
-};
-
 /**
  * @brief Check a bit of a set.
  * @param bits The set.
@@ -886,7 +863,7 @@ static inline bool has_bit(const Battle3A4FF0Bits* bits, u32 index)
  * @param self The trail effect.
  * @return Number of frames, or 0 in the other modes.
  */
-static inline float step_of(const Battle3A4FF0Object* self)
+static inline float step_of(const BattleLaserGrid* self)
 {
     if (self->unk64 == 2)
     {
@@ -972,7 +949,7 @@ static inline FieldVec4A& trail_axis(Battle3A4FF0Trail* trail)
  */
 void BattleLaserGridRoot::func_slot0C()
 {
-    Battle3A4FF0Object* self = (Battle3A4FF0Object*)this;
+    BattleLaserGrid* self = (BattleLaserGrid*)this;
     s32 i = 0;
     self->unk44 = i;
     float max_distance = self->unk5c;
@@ -994,14 +971,14 @@ void BattleLaserGridRoot::func_slot0C()
     float alpha_speed = self->unk54;
     float alpha_acceleration = self->unk58;
     float turn_speed = self->unk70;
-    Battle3A4FF0Trail* trail = &self->unk14[i];
+    Battle3A4FF0Trail* trail = &((Battle3A4FF0Trail*)self->unk14)[i];
 
     for (; i < cell_count; i++, trail++)
     {
-        if (has_bit(self->unk1c, i))
+        if (has_bit((Battle3A4FF0Bits*)self->unk1c, i))
         {
             trail->unk38 = 1;
-            Battle3A4FF0Segment* points = &self->unk20[i * points_per_trail];
+            Battle3A4FF0Segment* points = &((Battle3A4FF0Segment*)self->unk20)[i * points_per_trail];
 
             if (!trail->unkb1)
             {
@@ -1109,7 +1086,7 @@ void BattleLaserGridRoot::func_slot0C()
                     {
                         FieldVec4A velocity;
                         vu0_particle_store_spin_offset(&velocity);
-                        turn_direction_toward(&trail_place(trail), &trail_axis(trail), (Battle3ADD30Object*)&velocity, turn_step, 0);
+                        turn_direction_toward(&trail_place(trail), &trail_axis(trail), (FieldVec4A*)&velocity, turn_step, 0);
                         trail->unk70 = velocity;
                         vu0_load_vf3(&velocity);
                     }
@@ -1338,23 +1315,13 @@ struct Battle3A5C30Object5
     }
 };
 
-struct Battle3A5C30Object3
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3A5C30Object4
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Emit one laser trail that starts at a position and turns toward a goal.
  * @param self Laser model that emits.
  * @param position Where the trail starts.
  * @param goal Place the trail turns to.
  */
-void emit_laser_trail(Battle3A5C30Object2* self, Battle3A5C30Object3* position, Battle3A5C30Object4* goal)
+void emit_laser_trail(Battle3A5C30Object2* self, FieldVec4A* position, FieldVec4A* goal)
 {
     Battle3A5C30Object5* trail;
     s32 cell_value;
@@ -1380,12 +1347,12 @@ void emit_laser_trail(Battle3A5C30Object2* self, Battle3A5C30Object3* position, 
                 random_direction.x = 1.0f - 2.0f * battle_random_fraction();
                 random_direction.y = 1.0f - 2.0f * battle_random_fraction();
                 random_direction.z = 1.0f - 2.0f * battle_random_fraction();
-                turn_direction_toward(&origin, &random_direction, (Battle3ADD30Object*)&direction, self->unkb50 * battle_random_fraction(), 0);
+                turn_direction_toward(&origin, &random_direction, (FieldVec4A*)&direction, self->unkb50 * battle_random_fraction(), 0);
             }
 
             trail->unk70 = direction;
-            trail->unk80 = position->unk00;
-            trail->unk90 = goal->unk00;
+            trail->unk80 = (*position);
+            trail->unk90 = (*goal);
             trail->set_unka0(self->unkb54, self->unkb58);
             trail->unk20 = self->unkb30;
             trail->unkb1 = 0;

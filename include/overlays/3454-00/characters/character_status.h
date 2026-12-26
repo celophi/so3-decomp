@@ -3,14 +3,14 @@
 
 #include "types.h"
 
-struct Battle292EA0Object2;
+class BattleActor;
 class Battle293600Object2;
-struct Battle293880Object3;
-class Battle293B60Object4;
+class BattleActor;
+class BattleActor;
 struct Battle293EA0Object;
-struct Battle294160Object2;
-class Battle294670Object2;
-class Battle294AA0Object3;
+class BattleActor;
+class BattleActor;
+class BattleActor;
 class BattleActor;
 
 /**
@@ -20,7 +20,7 @@ class BattleActor;
  */
 void cure_poison(BattleActor* self, s32 quiet);
 
-void poison_actor(Battle292EA0Object2* self, s32 force);
+void poison_actor(BattleActor* self, s32 force);
 
 /**
  * @brief End silence, with a sound if the actor had it.
@@ -58,14 +58,14 @@ void petrify_actor(Battle293600Object2* self, s32 force);
  * @param shatter Nonzero to break the ice.
  * @param quiet Nonzero to skip the checks and the sound.
  */
-void end_freeze(Battle293880Object3* self, s32 shatter, s32 quiet);
+void end_freeze(BattleActor* self, s32 shatter, s32 quiet);
 
 /**
  * @brief Try to freeze an actor.
  * @param self Actor to change.
  * @param force Nonzero to skip the resistance.
  */
-void freeze_actor(Battle293B60Object4* self, s32 force);
+void freeze_actor(BattleActor* self, s32 force);
 
 void* func_00293EA0(Battle293EA0Object* self);
 
@@ -76,7 +76,7 @@ void* func_00293EA0(Battle293EA0Object* self);
  */
 void cure_confusion(BattleActor* self, s32 quiet);
 
-void confuse_actor(Battle294160Object2* self);
+void confuse_actor(BattleActor* self);
 
 /**
  * @brief End paralysis.
@@ -85,7 +85,7 @@ void confuse_actor(Battle294160Object2* self);
  */
 void cure_paralysis(BattleActor* self, s32 quiet);
 
-void paralyze_actor(Battle294670Object2* self, bool force);
+void paralyze_actor(BattleActor* self, bool force);
 
 /**
  * @brief End stunning.
@@ -100,6 +100,6 @@ void end_stun(BattleActor* self, s32 quiet);
  * @param force True to skip the resistance.
  * @param scripted True if a script asks for it.
  */
-void stun_actor(Battle294AA0Object3* self, bool force, bool scripted);
+void stun_actor(BattleActor* self, bool force, bool scripted);
 
 #endif

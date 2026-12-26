@@ -5,11 +5,11 @@
 
 struct Battle273B70Object4;
 class Battle2743D0Object5;
-struct Battle274730Object5;
+class BattlePlayerActor;
 struct Battle274900Object2;
 class Battle274A90Object3;
 struct Battle275090Object4;
-struct Battle275090Object5;
+class FieldVec4A;
 struct Battle275CA0Object;
 struct Battle275CA0Object2;
 struct Battle275CA0Object3;
@@ -17,7 +17,7 @@ class Battle276030Object;
 struct Battle276030Object2;
 class Battle276C80Actor;
 class Battle2775F0Object2;
-struct Battle277AB0Object;
+class BattlePlayerActor;
 class BattlePlayerActor;
 struct LibCharacterEquipment;
 
@@ -61,7 +61,7 @@ void update_item_use(Battle2743D0Object5* self);
  * @param item_id Allocation number of the item.
  * @return 1 if it was stored, 0 if another item is still working.
  */
-s32 prepare_item_use(Battle274730Object5* self, s16 item_id);
+s32 prepare_item_use(BattlePlayerActor* self, s16 item_id);
 
 /**
  * @brief Store the actors an item is used on, unless another item is still working.
@@ -91,7 +91,7 @@ void release_dash_effect(BattlePlayerActor* self);
  * @param self Character that rushes.
  * @param offset Offset from the character, or null for the usual one.
  */
-void create_dash_effect(Battle275090Object4* self, Battle275090Object5* offset);
+void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset);
 
 /**
  * @brief Update an attack in which the character rushes forward with a repeated motion.
@@ -179,6 +179,6 @@ s32 find_ability_slot(BattlePlayerActor* self, s32 ability);
  * @param self Character.
  * @param equipment Equipment of the character.
  */
-void set_player_equipment(Battle277AB0Object* self, LibCharacterEquipment* equipment);
+void set_player_equipment(BattlePlayerActor* self, LibCharacterEquipment* equipment);
 
 #endif

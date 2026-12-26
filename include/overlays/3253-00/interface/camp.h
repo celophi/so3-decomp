@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle220C30Object;
-struct Battle221250Object2;
+struct BattleMenuControl;
 struct Battle2212A0Object;
 struct Battle221920Object2;
 
@@ -34,7 +34,7 @@ void update_blocked_commands(Battle2212A0Object* self);
  * @param self Menu control.
  * @param text_slot Resource slot of the battle texts.
  */
-void create_menu_windows(Battle221250Object2* self, s32 text_slot);
+void create_menu_windows(BattleMenuControl* self, s32 text_slot);
 
 void* construct_menu_control(Battle221920Object2* self);
 

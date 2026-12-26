@@ -44,7 +44,6 @@ struct Battle1DF340Object;
 struct Battle1DF530Object;
 struct Battle1DF580Object6;
 struct Battle1E0E20Object3;
-struct Battle220A60Object2;
 struct Battle24F580Object2;
 struct Battle251450Object3;
 struct Battle3779B0Object;
@@ -2515,7 +2514,7 @@ void set_up_battle_app(Battle1DEA00Object12* self)
     self->unkdc = func_00100E10(0x8000, 774, D_3DF5C8);
     func_004D7FA0(g_update_list, 0x3FDE);
     func_0013DAA0(0);
-    init_battle_data((Battle220A60Object2*)((Battle1DEA00Object4*)g_battle), (BattleData_18*)self);
+    init_battle_data((BattleState*)((Battle1DEA00Object4*)g_battle), (BattleData_18*)self);
     ((Battle1DEA00Object4*)g_battle)->unk68 = status;
     g_field_runtime->character_names = (FieldCharacterNames*)self->unkd4;
     g_field_runtime->rate = D_1B66B4;
@@ -2832,7 +2831,6 @@ s32 find_low_block(Battle1DF340Object2* self, u32 size, s32 alignment, Battle1DF
 
     if (0 < block_limit)
     {
-
         do
         {
             *next_block = (s32)memalign(alignment, wanted_size);

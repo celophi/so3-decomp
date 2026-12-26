@@ -27,11 +27,9 @@ struct Battle1E7F00Object22;
 struct Battle1E7F00Object23;
 struct Battle1E7F00Object25;
 class Battle1E7F00Object6;
-struct Battle1EE5A0Actor;
 struct Battle265660Object3;
 struct Battle26FE50Object2;
 struct Battle270F90Object2;
-struct Battle28A6E0Object;
 struct Battle29FB00Object;
 struct Battle2A2070Object3;
 struct Battle2A2190Object2;
@@ -453,7 +451,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
             self->unk8c = actor->unk698;
         }
 
-        scale_enemy_for_difficulty(self, (Battle1EE5A0Actor*)actor);
+        scale_enemy_for_difficulty(self, (BattleActor*)actor);
     }
 
     load_model_data((Battle270F90Object2*)actor, find_entry(file, entry_count, 1), 1);
@@ -658,7 +656,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         actor->unk2ea8 = equipment->battle_strategy;
         actor->unk2ea9 = reduced_level(equipment, 2);
         actor->unk2eaa = status_skill_level(equipment, 3);
-        apply_ally_tactics((Battle28A6E0Object*)actor);
+        apply_ally_tactics((BattlePlayerActor*)actor);
         actor->func_slotD4();
     }
 

@@ -32,13 +32,10 @@ class Battle38C870Object3;
 struct Battle38C870Object9;
 class BattleActor;
 
-struct Battle270480Object4;
 class Battle38C870Object2;
 class Battle38C870Object7;
 class Battle38D1B0Object2;
 struct Battle3CA3C0Object;
-struct Battle3CA3C0Object3;
-
 extern u8 D_170350[];
 extern u8 D_170370[];
 extern u8 D_3E4150[];
@@ -418,7 +415,7 @@ void BattleFireBoltEffect::update()
         {
             self->unk1ac = 2;
             scale2 = 0.0f;
-            set_model_render_mode((Battle270480Object4*)self, (u8)0);
+            set_model_render_mode((BattleModelObject*)self, (u8)0);
         }
 
         break;
@@ -501,7 +498,7 @@ void BattleFireBoltEffect::update()
         self->unk60 = vector5;
         break;
     case 3:
-        set_model_render_mode((Battle270480Object4*)self, (u8)2);
+        set_model_render_mode((BattleModelObject*)self, (u8)2);
         clear_vector((LibVector4*)&vector6);
         battle_effect_body_set_color((Battle270810Object6*)self, &vector6);
         Battle38C870Object4* target7 = (Battle38C870Object4*)func_00473040(self->unk50, D_3E4150);
@@ -556,7 +553,7 @@ void BattleFireBoltEffect::update()
                         target11->unk34 = 1;
                         target11->unk38 = 30.0f;
                         target11->unk3c = 25.0f;
-                        add_burst((Battle3CA3C0Object3*)target14, (Battle3CA3C0Object*)target11);
+                        add_burst((BattleClass170350*)target14, (Battle3CA3C0Object*)target11);
                         state2 = 0;
                     }
                 }
@@ -876,7 +873,7 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
         return 0;
     }
 
-    set_model_render_mode((Battle270480Object4*)self, 2);
+    set_model_render_mode((BattleModelObject*)self, 2);
     FieldVec4A color;
     clear_vector((LibVector4*)&color);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);

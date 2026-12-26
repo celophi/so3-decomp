@@ -9,30 +9,15 @@
 
 struct BattlePartSet;
 
-struct Battle2AEFA0Object;
-struct Battle2AEFA0Object2;
 struct Battle2AF0F0Object;
 struct Battle2AF0F0Object9;
 struct Battle2AF540Object;
 struct Battle2AFB00Object10;
-struct Battle2AFB00Object11;
-struct Battle2AFB00Object12;
-
 void free_channel_keys(LibTrackRoot* channel);
 
 void func_0048DB40(void* value0, void* value1, void* object2);
 
 void func_0048DCA0(void* value0, void* value1);
-
-struct Battle2AEFA0Object
-{
-    FieldVec4A unk00;
-};
-
-struct Battle2AEFA0Object2
-{
-    FieldVec4A unk00;
-};
 
 /**
  * @brief Advance the current motion with the outputs and the speed stored for it.
@@ -41,27 +26,27 @@ struct Battle2AEFA0Object2
 void advance_motion_now(BattlePartSet* self)
 {
     void* part = (void*)(s32)self->parts[self->index];
-    Battle2AEFA0Object* movement = (Battle2AEFA0Object*)self->movement;
-    Battle2AEFA0Object2* turn = (Battle2AEFA0Object2*)self->turn;
+    FieldVec4A* movement = (FieldVec4A*)self->movement;
+    FieldVec4A* turn = (FieldVec4A*)self->turn;
 
     if (part == 0)
     {
         if (movement != 0)
         {
-            clear_vector((LibVector4*)&movement->unk00);
-            movement->unk00.w = 1.0f;
+            clear_vector((LibVector4*)movement);
+            (*movement).w = 1.0f;
         }
 
         if (turn != 0)
         {
-            clear_vector((LibVector4*)&turn->unk00);
-            turn->unk00.w = 1.0f;
+            clear_vector((LibVector4*)turn);
+            (*turn).w = 1.0f;
         }
 
         return;
     }
 
-    update_battle_motion((Battle2AFB00Object10*)part, (Battle2AFB00Object11*)movement, (Battle2AFB00Object12*)turn, self->speed);
+    update_battle_motion((Battle2AFB00Object10*)part, (FieldVec4A*)movement, (FieldVec4A*)turn, self->speed);
 }
 
 /**
@@ -379,15 +364,6 @@ void start_blended_motion(BattlePartSet* self, void* motion, bool is_looping, s3
     start_blended_motion_now((Battle2AF0F0Object9*)self);
 }
 
-struct Battle2AF540Object3
-{
-    Battle2AF540Object* unk00[1];
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x17];
-    u8 unk23;
-};
-
 struct Battle2AF540Object
 {
     u8 unk00[0x8];
@@ -401,9 +377,9 @@ struct Battle2AF540Object
  * @brief Release the current motion and clear both slots.
  * @param self Motions to clear.
  */
-void release_motion_set(Battle2AF540Object3* self)
+void release_motion_set(BattlePartSet* self)
 {
-    Battle2AF540Object* target2 = (Battle2AF540Object*)*(s32*)((u8*)self + self->unk23 * 4);
+    Battle2AF540Object* target2 = (Battle2AF540Object*)*(s32*)((u8*)self + self->index * 4);
 
     if (target2 != 0)
     {
@@ -422,9 +398,9 @@ void release_motion_set(Battle2AF540Object3* self)
     }
 
     *(s32*)((u8*)self) = 0;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk23 = 0;
+    self->parts[1] = 0;
+    self->parts[2] = 0;
+    self->index = 0;
 }
 
 /**

@@ -15,7 +15,6 @@ struct Battle377190Object;
 struct Battle377190Object2;
 struct Battle377550Object3;
 struct Battle377550Object4;
-struct Battle39B040Object2;
 struct Battle3AE210Object;
 class Battle3B2750Object11;
 
@@ -204,7 +203,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
 
     if (ring != 0)
     {
-        set_shared_texture((Battle39B040Object2*)ring, 40, 0xB);
+        set_shared_texture((BattleBufferedModel*)ring, 40, 0xB);
         set_ring_shape((Battle3AE210Object*)ring, ring_color, ring_color, D_3DE420[size], 10.0f, -20.0f);
         ring->unk938 = 1;
         ring_direction.x = 0.0f;
@@ -320,7 +319,7 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
 
     if (ring != 0)
     {
-        set_shared_texture((Battle39B040Object2*)ring, 40, 0xB);
+        set_shared_texture((BattleBufferedModel*)ring, 40, 0xB);
         set_ring_shape((Battle3AE210Object*)ring, ring_color, ring_color, D_3DE400[size], 10.0f, -20.0f);
         ring->unk938 = 1;
         ring_direction.y = -1.0f;
@@ -547,7 +546,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
 
     if (ring != 0)
     {
-        set_shared_texture((Battle39B040Object2*)ring, 0x12, 0xB);
+        set_shared_texture((BattleBufferedModel*)ring, 0x12, 0xB);
         set_ring_shape((Battle3AE210Object*)ring, ring_color, ring_color, D_3DE3E0[size], 10.0f, -20.0f);
         ring->unk938 = 1;
         ring->segment_count = 0x20;

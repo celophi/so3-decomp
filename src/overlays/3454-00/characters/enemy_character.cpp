@@ -12,7 +12,6 @@
 
 class BattleEnemyActor;
 
-struct Battle270480Object4;
 struct Battle2705C0Object6;
 class Battle27CAD0Object2;
 struct Battle27CAD0Object4;
@@ -102,20 +101,14 @@ s32 drop_enemy_item(BattleEnemyActor* self, s32 retry_count, s32 shows_effect, s
     return 0;
 }
 
-struct Battle27CA20Object2
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
-};
-
 /**
  * @brief Derive the ability mastery of an enemy from its level.
  * @param self Enemy.
  * @return Mastery from 1 to 10.
  */
-s32 get_enemy_ability_mastery(Battle27CA20Object2* self)
+s32 get_enemy_ability_mastery(BattleActor* self)
 {
-    s32 level = lib_character_level(self->unkb84);
+    s32 level = lib_character_level(self->record);
     s32 mastery;
 
     if (level < 60)
@@ -374,7 +367,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 }
 #pragma pop
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
@@ -400,7 +393,7 @@ void update_plain_defeat(BattleEnemyActor* self)
             motion->holds_at_section_end = 1;
         }
 
-        set_model_render_mode((Battle270480Object4*)self, 2);
+        set_model_render_mode((BattleModelObject*)self, 2);
         start_color.x = 1.0f;
         start_color.y = 1.0f;
         start_color.z = 1.0f;

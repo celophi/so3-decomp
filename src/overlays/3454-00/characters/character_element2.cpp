@@ -22,35 +22,13 @@ struct Battle2AA4B0Object2
     void* unk78[11];
 };
 
-struct Battle2AA4B0Object3
-{
-    u8 unk00[0x60];
-    float unk60;
-    u8 unk64[0x4];
-    float unk68;
-    u8 unk6c[0x4B4];
-    float unk520;
-    u8 unk524[0x1F4];
-    float unk718;
-    u8 unk71c[0x468];
-    LibCharacterRecord* unkb84;
-};
-
-struct Battle2AA4B0Object4
-{
-    u8 unk00[0x55E];
-    u8 unk55e;
-    u8 unk55f[0x629];
-    void* unkb88;
-};
-
 /**
  * @brief Return the free distance between two actors on the ground.
  * @param self First actor.
  * @param other Second actor, or null.
  * @return Distance without both radii, or the largest float without a second actor.
  */
-static inline float distance_between(const BattleActor* self, const Battle2AA4B0Object3* other)
+static inline float distance_between(const BattleActor* self, const BattleActor* other)
 {
     if (other == 0)
     {
@@ -59,10 +37,10 @@ static inline float distance_between(const BattleActor* self, const Battle2AA4B0
 
     FieldVec4A offset = self->position;
     float x = offset.x;
-    offset.x = x - other->unk60;
+    offset.x = x - other->position.x;
     offset.y = 0.0f;
-    offset.z -= other->unk68;
-    float other_radius = other->unk520;
+    offset.z -= other->position.z;
+    float other_radius = other->radius;
     float own_radius = self->radius;
     return vector_length(&offset) - other_radius - own_radius;
 }
@@ -79,7 +57,7 @@ static inline float distance_between(const BattleActor* self, const Battle2AA4B0
  */
 s32 choose_attack_target(BattleActor* self, u32 spread_chance)
 {
-    Battle2AA4B0Object3* found;
+    BattleActor* found;
     s32 side;
     bool by_hp = false;
     bool avoid_shared = false;
@@ -105,9 +83,9 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
 
         for (s32 i = 0; i < 11; i++)
         {
-            Battle2AA4B0Object3* candidate = (Battle2AA4B0Object3*)characters->unk78[i];
+            BattleActor* candidate = (BattleActor*)characters->unk78[i];
 
-            if (candidate != 0 && side == battle_get_side((BattleActor*)candidate, self) && !battle_actor_is_down((BattleActor*)candidate) &&
+            if (candidate != 0 && side == battle_get_side(candidate, self) && !battle_actor_is_down(candidate) &&
                 !is_out_of_battle((const BattleObjectB84*)candidate))
             {
                 if (!(candidate->unk718 < 1.0f) && ((u32)func_0010CF80() & 0xFFFF) < 0xCB20)
@@ -124,17 +102,17 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
 
                     for (s32 j = 0; j < 11; j++)
                     {
-                        Battle2AA4B0Object4* attacker = (Battle2AA4B0Object4*)characters->unk78[j];
+                        BattleActor* attacker = (BattleActor*)characters->unk78[j];
 
-                        if (attacker == 0 || side == battle_get_side((BattleActor*)attacker, 0))
+                        if (attacker == 0 || side == battle_get_side(attacker, 0))
                         {
                             continue;
                         }
 
-                        s32 attacker_state = attacker->unk55e;
+                        s32 attacker_state = attacker->state;
 
-                        if (attacker == 0 || attacker_state == 0 || attacker_state == 4 || attacker->unkb88 != candidate ||
-                            battle_actor_is_down((BattleActor*)attacker))
+                        if (attacker == 0 || attacker_state == 0 || attacker_state == 4 || attacker->target != candidate ||
+                            battle_actor_is_down(attacker))
                         {
                             continue;
                         }
@@ -151,7 +129,7 @@ s32 choose_attack_target(BattleActor* self, u32 spread_chance)
 
                 if (by_hp)
                 {
-                    s32 hp = character_hp(candidate->unkb84);
+                    s32 hp = character_hp(candidate->record);
 
                     if (hp < lowest_hp && distance < nearest)
                     {
@@ -466,12 +444,12 @@ void revive_actor(Battle2AAB30Object4* self, float hp_rate, float mp_rate)
 
             if (result & 2)
             {
-                paralyze_actor((Battle294670Object2*)self, 1);
+                paralyze_actor((BattleActor*)self, 1);
             }
 
             if (result & 0x20)
             {
-                freeze_actor((Battle293B60Object4*)self, 1);
+                freeze_actor((BattleActor*)self, 1);
             }
 
             if (result & 4)
@@ -631,7 +609,7 @@ void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 abi
             break;
 
         case 100:
-            confuse_actor((Battle294160Object2*)self);
+            confuse_actor((BattleActor*)self);
             break;
         }
     }

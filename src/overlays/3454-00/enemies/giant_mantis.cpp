@@ -154,8 +154,8 @@ void BattleGiantMantisActor::update_skill_2()
         void* rotation = self->unk90;
         void* position = &self->unk60;
         self->unk2fb0 =
-            (Battle355400Object2*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E1800, (Battle27BD10Object4*)position,
-                                                                 (Battle27BD10Object5*)rotation, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
+            (Battle355400Object2*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E1800, (FieldVec4A*)position,
+                                                                 (FieldVec4A*)rotation, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
         self->unk570++;
         break;
     case 1:

@@ -15,7 +15,6 @@ struct Battle3B5870Object;
 struct Battle3C83D0Object3;
 struct Battle3C83D0Object7;
 struct Battle3C83D0Object8;
-struct Battle3C83D0Object9;
 struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 
@@ -346,19 +345,6 @@ struct Battle3C83D0Object6
     u8 unk5f9;
 };
 
-struct Battle3C83D0Object
-{
-    u8 unk00[0x68];
-    Battle3C83D0Object9* unk68;
-};
-
-struct Battle3C83D0Object9
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
-
 struct Battle3C83D0Object7
 {
     u8 unk00[0x6A0];
@@ -398,11 +384,11 @@ void BattleGeneralAttack::update()
     Battle3C83D0Object7* target;
     void* parts;
     u8 ignored_pauses;
-    Battle3C83D0Object9* status;
+    BattleStatus* status;
     ignored_pauses = self->unk2a4;
-    status = ((Battle3C83D0Object*)g_battle)->unk68;
+    status = ((BattleState*)g_battle)->status;
 
-    if (has_missing_bits(status->unk02, ignored_pauses) || status->unk01 >= 9)
+    if (has_missing_bits(status->pause_flags, ignored_pauses) || status->phase >= 9)
     {
         return;
     }
@@ -423,7 +409,7 @@ void BattleGeneralAttack::update()
                 frame = battle_get_part_frame((BattlePartSet*)parts);
             }
 
-            can_hit = ((Battle3C83D0Object*)g_battle)->unk68->unk01 < 5;
+            can_hit = ((BattleState*)g_battle)->status->phase < 5;
             window = self->windows;
             index = 0;
 
@@ -478,16 +464,6 @@ void BattleGeneralAttack::update()
     }
 }
 
-struct Battle3C8640Object
-{
-    u8 unk00[0x38E];
-    s8 unk39a;
-    u8 unk39b[0xB9];
-    s8 unk458;
-    u8 unk459[0x173];
-    s8 unk5f4;
-};
-
 /**
  * @brief Load the attack so that it can hit several actors.
  * @param self Attack to work on.
@@ -497,11 +473,11 @@ struct Battle3C8640Object
  * @param owns_shape_data Nonzero to free the shape file with the attack.
  * @return Whether loading worked.
  */
-u8 load_general_attack(Battle3C8640Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+u8 load_general_attack(BattleGeneralAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    self->unk458 = 0;
-    self->unk39a = 2;
-    self->unk5f4 = 3;
+    self->unk458[0] = 0;
+    self->hit_mode = 2;
+    self->hit_target_flags = 3;
     return (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 

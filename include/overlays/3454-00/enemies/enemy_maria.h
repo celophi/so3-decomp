@@ -12,8 +12,7 @@ class BattleEnemyMariaActor;
 class BattleGeneralAttack;
 class LibTransform;
 struct Battle306ED0Object3;
-struct Battle307090Object4;
-
+class FieldVec4A;
 /** Battle object with vtable D_162A60 in main data. */
 class BattleEnemyMariaActor : public BattleEnemyActor
 {
@@ -96,7 +95,7 @@ void create_enemy_maria_muzzle_flash(BattleEnemyMariaActor* self, Battle306ED0Ob
  * @param direction Direction to shoot in. Null to shoot where she looks.
  * TODO: My guess is that hit_count limits how many actors one laser can hit.
  */
-void shoot_enemy_maria_laser(BattleEnemyMariaActor* self, s32 hit_count, s32 attack_kind, float speed, float range, float length, s32 attack_index, Battle307090Object4* direction);
+void shoot_enemy_maria_laser(BattleEnemyMariaActor* self, s32 hit_count, s32 attack_kind, float speed, float range, float length, s32 attack_index, FieldVec4A* direction);
 
 /**
  * @brief Bend the gun arm so that it points at the target, and keep the direction. The aim sways a little unless that

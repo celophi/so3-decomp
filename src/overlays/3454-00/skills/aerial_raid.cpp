@@ -17,10 +17,9 @@
 #include "overlays/3454-00/skills/cliff.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;
@@ -120,7 +119,7 @@ void stop_cliff_aerial_raid(BattleCliffActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -128,14 +127,11 @@ void stop_cliff_aerial_raid(BattleCliffActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else
@@ -251,7 +247,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -426,7 +422,7 @@ void update_cliff_aerial_raid(Battle2DB2C0Object5* self)
                         effect->unk350 = 50.0f;
                         add_attack_window((Battle3C8390Object2*)effect, 4, 69.0f, 77.0f);
                         add_attack_window((Battle3C8390Object2*)effect, 4, 183.0f, 202.0f);
-                        set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
+                        set_attack_windows_enabled((BattleGeneralAttack*)effect, 0);
                         self->unk2ec6 = 2;
                         self->unk2ec4 = slot;
                         self->unk2ec8 = battle_get_effect_serial((Battle243E00Object2*)((void*)new_effect), (s32)2, slot);

@@ -161,15 +161,7 @@ void BattleBogleActor::update_attack()
                         this, (Battle27BF90Object6*)attack_files, 4, (Battle27BF90Object7*)&joint_position, (Battle27BF90Object8*)&rotation, (s32)model,
                         (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-                    {
-                        this->attack.slot = -1;
-                        this->attack.serial = -1;
-                        this->attack.pool = -1;
-                        this->attack.object = 0;
-                    }
-
-                    BattleGeneralAttack* attack = this->attack.object;
+                    BattleGeneralAttack* attack = this->attack.get();
 
                     if (is_other_object(attack, 0) != 0 && can_fight != 0 && kind == 2)
                     {
@@ -307,7 +299,7 @@ void BattleBogleActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((Battle291410Object2*)this))
+                    if (update_escape((BattleActor*)this))
                     {
                         LibCharacterRecord* record = this->record;
 

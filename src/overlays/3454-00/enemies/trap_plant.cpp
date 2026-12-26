@@ -69,7 +69,7 @@ void BattleTrapPlantActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath2, 0x11));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath2, 0x11));
                 }
             }
 

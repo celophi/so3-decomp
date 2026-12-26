@@ -4,6 +4,7 @@
 #include "main/resident_data.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/emission_vu0.h"
+#include "overlays/lib/transform.h"
 #include "angle.h"
 #include "vu0.h"
 #include "main/interrupt_lock.h"
@@ -1491,9 +1492,9 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
                     float position[4];
                     ResidentSoundEmitter* target = sound->slots[i].target;
 
-                    position[0] = target->unk90[0][3];
-                    position[1] = target->unk90[1][3];
-                    position[2] = target->unk90[2][3];
+                    position[0] = target->transform.m[0][3];
+                    position[1] = target->transform.m[1][3];
+                    position[2] = target->transform.m[2][3];
                     position[3] = 1.0f;
 
                     if (sound->slots[i].unk1c)

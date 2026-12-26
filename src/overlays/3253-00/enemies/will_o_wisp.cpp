@@ -438,18 +438,10 @@ void BattleWillOWispActor::update_attack()
                     position2.unk08 = 7.0f;
                 }
 
-                burst_effect.object = (BattleModelEffect*)create_enemy_effect(this, 0x13, (Battle27C2A0Object4*)&position, (Battle27C2A0Object5*)&position3,
-                                                                              (Battle27C2A0Object6*)&position2, 0, (Battle27C2A0Object7*)&burst_effect.slot);
+                burst_effect.object = (BattleModelEffect*)create_enemy_effect(this, 0x13, (FieldVec4A*)&position, (FieldVec4A*)&position3,
+                                                                              (FieldVec4A*)&position2, 0, (Battle27C2A0Object7*)&burst_effect.slot);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, burst_effect.pool, burst_effect.slot, burst_effect.serial) == 0)
-                {
-                    burst_effect.slot = -1;
-                    burst_effect.serial = -1;
-                    burst_effect.pool = -1;
-                    burst_effect.object = 0;
-                }
-
-                BattleModelEffect* target2 = burst_effect.object;
+                BattleModelEffect* target2 = burst_effect.get();
 
                 if (is_other_object(target2, 0) != 0)
                 {
@@ -460,7 +452,7 @@ void BattleWillOWispActor::update_attack()
                         func_0043AA50(emitter_shape, (unsigned __int128*)&position2);
                     }
 
-                    sound_handles[0] = resident_sound_play_at(g_sound, 0x1B, (ResidentSoundEmitter*)body_joint, 0, 0, 0x7F, 0);
+                    sound_handles[0] = resident_sound_play_at(g_sound, 0x1B, (LibTransform*)body_joint, 0, 0, 0x7F, 0);
                 }
 
                 next_step = action_step + 1;
@@ -474,15 +466,7 @@ void BattleWillOWispActor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
             {
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, burst_effect.pool, burst_effect.slot, burst_effect.serial) == 0)
-                {
-                    burst_effect.slot = -1;
-                    burst_effect.serial = -1;
-                    burst_effect.pool = -1;
-                    burst_effect.object = 0;
-                }
-
-                BattleModelEffect* effect = burst_effect.object;
+                BattleModelEffect* effect = burst_effect.get();
 
                 if (is_other_object(effect, 0) != 0)
                 {
@@ -674,7 +658,6 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -734,8 +717,8 @@ void BattleWillOWispActor::update_appearance()
         position2.unk04 = 1.0f;
         position2.unk08 = 1.0f;
         position2.unk0c = 0;
-        body_effect.object = (BattleModelEffect*)create_enemy_effect(this, 3, (Battle27C2A0Object4*)&position, (Battle27C2A0Object5*)&position3,
-                                                                     (Battle27C2A0Object6*)&position2, 0, (Battle27C2A0Object7*)&body_effect.slot);
+        body_effect.object = (BattleModelEffect*)create_enemy_effect(this, 3, (FieldVec4A*)&position, (FieldVec4A*)&position3,
+                                                                     (FieldVec4A*)&position2, 0, (Battle27C2A0Object7*)&body_effect.slot);
 
         BattleColorNodeEntry* entry = (BattleColorNodeEntry*)((LibScene*)body_effect.object->model)->func_00473040((char*)D_3E7458);
 

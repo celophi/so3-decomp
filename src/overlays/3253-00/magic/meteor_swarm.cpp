@@ -19,10 +19,8 @@
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
-struct Battle249480Object2;
-struct Battle249480Object3;
 struct Battle3B41F0Object2;
 struct Battle3B5AC0Object2;
 struct Battle3C9A30Object;
@@ -245,7 +243,7 @@ void update_meteor_swarm_spell(Battle3857B0Object7* self)
 
                             if (allocate_sound_slots((Battle3B5AC0Object2*)&meteor->unk290, 1) != 0)
                             {
-                                ResidentSoundEmitter* emitter = meteor->sound_emitter;
+                                LibTransform* emitter = meteor->sound_emitter;
                                 s32 sound = resident_sound_play_at(g_sound, 0x1A1, emitter, 0, 0, 0x7F, 0);
                                 set_magic_sound(*meteor, 0, sound);
                             }
@@ -371,7 +369,7 @@ void BattleMeteorSwarmMeteor::update()
                 shake.w = 1.0f;
                 shake.y = 15.0f;
                 shake.z = 15.0f;
-                start_battle_camera_shake(g_battle->app->camera, (Battle249480Object2*)&shake, (Battle249480Object3*)&position, 90.0f, 0.0f);
+                start_battle_camera_shake(g_battle->app->camera, (FieldVec4A*)&shake, (FieldVec4A*)&position, 90.0f, 0.0f);
                 BattleGeneralAttack* explosion = new (63, D_3E8890) BattleGeneralAttack;
 
                 if (explosion != 0)

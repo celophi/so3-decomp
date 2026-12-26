@@ -20,7 +20,7 @@
 
 class BattleActor;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 class BattleIronGolemActor;
@@ -324,7 +324,7 @@ void start_iron_golem_impact(BattleIronGolemActor* self, void* node_name, float 
     battle_sample_ground_height((g_battle->app->stage_holder->stage), &impact, (Battle265660Object3*)&impact.y);
     self->impact_position = impact;
     func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&impact, 0, dust_size);
-    resident_sound_play_at(g_sound, 0x19D, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0);
+    resident_sound_play_at(g_sound, 0x19D, (LibTransform*)node, 0, 0, 0x7F, 0);
     FieldVec4A size;
     FieldVec4A end_size;
     Battle3525E0Particles particles;
@@ -466,15 +466,7 @@ void BattleIronGolemActor::update_skill_1()
             (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1860, 4, (Battle27BF90Object7*)&position,
                                                                   (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = this->attack.object;
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -498,15 +490,7 @@ void BattleIronGolemActor::update_skill_1()
     case 8:
     case 5:
     case 2:
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack2 = this->attack.object;
+        BattleGeneralAttack* attack2 = this->attack.get();
 
         if (is_other_object(attack2, 0) != 0)
         {

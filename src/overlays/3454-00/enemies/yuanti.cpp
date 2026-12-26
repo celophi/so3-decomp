@@ -56,7 +56,7 @@ void BattleYuantiActor::update_skill_1()
     {
     case 0:
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1880, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1880, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         void* effect = (void*)(s32)this->effect.get();
@@ -85,7 +85,7 @@ void BattleYuantiActor::update_skill_1()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x17));
             }
         }
 

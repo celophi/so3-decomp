@@ -50,7 +50,6 @@ struct Battle3BCBE0Object2;
 struct Battle3BCBE0Object3;
 struct Battle3C8150Object2;
 struct Battle3C9A30Object;
-struct Battle3C9A30Object2;
 struct BattleObjectB84;
 
 extern u8 D_3E3730[];
@@ -852,7 +851,7 @@ void BattleEnemyMirageActor::update_skill_4()
                     homing.unk0c = 0;
                     flight_speed.y = 0.0f;
                     flight_speed.w = 0.0f;
-                    set_flight_homing((Battle3C9A30Object*)&effect2->unk460, (s32)2, (Battle3C9A30Object2*)&homing, (float)30.0f);
+                    set_flight_homing((Battle3C9A30Object*)&effect2->unk460, (s32)2, (FieldVec4A*)&homing, (float)30.0f);
                     effect2->unk460 = flight_speed;
                     effect2->unk298 = 1;
                     effect2->unk29c = 500.0f;

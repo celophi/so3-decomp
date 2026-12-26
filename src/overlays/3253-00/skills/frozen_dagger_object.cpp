@@ -23,8 +23,6 @@ class Battle2B8B90Object3;
 class Battle2B8E30Object12;
 class Battle2B8E30Object6;
 struct Battle3977D0Object;
-struct Battle39B040Object2;
-struct Battle3AE190Object;
 struct Battle3AE210Object;
 struct Battle3B5210Object;
 struct Battle3B5AC0Object2;
@@ -557,7 +555,7 @@ void BattleFrozenDagger::update()
 
                 if (effect != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)effect, 0x12, -1);
+                    set_shared_texture((BattleBufferedModel*)effect, 0x12, -1);
                     FieldVec4A direction = self->unk2b0;
                     FieldVec4A place;
                     vu0_begin_move_along_xyz(&self->unk60, &direction, 60.0f);
@@ -639,7 +637,7 @@ void BattleFrozenDagger::update()
 
         if (self->unk49d != 0)
         {
-            turn_direction_by_yaw_pitch(&place, &self->unk470, (Battle3AE190Object*)&direction, 0.05235988f * D_1B66B4, 0.08726646f * D_1B66B4);
+            turn_direction_by_yaw_pitch(&place, &self->unk470, (FieldVec4A*)&direction, 0.05235988f * D_1B66B4, 0.08726646f * D_1B66B4);
             FieldVec4A angles;
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &direction, 0.0f);

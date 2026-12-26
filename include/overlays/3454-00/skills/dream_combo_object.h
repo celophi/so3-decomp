@@ -9,7 +9,7 @@ class BattleObject;
 class BattlePeppitaActor;
 struct Battle2BDF60Object4;
 struct Battle2BE170Object;
-struct Battle2BE290Object3;
+class BattleDreamComboEffect;
 struct Battle2BE8D0Object;
 
 /** Battle object with vtable D_15FFD0 in main data. */
@@ -74,7 +74,7 @@ void start_dream_combo_step(Battle2BE170Object* self, u8 step, float frame);
  * @param position Position of the impact.
  * @param hit_actor Actor that was hit already, or null.
  */
-void create_dream_combo_impact(Battle2BE290Object3* self, void* position, void* hit_actor);
+void create_dream_combo_impact(BattleDreamComboEffect* self, void* position, void* hit_actor);
 
 void* func_002BE8D0(Battle2BE8D0Object* self);
 

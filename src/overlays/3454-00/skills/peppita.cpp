@@ -48,7 +48,6 @@ class Battle2BE9F0Object4;
 struct Battle3AD460Object;
 struct Battle3AD460Object2;
 struct Battle3ADD30Object;
-struct Battle3C8350Object;
 struct Battle3C8640Object;
 
 extern u8 D_15FDD0[];
@@ -176,19 +175,7 @@ void start_peppita_counter(BattlePeppitaActor* self)
         BattleActor* target = self->target;
         s32 target_state = target->state;
 
-        if (target_state != 5)
-        {
-            if (target_state == 0xC)
-            {
-                goto block_4;
-            }
-
-            goto block_11;
-        }
-
-    block_4:
-
-        if (battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)self) <= 0.43633232f)
+        if ((target_state == 5 || target_state == 0xC) && battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)self) <= 0.43633232f)
         {
             if (self->action == 0)
             {
@@ -216,7 +203,6 @@ void start_peppita_counter(BattlePeppitaActor* self)
             return;
         }
 
-    block_11:
         self->action_step++;
     }
 }
@@ -318,17 +304,8 @@ void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_s
     {
         s32 state = new_state & 0xFF;
 
-        if ((u32)(state - 6) > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x60:
@@ -362,10 +339,7 @@ void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_s
                         }
                     }
 
-                    self->ability_effect.object = 0;
-                    self->ability_effect.pool = -1;
-                    self->ability_effect.slot = -1;
-                    self->ability_effect.serial = -1;
+                    self->ability_effect.clear();
                 }
 
                 break;

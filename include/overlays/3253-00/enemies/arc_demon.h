@@ -7,11 +7,11 @@
 
 class BattleArcDemonActor;
 class BattleGeneralAttack;
-struct Battle367A10Object4;
+class BattleArcDemonActor;
 struct Battle367A10Object5;
 struct Battle367E00Object;
 struct Battle368280Object3;
-struct Battle368280Object4;
+class FieldVec4A;
 struct Battle368280Object5;
 struct Battle368280Object6;
 struct Battle368980Object4;
@@ -57,7 +57,7 @@ public:
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_arc_demon(Battle367A10Object4* self, Battle367A10Object5* position, float radius);
+void hit_actors_near_arc_demon(BattleArcDemonActor* self, Battle367A10Object5* position, float radius);
 
 /**
  * @brief Replace the hit windows of the attack by those of a table that lie in a part of the motion.
@@ -110,7 +110,7 @@ void create_arc_demon_ripple(s32 unused, BattleGeneralAttack* attack, float spre
  * @param duration Time it lasts, or 0 to keep it until it is released.
  * @return Effect, or null if it could not be created.
  */
-void* create_arc_demon_effect(BattleArcDemonActor* self, Battle368280Object3* records, Battle368280Object4* position, Battle368280Object5* rotation,
+void* create_arc_demon_effect(BattleArcDemonActor* self, Battle368280Object3* records, FieldVec4A* position, Battle368280Object5* rotation,
                               s32 parent, Battle368280Object6* handle, float duration);
 
 #endif

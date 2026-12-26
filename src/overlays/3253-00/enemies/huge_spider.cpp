@@ -136,7 +136,7 @@ void BattleHugeSpiderNet::update()
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -564,7 +564,7 @@ void shoot_huge_spider_net(BattleHugeSpiderActor* self, s32 plays_sound)
         goal = opponent->position;
         goal.y -= 0.5f * opponent->height;
         func_004E7600((void*)((s32)self->sound_emitter + 0x30), &direction);
-        turn_direction_by_yaw_pitch(&start, &goal, (Battle3AE190Object*)&direction, 30.0f, 30.0f);
+        turn_direction_by_yaw_pitch(&start, &goal, (FieldVec4A*)&direction, 30.0f, 30.0f);
         records = &((BattleEnemyActor*)self)->effect_records;
         net->unk2b0 = direction;
         net->unk3a2 = 0;
@@ -592,7 +592,7 @@ void shoot_huge_spider_net(BattleHugeSpiderActor* self, s32 plays_sound)
 
                     if (plays_sound != 0)
                     {
-                        resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)node, 0, 0, 100, 0x1388);
+                        resident_sound_play_at(g_sound, 472, (LibTransform*)node, 0, 0, 100, 0x1388);
                     }
 
                     has_failed = 0;

@@ -3,13 +3,14 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleGeneralAttack;
 class BattleShadowSavantActor;
 struct Battle321C90Object3;
-struct Battle321C90Object4;
-struct Battle321C90Object5;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle321C90Object6;
 struct Battle321F10Object4;
 struct Battle323560Object2;
@@ -39,18 +40,9 @@ public:
     float orbit_scale;
     BattleObjectRef<BattleGeneralAttack> orbit_attacks[3];
     u8 hit_delays[0x2C];
-    s32 flight_slot;
-    s32 flight_serial;
-    s32 flight_pool;
-    Battle323560Object2* flight;
-    s32 model_effect_slot;
-    s32 model_effect_serial;
-    s32 model_effect_pool;
-    void* model_effect;
-    s32 skill_effect_slot;
-    s32 skill_effect_serial;
-    s32 skill_effect_pool;
-    void* skill_effect;
+    BattleObjectRef<Battle323560Object2> flight;
+    BattleObjectRef<void> model_effect;
+    BattleObjectRef<void> skill_effect;
     s32 sound_handle;
     u8 is_orbiting;
     u8 unk302d[0x3];
@@ -69,7 +61,7 @@ public:
  * @param duration Life time in ticks. Zero and negative values select other end rules.
  * @return The effect, or null if it could not be made.
  */
-void* create_shadow_savant_effect(BattleShadowSavantActor* self, Battle321C90Object3* files, Battle321C90Object4* position, Battle321C90Object5* rotation, s32 parent, Battle321C90Object6* handle, float duration);
+void* create_shadow_savant_effect(BattleShadowSavantActor* self, Battle321C90Object3* files, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle321C90Object6* handle, float duration);
 
 /**
  * @brief Hit every opponent near the enemy.

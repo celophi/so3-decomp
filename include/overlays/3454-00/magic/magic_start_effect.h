@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle386250Object7;
+class FieldVec4A;
 class BattleMagicScript;
 
 /**
@@ -12,6 +12,6 @@ class BattleMagicScript;
  * @param direction Direction the rings face, or null for the direction of the caster.
  * @param delay Time before the rings appear.
  */
-void create_magic_start_rings(BattleMagicScript* self, Battle386250Object7* direction, float delay);
+void create_magic_start_rings(BattleMagicScript* self, FieldVec4A* direction, float delay);
 
 #endif

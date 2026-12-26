@@ -306,7 +306,6 @@ void BattleKikousyouEffect::update()
 
                 if (burst != 0)
                 {
-
                     burst->func_slot10(&params);
                     BattleState* battle = g_battle;
                     params.unk00 = self->unk60;

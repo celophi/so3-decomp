@@ -8,7 +8,6 @@
 #include "overlays/3454-00/system/disc_error.h"
 
 struct Battle1DF7C0Object;
-struct Battle1DF7C0Object3;
 struct Battle1DF930Object;
 class Battle1DF930Object11;
 struct Battle1DF930Object18;
@@ -20,7 +19,6 @@ struct Battle1E0520Object10;
 struct Battle1E0520Object12;
 struct Battle1E0520Object13;
 struct Battle1E0520Object14;
-struct Battle1E0520Object3;
 class Battle1E0520Object7;
 class Battle1E0520Object9;
 struct Battle1E0CD0Object2;
@@ -74,14 +72,6 @@ struct Battle1DF7C0Object
     s32 unkd8;
 };
 
-struct Battle1DF7C0Object3
-{
-    u8 unk00[0x98];
-    s32 unk98;
-    u8 unk9c[0x64];
-    s32 unk100;
-};
-
 /**
  * @brief Load the system messages, then create the disc error panel and the object that sets the battle up.
  * @param self System setup.
@@ -105,8 +95,8 @@ void start_battle_setup(Battle1DF7C0Object5* self)
         spare_block = (void*)func_00100B00(0x76, 0);
     }
 
-    Battle1DF7C0Object3* status = (Battle1DF7C0Object3*)g_battle->status;
-    status->unk100 = func_004654A0(g_field_runtime, D_3DC300);
+    BattleStatus* status = g_battle->status;
+    status->system_messages = func_004654A0(g_field_runtime, D_3DC300);
     void* disc_error = (void*)func_00100AC0(0x40, 0);
 
     if (disc_error != 0)
@@ -116,9 +106,9 @@ void start_battle_setup(Battle1DF7C0Object5* self)
 
     app->unkd8 = (s32)disc_error;
     g_update_list->append_node((void*)app->unkd8, -1);
-    Battle1DF7C0Object3* status2 = (Battle1DF7C0Object3*)g_battle->status;
+    BattleStatus* status2 = g_battle->status;
     s32 seconds = func_0011DF70(D_1B65F0);
-    status2->unk98 = func_00100B00(((seconds + resident_next_random_word()) & 0x7F) << 5, 0);
+    status2->random_padding = (void*)(func_00100B00(((seconds + resident_next_random_word()) & 0x7F) << 5, 0));
     void* setup = (void*)func_00100AC0(0x4E0, 0);
 
     if (setup != 0)
@@ -414,77 +404,52 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
 
         do
         {
-            file_index = self->unk1c;
-
-            if (file_index < 0x1A)
+            for (file_index = self->unk1c; file_index < 0x1A; file_index++)
             {
-                while (1)
+                source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
+
+                if (source == 0)
                 {
-                    source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
-
-                    if (source != 0)
-                    {
-                        if (file_index == 0x19)
-                        {
-                            file_size = 0x9C000;
-                        }
-                        else
-                        {
-                            s32 file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                            file_size = func_0011C8C0(D_1B65E4, file_key);
-                        }
-
-                        if (app->unk0c + file_size > 0x6C0000)
-                        {
-                            is_done = 1;
-                        }
-                        else
-                        {
-                            copied_bytes += file_size;
-
-                            if (!is_first)
-                            {
-                                if (copied_bytes <= 0x100000)
-                                {
-                                    goto block_21;
-                                }
-
-                                goto block_25;
-                            }
-
-                        block_21:
-                            block = func_001135B0(self->unk38, file_size + 0x80);
-                            func_00121FE0(0);
-
-                            if (block != 0)
-                            {
-                                memcpy((void*)((block + 0x7F) & ~0x7F), source, file_size);
-                                func_003F4BC0(battle_setup, file_index, block, 1);
-                                func_00100B40(source);
-                                is_first = 0;
-                                app->unk0c += file_size;
-                            }
-
-                            self->unk1c = file_index + 1;
-                            goto block_24;
-                        }
-
-                        break;
-                    }
-
-                block_24:
-                    file_index++;
-
-                    if (file_index >= 0x1A)
-                    {
-                        goto block_25;
-                    }
+                    continue;
                 }
 
-                break;
-            }
+                if (file_index == 0x19)
+                {
+                    file_size = 0x9C000;
+                }
+                else
+                {
+                    s32 file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                    file_size = func_0011C8C0(D_1B65E4, file_key);
+                }
 
-        block_25:
+                if (app->unk0c + file_size > 0x6C0000)
+                {
+                    is_done = 1;
+                    goto done;
+                }
+
+                copied_bytes += file_size;
+
+                if (!is_first && copied_bytes > 0x100000)
+                {
+                    break;
+                }
+
+                block = func_001135B0(self->unk38, file_size + 0x80);
+                func_00121FE0(0);
+
+                if (block != 0)
+                {
+                    memcpy((void*)((block + 0x7F) & ~0x7F), source, file_size);
+                    func_003F4BC0(battle_setup, file_index, block, 1);
+                    func_00100B40(source);
+                    is_first = 0;
+                    app->unk0c += file_size;
+                }
+
+                self->unk1c = file_index + 1;
+            }
 
             if (file_index >= 0x1A)
             {
@@ -495,6 +460,8 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
 
         break;
     }
+
+done:
 
     if (is_done)
     {
@@ -603,48 +570,47 @@ bool compact_loaded_files(Battle1E0050Object2* self)
             {
                 source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
 
-                if (source != 0)
+                if (source == 0)
                 {
-                    if (file_index == 0x19)
-                    {
-                        file_size = 0x9C000;
-                    }
-                    else
-                    {
-                        file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                        file_size = func_0011C8C0(D_1B65E4, file_key);
-                    }
+                    continue;
+                }
 
-                    copied_bytes += file_size;
+                if (file_index == 0x19)
+                {
+                    file_size = 0x9C000;
+                }
+                else
+                {
+                    file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                    file_size = func_0011C8C0(D_1B65E4, file_key);
+                }
 
-                    if (is_first || copied_bytes <= 0x100000)
-                    {
-                        probe_largest_free_block();
-                        low_block = allocate_low_block((Battle1DF530Object*)app, file_size, 0x80);
-                        memcpy((void*)low_block, source, file_size);
-                        func_003F4BC0(battle_setup, file_index, low_block, 1);
-                        func_00100B40(source);
+                copied_bytes += file_size;
 
-                        if (file_index == 0)
-                        {
-                            self->unk3d = 1;
-                            self->unk24 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                        }
-                        else if (file_index == 0x18)
-                        {
-                            self->unk3e = 1;
-                            self->unk28 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                        }
-
-                        is_first = 0;
-                        self->unk1c = file_index + 1;
-                        goto block_28;
-                    }
-
+                if (!is_first && copied_bytes > 0x100000)
+                {
                     break;
                 }
 
-            block_28:;
+                probe_largest_free_block();
+                low_block = allocate_low_block((Battle1DF530Object*)app, file_size, 0x80);
+                memcpy((void*)low_block, source, file_size);
+                func_003F4BC0(battle_setup, file_index, low_block, 1);
+                func_00100B40(source);
+
+                if (file_index == 0)
+                {
+                    self->unk3d = 1;
+                    self->unk24 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                }
+                else if (file_index == 0x18)
+                {
+                    self->unk3e = 1;
+                    self->unk28 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                }
+
+                is_first = 0;
+                self->unk1c = file_index + 1;
             }
 
             if (file_index >= 0x1A)
@@ -686,47 +652,46 @@ bool compact_loaded_files(Battle1E0050Object2* self)
             {
                 source2 = (s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index2);
 
-                if (source2 != 0)
+                if (source2 == 0)
                 {
-                    if (file_index2 == 0x19)
-                    {
-                        file_size2 = 0x9C000;
-                    }
-                    else
-                    {
-                        file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index2);
-                        file_size2 = func_0011C8C0(D_1B65E4, file_key);
-                    }
+                    continue;
+                }
 
-                    copied_bytes2 += file_size2;
+                if (file_index2 == 0x19)
+                {
+                    file_size2 = 0x9C000;
+                }
+                else
+                {
+                    file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index2);
+                    file_size2 = func_0011C8C0(D_1B65E4, file_key);
+                }
 
-                    if (is_first2 || copied_bytes2 <= 0x100000)
-                    {
-                        if (self->unk3d != 0 && file_index2 == 0)
-                        {
-                            high_block = self->unk30;
-                        }
-                        else if (self->unk3e != 0 && file_index2 == 0x18)
-                        {
-                            high_block = self->unk34;
-                        }
-                        else
-                        {
-                            high_block = allocate_high_block((Battle1DF2F0Object*)app, file_size2, 0x80);
-                        }
+                copied_bytes2 += file_size2;
 
-                        memcpy((void*)high_block, (void*)source2, file_size2);
-                        func_003F4BC0(battle_setup, file_index2, high_block, 1);
-                        func_00139928(source2);
-                        is_first2 = 0;
-                        self->unk1c = file_index2 - 1;
-                        goto block_64;
-                    }
-
+                if (!is_first2 && copied_bytes2 > 0x100000)
+                {
                     break;
                 }
 
-            block_64:;
+                if (self->unk3d != 0 && file_index2 == 0)
+                {
+                    high_block = self->unk30;
+                }
+                else if (self->unk3e != 0 && file_index2 == 0x18)
+                {
+                    high_block = self->unk34;
+                }
+                else
+                {
+                    high_block = allocate_high_block((Battle1DF2F0Object*)app, file_size2, 0x80);
+                }
+
+                memcpy((void*)high_block, (void*)source2, file_size2);
+                func_003F4BC0(battle_setup, file_index2, high_block, 1);
+                func_00139928(source2);
+                is_first2 = 0;
+                self->unk1c = file_index2 - 1;
             }
 
             if (file_index2 <= -1)
@@ -770,23 +735,6 @@ struct Battle1E0520Object
     u8 unkbc[0xC];
     LibContainer* unkc8[19];
     Battle1E0520Object13* unk114;
-};
-
-struct Battle1E0520Object3
-{
-    u8 unk00[0x56];
-    s16 unk56;
-    s16 unk58;
-    u16 unk5a;
-    s16 unk5c;
-    s16 unk5e;
-    s16 unk60;
-    s16 unk62;
-    s16 unk64;
-    u8 unk66[0x26];
-    s32 unk8c;
-    s32 unk90;
-    s32 unk94;
 };
 
 struct Battle1E0520Object17
@@ -960,27 +908,27 @@ void create_battle_managers(Battle1E0520Object16* self)
 {
     Battle1E0520Object17 translation;
     Battle1E0520Object* app = self->unk2c;
-    Battle1E0520Object3* status = (Battle1E0520Object3*)g_battle->status;
+    BattleStatus* status = g_battle->status;
     probe_largest_free_block();
     probe_block(0x6000);
     set_up_camera_filter(g_battle->app->camera, ((LibRenderer*)g_renderer), D_1B6650);
-    status->unk56 = 0xC00;
-    status->unk58 = 0x3FF0;
-    status->unk5e = 0x1000;
-    status->unk60 = 0x3FEC;
+    status->image_address = 0xC00;
+    status->palette_address = 0x3FF0;
+    status->banner_image_address = 0x1000;
+    status->banner_palette_address = 0x3FEC;
     status->unk62 = 0x1400;
     status->unk64 = 0x3FEC;
 
     if (*((u8*)func_0010D8E0() + 0x15C84) != 0)
     {
-        status->unk5a = g_field_runtime->unk5fc;
+        status->face_image_address = g_field_runtime->unk5fc;
     }
     else
     {
-        status->unk5a = ((D_1B6650->unk12e0 & 0x1FF) << 0xB) / 64;
+        status->face_image_address = ((D_1B6650->unk12e0 & 0x1FF) << 0xB) / 64;
     }
 
-    status->unk5c = 0x3FDC;
+    status->face_palette_address = 0x3FDC;
     s32 half_width = D_1B6650->unk3c6c / 2;
     s32 half_height = D_1B6650->unk3c6e / 2;
     translation.unk08 = -320.0f;
@@ -1048,9 +996,9 @@ void create_battle_managers(Battle1E0520Object16* self)
 
     app->unk64 = (s32)file_reader;
     g_update_list->append_node((void*)app->unk64, -1);
-    status->unk8c = func_00100AC0(8, 0);
-    status->unk90 = func_00100AC0(8, 0);
-    status->unk94 = func_00100AC0(8, 0);
+    status->image_table = (BattleData_68_8c*)func_00100AC0(8, 0);
+    status->face_image_table = (BattleData_68_90*)func_00100AC0(8, 0);
+    status->versus_image_table = (BattleData_68_8c*)func_00100AC0(8, 0);
     void* effects = (void*)func_00100AC0(0x94, 0);
 
     if (effects != 0)

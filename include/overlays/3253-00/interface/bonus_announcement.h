@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle23FC00Window;
+class BattleBonusAnnouncement;
 struct Battle240D80Window;
 struct Battle241C20Object2;
 struct Battle242030Object;
@@ -32,7 +32,7 @@ void add_word_popup(s32 popups, BattleActor* actor, s32 kind);
  * @param self Bonus announcement.
  * @param buffer Packet buffer to write to.
  */
-void draw_bonus_banner(Battle23FC00Window* self, s32 buffer);
+void draw_bonus_banner(BattleBonusAnnouncement* self, s32 buffer);
 
 /**
  * @brief Draw the title above the list of the active bonuses.

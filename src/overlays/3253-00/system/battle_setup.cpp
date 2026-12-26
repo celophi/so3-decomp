@@ -451,7 +451,7 @@ void set_up_stage(BattleSetup* self)
         BattleGroundDust* ground_dust = new (1857, D_3DFA28) BattleGroundDust;
 
         self->app->unkf0 = ground_dust;
-        start_ground_dust((Battle3BD070Object2*)self->app->unkf0, (Battle3BD070Object3*)&dust_color);
+        start_ground_dust((Battle3BD070Object2*)self->app->unkf0, (FieldVec4A*)&dust_color);
         self->step++;
     }
 }
@@ -704,14 +704,14 @@ void load_common_file(BattleSetup* self)
                         set_magic_file_table((Battle264D20Object*)magic, kind, (Battle264D20Object2*)archive.find(kind + 15));
                     }
 
-                    set_item_effect_data((Battle3779E0Object*)self->app->item_effects, archive.find(63));
+                    set_item_effect_data((BattleMagicScript*)self->app->item_effects, archive.find(63));
                     break;
                 }
                 case 1:
                 {
                     s32 resource = func_00460B50(g_field_runtime, (void*)unpacked_files[index]);
                     g_battle->status->item_names = resource;
-                    create_menu_windows((Battle221250Object2*)self->app->menu, resource);
+                    create_menu_windows((BattleMenuControl*)self->app->menu, resource);
                     break;
                 }
                 case 2:
@@ -1295,8 +1295,8 @@ void read_battle_settings(BattleSetup* self)
         status->unk08_bits.is_escape_disabled = 1;
     }
 
-    copy_party_records((Battle1E5920Object5*)self);
-    create_enemy_records((Battle1E2330Object4*)self);
+    copy_party_records((BattleSetup*)self);
+    create_enemy_records((BattleSetup*)self);
 
     for (s32 member = 0; member < 3; member++)
     {
@@ -1616,13 +1616,11 @@ void load_battle_sound_bank(BattleSetup* self)
             if (self->file_states[24] == 4 && resident_sound_upload_file(g_sound, (void*)(self->files->get_file_buffer(24)), 7, 0) != 0)
             {
                 self->sound_bank_step++;
-                goto block_15;
             }
         }
         else
         {
             self->sound_bank_step = 2;
-        block_15:;
         }
 
         break;
@@ -1646,7 +1644,6 @@ void load_battle_sound_bank(BattleSetup* self)
 
             g_battle->unk2f = self->files->buffer->unk66F;
             self->sound_bank_step++;
-            goto block_15;
         }
 
         break;
@@ -1830,7 +1827,7 @@ void update_battle_setup(BattleSetup* self)
     case 0:
         probe_block(0x6000);
         read_battle_settings(self);
-        create_stage_and_party((Battle1E8DE0Object8*)self);
+        create_stage_and_party((BattleSetup*)self);
         self->step++;
         break;
     case 1:
@@ -2293,12 +2290,6 @@ struct Battle1EE5A0Save
     u8 unk28[0x78];
     u16 unka0;
     u16 unka2;
-};
-
-struct Battle1EE5A0Actor
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
 };
 
 /**
@@ -2764,9 +2755,9 @@ static inline u8 read_difficulty(const Battle1EE5A0Save* options)
  * @param self Battle setup; unused.
  * @param enemy Enemy.
  */
-void scale_enemy_for_difficulty(void* self, Battle1EE5A0Actor* enemy)
+void scale_enemy_for_difficulty(void* self, BattleActor* enemy)
 {
-    LibCharacterRecord* record = enemy->unkb84;
+    LibCharacterRecord* record = enemy->record;
     s32 stat;
 
     switch (read_difficulty((Battle1EE5A0Save*)g_battle->settings))

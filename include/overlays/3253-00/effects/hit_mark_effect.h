@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle3A5F90Object2;
-struct Battle3A5F90Object3;
+class FieldVec4A;
 struct Battle3A6210Object10;
 
 /**
@@ -13,7 +13,7 @@ struct Battle3A6210Object10;
  * @param point Where the hit landed.
  * @param kind 0 for damage to HP, 1 for damage to MP.
  */
-void show_hit_mark(Battle3A5F90Object2* self, Battle3A5F90Object3* point, s32 kind);
+void show_hit_mark(Battle3A5F90Object2* self, FieldVec4A* point, s32 kind);
 
 void* func_003A0290(Battle3A6210Object10* self);
 

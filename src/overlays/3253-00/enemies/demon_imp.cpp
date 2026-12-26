@@ -226,7 +226,6 @@ void BattleDemonImpActor::update_skill_1()
 
             if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0)
             {
-
                 is_new = 1;
 
                 for (j = 0; j < drained_count; j++)
@@ -332,7 +331,7 @@ void BattleDemonImpActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((Battle291410Object2*)this))
+                    if (update_escape((BattleActor*)this))
                     {
                         LibCharacterRecord* record2 = this->record;
 

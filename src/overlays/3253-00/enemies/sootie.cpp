@@ -204,16 +204,7 @@ void BattleSootieActor::update()
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8)
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self_destruct_attack.pool, self_destruct_attack.slot,
-                                        self_destruct_attack.serial) == 0)
-            {
-                self_destruct_attack.slot = -1;
-                self_destruct_attack.serial = -1;
-                self_destruct_attack.pool = -1;
-                self_destruct_attack.object = 0;
-            }
-
-            if (is_other_object(self_destruct_attack.object, 0) != 0)
+            if (is_other_object(self_destruct_attack.get(), 0) != 0)
             {
                 if (g_battle->status->phase > 4 || character_flags(record) & 0x2D)
                 {

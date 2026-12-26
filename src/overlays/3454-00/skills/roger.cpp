@@ -31,7 +31,6 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 class BattleActor;
 class BattleEffect;
 class LibTransform;
@@ -113,17 +112,8 @@ void record_roger_damage_dealt(BattleRogerActor* self, void* target, s32 unused,
 {
     if (self->action == 8 && is_ignored == 0)
     {
-        if (hp_damage <= 0)
+        if (!(hp_damage <= 0) || mp_damage > 0)
         {
-            if (mp_damage > 0)
-            {
-                goto block_5;
-            }
-        }
-        else
-        {
-        block_5:
-
             if (!battle_actor_is_down((BattleActor*)target) && !get_actor_disable_flags((BattleActor*)target) &&
                 !(battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)self) < 2.3561945f) &&
                 !get_actor_disable_flags((BattleActor*)target) && g_battle->status->phase < 5)
@@ -133,7 +123,7 @@ void record_roger_damage_dealt(BattleRogerActor* self, void* target, s32 unused,
         }
     }
 
-    record_failed_player_hit(self, (Battle286650Object*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_failed_player_hit(self, (BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /**
@@ -442,17 +432,8 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
     {
         s32 state = new_state & 0xFF;
 
-        if ((u32)(state - 6) > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x55:
@@ -480,7 +461,7 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
                     self->sequencer = 0;
                 }
 
-                Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+                BattleEffect* effect = self->ability_effect.object;
 
                 if (effect != 0)
                 {
@@ -488,14 +469,11 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
 
                     if (is_loaded)
                     {
-                        effect->unk3a9 = 1;
-                        effect->unk360 = 0x3D124925;
+                        effect->is_fading = 1;
+                        effect->fade_rate = 0.035714287f;
                     }
 
-                    self->ability_effect.object = 0;
-                    self->ability_effect.pool = -1;
-                    self->ability_effect.slot = -1;
-                    self->ability_effect.serial = -1;
+                    self->ability_effect.clear();
                 }
 
                 break;
@@ -524,23 +502,19 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
 
     if ((previous_state & 0xFF) == 5)
     {
-        Battle2BF720Object2* attack_effect = self->attack_effect;
+        BattleEffect* attack_effect = self->attack_effect.object;
 
         if (attack_effect != 0)
         {
-            bool is_loaded2 = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack_effect_pool, self->attack_effect_slot,
-                                                      self->attack_effect_serial);
+            bool is_loaded2 = self->attack_effect.is_registered();
 
             if (is_loaded2)
             {
-                attack_effect->unk3a9 = 1;
-                attack_effect->unk360 = 0x3D124925;
+                attack_effect->is_fading = 1;
+                attack_effect->fade_rate = 0.035714287f;
             }
 
-            self->attack_effect = 0;
-            self->attack_effect_pool = -1;
-            self->attack_effect_slot = -1;
-            self->attack_effect_serial = -1;
+            self->attack_effect.clear();
         }
     }
 

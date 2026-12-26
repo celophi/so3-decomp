@@ -12,7 +12,6 @@ struct Battle244780Object2;
 struct Battle244780Object3;
 struct Battle244930Object;
 class Battle244930Object2;
-struct Battle244A00Object;
 struct Battle244A00Object3;
 struct Battle244BB0Object2;
 struct Battle244BB0Object4;
@@ -38,8 +37,6 @@ struct Battle247670Object3;
 struct Battle247A00Object;
 struct Battle247A00Object2;
 struct Battle247A00Object3;
-struct Battle247B30Object2;
-struct Battle247B30Object4;
 struct Battle2484F0Object;
 struct Battle2485E0Object;
 struct Battle2485E0Object2;
@@ -61,7 +58,6 @@ struct Battle24CBA0Object;
 struct Battle24CBA0Object2;
 struct Battle24CE20Object3;
 struct Battle24CE20Object4;
-struct Battle24D4E0Object;
 struct Battle24D4E0Object2;
 struct Battle24D7A0Object;
 struct Battle24D7A0Object2;
@@ -70,9 +66,6 @@ struct Battle24D940Object4;
 struct Battle24DBF0Object;
 struct Battle24DBF0Object3;
 struct Battle24E280Object2;
-struct Battle24E280Object3;
-struct Battle24E280Object5;
-struct Battle24EB80Actor;
 struct Battle24EB80Object;
 struct Battle265660Object2;
 struct Battle265660Object3;
@@ -335,9 +328,9 @@ struct Battle244A00Object3
     u8 unk14[0xC];
     FieldVec4A unk20;
     FieldVec4A unk30;
-    Battle244A00Object* unk40;
+    LibCamera* unk40;
 
-    Battle244A00Object* get_unk40() const
+    LibCamera* get_unk40() const
     {
     return unk40;
     }
@@ -349,33 +342,6 @@ struct Battle244A00Object3
     u8 unk54[0x4];
     s32 unk58;
     s8 unk5c;
-};
-
-struct Battle244A00Object
-{
-    u8 unk00[0x25C];
-    s32 unk25c;
-    u8 unk260[0x10];
-    s32 unk270;
-    u8 unk274[0x4];
-    float unk278;
-    u8 unk27c[0x4];
-    float unk280;
-    float unk284;
-    u8 unk288[0x8];
-    float unk290;
-    float unk294;
-    float unk298;
-    float unk29c;
-    float unk2a0;
-    float unk2a4;
-    float unk2a8;
-    float unk2ac;
-    u8 unk2b0[0x118];
-    s32 unk3c8;
-    s32 unk3cc;
-    u8 unk3d0[0x2];
-    s8 unk3d2;
 };
 
 struct Battle244A00Object2
@@ -411,17 +377,17 @@ s32 func_00100AC0(u32 value0, s32 value1);
  * @param far_plane Far plane distance.
  * @param far_scale Far plane scale.
  */
-static inline void set_viewport(Battle244A00Object* target, float x, float y, float near_plane, float near_scale, float width, float height, float far_plane,
+static inline void set_viewport(LibCamera* target, float x, float y, float near_plane, float near_scale, float width, float height, float far_plane,
                                 float far_scale)
 {
-    target->unk290 = x;
-    target->unk294 = y;
-    target->unk298 = near_plane;
-    target->unk29c = near_scale;
-    target->unk2a0 = width;
-    target->unk2a4 = height;
-    target->unk2a8 = far_plane;
-    target->unk2ac = far_scale;
+    target->screen_min.x = x;
+    target->screen_min.y = y;
+    target->screen_min.z = near_plane;
+    target->screen_min.w = near_scale;
+    target->screen_max.x = width;
+    target->screen_max.y = height;
+    target->screen_max.z = far_plane;
+    target->screen_max.w = far_scale;
 }
 
 /**
@@ -441,11 +407,11 @@ s32 construct_camera_element(Battle244A00Object3* self, void* display)
     self->unk0f = 0;
     self->unk10 = 0;
     self->unk00 = (s32)D_15E840;
-    Battle244A00Object* camera = (Battle244A00Object*)func_00100AC0(0x880, 0);
+    LibCamera* camera = (LibCamera*)func_00100AC0(0x880, 0);
 
     if (camera != 0)
     {
-        camera = (Battle244A00Object*)func_004E29E0(camera, display);
+        camera = (LibCamera*)func_004E29E0(camera, display);
     }
 
     clear_vector((LibVector4*)&self->unk20);
@@ -458,24 +424,24 @@ s32 construct_camera_element(Battle244A00Object3* self, void* display)
     self->unk5c = 0;
     set_viewport(camera, ((Battle244A00Object2*)g_battle)->unk1c, ((Battle244A00Object2*)g_battle)->unk20, 70.0f, 1.0f, ((Battle244A00Object2*)g_battle)->unk24,
                  ((Battle244A00Object2*)g_battle)->unk28, 50000.0f, 1.0f);
-    camera->unk3c8 = 100;
-    camera->unk3cc = 0xFFEE6B;
-    camera->unk3d2 = 1;
-    camera->unk280 = 2048.0f;
-    camera->unk284 = 2048.0f;
+    camera->far_plane_z = 100;
+    camera->near_plane_z = 0xFFEE6B;
+    camera->near_from_projection = 1;
+    camera->centre_x = 2048.0f;
+    camera->centre_y = 2048.0f;
 
     if (((Battle244A00Object2*)g_battle)->unk68->unk08 & 1)
     {
-        camera->unk278 = 1.7777778f * ((Battle244A00Object2*)g_battle)->get_unk40() / 1.3333334f;
-        camera->unk25c = 0x3F8E6583;
+        camera->pixel_aspect = 1.7777778f * ((Battle244A00Object2*)g_battle)->get_unk40() / 1.3333334f;
+        camera->horizontal_fov = 1.1124729f;
     }
     else
     {
-        camera->unk278 = ((Battle244A00Object2*)g_battle)->unk40;
-        camera->unk25c = 0x3F5F66F3;
+        camera->pixel_aspect = ((Battle244A00Object2*)g_battle)->unk40;
+        camera->horizontal_fov = 0.87266463f;
     }
 
-    camera->unk270 = 0x3ECCCCCD;
+    camera->centre_depth_scale = 0.4f;
     self->unk40 = camera;
     return (s32)self;
 }

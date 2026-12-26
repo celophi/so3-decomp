@@ -12,15 +12,10 @@
 #include "overlays/3454-00/magic/item_effect_list.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle391CC0Object;
 class BattleActor;
 
 struct Battle243E00Object2;
-struct Battle294F80Object3;
-class Battle294F80Object4;
 class Battle3915D0Object4;
-struct Battle3C9A30Object2;
-
 extern u8 D_3E41E0[];
 
 class Battle3915D0Object
@@ -338,7 +333,7 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
             speed_settings.w = 0.0f;
         }
 
-        set_flight_homing((Battle3C9A30Object*)&soul->unk220, 2, (Battle3C9A30Object2*)&turn_settings, 1000.0f);
+        set_flight_homing((Battle3C9A30Object*)&soul->unk220, 2, &turn_settings, 1000.0f);
         soul->unk220 = speed_settings;
         bool has_failed = 1;
 
@@ -353,7 +348,7 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
                 soul->unkd0 = 2;
                 soul->unkd4 = slot;
                 has_failed = 0;
-                self->souls[self->soul_count].soul = (Battle391CC0Object*)soul;
+                self->souls[self->soul_count].soul = (BattleGeneralFlightModel*)soul;
                 self->souls[self->soul_count].pool = 2;
                 self->souls[self->soul_count].slot = slot;
                 self->souls[self->soul_count].serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
@@ -402,7 +397,7 @@ void BattleDarkCircleEffect::update()
 
                 if (actor != 0 && target_side == (battle_get_side((BattleActor*)actor, unk338) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, (BattleActor*)actor, 1000.0f) &&
-                    try_dark_circle_defeat((Battle294F80Object3*)actor, (Battle294F80Object4*)caster) != 0)
+                    try_dark_circle_defeat((BattleActor*)actor, (BattleActor*)caster) != 0)
                 {
                     create_dark_circle_soul(this, (Battle3915D0Object4*)actor);
                     show_item_result(g_battle->app->item_effects, 0x164, (BattleActor*)actor, 0, 1, 0);

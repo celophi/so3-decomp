@@ -175,7 +175,6 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
         {
             switch (effect)
             {
-
             case 0x1:
             case 0x21:
             case 0x2:

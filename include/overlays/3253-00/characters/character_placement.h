@@ -4,10 +4,10 @@
 #include "types.h"
 
 struct Battle2A8B40Object6;
-struct Battle2A8B40Object7;
+class FieldVec4A;
 struct Battle2A8B40Object8;
-struct Battle2A91D0Object4;
-struct Battle2A91D0Object6;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle2A91D0Object7;
 struct Battle2A9520Object5;
 struct Battle2A9F80Object3;
@@ -23,7 +23,7 @@ class BattleActor;
  * @param velocity Movement to change.
  * @return 1 if a free movement was found, otherwise 0.
  */
-s32 push_out_of_contact(Battle2A8B40Object6* self, Battle2A8B40Object7* origin, Battle2A8B40Object8* velocity);
+s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8B40Object8* velocity);
 
 /**
  * @brief Look left and right of a blocked direction for one that is free.
@@ -36,7 +36,7 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, Battle2A8B40Object7* origin, 
  * @param hits Receives the actors that are touched.
  * @return 1 if a free direction was found, otherwise 0.
  */
-s32 find_way_around(BattleActor* self, s32 shape, s32 obstacle, Battle2A91D0Object4* position, Battle2A8B40Object8* movement, Battle2A91D0Object6* slide_out, Battle2A91D0Object7* hits);
+s32 find_way_around(BattleActor* self, s32 shape, s32 obstacle, FieldVec4A* position, Battle2A8B40Object8* movement, FieldVec4A* slide_out, Battle2A91D0Object7* hits);
 
 /**
  * @brief Test the movement stored in an actor against the ground, the other actors and the limits of the stage.

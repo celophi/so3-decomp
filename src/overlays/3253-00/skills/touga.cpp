@@ -187,7 +187,7 @@ void update_touga_skill(BattleNelActor* self)
             BattleActor* target = self->target;
             FieldVec4A goal = target->position;
             goal.y -= 0.65f * target->height;
-            turn_direction_by_yaw_pitch(&hand_position, &goal, (Battle3AE190Object*)&direction, 0.0f, 1.0471976f);
+            turn_direction_by_yaw_pitch(&hand_position, &goal, (FieldVec4A*)&direction, 0.0f, 1.0471976f);
             FieldVec4A zero;
             clear_vector((LibVector4*)&zero);
             float angle = battle_get_angle_between(&zero, &direction, 0) - 0.2617994f;
@@ -217,7 +217,7 @@ void update_touga_skill(BattleNelActor* self)
                     kunai_direction.x = sine_cosine.z;
                     kunai_direction.z = sine_cosine.w;
                     func_004EA000(&kunai_direction);
-                    turn_direction_by_yaw_pitch(&hand_position, &goal, (Battle3AE190Object*)&kunai_direction, 0.0f, 0.5235988f);
+                    turn_direction_by_yaw_pitch(&hand_position, &goal, (FieldVec4A*)&kunai_direction, 0.0f, 0.5235988f);
                     FieldVec4A angles;
                     clear_vector((LibVector4*)&angles);
                     func_004E9850(&angles, &kunai_direction, 0.0f);

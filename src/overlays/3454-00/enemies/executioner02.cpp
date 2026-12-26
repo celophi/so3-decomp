@@ -19,7 +19,6 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -260,23 +259,6 @@ struct Battle345080Object5
 
 extern Battle345080Object5 D_3E1E84[];
 
-struct Battle345080Object6
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x4];
-    s32 unk58;
-    u8 unk5c[0x234];
-    u8 unk290[172];
-    s32 unk33c;
-    u8 unk340[0x4];
-    Battle345080Object7* unk344;
-    u8 unk348[0x4];
-    s32 unk34c;
-    u8 unk350[0x5A];
-    s8 unk3aa;
-};
-
 struct Battle345080Object7
 {
     s32 unk00;
@@ -338,27 +320,27 @@ void BattleExecutioner02Actor::update_attack()
                 forward.y += origin->y;
                 forward.z += origin->z;
                 forward.w = origin->w;
-                Battle345080Object6* attack =
-                    (Battle345080Object6*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1E70, (s32)4, (Battle27BF90Object7*)&forward,
+                BattleGeneralAttack* attack =
+                    (BattleGeneralAttack*)(s32)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E1E70, (s32)4, (Battle27BF90Object7*)&forward,
                                                                           (Battle27BF90Object8*)&rotation, (s32)0, (Battle27BF90Object9*)0, (float)30.0f);
 
                 if (attack != 0)
                 {
-                    attack->unk3aa = 1;
-                    attack->unk33c = func_00473390(attack->unk50, D_3E3860);
+                    attack->shape_follows_node = 1;
+                    attack->shape_node = (void*)func_00473390(attack->model, D_3E3860);
 
                     if (i == 1)
                     {
-                        allocate_sound_slots((Battle3B5AC0Object2*)attack->unk290, 1);
-                        s32 result = resident_sound_play_at(g_sound, 0x1FB, (ResidentSoundEmitter*)((u32)attack->unk58), 0, 0, 0x7F, 0);
-                        Battle345080Object7* attack_sound = attack->unk344;
+                        allocate_sound_slots((Battle3B5AC0Object2*)&attack->unk290, 1);
+                        s32 result = resident_sound_play_at(g_sound, 0x1FB, (LibTransform*)((u32)(s32)attack->sound_emitter), 0, 0, 0x7F, 0);
+                        Battle345080Object7* attack_sound = (Battle345080Object7*)attack->sounds;
 
                         if (attack_sound != 0)
                         {
                             attack_sound->unk00 = result;
                         }
 
-                        attack->unk34c = 0x18;
+                        attack->sound_fade_time = 0x18;
                     }
                 }
 
@@ -382,23 +364,15 @@ void BattleExecutioner02Actor::update_attack()
             clear_vector((LibVector4*)&position);
             position.w = 1.0f;
             marker_effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1EC0, (Battle27BD10Object4*)&aim_position,
-                                                         (Battle27BD10Object5*)&position, (s32)0, (Battle27BD10Object6*)&marker_effect.slot, (float)0.0f);
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1EC0, &aim_position,
+                                                         &position, (s32)0, (Battle27BD10Object6*)&marker_effect.slot, (float)0.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, marker_effect.pool, marker_effect.slot, marker_effect.serial) == 0)
-            {
-                marker_effect.slot = -1;
-                marker_effect.serial = -1;
-                marker_effect.pool = -1;
-                marker_effect.object = 0;
-            }
-
-            void* effect = marker_effect.object;
+            void* effect = marker_effect.get();
 
             if (is_other_object(effect, 0) != 0)
             {
                 loop_motion_section((BattleActor*)effect, 1, 1, 1, 0);
-                sound_handles[0] = resident_sound_play_at(g_sound, 0x232, (ResidentSoundEmitter*)((u32)((s32)sound_emitter)), 0, 0, 80, 0);
+                sound_handles[0] = resident_sound_play_at(g_sound, 0x232, (LibTransform*)((u32)((s32)sound_emitter)), 0, 0, 80, 0);
             }
 
             action_step++;
@@ -408,7 +382,7 @@ void BattleExecutioner02Actor::update_attack()
 
             if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
             {
-                sound_handles[1] = resident_sound_play_at(g_sound, 0x1EE, (ResidentSoundEmitter*)((u32)((s32)sound_emitter)), 0, 0, 100, 0);
+                sound_handles[1] = resident_sound_play_at(g_sound, 0x1EE, (LibTransform*)((u32)((s32)sound_emitter)), 0, 0, 100, 0);
                 action_timer = 0.0f;
                 action_step++;
             }

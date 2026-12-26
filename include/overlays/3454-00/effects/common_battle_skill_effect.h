@@ -7,8 +7,8 @@
 
 class BattleActor;
 class BattleEnemyActor;
-struct Battle3BEB80Object;
-struct Battle3BF4A0Object3;
+class BattleCommonSkillEffect;
+class BattleCommonSkillEffect;
 struct Battle3BF890Object3;
 
 /** Battle object with vtable D_16FDC0 in main data. */
@@ -44,7 +44,7 @@ public:
     u8 unk464[0xC];
 };
 
-void burst_common_skill_sparks(Battle3BEB80Object* self);
+void burst_common_skill_sparks(BattleCommonSkillEffect* self);
 
 /**
  * @brief Start the object that falls from high above the actor, with a small random drift.
@@ -52,7 +52,7 @@ void burst_common_skill_sparks(Battle3BEB80Object* self);
  * @param actor Actor whose skill it is.
  * @return One if the effect was started.
  */
-s32 start_common_skill_effect(Battle3BF4A0Object3* self, BattleActor* actor);
+s32 start_common_skill_effect(BattleCommonSkillEffect* self, BattleActor* actor);
 
 /**
  * @brief Start the item that an enemy drops, thrown in a random direction.

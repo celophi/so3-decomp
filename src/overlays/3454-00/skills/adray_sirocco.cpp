@@ -25,7 +25,6 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
@@ -37,7 +36,6 @@ struct Battle2EFD20Object4;
 class Battle2F00B0Object3;
 struct Battle2F00B0Object8;
 class Battle2F0510Object;
-struct Battle2F09F0Object3;
 class Battle2F0E00Object;
 struct Battle2F1420Object3;
 struct Battle2F1420Object4;
@@ -149,17 +147,17 @@ void update_adray_sirocco(BattleAdrayActor* self)
             set_attack_window_down_chance((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0xFF);
             set_attack_window_knockback((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 30.0f, 40.0f);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, last_window, 0x17A);
-            self->skill_effect_pool = settings.unk3a;
-            self->skill_effect_slot = settings.unk38;
-            self->skill_effect_serial = settings.unk3c;
+            self->skill_effect.pool = settings.unk3a;
+            self->skill_effect.slot = settings.unk38;
+            self->skill_effect.serial = settings.unk3c;
         }
 
-        self->skill_effect = attack;
+        self->skill_effect.object = attack;
         break;
     case 1:
         if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 191.0f))
         {
-            BattleGeneralAttack* moved_attack = self->skill_effect;
+            BattleGeneralAttack* moved_attack = self->skill_effect.object;
 
             if (moved_attack != 0)
             {
@@ -178,7 +176,7 @@ void update_adray_sirocco(BattleAdrayActor* self)
     case 2:
         if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 268.0f))
         {
-            BattleGeneralAttack* running_attack = self->skill_effect;
+            BattleGeneralAttack* running_attack = self->skill_effect.object;
 
             if (running_attack != 0)
             {
@@ -194,7 +192,7 @@ void update_adray_sirocco(BattleAdrayActor* self)
         if (battle_part_is_finished((BattlePartSet*)self->part_set.parts))
         {
             self->ability_active = 0;
-            self->skill_effect = 0;
+            self->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
             void* finished_sequencer = self->sequencer;
 

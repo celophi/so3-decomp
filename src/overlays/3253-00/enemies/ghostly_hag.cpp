@@ -20,18 +20,13 @@
 class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle270480Object4;
-struct Battle33DF60Object20;
-struct Battle33DF60Object21;
 struct Battle33DF60Object26;
-struct Battle33DF60Object28;
-
 extern float D_3DE020[];
 extern const char D_3E76E0[];
 extern u8 D_3E5C40[];
@@ -42,7 +37,7 @@ extern u8 D_3E76D8[];
 struct Battle33DF60Effect
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x230];
     u8 unk290[0xA4];
     s32 unk334;
@@ -157,27 +152,9 @@ public:
     float unkbc;
 };
 
-struct Battle33DF60Object20
-{
-    u8 unk00[0x78];
-    Battle33DF60Object21* unk78[1];
-};
-
-struct Battle33DF60Object21
-{
-    u8 unk00[0xB84];
-    Battle33DF60Object28* unkb84;
-};
-
-struct Battle33DF60Object28
-{
-    u8 unk00[0x2];
-    s16 unk02;
-};
-
 float func_004E8EE0(void* object0, const void* object1);
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /** @brief Run skill 1: let four balls appear and send each at a random opponent. */
 void BattleGhostlyHagActor::update_skill_1()
@@ -237,7 +214,7 @@ void BattleGhostlyHagActor::update_skill_1()
                 func_004E8EE0(&rotation, angles);
                 vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)self->unk90);
                 self->unk2fa4[i].unk0c = (Battle33DF60Effect*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)D_3E5C50, 500.0f,
-                                                                                         (Battle27B490Object7*)&joint_position, (Battle27B490Object8*)&rotation,
+                                                                                         (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
                                                                                          &color, (Battle27B490Object9*)&self->unk2fa4[i]);
 
                 if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa4[i].unk08, self->unk2fa4[i].unk00,
@@ -252,7 +229,7 @@ void BattleGhostlyHagActor::update_skill_1()
                 if (is_other_object(self->unk2fa4[i].unk0c, 0) != 0)
                 {
                     self->unk2fa4[i].unk0c->unk4f8 = 0;
-                    set_model_render_mode((Battle270480Object4*)self->unk2fa4[i].unk0c, 2);
+                    set_model_render_mode((BattleModelObject*)self->unk2fa4[i].unk0c, 2);
                     battle_effect_body_set_color((Battle270810Object6*)self->unk2fa4[i].unk0c, &color);
                     Battle33DF60Effect* effect = self->unk2fa4[i].unk0c;
                     effect->unk4e8 = 30.0f;
@@ -306,7 +283,7 @@ void BattleGhostlyHagActor::update_skill_1()
 
         if ((s32)battle_get_part_frame((BattlePartSet*)self->unk1f0) % 10 == 0)
         {
-            resident_sound_play_at(g_sound, 0x168, (ResidentSoundEmitter*)(func_004A0B70(self->unk50, D_3E76D8)), 0, 0, 70, -0x1388);
+            resident_sound_play_at(g_sound, 0x168, (LibTransform*)(func_004A0B70(self->unk50, D_3E76D8)), 0, 0, 70, -0x1388);
         }
 
         break;
@@ -324,15 +301,15 @@ void BattleGhostlyHagActor::update_skill_1()
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < start))
         {
             BattleState* world = g_battle;
-            Battle33DF60Object20* pool = (Battle33DF60Object20*)world->app->characters;
+            BattleCharacterManager* pool = (BattleCharacterManager*)world->app->characters;
             u32 count = 0;
             s32 side = (read_character_flags(self->unkb84) & 0x10) == 0 ? 0 : 1;
 
             for (s32 j = 0; j < 11; j++)
             {
-                Battle33DF60Object21* member = pool->unk78[j];
+                BattleActor* member = pool->actors[j];
 
-                if (member != 0 && side == member->unkb84->unk02 && !battle_actor_is_down((BattleActor*)member) &&
+                if (member != 0 && side == member->record->stat_limit_type && !battle_actor_is_down((BattleActor*)member) &&
                     !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     candidates[count++] = (s32)member;
@@ -372,7 +349,7 @@ void BattleGhostlyHagActor::update_skill_1()
         }
         else if ((s32)battle_get_part_frame((BattlePartSet*)self->unk1f0) % 10 == 0)
         {
-            resident_sound_play_at(g_sound, 0x168, (ResidentSoundEmitter*)(func_004A0B70(self->unk50, D_3E76D8)), 0, 0, 70, -0x1388);
+            resident_sound_play_at(g_sound, 0x168, (LibTransform*)(func_004A0B70(self->unk50, D_3E76D8)), 0, 0, 70, -0x1388);
         }
 
         break;

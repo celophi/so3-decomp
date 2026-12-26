@@ -9,7 +9,6 @@
 struct Battle2087D0Object2;
 struct Battle2089F0Object6;
 class Battle208EB0Object;
-struct Battle209260Object10;
 struct Battle209260Object8;
 
 extern float D_3DC0D0[];
@@ -351,7 +350,6 @@ void BattleGameOver::update()
 
         if (self->unke0 > 0 && !(self->unk100 <= 0.25f) && g_battle->status->phase <= 7)
         {
-
             if (self->unk10c < 1.0f)
             {
                 self->unk10c += 0.0008f;
@@ -478,12 +476,6 @@ struct Battle209260Object7
     u8 unk24[0xC];
 };
 
-struct Battle209260Object10
-{
-    u8 unk00[0x50];
-    s32 unk50;
-};
-
 struct Battle209260Object8Bits24
 {
     u8 bit0 : 4;
@@ -564,7 +556,7 @@ s32 set_up_game_over_screen(Battle209260Object6* self)
     self->unk12d = 0;
     self->unk11c = 0;
     self->unk120 = 0;
-    ((Battle209260Object10*)g_battle->app->camera)->unk50 = 0x3E23D70A;
+    g_battle->app->camera->display_scale = 0.16f;
     self->unk10c = 0x3E23D70A;
     s32 victory_motion = g_battle->unk2f;
 

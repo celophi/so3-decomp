@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_object.h"
@@ -27,20 +28,14 @@ public:
 
     virtual void update_ability();
 
-    BattleGeneralAttack* skill_effect;
-    s16 skill_effect_slot;
-    s16 skill_effect_pool;
-    s32 skill_effect_serial;
+    BattleEffectHandle<BattleGeneralAttack> skill_effect;
     BattleEffectHandle<BattleEffect> chaos_tide_effect;
     s32 unk2ed8;
     u8 unk2edc[0x8];
     s32 unk2ee4;
     u8 unk2ee8[0x8];
     BattleEffectHandle<BattleEffect> charge_effect;
-    Battle2F13A0Object* shot;
-    s16 shot_slot;
-    s16 shot_pool;
-    s32 shot_serial;
+    BattleEffectHandle<Battle2F13A0Object> shot;
     BattleEffectHandle<BattleEffect> titan_fist_effect;
     BattleEffectHandle<BattleEffect> sea_gate_effect;
     BattleEffectHandle<BattleEffect> emotion_torrent_effect;

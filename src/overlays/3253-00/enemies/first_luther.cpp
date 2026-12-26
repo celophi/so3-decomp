@@ -103,15 +103,7 @@ void update_first_luther_attack(BattleFirstLutherActor* self, s32 unused)
             self, (Battle27BF90Object6*)record, 4, (Battle27BF90Object7*)&self->position, (Battle27BF90Object8*)&self->rotation, (s32)self->model,
             (Battle27BF90Object9*)&self->attack.slot, 30.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-        {
-            self->attack.slot = -1;
-            self->attack.serial = -1;
-            self->attack.pool = -1;
-            self->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = self->attack.object;
+        BattleGeneralAttack* attack = self->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -128,15 +120,7 @@ void update_first_luther_attack(BattleFirstLutherActor* self, s32 unused)
 
         if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < (float)(u32)timing->start_frame))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) == 0)
-            {
-                self->attack.slot = -1;
-                self->attack.serial = -1;
-                self->attack.pool = -1;
-                self->attack.object = 0;
-            }
-
-            if (is_other_object(self->attack.object, 0) != 0)
+            if (is_other_object(self->attack.get(), 0) != 0)
             {
                 if (self->action == 0)
                 {

@@ -162,7 +162,7 @@ void complete_noise_filter(void* self)
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 

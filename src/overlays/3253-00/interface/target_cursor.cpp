@@ -8,7 +8,6 @@
 class BattleActor;
 
 struct Battle25C070Object;
-struct Battle25DFE0Object10;
 struct Battle25DFE0Object11;
 struct Battle25DFE0Object4;
 struct Battle25DFE0Object5;
@@ -27,24 +26,6 @@ struct Battle25C070Position
 {
     float unk00;
     float unk04;
-};
-
-struct Battle25C070Gauge
-{
-    u8 unk00[0x30];
-    float unk30;
-};
-
-struct Battle25C070Actor
-{
-    u8 unk00[0x2C];
-    float unk2c;
-    u8 unk30[0xC];
-    float unk3c;
-    u8 unk40[0xC];
-    float unk4c;
-    u8 unk50[0xB34];
-    Battle25C070Gauge* unkb84;
 };
 
 struct Battle25C070Colors
@@ -67,7 +48,7 @@ struct Battle25C070Object
     s8 unkbc[3];
     u8 unkbf;
     u8 unkc0[0x28];
-    Battle25C070Actor* unke8;
+    BattleActor* unke8;
     u8 unkec[0x4];
     Battle25C070Position unkf0;
     u8 unkf8[0x8];
@@ -90,17 +71,6 @@ struct Battle25C070Object
     float unk184;
     u8 unk188;
     u8 unk185[0xB];
-};
-
-struct Battle25C070Texture
-{
-    u8 unk00[0x2];
-    u8 unk02;
-    u8 unk03[0x51];
-    u16 palette_page;
-    u16 palette_block;
-    u8 unk58[0x2C];
-    BattleData_68_8c* unk84;
 };
 
 struct Battle25C070Vertex
@@ -129,19 +99,6 @@ struct Battle25C070Shadow
     s64 unk20;
     s64 unk28;
     s64 unk30;
-    s64 unk38;
-};
-
-struct Battle25C070Sprite
-{
-    s64 unk00;
-    s64 unk08;
-    s64 unk10;
-    u32 unk18;
-    float unk1c;
-    float unk20[2];
-    s64 unk28;
-    float unk30[2];
     s64 unk38;
 };
 
@@ -272,8 +229,8 @@ void draw_target_cursor(Battle25C070Object* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     func_001225D0(buffer, g_normal_blend_alpha[0]);
-    u16 page = ((Battle25C070Texture*)g_battle->status)->palette_page;
-    u16 block = ((Battle25C070Texture*)g_battle->status)->palette_block;
+    u16 page = ((BattleStatus*)g_battle->status)->image_address;
+    u16 block = ((BattleStatus*)g_battle->status)->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), block);
     resident_packet_set_tex0_2(reinterpret_cast<ResidentPacket*>(buffer), (s64)page | 0x626C20000LL | (s64)block << 37);
     Battle25C070Position* position = &self->unk100;
@@ -283,7 +240,7 @@ void draw_target_cursor(Battle25C070Object* self)
     float ticks = g_battle->frame_ticks;
     s32 step = ticks;
 
-    if (((Battle25C070Texture*)g_battle->status)->unk02 & 0x29)
+    if (((BattleStatus*)g_battle->status)->pause_flags & 0x29)
     {
         step = 0;
     }
@@ -295,8 +252,8 @@ void draw_target_cursor(Battle25C070Object* self)
         self->unk174 = 0.0f;
     }
 
-    if (!battle_actor_is_down((BattleActor*)self->unke8) && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->unk4c <= 0.0f) &&
-        !(self->unke8->unk2c <= 0.0f) && !(self->unke8->unk3c <= 0.0f))
+    if (!battle_actor_is_down((BattleActor*)self->unke8) && self->unk188 == 0 && !(alpha <= 0.0f) && !(self->unke8->scale.w <= 0.0f) &&
+        !(self->unke8->unk20.w <= 0.0f) && !(self->unke8->color_factor.w <= 0.0f))
     {
         Battle25C070GaugePacket* packet = (Battle25C070GaugePacket*)func_001231C0(buffer, (s32)0xB);
 
@@ -333,7 +290,7 @@ void draw_target_cursor(Battle25C070Object* self)
         packet->strip.unk08 = self->unk128;
         table = D_3DCC10;
         s32 row = 0;
-        float amount = 0.0625f * self->unke8->unkb84->unk30;
+        float amount = 0.0625f * self->unke8->record->scaled_fury;
         float brightness;
         width = 44.0f * amount / 100.0f;
 
@@ -474,7 +431,7 @@ void draw_target_cursor(Battle25C070Object* self)
         }
 
         func_00123130(buffer, ((void*)strip));
-        Battle25C070Sprite* sprite = (Battle25C070Sprite*)func_001231C0(buffer, (s32)3);
+        BattleBonusSprite* sprite = (BattleBonusSprite*)func_001231C0(buffer, (s32)3);
         sprite->unk00 = self->unk140;
         sprite->unk08 = self->unk148;
         sprite->unk10 = 0x256;
@@ -488,7 +445,7 @@ void draw_target_cursor(Battle25C070Object* self)
         float* uv2 = (float*)((s64*)sprite + 6);
         set_uv(uv2, image->uv_end);
         sprite->unk38 = pack_position_25C070((float)left + (float)(u32)image->width * scale_x, (float)top + (float)(u32)image->height / 2.0f * scale_y);
-        Battle25C070Sprite* next = sprite;
+        BattleBonusSprite* next = sprite;
         next++;
         func_00123130(buffer, ((void*)next));
     }
@@ -507,24 +464,6 @@ struct N59Receiver78_0025DFE0
     void* vtable;
     u8 pad14[0x64];
     u32 unk78;
-};
-
-struct Battle25DFE0Object
-{
-    u8 unk00[0x4];
-    Battle25DFE0Object5* unk04;
-    u8 unk08[0x10];
-    s32 unk18;
-    u8 unk1c[0x3C];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle25DFE0Object10* unk68;
-};
-
-struct Battle25DFE0Object10
-{
-    u8 unk00[0x2];
-    u8 unk02;
 };
 
 struct Battle25DFE0Object9
@@ -605,7 +544,7 @@ static inline u8 get_setting(Battle25DFE0Object5* settings)
  */
 static inline void project_point(FieldVec4A& screen, const FieldVec4A& point)
 {
-    vu0_load_matrix((void*)(((Battle25DFE0Object*)g_battle)->unk18 + 0x120));
+    vu0_load_matrix((void*)((s32)((BattleState*)g_battle)->app + 0x120));
     vu0_start_microprogram_vf5(&point);
     vu0_wait_microprogram();
     vu0_read_vf6(&screen);
@@ -620,17 +559,17 @@ void BattleTargetCursor::update()
     FieldVec4A owner_screen;
     FieldVec4A screen;
     FieldVec4A position;
-    float ticks = ((Battle25DFE0Object*)g_battle)->unk58;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
     u8 frames = (u32)ticks;
 
     for (s32 i = 0; i < 2; i++)
     {
-        if (self->unke0[i] != 0 && (((Battle25DFE0Object*)g_battle)->unk68->unk02 & 0x29))
+        if (self->unke0[i] != 0 && (((BattleState*)g_battle)->status->pause_flags & 0x29))
         {
             continue;
         }
 
-        if (i == 1 && get_setting(((Battle25DFE0Object*)g_battle)->unk04) > 2)
+        if (i == 1 && get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) > 2)
         {
             continue;
         }
@@ -643,7 +582,7 @@ void BattleTargetCursor::update()
             {
                 u8 kind = self->unke4->unk55e;
 
-                if (get_setting(((Battle25DFE0Object*)g_battle)->unk04) == 0 || get_setting(((Battle25DFE0Object*)g_battle)->unk04) == 1)
+                if (get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 0 || get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 1)
                 {
                     self->unke0[i]++;
                 }
@@ -703,7 +642,7 @@ void BattleTargetCursor::update()
                     self->unke0[0]++;
                 }
             }
-            else if (get_setting(((Battle25DFE0Object*)g_battle)->unk04) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
+            else if (get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) == 2 && self->unke4->unk55e != 0 && self->unke4->unk55e != 4)
             {
                 self->unke0[1]++;
             }
@@ -823,7 +762,7 @@ BattleTargetCursor::BattleTargetCursor()
     gauge_opacity = 0;
     unk17c = 0;
 
-    if (!(get_setting(((Battle25DFE0Object*)g_battle)->unk04) < 3))
+    if (!(get_setting((Battle25DFE0Object5*)((BattleState*)g_battle)->settings) < 3))
     {
         hides_gauge = 1;
     }

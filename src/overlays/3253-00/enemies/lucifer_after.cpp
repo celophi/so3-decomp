@@ -36,7 +36,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -45,13 +45,9 @@ struct IndexedRecordTableOwnertext_003C1A40;
 struct Battle2440D0Object3;
 struct Battle24FE90Object;
 struct Battle24FFF0Object;
-struct Battle270480Object4;
 struct Battle27B490Object5;
 struct Battle27B490Object6;
-struct Battle27B490Object7;
-struct Battle27B490Object8;
 struct Battle3100F0Object2;
-struct Battle310730Object;
 struct Battle310730Object7;
 struct Battle310BD0Object7;
 class Battle311FD0Object4;
@@ -324,13 +320,7 @@ struct Battle310730Object7 : public BattleEnemyActor
     s32 unk2fa0;
     s32 unk2fa4;
     s32 unk2fa8;
-    Battle310730Object* unk2fac;
-};
-
-struct Battle310730Object
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
+    BattleGeneralAttack* unk2fac;
 };
 
 class Battle310730Object2
@@ -409,11 +399,11 @@ void shoot_luther_flights(Battle310730Object7* self)
         self->unk2fac = 0;
     }
 
-    Battle310730Object* attack = self->unk2fac;
+    BattleGeneralAttack* attack = self->unk2fac;
 
     if (is_other_object(attack, 0) != 0)
     {
-        Battle310730Object2* node = (Battle310730Object2*)lib_find_named_entry(attack->unk50, (char*)D_3E7138);
+        Battle310730Object2* node = (Battle310730Object2*)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E7138);
 
         if (node == 0)
         {
@@ -435,7 +425,7 @@ void shoot_luther_flights(Battle310730Object7* self)
         {
             rotation = self->rotation;
             BattleGeneralFlight* flight = (BattleGeneralFlight*)battle_enemy_create_flight(
-                (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (Battle27B490Object7*)&node_position, (Battle27B490Object8*)&rotation,
+                (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (FieldVec4A*)&node_position, (FieldVec4A*)&rotation,
                 (const FieldVec4A*)D_3E6D80, 0);
 
             if (flight != 0)
@@ -455,7 +445,7 @@ void shoot_luther_flights(Battle310730Object7* self)
             for (s32 i = 0; i < 3; i++)
             {
                 BattleGeneralFlight* flight = (BattleGeneralFlight*)battle_enemy_create_flight(
-                    (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (Battle27B490Object7*)&node_position, (Battle27B490Object8*)&rotation,
+                    (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (FieldVec4A*)&node_position, (FieldVec4A*)&rotation,
                     (const FieldVec4A*)D_3E6D80, 0);
 
                 if (flight != 0)
@@ -479,7 +469,7 @@ void shoot_luther_flights(Battle310730Object7* self)
             for (s32 i = 0; i < 3; i++)
             {
                 BattleGeneralFlight* flight = (BattleGeneralFlight*)battle_enemy_create_flight(
-                    (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (Battle27B490Object7*)&node_position, (Battle27B490Object8*)&rotation,
+                    (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (FieldVec4A*)&node_position, (FieldVec4A*)&rotation,
                     (const FieldVec4A*)D_3E6D80, 0);
 
                 if (flight != 0)
@@ -499,7 +489,7 @@ void shoot_luther_flights(Battle310730Object7* self)
             func_004E9500(&rotation, &turn);
             lib_normalize_quaternion((FieldVec4B*)&rotation);
             BattleGeneralFlight* flight = (BattleGeneralFlight*)battle_enemy_create_flight(
-                (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (Battle27B490Object7*)&node_position, (Battle27B490Object8*)&rotation,
+                (Battle27B490Object5*)self, (Battle27B490Object6*)D_3E6D60, 500.0f, (FieldVec4A*)&node_position, (FieldVec4A*)&rotation,
                 (const FieldVec4A*)D_3E6D80, 0);
 
             if (flight != 0)
@@ -611,15 +601,9 @@ struct Battle310BD0Object21
     u8 unk24[0xC];
 };
 
-struct Battle310BD0Part
-{
-    u8 unk00[0x6C];
-    u16 unk6a;
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 float func_004E8EE0(void* object0, const void* object1);
 
@@ -650,11 +634,11 @@ static inline void show_parts()
 
         do
         {
-            Battle310BD0Part* part = (Battle310BD0Part*)func_004A0B70(model, *name);
+            LibTransform* part = (LibTransform*)func_004A0B70(model, *name);
 
             if (part != 0)
             {
-                part->unk6a |= 1;
+                part->draw_flags |= 1;
             }
 
             name++;
@@ -674,11 +658,11 @@ static inline void hide_parts()
 
         do
         {
-            Battle310BD0Part* part = (Battle310BD0Part*)func_004A0B70(model, *name);
+            LibTransform* part = (LibTransform*)func_004A0B70(model, *name);
 
             if (part != 0)
             {
-                part->unk6a &= ~1;
+                part->draw_flags &= ~1;
             }
 
             name++;
@@ -778,7 +762,7 @@ void BattleLuciferAfterActor::update_skill_4()
                     node_position.z = body_node->unkbc;
                     node_position.w = 1.0f;
                     Battle310BD0Object8* effect = (Battle310BD0Object8*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6E48,
-                                                                                                  (Battle27BD10Object4*)&node_position, 0, 0, 0, 0.0f);
+                                                                                                  (FieldVec4A*)&node_position, 0, 0, 0, 0.0f);
 
                     if (effect != 0)
                     {
@@ -786,8 +770,8 @@ void BattleLuciferAfterActor::update_skill_4()
                         effect->unk70 = *effect_scale;
                     }
 
-                    set_model_render_mode((Battle270480Object4*)this, 2);
-                    set_model_render_mode((Battle270480Object4*)this->wings.object, 2);
+                    set_model_render_mode((BattleModelObject*)this, 2);
+                    set_model_render_mode((BattleModelObject*)this->wings.object, 2);
                     action_counter2++;
                 }
 
@@ -926,7 +910,7 @@ void BattleLuciferAfterActor::update_skill_4()
                 {
                     set_field_dimmed((BattleStage*)g_battle->app->stage_holder->stage, 0);
                     hide_parts();
-                    set_model_render_mode((Battle270480Object4*)this, 0);
+                    set_model_render_mode((BattleModelObject*)this, 0);
                     FieldVec4A full_color;
                     full_color = this->scale;
                     full_color.w = 1.0f;
@@ -935,7 +919,7 @@ void BattleLuciferAfterActor::update_skill_4()
 
                     if (is_other_object(this->wings.get(), 0) != 0)
                     {
-                        set_model_render_mode((Battle270480Object4*)this, 0);
+                        set_model_render_mode((BattleModelObject*)this, 0);
                         full_color = this->wings.object->scale;
                         full_color.w = 1.0f;
                         battle_effect_body_set_color((Battle270810Object6*)this->wings.object, &full_color);
@@ -1243,7 +1227,7 @@ void BattleLuciferAfterActor::update_skill_1()
                 float end_time = (float)(u32)end_frame;
                 add_attack_window((Battle3C8390Object2*)attack, 8, start_time, end_time);
                 set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)this->attack.object, 1, action_data->unk54);
-                unk2fe0 = (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, (char*)D_3E7190);
+                unk2fe0 = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, (char*)D_3E7190);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 start_effect_sequencer((BattleGeneralAttack*)(Battle3B3060Object3*)attack2, (void*)battle_get_indexed_entry(records, 0x3C), 0);
             }
@@ -1296,15 +1280,7 @@ void BattleLuciferAfterActor::update_cast()
     switch (action_step)
     {
     case 0:
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->wings.pool, this->wings.slot, this->wings.serial) == 0)
-        {
-            this->wings.slot = -1;
-            this->wings.serial = -1;
-            this->wings.pool = -1;
-            this->wings.object = 0;
-        }
-
-        BattleEffect* wings = this->wings.object;
+        BattleEffect* wings = this->wings.get();
 
         if (is_other_object(wings, 0) != 0)
         {
@@ -1317,15 +1293,7 @@ void BattleLuciferAfterActor::update_cast()
         action_step++;
         break;
     case 1:
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->wings.pool, this->wings.slot, this->wings.serial) == 0)
-        {
-            this->wings.slot = -1;
-            this->wings.serial = -1;
-            this->wings.pool = -1;
-            this->wings.object = 0;
-        }
-
-        BattleEffect* wings2 = this->wings.object;
+        BattleEffect* wings2 = this->wings.get();
 
         if (is_other_object(wings2, 0) != 0)
         {
@@ -1534,7 +1502,7 @@ struct Battle3137C0Object7
     };
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 s32 func_004A1120(void* object0, const char* name);
 
@@ -1647,13 +1615,7 @@ void BattleLuciferAfterActor::update()
     }
 }
 
-struct Battle313C80Object14
-{
-    u8 unk00[0x6C];
-    u16 unk6a;
-};
-
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Calm the wings, bring the field back and end the attack, the beams, the sound and the sequence when the state
@@ -1677,15 +1639,7 @@ void BattleLuciferAfterActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 0xC || old_state == 7 || old_state == 0xB)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->wings.pool, this->wings.slot, this->wings.serial) == 0)
-        {
-            this->wings.slot = -1;
-            this->wings.serial = -1;
-            this->wings.pool = -1;
-            this->wings.object = 0;
-        }
-
-        BattleEffect* wings = this->wings.object;
+        BattleEffect* wings = this->wings.get();
 
         if (is_other_object(wings, 0) != 0)
         {
@@ -1706,18 +1660,18 @@ void BattleLuciferAfterActor::on_state_change(u8 new_state, u8 previous_state)
             {
                 do
                 {
-                    Battle313C80Object14* part = (Battle313C80Object14*)func_004A0B70(model, *name);
+                    LibTransform* part = (LibTransform*)func_004A0B70(model, *name);
 
                     if (part != 0)
                     {
-                        part->unk6a &= ~1;
+                        part->draw_flags &= ~1;
                     }
 
                     name++;
                 } while (*name != 0);
             }
 
-            set_model_render_mode((Battle270480Object4*)this, 0);
+            set_model_render_mode((BattleModelObject*)this, 0);
             color.x = 1.0f;
             color.y = 1.0f;
             color.z = 1.0f;
@@ -1726,15 +1680,7 @@ void BattleLuciferAfterActor::on_state_change(u8 new_state, u8 previous_state)
         }
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-    {
-        this->attack.slot = -1;
-        this->attack.serial = -1;
-        this->attack.pool = -1;
-        this->attack.object = 0;
-    }
-
-    BattleGeneralAttack* attack = this->attack.object;
+    BattleGeneralAttack* attack = this->attack.get();
 
     if (is_other_object(attack, 0) != 0)
     {
@@ -1747,15 +1693,7 @@ void BattleLuciferAfterActor::on_state_change(u8 new_state, u8 previous_state)
 
     do
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, beams[index].pool, beams[index].slot, beams[index].serial) == 0)
-        {
-            beams[index].slot = -1;
-            beams[index].serial = -1;
-            beams[index].pool = -1;
-            beams[index].object = 0;
-        }
-
-        BattleLuciferAfterShot* beam = beams[index].object;
+        BattleLuciferAfterShot* beam = beams[index].get();
 
         if (is_other_object(beam, 0) != 0)
         {
@@ -1804,28 +1742,12 @@ s32 func_004A1120(void* object0, const char* name);
  */
 void BattleLuciferAfterActor::update_appearance()
 {
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->wings.pool, this->wings.slot, this->wings.serial) == 0)
+    if (is_equal((s32)this->wings.get(), 0))
     {
-        this->wings.slot = -1;
-        this->wings.serial = -1;
-        this->wings.pool = -1;
-        this->wings.object = 0;
-    }
+        this->wings.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6E70, (FieldVec4A*)&position,
+                                                                      (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&this->wings.slot, -1.0f);
 
-    if (is_equal((s32)this->wings.object, 0))
-    {
-        this->wings.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6E70, (Battle27BD10Object4*)&position,
-                                                                      (Battle27BD10Object5*)&rotation, 0, (Battle27BD10Object6*)&this->wings.slot, -1.0f);
-
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->wings.pool, this->wings.slot, this->wings.serial) == 0)
-        {
-            this->wings.slot = -1;
-            this->wings.serial = -1;
-            this->wings.pool = -1;
-            this->wings.object = 0;
-        }
-
-        BattleEffect* wings = this->wings.object;
+        BattleEffect* wings = this->wings.get();
 
         if (is_other_object(wings, 0) != 0)
         {

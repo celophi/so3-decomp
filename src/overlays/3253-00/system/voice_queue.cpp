@@ -38,11 +38,14 @@ void BattleVoiceQueue::update()
     if (g_battle->status->phase >= 9)
     {
         state2 = 1;
-        goto block_34;
     }
-
-    if (is_started > 0)
+    else
     {
+        if (is_started <= 0)
+        {
+            return;
+        }
+
         for (s32 j = 0; j < line_count; j++)
         {
             if (battle_actor_is_down(actors[j]) && states[j] == 0)
@@ -113,39 +116,37 @@ void BattleVoiceQueue::update()
                 break;
             }
         }
+    }
 
-    block_34:
+    if (finished_count >= line_count)
+    {
+        state2 = 1;
+    }
 
-        if (finished_count >= line_count)
+    if (state2)
+    {
+        s32 state = 0;
+
+        for (s32 i = 0; i < 4; i++)
         {
-            state2 = 1;
+            void* value38 = (void*)data[i];
+
+            if (value38 != 0)
+            {
+                operator delete(value38);
+                data[i] = 0;
+            }
+
+            if (data[i] == 0)
+            {
+                state++;
+            }
         }
 
-        if (state2)
+        if (state >= 4)
         {
-            s32 state = 0;
-
-            for (s32 i = 0; i < 4; i++)
-            {
-                void* value38 = (void*)data[i];
-
-                if (value38 != 0)
-                {
-                    operator delete(value38);
-                    data[i] = 0;
-                }
-
-                if (data[i] == 0)
-                {
-                    state++;
-                }
-            }
-
-            if (state >= 4)
-            {
-                lib_object_detach_owner(this);
-                destroy();
-            }
+            lib_object_detach_owner(this);
+            destroy();
         }
     }
 }

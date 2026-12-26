@@ -293,8 +293,7 @@ void update_active_fujin(BattleNelActor* self)
 
         if (ending_effect != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->fujin_effect.pool, self->fujin_effect.slot,
-                                                     self->fujin_effect.serial);
+            bool is_loaded = self->fujin_effect.is_registered();
 
             if (is_loaded != 0)
             {
@@ -303,10 +302,7 @@ void update_active_fujin(BattleNelActor* self)
                 ending_effect->releases_itself = 1;
             }
 
-            self->fujin_effect.object = 0;
-            self->fujin_effect.pool = -1;
-            self->fujin_effect.slot = -1;
-            self->fujin_effect.serial = -1;
+            self->fujin_effect.clear();
         }
     }
 }

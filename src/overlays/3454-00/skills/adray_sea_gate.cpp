@@ -28,34 +28,6 @@ void BattleSeaGateEffect::on_model_created()
     effect->unk600 = func_473940(effect->unk50, D_3E1018);
 }
 
-struct Battle2F09F0Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0x8F];
-    Battle2F09F0Object3* unk334;
-    u8 unk338[0x8];
-    s32 unk340;
-    u8 unk344[0x2B];
-    u8 unk36f;
-    u8 unk370[0x290];
-    s32 unk600;
-    void* unk604;
-    void* unk608;
-    float unk60c;
-};
-
-struct Battle2F09F0Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
-
 /**
  * @brief Get the dot product of a vector and three components.
  * @param v First vector.
@@ -72,7 +44,7 @@ static inline float dot(const FieldVec4A& v, float x, float y, float z)
 /** @brief Update the attack: turn it to the target, spin its wave and start its two sequences. */
 void BattleSeaGateEffect::update()
 {
-    Battle2F09F0Object2* self = (Battle2F09F0Object2*)this;
+    BattleSeaGateEffect* self = (BattleSeaGateEffect*)this;
     FieldVec4A position;
     FieldVec4A direction;
     FieldVec4A angles;
@@ -91,10 +63,10 @@ void BattleSeaGateEffect::update()
     switch (self->unk36f)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 32.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 32.0f))
         {
-            position = self->unk60;
-            direction = self->unk334->unk60;
+            position = self->position;
+            direction = ((BattleActor*)self->target)->position;
             direction.y = 0.0f;
             direction.x -= position.x;
             float position_z = position.z;
@@ -116,22 +88,22 @@ void BattleSeaGateEffect::update()
             }
 
             func_004CF5E0(&direction);
-            self->unk60c = func_004CD010(dot(direction, 0.0f, 0.0f, 1.0f));
+            self->turn_angle = func_004CD010(dot(direction, 0.0f, 0.0f, 1.0f));
             clear_vector((LibVector4*)&angles);
             func_004CEE30(&angles, &direction, 0.0f);
-            lib_quaternion_from_euler((FieldVec4B*)self->unk90, (float*)&angles);
+            lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
             self->unk36f++;
-            start_effect_sequencer((BattleGeneralAttack*)self, self->unk604, 0);
+            start_effect_sequencer((BattleGeneralAttack*)self, (void*)self->spin_sequence, 0);
         }
 
         break;
     case 1:
-        void* wave_rotation = (void*)(self->unk600 + 0x30);
+        void* wave_rotation = (void*)(self->wave_node + 0x30);
         ((LibVector4*)&wave_angles)->func_004CDA40((LibVector4*)wave_rotation);
-        wave_angles.y += self->unk60c;
+        wave_angles.y += self->turn_angle;
         lib_quaternion_from_euler((FieldVec4B*)wave_rotation, (float*)&wave_angles);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 75.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 75.0f))
         {
             self->unk36f++;
             return;
@@ -139,7 +111,7 @@ void BattleSeaGateEffect::update()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 120.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 120.0f))
         {
             Battle2B8150Object6* transform = (Battle2B8150Object6*)operator new(0x210, 0);
 
@@ -150,21 +122,21 @@ void BattleSeaGateEffect::update()
 
             if (transform != 0)
             {
-                void* sequencer = (void*)self->unk340;
+                void* sequencer = (void*)(s32)self->sequencer;
 
                 if (sequencer != 0)
                 {
                     schedule_sequencer_release(g_battle->app->sequencers, sequencer, 30);
-                    self->unk340 = 0;
+                    self->sequencer = 0;
                 }
 
-                if (!get_emitter_position((Battle3B5BE0Object3*)self->unk290, &node_position, 3))
+                if (!get_emitter_position((Battle3B5BE0Object3*)&self->unk290, &node_position, 3))
                 {
-                    node_position = self->unk60;
+                    node_position = self->position;
                 }
 
                 transform->func_slot20(&node_position);
-                self->unk340 = (s32)start_transform_sequencer((Battle3ACD10Object2*)transform, self->unk608, 1);
+                self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer((Battle3ACD10Object2*)transform, (void*)self->end_sequence, 1));
             }
 
             self->unk36f++;

@@ -52,16 +52,8 @@ void update_spark_holder(Battle3AAD70Object2* self)
 {
     Battle3AAD70Object* emitter = self->unk28;
 
-    if (emitter != 0)
+    if (emitter == 0 || emitter->func_slot18() == 0)
     {
-        if (emitter->func_slot18() == 0)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         self->func_slot20();
     }
 }
@@ -258,18 +250,15 @@ struct Battle243E00Object2;
 class Battle3AAE80Object;
 struct Battle3AAE80Object3;
 class Battle3AB000Object;
-class Battle3ABA30Object2;
 struct Battle3ABBD0Object3;
 struct Battle3AC340Object2;
 struct Battle3AC3F0Object3;
 struct Battle3AC3F0Object4;
-struct Battle3AC3F0Object6;
 struct Battle3AC3F0Object7;
 struct Battle3AC5F0Object3;
 struct Battle3AC5F0Object4;
 struct Battle3AC5F0Object6;
 struct Battle3AC5F0Object7;
-struct Battle3C8350Object;
 struct Battle3D60E0Object2;
 
 extern u8 D_16CF00[];

@@ -52,7 +52,7 @@ void create_gravity_bullet_rings(BattleEffect* bullet)
 
     if (rings != 0)
     {
-        set_shared_texture((Battle39B040Object2*)rings, 0x12, 4);
+        set_shared_texture((BattleBufferedModel*)rings, 0x12, 4);
         FieldVec4A direction = bullet->direction;
         vu0_begin_move_along_xyz(&bullet->position, &direction, 60.0f);
         rings->facing = direction;

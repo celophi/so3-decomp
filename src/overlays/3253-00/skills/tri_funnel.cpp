@@ -15,7 +15,6 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 struct BattleIndexedData;
 
 struct BattlePartSet;

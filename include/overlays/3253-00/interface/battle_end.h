@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
-class Battle252280Object3;
+class BattleActor;
 class BattleEndVoiceQueue;
 struct Battle252280Object4;
 struct Battle252280Object5;
@@ -71,9 +71,9 @@ public:
     s32 unka8;
     class BattleEndVoiceQueue* unkac;
     LibListObject* unkb0;
-    struct Battle256CC0Object7* unkb4[3];
+    BattleActor* unkb4[3];
     s32 unkc0[3];
-    struct Battle256CC0Object7* unkcc[3];
+    BattleActor* unkcc[3];
     s32 unkd8[3];
     u8 unke4[0x10];
     struct Battle252F50Object5* unkf4;
@@ -102,7 +102,7 @@ public:
  * @param mp_gain Receives the MP to give back, at most 500.
  * @return 1, or 0 for a member that is down or out of the battle.
  */
-s32 compute_victory_recovery(Battle252280Object* self, Battle252280Object3* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain);
+s32 compute_victory_recovery(Battle252280Object* self, BattleActor* actor, Battle252280Object4* hp_gain, Battle252280Object5* mp_gain);
 
 /**
  * @brief Decide which items the defeated enemies leave behind and give them to the party, at most eight.

@@ -152,12 +152,6 @@ struct Battle250190Line
     float unk38;
 };
 
-struct Battle250190Point
-{
-    float unk00;
-    float unk04;
-};
-
 struct Battle250190Sprite
 {
     s64 unk00;
@@ -178,7 +172,7 @@ struct Battle250190Sprite
  * @param line Number to draw.
  * @param position Place on the screen.
  */
-void draw_damage_number(Battle250190Object* self, void* buffer, Battle250190Line* line, Battle250190Point* position)
+void draw_damage_number(Battle250190Object* self, void* buffer, Battle250190Line* line, FieldVec4A* position)
 {
     self->unkbc[self->unkbf] = 0;
     Battle250190Sprite* packet = (Battle250190Sprite*)func_0011F860(buffer, (s32)27);
@@ -192,8 +186,8 @@ void draw_damage_number(Battle250190Object* self, void* buffer, Battle250190Line
     alpha = line->unk38;
     s32* id = line->unk04;
     s64* tags = &self->unk20e0;
-    x = position->unk00 - (float)line->unk24 * scale_x;
-    y = position->unk04 - 18.0f * scale_y;
+    x = position->x - (float)line->unk24 * scale_x;
+    y = position->y - 18.0f * scale_y;
 
     u32 color = D_3DC5E0[line->unk2c];
 
@@ -220,7 +214,7 @@ void draw_damage_number(Battle250190Object* self, void* buffer, Battle250190Line
         BattleImageRegion* image = get_image(18);
         float width = 0.9f * (float)(u32)image->width;
         float height = 0.9f * (float)(u32)image->height;
-        x = position->unk00 - 0.5f * width * scale_x;
+        x = position->x - 0.5f * width * scale_x;
         y += 0.95f * (height * scale_y);
         packet->unk00 = tags[0];
         packet->unk08 = tags[1];
@@ -414,7 +408,7 @@ void BattleDamageNumbers::update()
 
             if (x <= 288.0f && !(x < -288.0f) && y <= 232.0f && !(y < -232.0f) && !(screen.z < 0.0f) && !(number->unk38 <= 0.0f))
             {
-                draw_damage_number((Battle250190Object*)self, packet, (Battle250190Line*)number, (Battle250190Point*)&screen);
+                draw_damage_number((Battle250190Object*)self, packet, (Battle250190Line*)number, (FieldVec4A*)&screen);
             }
         }
 

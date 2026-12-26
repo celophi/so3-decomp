@@ -37,15 +37,6 @@ public:
     virtual void func_slot10(void* params);
 };
 
-struct Battle2E5640Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x400];
-    FieldVec4A unk470;
-    Battle2E5640Object* unk480;
-};
-
 struct Battle2E5640Params
 {
     FieldVec4A unk00;
@@ -110,7 +101,7 @@ struct Battle2E5640Params
  * @brief Create the particle emitter of the effect. It also shows what is drained from the victims.
  * @param self Effect to work on.
  */
-void create_makousen_particles(Battle2E5640Object3* self)
+void create_makousen_particles(BattleMakousenEffect* self)
 {
     Battle2E5640Object* emitter = (Battle2E5640Object*)func_00100AC0(0x10, 0);
 
@@ -123,9 +114,9 @@ void create_makousen_particles(Battle2E5640Object3* self)
     {
         Battle2E5640Params params;
         emitter->func_slot10(&params);
-        params.unk00 = self->unk60;
+        params.unk00 = self->position;
         params.unk00.y -= 150.0f;
-        self->unk470 = params.unk00;
+        self->particle_position = params.unk00;
         params.unk14 = -0.5f;
         params.unk88 = 0x40;
         params.unk20 = 112.0f;
@@ -180,7 +171,7 @@ void create_makousen_particles(Battle2E5640Object3* self)
         }
     }
 
-    self->unk480 = emitter;
+    self->emitter = (Battle2E5E60Object*)emitter;
 }
 
 struct Battle2E5850Object11
@@ -431,7 +422,7 @@ void BattleMakousenEffect::update()
             if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 60.0f))
             {
                 self->unk36c = 1;
-                create_makousen_particles((Battle2E5640Object3*)self);
+                create_makousen_particles((BattleMakousenEffect*)self);
             }
 
             break;
@@ -664,7 +655,7 @@ void stop_albel_makousen(BattleAlbelActor* self)
 
     if (g_battle->status->phase <= 6)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -672,14 +663,11 @@ void stop_albel_makousen(BattleAlbelActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else

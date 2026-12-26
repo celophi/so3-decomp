@@ -238,25 +238,6 @@ struct Battle2AD5D0Object11Bits24
     u8 bit5 : 3;
 };
 
-struct Battle2AD5D0Object4
-{
-    u8 unk00[0x78];
-    Battle2AD5D0Object7* unk78[11];
-};
-
-struct Battle2AD5D0Object7
-{
-    u8 unk00[0x714];
-    float unk714;
-    u8 unk718[0x46C];
-    Battle2AD5D0Object16* unkb84;
-};
-
-struct Battle2AD5D0Object16
-{
-    s16 unk00;
-};
-
 /** @brief Return the character number of an actor. */
 static inline s32 character_id(const BattleEnemyActor* self)
 {
@@ -291,7 +272,7 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
         }
 
         s32 affinities[2];
-        Battle2AD5D0Object7* partners[2];
+        BattleActor* partners[2];
         s32 count = 0;
         s32 id = self->record->character_id;
         BattleData_4* save = g_battle->settings;
@@ -300,16 +281,16 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
         partners[1] = 0;
         affinities[0] = 0;
         partners[0] = 0;
-        Battle2AD5D0Object4* party = (Battle2AD5D0Object4*)g_battle->app->characters;
+        BattleCharacterManager* party = g_battle->app->characters;
 
         for (s32 i = 0; i < 0xB; i++)
         {
-            Battle2AD5D0Object7* target = party->unk78[i];
+            BattleActor* target = party->actors[i];
 
-            if (target != 0 && battle_get_side((BattleActor*)target, 0) == 0 && !battle_actor_is_down((BattleActor*)target) &&
+            if (target != 0 && battle_get_side(target, 0) == 0 && !battle_actor_is_down(target) &&
                 !is_out_of_battle((const BattleObjectB84*)target))
             {
-                s32 other = target->unkb84->unk00;
+                s32 other = target->record->character_id;
 
                 if (other != id)
                 {
@@ -336,7 +317,7 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
 
             if (index != i)
             {
-                Battle2AD5D0Object7* partner = partners[index];
+                BattleActor* partner = partners[index];
                 partners[index] = partners[i];
                 partners[i] = partner;
                 affinities[index] = affinities[i];
@@ -350,20 +331,20 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
         {
             if (affinities[i] > 10 && func_0010CAA0(0x1180) <= affinities[i] * 60)
             {
-                play_general_reply_voice((BattleActor*)partners[i]);
-                Battle2AD5D0Object7* partner = partners[i];
-                float duration = 1800.0f + func_00457980(g_battle->settings, character_id(self), partner->unkb84->unk00) * 40;
+                play_general_reply_voice(partners[i]);
+                BattleActor* partner = partners[i];
+                float duration = 1800.0f + func_00457980(g_battle->settings, character_id(self), partner->record->character_id) * 40;
 
-                if (partner->unk714 <= duration)
+                if (partner->anger_timer <= duration)
                 {
-                    partner->unk714 = duration;
+                    partner->anger_timer = duration;
                 }
 
                 BattleTrophies* effects = g_battle->status->trophies;
 
                 if (effects != 0)
                 {
-                    count_anger(effects, (BattleActor*)partner);
+                    count_anger(effects, partner);
                 }
 
                 angered = true;
@@ -377,7 +358,7 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
 
         for (s32 i = 0; i < count; i++)
         {
-            if (play_defeat_reply_voice((BattleActor*)partners[i], self))
+            if (play_defeat_reply_voice(partners[i], self))
             {
                 return result;
             }
@@ -626,7 +607,7 @@ void play_damage_voice(BattleActor* self, s32 damage)
 
 struct Battle2AE230Object
 {
-    ResidentSoundEmitter* unk00;
+    LibTransform* unk00;
 };
 
 /**
@@ -652,17 +633,8 @@ void play_attack_voice(BattleActor* self, s32 strength)
 
         if (value55b >= 50)
         {
-            if (value55b != 0x4C && value55b != 0x60 && value55b != 0x4A)
+            if (!(value55b != 0x4C && value55b != 0x60 && value55b != 0x4A) || value55b == g_battle->unk2f)
             {
-                if (value55b == g_battle->unk2f)
-                {
-                    goto block_11;
-                }
-            }
-            else
-            {
-            block_11:
-
                 if (strength == 0)
                 {
                     if ((resident_next_random_word() & 0xFFFF) < 0xA028)

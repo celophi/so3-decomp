@@ -5,7 +5,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 
-struct Battle1F2D40Object7;
 struct Battle1F30E0Object4;
 struct Battle1F30E0Object5;
 class Battle1F30E0Object6;
@@ -54,20 +53,8 @@ struct Battle1F2D40Object11
 {
     u8 unk00[0x24];
     LibWidget* unk24[2];
-    Battle1F2D40Object7* unk2c[2];
+    LibTextWidget* unk2c[2];
     BattleScreenFade* unk34;
-};
-
-struct Battle1F2D40Object7
-{
-    s32 unk00;
-    u8 unk04[0x34];
-    s8 unk38;
-    u8 unk39[0x3];
-    s8 unk3c;
-    u8 unk3d[0x4B];
-    s32 unk88;
-    u8 unk8c[0x88];
 };
 
 struct Battle1F2D40Object8
@@ -105,7 +92,7 @@ struct Battle1F2D40Object12
  */
 void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slot)
 {
-    Battle1F2D40Object7* text;
+    LibTextWidget* text;
     LibWidget* panel;
     Battle1F2D40Object12 fade_settings;
     float panel_x = D_3D82E0[error_kind].unk00;
@@ -124,7 +111,7 @@ void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slo
             self->unk24[slot_index] = panel;
         }
 
-        text = (Battle1F2D40Object7*)new (248, D_3DFB10) LibTextWidget;
+        text = (LibTextWidget*)new (248, D_3DFB10) LibTextWidget;
 
         if (text != 0)
         {

@@ -3,22 +3,22 @@
 
 #include "types.h"
 
-struct Battle281870Object3;
-struct Battle281870Object4;
+class BattlePlayerActor;
+class BattlePlayerActor;
 struct Battle281D40Object4;
-struct Battle282100Object5;
-struct Battle282100Object6;
+class BattleActor;
+class BattleActor;
 class Battle2822A0Object4;
 class Battle282A00Object8;
-class Battle2837D0Object2;
+class BattlePlayerActor;
 class Battle284220Actor;
-struct Battle284220Target;
+class BattleActor;
 class Battle285480Actor;
-struct Battle285480Target;
-struct Battle286650Object;
+class BattleActor;
+class BattleActor;
 class Battle287720Object11;
 struct Battle2884C0Actor;
-struct Battle28A6E0Object;
+class BattlePlayerActor;
 struct Battle28AA20Object2;
 class BattleActor;
 class BattlePlayerActor;
@@ -32,7 +32,7 @@ class BattlePlayerActor;
  * @param keeps_target Nonzero to keep the last target while it is near, and to store the new one.
  * @return Opponent, or null.
  */
-Battle281870Object3* find_ally_target(Battle281870Object4* self, s32 keeps_target);
+BattlePlayerActor* find_ally_target(BattlePlayerActor* self, s32 keeps_target);
 
 /**
  * @brief Find out whether a character should change its distance to reach the height of its target.
@@ -48,7 +48,7 @@ s32 compare_attack_range(Battle281D40Object4* self, BattleActor* target);
  * @param members Receives the actors, up to 11.
  * @return Number of actors.
  */
-s32 list_party_by_relationship(Battle282100Object6* self, Battle282100Object5** members);
+s32 list_party_by_relationship(BattleActor* self, BattleActor** members);
 
 /**
  * @brief Plan the attack spell whose damage comes closest to the HP a target has left.
@@ -73,7 +73,7 @@ s32 plan_support_spell(Battle282A00Object8* self);
  * @param self Character.
  * @return 1 if one was planned.
  */
-s32 plan_healing_spell(Battle2837D0Object2* self);
+s32 plan_healing_spell(BattlePlayerActor* self);
 
 /**
  * @brief Start an ability or attack that connects before the target can act.
@@ -83,7 +83,7 @@ s32 plan_healing_spell(Battle2837D0Object2* self);
  * @param target_fury Fury of the target.
  * @return 1 if something started.
  */
-s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, Battle284220Target* target, float target_fury);
+s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* target, float target_fury);
 
 /**
  * @brief Start an ability or attack on a target.
@@ -96,7 +96,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, Battle284220Targ
  * @param must_be_fast Whether it has to connect before the attack of the target.
  * @return 1 if something started.
  */
-s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, Battle285480Target* target, bool must_be_fast);
+s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* target, bool must_be_fast);
 
 /**
  * @brief Remember which support ability would help after a hit that did little damage.
@@ -108,7 +108,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, Battle285480T
  * @param mp_damage MP damage.
  * @param is_ignored Nonzero to ignore the hit.
  */
-void record_failed_player_hit(BattlePlayerActor* self, Battle286650Object* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored);
+void record_failed_player_hit(BattlePlayerActor* self, BattleActor* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored);
 
 /**
  * @brief Start what a character that the computer controls has planned.
@@ -130,7 +130,7 @@ void plan_ally_action(Battle2884C0Actor* self);
  * @brief Set how a character plans from its tactic and its skill in attacking and defending.
  * @param self Character to set up.
  */
-void apply_ally_tactics(Battle28A6E0Object* self);
+void apply_ally_tactics(BattlePlayerActor* self);
 
 /**
  * @brief Clear everything a character has planned and learned.

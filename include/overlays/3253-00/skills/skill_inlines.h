@@ -184,7 +184,7 @@ template <class Effect> static inline void set_effect_origin(Effect* effect, s32
  * @param volume Volume from 0 to 127.
  * @return Handle of the sound.
  */
-static inline s32 play_sound_at_emitter(ResidentSoundEmitter* emitter, s32 sound_id, s32 volume)
+static inline s32 play_sound_at_emitter(LibTransform* emitter, s32 sound_id, s32 volume)
 {
     return resident_sound_play_at(g_sound, sound_id, emitter, 0, 0, volume, 0);
 }

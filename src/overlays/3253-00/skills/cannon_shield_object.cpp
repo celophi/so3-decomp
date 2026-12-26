@@ -67,7 +67,7 @@ void update_cannon_missile_homing(BattleCannonShieldMissile* self, const FieldVe
     }
 
     goal = self->waypoint;
-    turn_direction_toward((void*)position, &goal, (Battle3ADD30Object*)direction, turning.x * g_frame_ticks, 0);
+    turn_direction_toward((void*)position, &goal, (FieldVec4A*)direction, turning.x * g_frame_ticks, 0);
     turning.x += turning.y * g_frame_ticks;
 
     if (!(turning.y < 0.0f))
@@ -95,9 +95,6 @@ void fade_out_cannon_shield(BattleCannonShieldEffect* self)
 }
 
 struct Battle3C8A10Object6;
-struct Battle3CA3C0Object;
-struct Battle3CA3C0Object3;
-
 extern u8 D_3E2EC0[];
 extern u8 D_3E2EC8[];
 extern u8 D_3E2ED0[];
@@ -480,7 +477,7 @@ void BattleCannonShieldEffect::update()
                                 burst->unk34 = 1;
                                 burst->unk38 = 30.0f;
                                 burst->unk3c = 25.0f;
-                                add_burst((Battle3CA3C0Object3*)burst_effect, (Battle3CA3C0Object*)burst);
+                                add_burst((BattleClass170350*)burst_effect, (BattleClass15FA70*)burst);
                             }
 
                             s32 sound_slot = find_free_sound_slot((Battle3B5A00Object*)&unk290);
@@ -585,7 +582,7 @@ void BattleCannonShieldEffect::update()
                             last_burst->unk34 = 1;
                             last_burst->unk38 = 30.0f;
                             last_burst->unk3c = 25.0f;
-                            add_burst((Battle3CA3C0Object3*)burst_effect, (Battle3CA3C0Object*)last_burst);
+                            add_burst((BattleClass170350*)burst_effect, (BattleClass15FA70*)last_burst);
                         }
                     }
 

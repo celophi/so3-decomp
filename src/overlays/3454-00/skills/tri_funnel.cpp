@@ -14,7 +14,6 @@
 #include "overlays/3454-00/skills/tri_funnel_object.h"
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 struct BattleIndexedData;
 
 struct BattlePartSet;
@@ -50,12 +49,11 @@ struct Battle2C03B0Object3
  */
 void end_tri_funnel(BattleRogerActor* self)
 {
-    Battle2C03B0Object* fish = self->tri_funnel_fish;
+    Battle2C03B0Object* fish = self->tri_funnel_fish.object;
 
     if (fish != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->tri_funnel_fish_pool, self->tri_funnel_fish_slot,
-                                                 self->tri_funnel_fish_serial);
+        bool is_loaded = self->tri_funnel_fish.is_registered();
 
         if (is_loaded)
         {
@@ -63,12 +61,11 @@ void end_tri_funnel(BattleRogerActor* self)
         }
     }
 
-    Battle2C03B0Object2* ball = self->tri_funnel_ball;
+    Battle2C03B0Object2* ball = self->tri_funnel_ball.object;
 
     if (ball != 0)
     {
-        bool is_loaded2 = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->tri_funnel_ball_pool, self->tri_funnel_ball_slot,
-                                                  self->tri_funnel_ball_serial);
+        bool is_loaded2 = self->tri_funnel_ball.is_registered();
 
         if (is_loaded2)
         {
@@ -76,12 +73,11 @@ void end_tri_funnel(BattleRogerActor* self)
         }
     }
 
-    Battle2C03B0Object3* bee = self->tri_funnel_bee;
+    Battle2C03B0Object3* bee = self->tri_funnel_bee.object;
 
     if (bee != 0)
     {
-        bool is_loaded3 = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->tri_funnel_bee_pool, self->tri_funnel_bee_slot,
-                                                  self->tri_funnel_bee_serial);
+        bool is_loaded3 = self->tri_funnel_bee.is_registered();
 
         if (is_loaded3)
         {
@@ -89,18 +85,9 @@ void end_tri_funnel(BattleRogerActor* self)
         }
     }
 
-    self->tri_funnel_fish = 0;
-    self->tri_funnel_fish_pool = -1;
-    self->tri_funnel_fish_slot = -1;
-    self->tri_funnel_fish_serial = -1;
-    self->tri_funnel_ball = 0;
-    self->tri_funnel_ball_pool = -1;
-    self->tri_funnel_ball_slot = -1;
-    self->tri_funnel_ball_serial = -1;
-    self->tri_funnel_bee = 0;
-    self->tri_funnel_bee_pool = -1;
-    self->tri_funnel_bee_slot = -1;
-    self->tri_funnel_bee_serial = -1;
+    self->tri_funnel_fish.clear();
+    self->tri_funnel_ball.clear();
+    self->tri_funnel_bee.clear();
 }
 
 struct Battle2C04B0Object11
@@ -496,7 +483,7 @@ void update_tri_funnel(void* actor)
     s32 i;
     bool has_failed3;
     void* manager;
-    Battle2BF720Object2* old_effect;
+    BattleEffect* old_effect;
     Battle2B2050Object* hand_node;
     Battle2C04B0Object8* self = (Battle2C04B0Object8*)actor;
     void* record;
@@ -530,8 +517,8 @@ void update_tri_funnel(void* actor)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;

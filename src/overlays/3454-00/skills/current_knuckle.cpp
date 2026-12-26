@@ -13,15 +13,12 @@
 #include "overlays/3454-00/skills/cliff.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
-
-struct Battle2DCCA0Object2;
 
 float func_004CCBE0(void* object0, void* object1);
 
@@ -40,7 +37,7 @@ void stop_cliff_current_knuckle(BattleCliffActor* self)
         self->sequencer = 0;
     }
 
-    Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+    BattleEffect* effect = self->skill_effect.object;
 
     if (effect != 0)
     {
@@ -50,14 +47,11 @@ void stop_cliff_current_knuckle(BattleCliffActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
             return;
         }
 
@@ -190,7 +184,7 @@ public:
     u8 unkce0[0xC4];
     Battle2DCCA0Object5 unkda4[1059];
     u8 unk2ebc[0x4];
-    Battle2DCCA0Object2* unk2ec0;
+    BattleEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
@@ -215,22 +209,6 @@ struct Battle2DCCA0Object4
     s16 unk38;
     s16 unk3a;
     s32 unk3c;
-};
-
-struct Battle2DCCA0Object2
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x29C];
-    s32 unk33c;
-    u8 unk340[0x54];
-    float unk394;
-    u8 unk398[0x12];
-    s8 unk3aa;
 };
 
 /**
@@ -286,13 +264,13 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
         settings.unk2c = 2;
         settings.unk30 = self->unkcdf;
         settings.unk34 = 15.0f;
-        Battle2DCCA0Object2* attack = (Battle2DCCA0Object2*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
         if (attack != 0)
         {
-            attack->unk394 = from_sixteenths(self->func_slotC8());
-            attack->unk3aa = 1;
-            attack->unk33c = func_00473390(attack->unk50, D_3E0CE0);
+            attack->power_rate = from_sixteenths(self->func_slotC8());
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)func_00473390(attack->model, D_3E0CE0);
             s32 first_window = add_attack_window((Battle3C8390Object2*)attack, 4, 19.0f, 30.0f);
             s32 second_window = add_attack_window((Battle3C8390Object2*)attack, 4, 44.0f, 52.0f);
             s32 last_window = add_attack_window((Battle3C8390Object2*)attack, 4, 77.0f, 85.0f);
@@ -320,7 +298,7 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 36.0f))
         {
             self->unk570++;
-            Battle2DCCA0Object2* running_attack = self->unk2ec0;
+            BattleEffect* running_attack = self->unk2ec0;
 
             if (running_attack != 0)
             {
@@ -331,8 +309,8 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
                     func_004CCBE0(&self->unk90, &first_direction);
                     vu0_move_against_xyz(&first_position, self->unk60, &first_direction, 360.277f);
                     const FieldVec4A* direction = &self->unk90;
-                    running_attack->unk60 = first_position;
-                    running_attack->unk90 = *direction;
+                    running_attack->position = first_position;
+                    running_attack->rotation = *direction;
                     return;
                 }
 
@@ -355,7 +333,7 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 73.0f))
         {
             self->unk570++;
-            Battle2DCCA0Object2* turned_attack = self->unk2ec0;
+            BattleEffect* turned_attack = self->unk2ec0;
 
             if (turned_attack != 0)
             {
@@ -367,8 +345,8 @@ void update_cliff_current_knuckle(Battle2DCCA0Object3* self)
                     func_004CCBE0(&self->unk90, &second_direction);
                     vu0_move_against_xyz(&second_position, self->unk60, &second_direction, 442.233f);
                     const FieldVec4A* direction2 = &self->unk90;
-                    turned_attack->unk60 = second_position;
-                    turned_attack->unk90 = *direction2;
+                    turned_attack->position = second_position;
+                    turned_attack->rotation = *direction2;
                     return;
                 }
 

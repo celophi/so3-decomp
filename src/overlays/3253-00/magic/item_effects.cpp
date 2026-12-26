@@ -28,11 +28,6 @@ void func_004D9980(LibScreenText* text, u16 x, u16 y);
 struct BattleIndexedDataBlock;
 
 struct CachedDescriptorF2520;
-struct Battle3779E0Object
-{
-    s32 unk00;
-};
-
 /**
  * @brief Try out the item effects with the second pad. While a button is held, the digits of a message number can be changed; otherwise
  * three other buttons play the message.
@@ -125,7 +120,7 @@ void func_0036AEB0(BattleMagicScript* self)
  * @param self Item effect player.
  * @param file File to index.
  */
-void set_item_effect_data(Battle3779E0Object* self, void* file)
+void set_item_effect_data(BattleMagicScript* self, void* file)
 {
     void* index = operator new(8, 492, D_3E81F0);
 
@@ -134,5 +129,5 @@ void set_item_effect_data(Battle3779E0Object* self, void* file)
         set_indexed_data((CachedDescriptorF2520*)index, (BattleIndexedDataBlock*)file);
     }
 
-    self->unk00 = (s32)index;
+    self->unk00 = (BattleIndexedData*)((s32)index);
 }

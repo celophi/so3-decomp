@@ -211,7 +211,6 @@ static inline bool is_not(bool value)
 /** @brief Count the cooldowns down, free a command when its time is over, and slide the icons in and out. */
 void BattleCooldownIcons::update()
 {
-
     if (!(((Battle1FE6F0Object2*)g_battle)->unk68->unk02 & 0x29))
     {
         float frame_ticks = ((Battle1FE6F0Object2*)g_battle)->unk58;

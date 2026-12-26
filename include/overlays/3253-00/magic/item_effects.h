@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle3779E0Object;
+class BattleMagicScript;
 class BattleMagicScript;
 
 /**
@@ -18,6 +18,6 @@ void func_0036AEB0(BattleMagicScript* self);
  * @param self Item effect player.
  * @param file File to index.
  */
-void set_item_effect_data(Battle3779E0Object* self, void* file);
+void set_item_effect_data(BattleMagicScript* self, void* file);
 
 #endif

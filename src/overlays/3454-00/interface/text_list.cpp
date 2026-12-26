@@ -498,18 +498,6 @@ float BattleTextList::get_selected_width()
     return entry->width;
 }
 
-struct Battle229990Object2
-{
-    u8 unk00[0x424];
-    u8 unk424[4344];
-    float unk151c;
-    float unk1520;
-    float unk1524;
-    u8 unk1528[0x18];
-    s8 unk1540;
-    s8 unk1541;
-};
-
 struct Battle229990Object
 {
     u8 unk00[0x18];
@@ -535,9 +523,9 @@ struct Battle229990Object
  */
 void BattleTextList::arrange_rows(float offset)
 {
-    Battle229990Object2* self = (Battle229990Object2*)this;
-    self->unk1541 = 0;
-    Battle229990Object* cell = (Battle229990Object*)self->unk424;
+    BattleTextList* self = this;
+    self->current_box.enabled = 0;
+    Battle229990Object* cell = (Battle229990Object*)self->rows;
     s32 row = 0;
     float y = 24.0f + offset;
 
@@ -558,12 +546,12 @@ void BattleTextList::arrange_rows(float offset)
 
             if (cell->unk21a != 0)
             {
-                self->unk1541 = 1;
-                self->unk151c = text_x;
-                self->unk1520 = y;
-                self->unk1540 = 1;
-                self->unk1524 = cell->unk214;
-                self->unk1540 = 1;
+                self->current_box.enabled = 1;
+                self->current_box.rect.x = text_x;
+                self->current_box.rect.y = y;
+                self->current_box.needs_redraw = 1;
+                self->current_box.rect.width = cell->unk214;
+                self->current_box.needs_redraw = 1;
             }
 
             column++;

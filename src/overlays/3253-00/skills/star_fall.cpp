@@ -159,7 +159,7 @@ void update_star_fall_skill(BattleRogerActor* self)
                         self->star_fall_effect.pool = 2;
                         self->star_fall_effect.slot = slot;
                         self->star_fall_effect.serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
-                        self->first_sound_sequencer = (s32)start_transform_sequencer((Battle3ACD10Object2*)(void*)func_004A1120(attack->model, D_3E3108),
+                        self->first_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3108),
                                                                                      (void*)battle_get_indexed_entry(ability_data, 6), 0);
 
                         if (self->first_sound_sequencer == 0)
@@ -167,7 +167,7 @@ void update_star_fall_skill(BattleRogerActor* self)
                             battle_show_debug_text(new (125, D_3E30D8) BattleDebugText, D_3E3110);
                         }
 
-                        self->second_sound_sequencer = (s32)start_transform_sequencer((Battle3ACD10Object2*)(void*)func_004A1120(attack->model, D_3E3128),
+                        self->second_sound_sequencer = (s32)start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3128),
                                                                                       (void*)battle_get_indexed_entry(ability_data, 7), 0);
 
                         if (self->second_sound_sequencer == 0)

@@ -27,7 +27,6 @@ class BattleEnemyActor;
 class BattlePlayerActor;
 
 struct Battle258B80Object3;
-struct Battle270480Object4;
 struct Battle272A10Object;
 struct Battle2901D0Object2;
 struct Battle2901D0Object3;
@@ -277,7 +276,6 @@ struct Battle290620Object2
  */
 s32 can_pay_fury(BattleActor* self, Battle290620Object2* cost, float amount, float rate)
 {
-
     if (amount == 0.0f)
     {
         if (cost != 0)
@@ -619,7 +617,7 @@ struct Battle2910F0Object3
     s32 unk0c;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Wait a few frames for a new actor to be set up, then fade it in.
@@ -644,7 +642,7 @@ void update_actor_appearance(BattleEnemyActor* self)
             data.unk08 = 1.0f;
             data.unk0c = 0;
             battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&data);
-            set_model_render_mode((Battle270480Object4*)self, 2);
+            set_model_render_mode((BattleModelObject*)self, 2);
         }
         else if (count == 2)
         {
@@ -658,7 +656,7 @@ void update_actor_appearance(BattleEnemyActor* self)
 
                 if (result & 2)
                 {
-                    paralyze_actor((Battle294670Object2*)self, 1);
+                    paralyze_actor(self, 1);
                 }
 
                 if (result & 4)
@@ -668,7 +666,7 @@ void update_actor_appearance(BattleEnemyActor* self)
 
                 if (result & 8)
                 {
-                    poison_actor((Battle292EA0Object2*)self, 1);
+                    poison_actor(self, 1);
                 }
             }
         }
@@ -702,7 +700,7 @@ void update_actor_appearance(BattleEnemyActor* self)
 
     if (state)
     {
-        set_model_render_mode((Battle270480Object4*)self, 0);
+        set_model_render_mode((BattleModelObject*)self, 0);
         scale = 0.0f;
         self->unk540_bits.has_experience_bonus = 1;
         self->life_step++;
@@ -746,69 +744,16 @@ void start_actor_downed(BattleActor* self)
     self->unk540_bits.silent_hit = 1;
 }
 
-class Battle291410Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
-
-    u8 unk04[0x8C];
-    FieldVec4A unk90;
-    u8 unka0[0x484];
-    s8 unk524;
-    u8 unk525[0x1B];
-    union
-    {
-    u8 unk540;
-    BattleFlagBits unk540_bits;
-    };
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
-    u8 unk542[0x3];
-    union
-    {
-    u8 unk545;
-    BattleFlagBits unk545_bits;
-    };
-    u8 unk546[0x13];
-    u8 unk559;
-    u8 unk55a[0x19];
-    u8 unk573;
-    u8 unk574[0x110];
-    float unk684;
-    float unk688;
-    s32 unk68c;
-    u8 unk690[0x1C];
-    float unk6ac;
-    u8 unk6b0[0x350];
-    FieldVec4A unka00;
-    FieldVec4A unka10;
-};
-
 float func_004CE4C0(void* object0, const void* object1);
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Let an actor leave the battle: turn it around, wait, and fade it out.
  * @param self Actor that leaves.
  * @return Nonzero once it is gone.
  */
-u8 update_escape(Battle291410Object2* self)
+u8 update_escape(BattleActor* self)
 {
     FieldVec4A vector;
     FieldVec4A vector2;
@@ -818,64 +763,64 @@ u8 update_escape(Battle291410Object2* self)
 
     if (g_battle->get_unk68()->phase >= 5 && (g_battle->status->unk07 & 7) != 2)
     {
-        self->func_slot20(0, 0.0f, 0, 0);
+        self->set_motion(0, 0.0f, 0, 0);
     }
     else
     {
-        switch (self->unk573)
+        switch (self->action_counter4)
         {
         case 0:
-            func_004CDA40(&vector2, &self->unk90);
+            func_004CDA40(&vector2, &self->rotation);
             vector2.y -= 3.1415927f;
             func_004CE4C0(&vector, &vector2);
-            self->unka00 = vector;
-            self->unka10 = self->unk90;
-            self->unk688 = 0.25f;
-            self->unk68c = 0;
+            self->turn_target_rotation = vector;
+            self->turn_start_rotation = self->rotation;
+            self->turn_ticks = 0.25f;
+            self->turn_elapsed = 0.0f;
 
-            if (self->unk559 == 0 && !(self->unk541 & 1) && g_battle->status->phase < 5)
+            if (self->is_enemy == 0 && !(self->unk541 & 1) && g_battle->status->phase < 5)
             {
                 play_escape_voice((BattleActor*)self);
                 self->unk541_bits.ignores_invincibility = 1;
             }
 
-            self->unk573++;
+            self->action_counter4++;
         case 1:
-            self->unk6ac -= g_battle->frame_step;
+            self->escape_delay -= g_battle->frame_step;
 
-            if (self->unk6ac <= 0.0f)
+            if (self->escape_delay <= 0.0f)
             {
-                self->unk684 = 1.0f;
-                self->unk524 = 3;
+                self->action_value3 = 1.0f;
+                self->collision_flags = 3;
                 vector3.x = 1.0f;
                 vector3.y = 1.0f;
                 vector3.z = 1.0f;
                 vector3.w = 1.0f;
                 battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&vector3);
-                set_model_render_mode((Battle270480Object4*)self, 2);
+                set_model_render_mode((BattleModelObject*)self, 2);
                 self->unk540_bits.is_countered = 1;
-                self->unk573++;
+                self->action_counter4++;
             }
 
             break;
         case 2:
-            vector4.w = self->unk684;
+            vector4.w = self->action_value3;
             vector4.x = 1.0f;
             vector4.y = 1.0f;
             vector4.z = 1.0f;
             battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&vector4);
 
             {
-                self->unk684 -= 0.03f * (float)g_battle->frame_step;
+                self->action_value3 -= 0.03f * (float)g_battle->frame_step;
             }
 
-            if (self->unk684 <= 0.0f)
+            if (self->action_value3 <= 0.0f)
             {
-                self->unk684 = 0.0f;
-                self->unk524 = 0;
-                set_model_render_mode((Battle270480Object4*)self, 0);
+                self->action_value3 = 0.0f;
+                self->collision_flags = 0;
+                set_model_render_mode((BattleModelObject*)self, 0);
                 battle_effect_body_set_visible((BattleEffectBody*)self, 0);
-                self->unk573++;
+                self->action_counter4++;
             }
 
             break;
@@ -1972,18 +1917,14 @@ void set_fall_motion_speed(BattleActor* self)
     float scale = self->velocity.y;
     s32 state = 1;
 
-    if (scale < 0.0f)
+    while (scale < 0.0f)
     {
-    loop_2:
         state++;
         scale += 0.98f;
 
-        if (state < 300)
+        if (state >= 300)
         {
-            if (scale < 0.0f)
-            {
-                goto loop_2;
-            }
+            break;
         }
     }
 

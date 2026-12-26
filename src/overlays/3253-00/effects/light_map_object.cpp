@@ -8,7 +8,6 @@
 struct Battle265660Object2;
 struct Battle3A3620Object;
 struct Battle3A36F0Object2;
-struct Battle3A36F0Object;
 struct Battle3A3890Object8;
 
 class Battle3A3620Object2
@@ -85,22 +84,17 @@ struct Battle3A36F0Object2
     float unk978;
 };
 
-struct Battle3A36F0Object
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Place the points of the light spot in a square and lay them on the ground.
  * @param self Light spot to work on.
  * @param points Points to fill.
  */
-void place_light_map_points(Battle3A36F0Object2* self, Battle3A36F0Object* points)
+void place_light_map_points(Battle3A36F0Object2* self, FieldVec4A* points)
 {
     float start = -self->unk95c;
     s32 points_per_side = self->unk968 + 1;
     float cell_size = self->unk96c;
-    Battle3A36F0Object* point = points;
+    FieldVec4A* point = points;
     FieldVec4A position;
     clear_vector((LibVector4*)&position);
     s32 row = 0;
@@ -115,7 +109,7 @@ void place_light_map_points(Battle3A36F0Object2* self, Battle3A36F0Object* point
 
         while (column < points_per_side)
         {
-            point->unk00 = position;
+            (*point) = position;
             position.x += cell_size;
             point++;
             column++;
@@ -258,7 +252,7 @@ void draw_light_map(Battle3A3890Object8* self)
     self->unk968 = segments;
     self->unk96c = size / segments;
     FieldVec4A* points = self->unk950;
-    place_light_map_points((Battle3A36F0Object2*)self, (Battle3A36F0Object*)points);
+    place_light_map_points((Battle3A36F0Object2*)self, (FieldVec4A*)points);
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);

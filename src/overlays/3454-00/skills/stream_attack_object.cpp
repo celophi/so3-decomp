@@ -17,7 +17,6 @@
 #include "overlays/3454-00/skills/roger.h"
 
 class Battle2B5570Object;
-struct Battle2BF720Object2;
 class BattleActor;
 
 struct BattlePartSet;
@@ -109,7 +108,7 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, s32 origin, Batt
                     burst->unk34 = 1;
                     burst->unk38 = 30.0f;
                     burst->unk3c = 25.0f;
-                    add_burst((Battle3CA3C0Object3*)bursts, (Battle3CA3C0Object*)burst);
+                    add_burst((BattleClass170350*)bursts, (Battle3CA3C0Object*)burst);
                 }
 
                 bursts->unk1dd = 1;
@@ -685,7 +684,7 @@ void BattleStreamAttackEffect::update()
                         homing.unk04 = 0x3C8EFA35;
                         homing.unk0c = 0;
                         homing.unk08 = 0x3E567750;
-                        set_flight_homing((Battle3C9A30Object*)&shell->unk220, 2, (Battle3C9A30Object2*)&homing, 12.0f);
+                        set_flight_homing((Battle3C9A30Object*)&shell->unk220, 2, (FieldVec4A*)&homing, 12.0f);
                     }
                     else
                     {
@@ -790,7 +789,7 @@ void stop_stream_attack(BattleRogerActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+        BattleEffect* effect = self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -798,14 +797,11 @@ void stop_stream_attack(BattleRogerActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

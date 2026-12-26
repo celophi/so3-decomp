@@ -203,7 +203,6 @@ void BattleCliffActor::update_attack()
 }
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 struct Battle2DEF80Object;
 class BattleActor;
 class BattleEffect;
@@ -214,7 +213,6 @@ class BattlePlayerActor;
 
 class Battle2DF130Object2;
 struct Battle2DF130Object4;
-struct Battle2DF310Object;
 struct Battle2DF310Object7;
 struct Battle2DF5C0Object2;
 struct Battle2DF5C0Object3;
@@ -292,16 +290,8 @@ void change_cliff_state(BattleCliffActor* self, u8 new_state, s32 old_state)
     {
         u32 state = new_state & 0xFF;
 
-        if (state - 6 > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
             u8 ability = self->ability;
 
             switch (ability)

@@ -74,37 +74,46 @@ s32 level_up_character(s32 unused, void* record, void* equipment, Battle252100Ob
     s32 count = 0;
     sp_gain->unk00 = report->unk500;
     cp_gain->unk00 = report->unk504;
-loop_6:
-    s32 battle_skill = func_00400CD0(report, record, equipment);
-
-    if (battle_skill != 0 && count < 90)
+    while (true)
     {
+        s32 battle_skill = func_00400CD0(report, record, equipment);
+
+        if (battle_skill == 0 || count >= 90)
+        {
+            break;
+        }
+
         learned_abilities->unk00 = battle_skill;
         count++;
         learned_abilities++;
-        goto loop_6;
     }
 
-loop_9:
-    s32 symbology = func_00400A60(report, record, equipment);
-
-    if (symbology != 0 && count < 90)
+    while (true)
     {
+        s32 symbology = func_00400A60(report, record, equipment);
+
+        if (symbology == 0 || count >= 90)
+        {
+            break;
+        }
+
         learned_abilities->unk00 = symbology;
         count++;
         learned_abilities++;
-        goto loop_9;
     }
 
-loop_12:
-    s32 tactical_skill = func_00400620(report, record, equipment);
-
-    if (tactical_skill != 0 && count < 90)
+    while (true)
     {
+        s32 tactical_skill = func_00400620(report, record, equipment);
+
+        if (tactical_skill == 0 || count >= 90)
+        {
+            break;
+        }
+
         count++;
         learned_abilities->unk00 = -tactical_skill;
         learned_abilities++;
-        goto loop_12;
     }
 
     learned_count->unk00 = count;

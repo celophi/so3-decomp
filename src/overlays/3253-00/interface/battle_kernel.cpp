@@ -28,22 +28,13 @@ class BattleActor;
 
 class BattlePlayerActor;
 
-struct Battle21D990Object
-{
-    u8 unk00[0xBE];
-    s8 unkbe;
-};
-struct Battle21CF80Object;
 class Battle21CF80Object2;
-struct Battle21CF80Object3;
 class Battle21CF80Object4;
-struct Battle21D990Object;
 class Battle21F1B0Object10;
 class Battle21F1B0Object11;
 struct Battle21F1B0Object12;
 struct Battle21F1B0Object13;
 struct Battle21F1B0Object4;
-struct Battle21F1B0Object5;
 struct Battle21F1B0Object6;
 class Battle21F1B0Object7;
 class Battle21F1B0Object8;
@@ -51,8 +42,6 @@ class Battle21F1B0Object9;
 struct Battle21F460Object10;
 struct Battle21F460Object11;
 struct Battle21F460Object12;
-struct Battle21F460Object2;
-struct Battle21FBA0Object12;
 class Battle21FBA0Object5;
 struct Battle21FBA0Object6;
 struct Battle21FBA0Object7;
@@ -65,7 +54,6 @@ struct Battle264E00Object;
 struct Battle273110Object4;
 struct Battle273110Object5;
 struct Battle273450Object;
-struct Battle274900Object2;
 class Battle2A0720Object4;
 struct BattleObjectB84;
 
@@ -400,11 +388,6 @@ void handle_attack_buttons(BattleKernelFields* self, BattlePlayerActor* actor)
     }
 }
 
-struct Battle21CF80Object3
-{
-    FieldVec4A unk00;
-};
-
 class Battle21CF80Object2
 {
 public:
@@ -478,12 +461,6 @@ public:
     u8 unk90[1];
 };
 
-struct Battle21CF80Object
-{
-    u8 unk00[0x44];
-    Battle21CF80Object4* unk54;
-};
-
 class Battle21CF80Object4
 {
 public:
@@ -507,15 +484,15 @@ public:
  * @param stick Direction of the stick, relative to the camera.
  * @return One when a dodge was started, else zero.
  */
-s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, Battle21CF80Object3* stick)
+s32 try_dodge(BattleKernelFields* self, Battle21CF80Object2* actor, FieldVec4A* stick)
 {
     FieldVec4A facing;
     FieldVec4A direction;
     bool can_dodge;
     s32 motion;
-    direction = stick->unk00;
+    direction = (*stick);
     func_004E7600(actor->unk90, &facing);
-    self->unk54->func_slot1C(&direction);
+    ((Battle21CF80Object4*)self->camera)->func_slot1C(&direction);
     float turn = atan2f(direction.z, direction.x) - atan2f(facing.z, facing.x);
 
     if (!(turn < 3.1415927f))
@@ -537,7 +514,6 @@ s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, Battle21CF80
     }
     else
     {
-
         if (!(turn < 1.134464f) && turn <= 2.3561945f)
         {
             can_dodge = 1;
@@ -698,7 +674,7 @@ void handle_movement_input(BattleKernelFields* self)
                                (dodges_with_buttons != 0 && !uses_stick && self->has_moved)))
             {
                 if ((tutorial == 0 || !(tutorial->unk18 & 0x80)) &&
-                    try_dodge((Battle21CF80Object*)self, (Battle21CF80Object2*)actor, (Battle21CF80Object3*)&direction))
+                    try_dodge((BattleKernelFields*)self, (Battle21CF80Object2*)actor, (FieldVec4A*)&direction))
                 {
                     if (tutorial != 0 && tutorial->unk16 == 2)
                     {
@@ -847,7 +823,7 @@ s32 update_target_selection(BattleKernelFields* self)
         start_target_selection(self->selector, kind, sides, marked_sides, has_one_target, range);
         BattleTargetSelector* selector = self->selector;
         selector->is_active = 1;
-        ((Battle21D990Object*)selector)->unkbe = 1;
+        ((BattleTargetSelector*)selector)->unkbe = 1;
         set_camera_mode((Battle2492C0Object6*)self->camera, 2, 1);
 
         if (self->selection_kind == 0)
@@ -906,7 +882,7 @@ s32 update_target_selection(BattleKernelFields* self)
             {
                 if (self->selection_kind == 2 && result == 1)
                 {
-                    set_item_targets((Battle274900Object2*)self->characters->actors[g_battle->status->controlled_member], open_selector->chosen_count,
+                    set_item_targets((BattlePlayerActor*)self->characters->actors[g_battle->status->controlled_member], open_selector->chosen_count,
                                      (const s32*)&open_selector->chosen_targets);
                 }
                 else
@@ -1319,13 +1295,6 @@ u8 try_open_menu(BattleKernelFields* self)
     return 1;
 }
 
-struct Battle21E710Object5
-{
-    u8 unk00[0x38];
-    u8 unk38;
-    u8 unk39;
-};
-
 /**
  * @brief Read the ticks since the last frame.
  * @param battle Battle data.
@@ -1598,26 +1567,26 @@ void update_battle_control(BattleKernelFields* self)
 
         if (tutorial == 0 || !(tutorial->unk18 & 0x20))
         {
-            Battle21E710Object5* equipment = (Battle21E710Object5*)self->characters->actors[g_battle->status->controlled_member]->get_equipment();
-            s32 strategy = equipment->unk38;
-            s32 previous_strategy = equipment->unk39;
+            LibCharacterEquipment* equipment = (LibCharacterEquipment*)self->characters->actors[g_battle->status->controlled_member]->get_equipment();
+            s32 strategy = equipment->battle_strategy;
+            s32 previous_strategy = equipment->previous_battle_strategy;
             func_00112FE0(D_1B6624, 1, 0, 0, 0x7F, 0x40, 0);
 
             if (strategy == 5)
             {
                 if (previous_strategy == 5)
                 {
-                    equipment->unk38 = 0;
+                    equipment->battle_strategy = 0;
                 }
                 else
                 {
-                    equipment->unk38 = previous_strategy;
+                    equipment->battle_strategy = previous_strategy;
                 }
             }
             else
             {
-                equipment->unk39 = strategy;
-                equipment->unk38 = 5;
+                equipment->previous_battle_strategy = strategy;
+                equipment->battle_strategy = 5;
             }
         }
 
@@ -1647,7 +1616,7 @@ struct Battle21F1B0Object12
     Battle21F1B0Object7* unk88;
     u8 unk8c[0x4];
     Battle21F1B0Object4* unk90;
-    Battle21F1B0Object5* unk94;
+    BattleData_18_98* unk94;
     BattleCooldownIcons* unk98;
 };
 
@@ -1684,14 +1653,6 @@ struct Battle21F1B0Object4
         u8 unk2598;
         Battle21F1B0Object4Bits2598 unk2598_bits;
     };
-};
-
-struct Battle21F1B0Object5
-{
-    u8 unk00[0xE0];
-    u8 unke0;
-    u8 unke1[0x6F];
-    s8 unk150;
 };
 
 struct Battle21F1B0Object6
@@ -1796,8 +1757,8 @@ void close_battle_interface(Battle21F1B0Object* self)
         }
     }
 
-    Battle21F1B0Object5* hit_counter = ((Battle21F1B0Object12*)g_battle->app)->unk94;
-    hit_counter->unk150 = 1;
+    BattleData_18_98* hit_counter = ((Battle21F1B0Object12*)g_battle->app)->unk94;
+    hit_counter->is_closing = 1;
 
     if (hit_counter->unke0 < 2)
     {
@@ -1844,36 +1805,16 @@ void close_battle_interface(Battle21F1B0Object* self)
     func_0013DAA0(0);
 }
 
-struct Battle21F460Object
-{
-    u8 unk00[0x18];
-    Battle21F460Object10* unk18;
-    u8 unk1c[0x4C];
-    Battle21F460Object11* unk68;
-};
-
 struct Battle21F460Object9
 {
     u8 unk00[0x40];
     Battle21F460Object12* unk40;
     u8 unk44[0x8];
     void* unk4c;
-    Battle21F460Object2* unk50;
+    BattleTargetCursor* unk50;
     void* unk54;
     void* unk58;
     s32 unk5c;
-};
-
-struct Battle21F460Object2
-{
-    u8 unk00[0xE0];
-    s8 unke0;
-    s8 unke1;
-    u8 unke2[0x2];
-    BattleData_18_118* unke4;
-    s32 unke8;
-    u8 unkec[0x6C];
-    s32 unk158;
 };
 
 struct Battle21F460Object10
@@ -1936,14 +1877,14 @@ inline BattleClass15E690::BattleClass15E690()
  * @param member Character to point at.
  * @param target Object the cursor follows.
  */
-static inline void point_at(Battle21F460Object2* cursor, BattleData_18_118* member, s32 target)
+static inline void point_at(BattleTargetCursor* cursor, BattleData_18_118* member, s32 target)
 {
     if (member != 0 && target != 0)
     {
-        cursor->unke0 = 1;
-        cursor->unke1 = 1;
-        cursor->unke4 = member;
-        cursor->unke8 = target;
+        cursor->cursor_step = 1;
+        cursor->gauge_step = 1;
+        cursor->unke4 = (s32)member;
+        cursor->target = target;
     }
 }
 
@@ -1955,31 +1896,31 @@ void create_battle_interface(void* kernel)
 {
     Battle21F460Object9* self = (Battle21F460Object9*)kernel;
     self->unk4c = new (502, D_3E0AC8) BattleTargetSelector;
-    self->unk50 = (Battle21F460Object2*)new (503, D_3E0AC8) BattleTargetCursor;
+    self->unk50 = (BattleTargetCursor*)new (503, D_3E0AC8) BattleTargetCursor;
     self->unk54 = new (504, D_3E0AC8) BattleActorMarker;
     self->unk58 = new (505, D_3E0AC8) BattleDirectionArrows;
     BattleClass15C500* member_panels = new (508, D_3E0AC8) BattleClass15C500;
 
-    ((Battle21F460Object*)g_battle)->unk18->unk8c = member_panels;
+    ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk8c = member_panels;
     member_panels->object_kind |= 4;
     BattleDamageNumbers* damage_numbers = new (513, D_3E0AC8) BattleDamageNumbers;
 
-    ((Battle21F460Object*)g_battle)->unk18->unk9c = damage_numbers;
+    ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk9c = damage_numbers;
     BattleTechniqueName* technique_name = new (517, D_3E0AC8) BattleTechniqueName;
 
     BattleBonusGauge* bonus_gauge = 0;
-    ((Battle21F460Object*)g_battle)->unk18->unka0 = technique_name;
+    ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unka0 = technique_name;
 
-    if (((Battle21F460Object*)g_battle)->unk68->unk08_bits.bit5 != 0)
+    if (((Battle21F460Object11*)((BattleState*)g_battle)->status)->unk08_bits.bit5 != 0)
     {
         bonus_gauge = new (532, D_3E0AC8) BattleBonusGauge;
-        ((Battle21F460Object*)g_battle)->unk18->unk90 = bonus_gauge;
+        ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk90 = bonus_gauge;
     }
 
     BattleClass15E690* word_popups = new (537, D_3E0AC8) BattleClass15E690;
-    ((Battle21F460Object*)g_battle)->unk18->unka8 = word_popups;
+    ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unka8 = word_popups;
     BattleClass15C230* hit_counter = new (541, D_3E0AC8) BattleClass15C230;
-    ((Battle21F460Object*)g_battle)->unk18->unk94 = hit_counter;
+    ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk94 = hit_counter;
     ((LibUpdateList*)g_renderer)->append_node(damage_numbers, -1);
     ((LibUpdateList*)g_renderer)->append_node(self->unk54, -1);
     ((LibUpdateList*)g_renderer)->append_node(self->unk4c, -1);
@@ -1996,7 +1937,7 @@ void create_battle_interface(void* kernel)
 
     ((LibUpdateList*)g_renderer)->append_node(member_panels, -1);
 
-    BattleData_18_118* member = self->unk40->unk78[((Battle21F460Object*)g_battle)->unk68->unk00];
+    BattleData_18_118* member = self->unk40->unk78[((Battle21F460Object11*)((BattleState*)g_battle)->status)->unk00];
     find_nearest_actor((BattleCharacterManager*)self->unk40, (Battle273110Object4*)member, (Battle273110Object5*)&self->unk5c, (u8)2);
     point_at(self->unk50, member, self->unk5c);
     ((BattlePlayerActor*)member)->selected_target = (void*)self->unk5c;
@@ -2007,7 +1948,7 @@ void create_battle_interface(void* kernel)
 
         if (other != 0 && ((BattleActor*)other)->is_enemy != 1 && !battle_actor_is_down((BattleActor*)other))
         {
-            ((Battle21F460Object*)g_battle)->unk18->unk110 = other;
+            ((Battle21F460Object10*)((BattleState*)g_battle)->app)->unk110 = other;
         }
     }
 }
@@ -2042,35 +1983,6 @@ struct Battle21FBA0ObjectBits2c
 {
     u8 bit0 : 7;
     u8 bit7 : 1;
-};
-
-struct Battle21FBA0Object
-{
-    u8 unk00[0x18];
-    Battle21FBA0Object12* unk18;
-    u8 unk1c[0x10];
-    union
-    {
-        u8 unk2c;
-        Battle21FBA0ObjectBits2c unk2c_bits;
-    };
-    u8 unk2e[0x2];
-    s8 unk30;
-    u8 unk31[0x28];
-    float unk58;
-    u8 unk5c[0xC];
-    Battle21FBA0Object7* unk68;
-};
-
-struct Battle21FBA0Object12
-{
-    u8 unk00[0x14];
-    void* unk14;
-    u8 unk18[0x50];
-    Battle21FBA0Object8* unk68;
-    u8 unk6c[0x44];
-    BattleEffectManager* unkb4;
-    u8 unkb8[0x40];
 };
 
 struct Battle21FBA0Object7
@@ -2183,9 +2095,9 @@ void update_battle_ending(void* kernel)
 
         if (self->unk48 != 0)
         {
-            if (((Battle21FBA0Object*)g_battle)->unk30 <= 0)
+            if (((BattleState*)g_battle)->dying_boss_count <= 0)
             {
-                ((Battle21FBA0Object*)g_battle)->unk68->unk01 = 6;
+                ((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unk01 = 6;
             }
 
             g_update_list->append_node((void*)self->unk48, -1);
@@ -2195,7 +2107,7 @@ void update_battle_ending(void* kernel)
 
         break;
     case 4:
-        if ((u8)((Battle21FBA0Object*)g_battle)->unk68->unk01 >= 8)
+        if ((u8)((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unk01 >= 8)
         {
             Battle21FBA0Object5* fade = reinterpret_cast<Battle21FBA0Object5*>(new (405, D_3E0AC8) BattleScreenFade(10));
 
@@ -2205,7 +2117,7 @@ void update_battle_ending(void* kernel)
                 fade_settings.unk04 = 0;
                 fade_settings.unk08 = 0x80000000;
                 fade_settings.unk10 = 0;
-                fade_settings.unk14 = ((Battle21FBA0Object*)g_battle)->unk68->unka8;
+                fade_settings.unk14 = ((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unka8;
                 fade_settings.unk18 = 0;
                 fade_settings.unk1c = 0;
                 fade_settings.unk20 = 0;
@@ -2235,7 +2147,7 @@ void update_battle_ending(void* kernel)
     case 5:
         Battle21FBA0Object6* camera = self->unk44;
         float display_scale = camera->unk50;
-        display_scale += 0.04f * static_cast<float>(((Battle21FBA0Object*)g_battle)->unk58);
+        display_scale += 0.04f * static_cast<float>(((BattleState*)g_battle)->frame_ticks);
 
         if (!(display_scale <= 1.0f))
         {
@@ -2247,11 +2159,11 @@ void update_battle_ending(void* kernel)
         if (self->unk88->unk126_bits.bit2 != 0)
         {
             camera->unk50 = 1.0f;
-            ((Battle21FBA0Object*)g_battle)->unk68->unk01 = 9;
-            Battle21FBA0Object7* status = ((Battle21FBA0Object*)g_battle)->unk68;
+            ((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unk01 = 9;
+            Battle21FBA0Object7* status = (Battle21FBA0Object7*)((BattleState*)g_battle)->status;
             status->unk03 |= 1;
-            func_004F4740(((Battle21FBA0Object*)g_battle)->unk18->unk14, 0, 0);
-            battle_remove_pool_effects((Battle244290Object2*)(((Battle21FBA0Object*)g_battle)->unk18->unkb4), 4);
+            func_004F4740(((BattleState*)g_battle)->app->display, 0, 0);
+            battle_remove_pool_effects((Battle244290Object2*)(((BattleState*)g_battle)->app->effects), 4);
             Battle21FBA0Object5* finished_fade = self->unk88;
 
             if (finished_fade != 0)
@@ -2267,7 +2179,7 @@ void update_battle_ending(void* kernel)
 
         break;
     case 6:
-        if (are_magic_scripts_idle((Battle264E00Object*)(((Battle21FBA0Object*)g_battle)->unk18->unk68)) != 0)
+        if (are_magic_scripts_idle((Battle264E00Object*)((Battle21FBA0Object8*)((BattleState*)g_battle)->app->magic)) != 0)
         {
             self->unkc0++;
             return;
@@ -2281,7 +2193,7 @@ void update_battle_ending(void* kernel)
             {
                 for (s32 j = 0; j < 4; j++)
                 {
-                    void* enemy_file = (void*)((Battle21FBA0Object*)g_battle)->unk68->unkc0[j];
+                    void* enemy_file = (void*)((Battle21FBA0Object7*)((BattleState*)g_battle)->status)->unkc0[j];
 
                     if (enemy_file != 0)
                     {
@@ -2289,7 +2201,7 @@ void update_battle_ending(void* kernel)
                     }
                 }
 
-                Battle21FBA0Object8* magic = ((Battle21FBA0Object*)g_battle)->unk18->unk68;
+                Battle21FBA0Object8* magic = (Battle21FBA0Object8*)((BattleState*)g_battle)->app->magic;
 
                 if (magic != 0)
                 {
@@ -2297,8 +2209,8 @@ void update_battle_ending(void* kernel)
                     magic->func_slot10();
                 }
 
-                func_0024AD90(((Battle21FBA0Object*)g_battle)->unk18->unkb4);
-                BattleEffectManager* effects = ((Battle21FBA0Object*)g_battle)->unk18->unkb4;
+                func_0024AD90(((BattleState*)g_battle)->app->effects);
+                BattleEffectManager* effects = ((BattleState*)g_battle)->app->effects;
                 effects->is_accepting = 0;
                 battle_remove_all_effects(effects);
                 self->unkc0 = 0;

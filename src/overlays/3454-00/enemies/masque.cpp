@@ -27,15 +27,15 @@ void BattleMasqueActor::start_skill(s32 action, s32 opponent)
 {
     if (action == 0x12 || action == 0x13)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement_pool, replacement_slot, replacement_serial) == 0)
+        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
         {
-            replacement_slot = -1;
-            replacement_serial = -1;
-            replacement_pool = -1;
-            replacement = 0;
+            replacement.slot = -1;
+            replacement.serial = -1;
+            replacement.pool = -1;
+            replacement.object = 0;
         }
 
-        if (is_other_object(replacement, 0) != 0 || victim_alpha_step != 0.0f)
+        if (is_other_object(replacement.object, 0) != 0 || victim_alpha_step != 0.0f)
         {
             return;
         }
@@ -43,15 +43,15 @@ void BattleMasqueActor::start_skill(s32 action, s32 opponent)
 
     if (action == 0x14 || action == 0x15)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement_pool, replacement_slot, replacement_serial) == 0)
+        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
         {
-            replacement_slot = -1;
-            replacement_serial = -1;
-            replacement_pool = -1;
-            replacement = 0;
+            replacement.slot = -1;
+            replacement.serial = -1;
+            replacement.pool = -1;
+            replacement.object = 0;
         }
 
-        if (is_equal((s32)replacement, 0))
+        if (is_equal((s32)replacement.object, 0))
         {
             return;
         }
@@ -254,7 +254,7 @@ struct Battle31F440Object5
     s32 unk0c;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Run skill 2: show an effect in place of the opponent for a while.
@@ -295,39 +295,39 @@ void BattleMasqueActor::update_skill_2()
                     this->victim = this->target;
                     BattleActor* victim = (BattleActor*)this->victim;
                     void* rotation = &victim->rotation;
-                    replacement = (Battle31F440Object2*)create_enemy_effect(this, 0x17, (Battle27C2A0Object4*)&victim->position.x,
-                                                                            (Battle27C2A0Object5*)rotation, 0, 0, (Battle27C2A0Object7*)&replacement_slot);
+                    replacement.object = (Battle31F440Object2*)create_enemy_effect(this, 0x17, (FieldVec4A*)&victim->position.x,
+                                                                            (FieldVec4A*)rotation, 0, 0, (Battle27C2A0Object7*)&replacement.slot);
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement_pool, replacement_slot, replacement_serial) == 0)
+                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
                     {
-                        replacement_slot = -1;
-                        replacement_serial = -1;
-                        replacement_pool = -1;
-                        replacement = 0;
+                        replacement.slot = -1;
+                        replacement.serial = -1;
+                        replacement.pool = -1;
+                        replacement.object = 0;
                     }
 
-                    Battle31F440Object2* effect = (Battle31F440Object2*)replacement;
+                    Battle31F440Object2* effect = (Battle31F440Object2*)replacement.object;
 
                     if (is_other_object(effect, 0) != 0)
                     {
                         effect->unk1df = 0;
-                        effect = (Battle31F440Object2*)replacement;
+                        effect = (Battle31F440Object2*)replacement.object;
                         effect->unk1e3 = 1;
-                        set_model_render_mode((Battle270480Object4*)replacement, 2);
+                        set_model_render_mode((BattleModelObject*)replacement.object, 2);
                         color.unk0c = 0;
                         color.unk00 = 1.0f;
                         color.unk04 = 1.0f;
                         color.unk08 = 1.0f;
-                        battle_effect_body_set_color((Battle270810Object6*)replacement, (const FieldVec4A*)&color);
-                        create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E58, (Battle27BD10Object4*)&((BattleActor*)this->victim)->position.x, 0, 0,
+                        battle_effect_body_set_color((Battle270810Object6*)replacement.object, (const FieldVec4A*)&color);
+                        create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E58, (FieldVec4A*)&((BattleActor*)this->victim)->position.x, 0, 0,
                                                   0, 0.0f);
                         s32 emitter = (s32)sound_emitter;
-                        resident_sound_play_at(g_sound, 0x236, (ResidentSoundEmitter*)emitter, 0, 0, 0x7F, 0);
+                        resident_sound_play_at(g_sound, 0x236, (LibTransform*)emitter, 0, 0, 0x7F, 0);
                     }
 
                     replacement_time = 600.0f;
                     victim_alpha_step = -0.1f;
-                    set_model_render_mode((Battle270480Object4*)this->victim, 2);
+                    set_model_render_mode((BattleModelObject*)this->victim, 2);
                 }
             }
 
@@ -401,7 +401,7 @@ struct Battle31F6D0Object6
     s32 unk0c;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Run skill 1: show an effect in place of the opponent for a while.
@@ -441,7 +441,7 @@ void BattleMasqueActor::update_skill_1()
                 if (distance_squared.x <= 490000.0f)
                 {
                     self->unk2fa4 = self->unkb88;
-                    self->unk2fa0 = (Battle31F6D0Object3*)create_enemy_effect((BattleEnemyActor*)self, 0x16, (Battle27C2A0Object4*)&self->unk2fa4->position.x,
+                    self->unk2fa0 = (Battle31F6D0Object3*)create_enemy_effect((BattleEnemyActor*)self, 0x16, (FieldVec4A*)&self->unk2fa4->position.x,
                                                                               0, 0, 0, (Battle27C2A0Object7*)&self->unk2f94);
 
                     if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
@@ -459,20 +459,20 @@ void BattleMasqueActor::update_skill_1()
                         effect->unk1df = 0;
                         Battle31F6D0Object4* effect_flags = (Battle31F6D0Object4*)self->unk2fa0->unk1e3;
                         effect_flags->unk00 = 1;
-                        set_model_render_mode((Battle270480Object4*)self->unk2fa0, 2);
+                        set_model_render_mode((BattleModelObject*)self->unk2fa0, 2);
                         color.unk0c = 0;
                         color.unk00 = 1.0f;
                         color.unk04 = 1.0f;
                         color.unk08 = 1.0f;
                         battle_effect_body_set_color((Battle270810Object6*)self->unk2fa0, (const FieldVec4A*)&color);
-                        create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E58, (Battle27BD10Object4*)&self->unk2fa4->position.x, 0,
+                        create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E58, (FieldVec4A*)&self->unk2fa4->position.x, 0,
                                                   0, 0, 0.0f);
-                        resident_sound_play_at(g_sound, 0x236, (ResidentSoundEmitter*)self->get_unk58(), 0, 0, 0x7F, 0);
+                        resident_sound_play_at(g_sound, 0x236, (LibTransform*)self->get_unk58(), 0, 0, 0x7F, 0);
                     }
 
                     self->unk2fa8 = 600.0f;
                     self->unk2fb4 = 0xBDCCCCCD;
-                    set_model_render_mode((Battle270480Object4*)self->unk2fa4, 2);
+                    set_model_render_mode((BattleModelObject*)self->unk2fa4, 2);
                 }
             }
 
@@ -526,7 +526,7 @@ struct Battle31FA20Object5
     s8 unk1e9;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Update the enemy and the victim it has replaced.
@@ -549,20 +549,20 @@ void BattleMasqueActor::update()
 
         if (status->pause_flags == 0 && status->phase <= 8)
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)battle->app->effects, replacement_pool, replacement_slot, replacement_serial) == 0)
+            if (battle_is_effect_loaded((Battle243D50Object*)battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
             {
-                replacement_slot = -1;
-                replacement_serial = -1;
-                replacement_pool = -1;
-                replacement = 0;
+                replacement.slot = -1;
+                replacement.serial = -1;
+                replacement.pool = -1;
+                replacement.object = 0;
             }
 
-            if (is_other_object((Battle31FA20Object5*)replacement, 0) != 0)
+            if (is_other_object((Battle31FA20Object5*)replacement.object, 0) != 0)
             {
                 if (battle_actor_is_down((BattleActor*)this->victim) == 0)
                 {
-                    ((Battle31FA20Object5*)replacement)->unk60 = ((BattleActor*)this->victim)->position;
-                    ((Battle31FA20Object5*)replacement)->unk90 = ((BattleActor*)this->victim)->rotation;
+                    ((Battle31FA20Object5*)replacement.object)->unk60 = ((BattleActor*)this->victim)->position;
+                    ((Battle31FA20Object5*)replacement.object)->unk90 = ((BattleActor*)this->victim)->rotation;
                     func_002AAA10((Battle2AAA10Object*)this->victim);
                     BattleActor* victim = (BattleActor*)this->victim;
                     float excess_fury = 0.0625f * victim->record->scaled_fury;
@@ -606,7 +606,7 @@ void BattleMasqueActor::update()
                 }
                 else
                 {
-                    create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E58, (Battle27BD10Object4*)&((BattleActor*)this->victim)->position, 0, 0, 0,
+                    create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E58, (FieldVec4A*)&((BattleActor*)this->victim)->position, 0, 0, 0,
                                               0.0f);
                     this->victim_alpha_step = 0.1f;
                     this->replacement_time = 0.0f;
@@ -622,17 +622,9 @@ void BattleMasqueActor::update()
                     float ticks = replacement_time - D_1B6688;
                     this->replacement_time = ticks;
 
-                    if (!(ticks <= 0.0f) && (battle_actor_is_down((BattleActor*)this->victim) & 0xFF) != 1)
+                    if (!(!(ticks <= 0.0f) && (battle_actor_is_down((BattleActor*)this->victim) & 0xFF) != 1) || g_battle->status->phase >= 5)
                     {
-                        if (g_battle->status->phase >= 5)
-                        {
-                            goto block_25;
-                        }
-                    }
-                    else
-                    {
-                    block_25:
-                        create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E58, (Battle27BD10Object4*)&((BattleActor*)this->victim)->position, 0, 0, 0,
+                        create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E58, (FieldVec4A*)&((BattleActor*)this->victim)->position, 0, 0, 0,
                                                   0.0f);
                         this->victim_alpha_step = 0.1f;
                         this->replacement_time = 0.0f;
@@ -649,44 +641,44 @@ void BattleMasqueActor::update()
 
                 if (!(new_alpha < 1.0f))
                 {
-                    set_model_render_mode((Battle270480Object4*)this->victim, 0);
+                    set_model_render_mode((BattleModelObject*)this->victim, 0);
                     this->victim_alpha = 1.0f;
                     this->victim_alpha_step = 0.0f;
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement_pool, replacement_slot, replacement_serial) == 0)
+                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
                     {
-                        replacement_slot = -1;
-                        replacement_serial = -1;
-                        replacement_pool = -1;
-                        replacement = 0;
+                        replacement.slot = -1;
+                        replacement.serial = -1;
+                        replacement.pool = -1;
+                        replacement.object = 0;
                     }
 
-                    Battle31FA20Object5* target2 = (Battle31FA20Object5*)replacement;
+                    Battle31FA20Object5* target2 = (Battle31FA20Object5*)replacement.object;
 
                     if (is_other_object(target2, 0) != 0)
                     {
                         target2->unk1df = 1;
-                        Battle31FA20Object5* effect2 = (Battle31FA20Object5*)replacement;
+                        Battle31FA20Object5* effect2 = (Battle31FA20Object5*)replacement.object;
                         effect2->unk1e9 = 1;
                         effect2->unk1a0 = 0x3EAAAAAB;
-                        replacement = 0;
+                        replacement.object = 0;
                     }
                 }
                 else if (new_alpha <= 0.0f)
                 {
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement_pool, replacement_slot, replacement_serial) == 0)
+                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
                     {
-                        replacement_slot = -1;
-                        replacement_serial = -1;
-                        replacement_pool = -1;
-                        replacement = 0;
+                        replacement.slot = -1;
+                        replacement.serial = -1;
+                        replacement.pool = -1;
+                        replacement.object = 0;
                     }
 
-                    Battle31FA20Object5* effect = (Battle31FA20Object5*)replacement;
+                    Battle31FA20Object5* effect = (Battle31FA20Object5*)replacement.object;
 
                     if (is_other_object(effect, 0) != 0)
                     {
-                        set_model_render_mode((Battle270480Object4*)effect, 0);
+                        set_model_render_mode((BattleModelObject*)effect, 0);
                     }
 
                     this->victim_alpha = 0.0f;
@@ -701,21 +693,21 @@ void BattleMasqueActor::update()
                 color.z = 1.0f;
                 battle_effect_body_set_color((Battle270810Object6*)this->victim, &color);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement_pool, replacement_slot, replacement_serial) == 0)
+                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, replacement.pool, replacement.slot, replacement.serial) == 0)
                 {
-                    replacement_slot = -1;
-                    replacement_serial = -1;
-                    replacement_pool = -1;
-                    replacement = 0;
+                    replacement.slot = -1;
+                    replacement.serial = -1;
+                    replacement.pool = -1;
+                    replacement.object = 0;
                 }
 
-                if (is_other_object((Battle31FA20Object5*)replacement, 0) != 0)
+                if (is_other_object((Battle31FA20Object5*)replacement.object, 0) != 0)
                 {
                     color2.w = replacement_alpha;
                     color2.x = 1.0f;
                     color2.y = 1.0f;
                     color2.z = 1.0f;
-                    battle_effect_body_set_color((Battle270810Object6*)replacement, &color2);
+                    battle_effect_body_set_color((Battle270810Object6*)replacement.object, &color2);
                 }
             }
         }

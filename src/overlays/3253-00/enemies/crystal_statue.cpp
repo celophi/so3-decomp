@@ -396,7 +396,7 @@ void BattleCrystalStatueActor::record_damage_taken(void* attacker, s32 unused, s
         counter_step = 1;
     }
 
-    record_enemy_damage((Battle28BEC0Object18*)this, (Battle28BEC0Object19*)attacker, unused, unused2, hp_damage, mp_damage, can_counter);
+    record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, unused2, hp_damage, mp_damage, can_counter);
 }
 
 /**

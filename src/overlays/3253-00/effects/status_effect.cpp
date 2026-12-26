@@ -1124,14 +1124,13 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
                 self->unk244 = interval;
                 self->unk24c = size_scale;
             }
-
-            goto block_19;
         }
-
-        return 0;
+        else
+        {
+            return 0;
+        }
     }
 
-block_19:
     self->unke4 = 2;
     self->unk0f |= 4;
     return 1;
@@ -1471,14 +1470,13 @@ s32 start_paralysis_effect(void* effect, void* actor)
                 self->unk244 = emission_rate;
                 self->unk248 = 0;
             }
-
-            goto block_19;
         }
-
-        return 0;
+        else
+        {
+            return 0;
+        }
     }
 
-block_19:
     self->unke4 = 2;
     self->unk0f |= 4;
     return 1;
@@ -1649,16 +1647,8 @@ void update_stun_effect(Battle3BC680Object2* self)
     {
         Battle3BC680Object* emitter = self->unk2c;
 
-        if (emitter != 0)
+        if (emitter == 0 || emitter->func_slot18() == 0)
         {
-            if (emitter->func_slot18() == 0)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
             self->func_slot20();
         }
     }
@@ -2481,11 +2471,6 @@ struct Battle3BD070Object
     FieldVec4A unk270;
 };
 
-struct Battle3BD070Object3
-{
-    FieldVec4A unk00;
-};
-
 struct Battle3BD070Object4
 {
     u8 unk00[0x8];
@@ -2497,7 +2482,7 @@ struct Battle3BD070Object4
  * @param color Color of the dust.
  * @return Always one.
  */
-s32 start_ground_dust(Battle3BD070Object2* self, Battle3BD070Object3* color)
+s32 start_ground_dust(Battle3BD070Object2* self, FieldVec4A* color)
 {
     Battle3BD070Object4 resources;
     bool is_loaded;
@@ -2529,7 +2514,7 @@ s32 start_ground_dust(Battle3BD070Object2* self, Battle3BD070Object3* color)
 
             if (emitter != 0)
             {
-                emitter->unk270 = color->unk00;
+                emitter->unk270 = (*color);
             }
         }
         else

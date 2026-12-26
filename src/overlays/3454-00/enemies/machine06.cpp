@@ -23,17 +23,14 @@
 class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
 struct Battle330370Object5;
-struct Battle330370Object6;
 struct Battle330370Object7;
-struct Battle330370Object8;
-struct Battle330370Object9;
 struct Battle330610Object2;
 struct Battle330610Object3;
 struct Battle330610Object6;
@@ -133,22 +130,7 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle330370Object6
-{
-    FieldVec4A unk00;
-};
-
 struct Battle330370Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle330370Object8
-{
-    FieldVec4A unk00;
-};
-
-struct Battle330370Object9
 {
     FieldVec4A unk00;
 };
@@ -214,8 +196,8 @@ public:
  * TODO: My guess is that the dropped object is a bomb.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, Battle330370Object6* position, Battle330370Object7* rotation,
-                         Battle330370Object8* direction, Battle330370Object9* velocity)
+void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files, FieldVec4A* position, Battle330370Object7* rotation,
+                         FieldVec4A* direction, FieldVec4A* velocity)
 {
     Battle330370Object* bomb;
     Battle330370ObjectBase20* flight;
@@ -266,11 +248,11 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
         bomb->unk3ba = 1;
         set_flight_homing((Battle3C9A30Object*)&bomb->unk480, 0, 0, 0.0f);
         records = (void*)((s32)self + 0xCC0);
-        bomb->unk80 = position->unk00;
+        bomb->unk80 = (*position);
         bomb->unkb0 = rotation->unk00;
-        bomb->unk2d0 = direction->unk00;
+        bomb->unk2d0 = (*direction);
         bomb->unk3c2 = 0;
-        bomb->unk480 = velocity->unk00;
+        bomb->unk480 = (*velocity);
         bomb->unk2b8 = 2;
         bomb->unk2bc = 3600.0f;
         shape_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
@@ -298,11 +280,6 @@ void drop_machine06_bomb(BattleMachine06Actor* self, Battle330370Object5* files,
         }
     }
 }
-
-struct Battle330610Object5
-{
-    FieldVec4A unk00;
-};
 
 struct Battle330610Object4
 {
@@ -351,12 +328,12 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_machine06_point(Battle330610Object4* self, Battle330610Object5* center, float radius)
+void hit_actors_near_machine06_point(Battle330610Object4* self, FieldVec4A* center, float radius)
 {
     FieldVec4A center_position;
     FieldVec4A direction;
     FieldVec4A other_position;
-    center_position = center->unk00;
+    center_position = (*center);
     float hit_delay = (float)(s32)self->unkbf8[self->unk561]->unk50;
 
     if (hit_delay == 0.0f)
@@ -378,7 +355,7 @@ void hit_actors_near_machine06_point(Battle330610Object4* self, Battle330610Obje
 
             if (hit_delay2 <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (Battle3ACC50Object2*)member, radius))
+                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
                     other_position = member->unk60;
                     other_position.y -= 0.5f * member->get_unk698();
@@ -797,92 +774,76 @@ void BattleMachine06Actor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame)))
+            {
+                break;
+            }
+
+            action_step++;
+            flame_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E25D0, 0, 0, (s32)model,
+                                                                           (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
+
+            BattleEffect* effect = flame_effect.get();
+
+            if (is_other_object(effect, 0) != 0)
+            {
+                Battle330E10Object3* joint = (Battle330E10Object3*)control_joint3;
+                ((Battle330E10Object8*)effect->sound_emitter)->unk208 = joint;
+                this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, (LibTransform*)joint, 0, 0, 100, 0);
+            }
+
+            memset(hit_delays, 0, 0x2C);
+        case 1:
+            Battle330E10Object3* joint2 = (Battle330E10Object3*)control_joint3;
+            joint_position.x = joint2->unk9c;
+            joint_position.y = joint2->unkac;
+            joint_position.z = joint2->unkbc;
+            joint_position.w = 1.0f;
+            lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)joint2->unk90);
+
+            if (this->action == 6)
+            {
+                float action_timer = this->action_timer;
+                action_timer += g_frame_ticks;
+
+                if (!(action_timer < D_1B6178))
+                {
+                    action_timer -= D_1B6178;
+                    func_004CCBE0(&rotation, &forward);
+                    create_machine06_heat_ring(this, &joint_position, &forward);
+                }
+
+                this->action_timer = action_timer;
+            }
+
+            func_004CCBE0(&rotation, &forward2);
+            vu0_move_along_xyz(&joint_position, &joint_position, &forward2, 300.0f);
+            hit_actors_near_machine06_point((Battle330610Object4*)this, &joint_position, 320.0f);
+            BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
+
+            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
             {
                 action_step++;
-                flame_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E25D0, 0, 0, (s32)model,
-                                                                               (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, flame_effect.pool, flame_effect.slot, flame_effect.serial) == 0)
+                BattleEffect* effect2 = flame_effect.get();
+
+                if (is_other_object(effect2, 0) != 0)
                 {
-                    flame_effect.slot = -1;
-                    flame_effect.serial = -1;
-                    flame_effect.pool = -1;
+                    effect2->is_fading = 1;
+                    effect2->fade_rate = 0.33333334f;
                     flame_effect.object = 0;
                 }
 
-                BattleEffect* effect = flame_effect.object;
+                s32 sound_handle = this->sound_handle;
 
-                if (is_other_object(effect, 0) != 0)
+                if (sound_handle >= 0)
                 {
-                    Battle330E10Object3* joint = (Battle330E10Object3*)control_joint3;
-                    ((Battle330E10Object8*)effect->sound_emitter)->unk208 = joint;
-                    this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, (ResidentSoundEmitter*)joint, 0, 0, 100, 0);
-                }
-
-                memset(hit_delays, 0, 0x2C);
-            case_0:
-                Battle330E10Object3* joint2 = (Battle330E10Object3*)control_joint3;
-                joint_position.x = joint2->unk9c;
-                joint_position.y = joint2->unkac;
-                joint_position.z = joint2->unkbc;
-                joint_position.w = 1.0f;
-                lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)joint2->unk90);
-
-                if (this->action == 6)
-                {
-                    float action_timer = this->action_timer;
-                    action_timer += g_frame_ticks;
-
-                    if (!(action_timer < D_1B6178))
-                    {
-                        action_timer -= D_1B6178;
-                        func_004CCBE0(&rotation, &forward);
-                        create_machine06_heat_ring(this, &joint_position, &forward);
-                    }
-
-                    this->action_timer = action_timer;
-                }
-
-                func_004CCBE0(&rotation, &forward2);
-                vu0_move_along_xyz(&joint_position, &joint_position, &forward2, 300.0f);
-                hit_actors_near_machine06_point((Battle330610Object4*)this, (Battle330610Object5*)&joint_position, 320.0f);
-                BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
-
-                if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
-                {
-                    action_step++;
-
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, flame_effect.pool, flame_effect.slot, flame_effect.serial) == 0)
-                    {
-                        flame_effect.slot = -1;
-                        flame_effect.serial = -1;
-                        flame_effect.pool = -1;
-                        flame_effect.object = 0;
-                    }
-
-                    BattleEffect* effect2 = flame_effect.object;
-
-                    if (is_other_object(effect2, 0) != 0)
-                    {
-                        effect2->is_fading = 1;
-                        effect2->fade_rate = 0.33333334f;
-                        flame_effect.object = 0;
-                    }
-
-                    s32 sound_handle = this->sound_handle;
-
-                    if (sound_handle >= 0)
-                    {
-                        resident_sound_stop(g_sound, sound_handle, 0);
-                        this->sound_handle = -1;
-                    }
+                    resident_sound_stop(g_sound, sound_handle, 0);
+                    this->sound_handle = -1;
                 }
             }
 
             break;
-        case 1:
-            goto case_0;
         }
     }
 
@@ -1093,8 +1054,8 @@ void BattleMachine06Actor::update()
                     roll.x = 6.0f + battle_random_unit();
                     roll.y = 0.4f;
                     roll.z = 50.0f;
-                    drop_machine06_bomb((BattleMachine06Actor*)self2, (Battle330370Object5*)D_3E25E0, (Battle330370Object6*)&joint_position,
-                                        (Battle330370Object7*)self2->unk90, (Battle330370Object8*)&direction, (Battle330370Object9*)&roll);
+                    drop_machine06_bomb((BattleMachine06Actor*)self2, (Battle330370Object5*)D_3E25E0, (FieldVec4A*)&joint_position,
+                                        (Battle330370Object7*)self2->unk90, (FieldVec4A*)&direction, (FieldVec4A*)&roll);
                     self2->unk2fd4 = 12.0f;
                     self2->unk2fd0--;
                 }

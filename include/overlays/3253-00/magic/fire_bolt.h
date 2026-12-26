@@ -3,12 +3,11 @@
 
 #include "types.h"
 
-struct Battle38D680Object2;
-
+class BattleMagicScript;
 /**
  * @brief Shoot one to four bolts by the level of the spell. They leave the hand of the caster in different directions.
  * @param self Spell script.
  */
-void create_fire_bolts(Battle38D680Object2* self);
+void create_fire_bolts(BattleMagicScript* self);
 
 #endif

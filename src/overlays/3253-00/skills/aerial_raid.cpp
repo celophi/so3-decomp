@@ -18,7 +18,6 @@
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 
@@ -98,7 +97,7 @@ void stop_cliff_aerial_raid(BattleCliffActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+        BattleEffect* effect = (BattleEffect*)self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -106,8 +105,8 @@ void stop_cliff_aerial_raid(BattleCliffActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
             self->skill_effect.object = 0;

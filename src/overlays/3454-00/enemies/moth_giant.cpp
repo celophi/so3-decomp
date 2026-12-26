@@ -19,7 +19,7 @@
 
 class BattleActor;
 class BattleEffect;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -348,7 +348,7 @@ void BattleMothGiantActor::update_skill_1()
 struct Battle32B8B0Object4
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x194];
     u8 unk1f0[881];
     u8 unk561;
@@ -730,7 +730,7 @@ void BattleMothGiantActor::update()
                                                                 if (particles->is_set(i3) &&
                                                                     (vu0_apply_matrix(particle_emitter->unk60,
                                                                                       (void*)(particle_emitter->func_slot1C(i3) + 0x10), &hit_position),
-                                                                     battle_point_near_actor((Battle3ACC50Object*)&hit_position, (Battle3ACC50Object2*)member,
+                                                                     battle_point_near_actor((Battle3ACC50Object*)&hit_position, (BattleActor*)member,
                                                                                              1.0f)))
                                                                 {
                                                                     s32 attack_action = 5;

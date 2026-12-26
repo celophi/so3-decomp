@@ -25,7 +25,7 @@
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattleIndexedDataBlock;
@@ -55,9 +55,6 @@ class BattleActor;
 struct Battle290590Object3;
 struct Battle36DCC0Object3;
 struct Battle36EC70Object2;
-struct Battle36F550Object2;
-struct Battle36F550Object3;
-
 float func_004CCBE0(void* object0, void* object1);
 
 /**
@@ -720,30 +717,17 @@ void BattleEnemyAlbelActor::update_skill_2()
         float speed_x = ee_abs(this->velocity.x);
         float speed_z = ee_abs(this->velocity.z);
 
-        if (speed_x < 20.0f && speed_z < 20.0f)
+        if ((speed_x < 20.0f && speed_z < 20.0f && is_on_ground != 0) || is_blocked != 0 || !(action_timer < 25.0f))
         {
-            if (is_on_ground == 0)
-            {
-                goto block_13;
-            }
-
-            goto block_15;
-        }
-
-    block_13:
-
-        if (is_blocked != 0 || !(action_timer < 25.0f))
-        {
-        block_15:
             skip_motion_movement((BattlePartSet*)part_set.parts);
             battle_set_part_frame((BattlePartSet*)part_set.parts, 23.0f);
             set_motion_hold((BattlePartSet*)part_set.parts, 0);
             resume_motion((BattlePartSet*)part_set.parts);
-            Battle36DF70Object* effect = dash_effect;
+            Battle36DF70Object* effect = dash_effect.object;
 
             if (effect != 0)
             {
-                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, dash_effect_pool, dash_effect_slot, dash_effect_serial);
+                bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, dash_effect.pool, dash_effect.slot, dash_effect.serial);
 
                 if (is_loaded)
                 {
@@ -752,10 +736,10 @@ void BattleEnemyAlbelActor::update_skill_2()
                     effect->unk476 = 1;
                 }
 
-                dash_effect = 0;
-                dash_effect_pool = -1;
-                dash_effect_slot = -1;
-                dash_effect_serial = -1;
+                dash_effect.object = 0;
+                dash_effect.pool = -1;
+                dash_effect.slot = -1;
+                dash_effect.serial = -1;
             }
 
             action_step++;
@@ -1161,7 +1145,7 @@ s32 update_enemy_albel_side_step(Battle36E620Object* self)
             battle_actor_use_fury((BattleActor*)self, 1.0f);
         }
 
-        play_emitter_sound((ResidentSoundEmitter*)self->unk58, 0x14E, 0x68, 0x5DC);
+        play_emitter_sound((LibTransform*)self->unk58, 0x14E, 0x68, 0x5DC);
         self->unk570++;
     case 1:
         get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
@@ -1768,22 +1752,6 @@ void BattleEnemyAlbelActor::update_attack()
     this->BattleEnemyActor::update_attack();
 }
 
-struct Battle36F550Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
-struct Battle36F550Object3
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
 /**
  * @brief Handle a state change: end the sequence, the dash effect and the attacks. A skill that is interrupted loses its attack.
  * @param new_state State it enters.
@@ -1799,11 +1767,11 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
         this->sequencer = 0;
     }
 
-    Battle36DF70Object* dash_effect = this->dash_effect;
+    Battle36DF70Object* dash_effect = this->dash_effect.object;
 
     if (dash_effect != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, dash_effect_pool, dash_effect_slot, dash_effect_serial);
+        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->dash_effect.pool, this->dash_effect.slot, this->dash_effect.serial);
 
         if (is_loaded)
         {
@@ -1812,10 +1780,10 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
             dash_effect->unk476 = 1;
         }
 
-        this->dash_effect = 0;
-        dash_effect_pool = -1;
-        dash_effect_slot = -1;
-        dash_effect_serial = -1;
+        this->dash_effect.object = 0;
+        this->dash_effect.pool = -1;
+        this->dash_effect.slot = -1;
+        this->dash_effect.serial = -1;
     }
 
     u8 action = this->action;
@@ -1830,7 +1798,7 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
         case 0x16:
             if (g_battle->status->phase <= 5)
             {
-                Battle36F550Object2* attack = (Battle36F550Object2*)skill_attack.object;
+                BattleGeneralAttack* attack = skill_attack.object;
 
                 if (attack != 0)
                 {
@@ -1838,8 +1806,8 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
 
                     if (is_attack_loaded)
                     {
-                        attack->unk3a9 = 1;
-                        attack->unk360 = 0x3D124925;
+                        attack->is_fading = 1;
+                        attack->fade_rate = 0.035714287f;
                     }
 
                     skill_attack.object = 0;
@@ -1867,7 +1835,7 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 5)
     {
-        Battle36F550Object3* second_attack = (Battle36F550Object3*)this->attack.object;
+        BattleGeneralAttack* second_attack = this->attack.object;
 
         if (second_attack != 0)
         {
@@ -1875,8 +1843,8 @@ void BattleEnemyAlbelActor::on_state_change(u8 new_state, u8 previous_state)
 
             if (is_second_attack_loaded)
             {
-                second_attack->unk3a9 = 1;
-                second_attack->unk360 = 0x3D124925;
+                second_attack->is_fading = 1;
+                second_attack->fade_rate = 0.035714287f;
             }
 
             this->attack.object = 0;
@@ -1904,8 +1872,5 @@ BattleEnemyAlbelActor::BattleEnemyAlbelActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
 }

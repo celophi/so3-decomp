@@ -18,12 +18,10 @@ class BattlePlayerActor;
 
 struct Battle1DF530Object;
 struct Battle220D50Object7;
-class Battle2210E0Object2;
 struct Battle2210E0Object3;
 struct Battle2212A0Object;
 struct Battle2217B0Object;
 struct Battle221920Object;
-struct Battle274730Object5;
 struct Battle290CB0Object;
 
 extern u8 D_159070[];
@@ -241,109 +239,8 @@ void start_escape(Battle2212A0Object* self)
 struct Battle2210E0Object3
 {
     u8 unk00[0x78];
-    Battle2210E0Object2* unk78[47];
+    BattlePlayerActor* unk78[47];
     s32 unk134;
-};
-
-class Battle2210E0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual void func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual s32 func_slotB4();
-
-    u8 unk04[0x563];
-    u8 unk55e;
-    u8 unk55f[0x6C];
-    s32 unk5cc;
-    u8 unk5d0[0x5AC];
-    LibCharacterRecord* unkb84;
-    u8 unkb88[0x169];
-    s8 unkce2;
 };
 
 /**
@@ -351,9 +248,9 @@ public:
  * @param target Character.
  * @return Character record.
  */
-static inline LibCharacterRecord* record_of(Battle2210E0Object2* target)
+static inline LibCharacterRecord* record_of(BattlePlayerActor* target)
 {
-    return target->unkb84;
+    return target->record;
 }
 
 /**
@@ -366,7 +263,7 @@ void update_blocked_commands(Battle2212A0Object* self)
     s32 party_count;
     s32 i;
     u8 blocked;
-    Battle2210E0Object2* member;
+    BattlePlayerActor* member;
     Battle2210E0Object3* characters;
     characters = (Battle2210E0Object3*)g_battle->app->characters;
     party_count = characters->unk134;
@@ -374,11 +271,11 @@ void update_blocked_commands(Battle2212A0Object* self)
     for (i = 0; i < party_count; i++)
     {
         member = characters->unk78[i];
-        u8 current_state = member->unk55e;
+        u8 current_state = member->state;
         blocked = 0;
 
         if ((current_state != 0 && current_state != 4) || battle_actor_is_down((BattleActor*)member) || character_flags(record_of(member)) & 0x36 ||
-            member->unk5cc & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
+            member->disable_flags & 1 || 0.0625f * record_of(member)->scaled_fury <= 0.0f)
         {
             blocked |= 0xF;
         }
@@ -388,20 +285,14 @@ void update_blocked_commands(Battle2212A0Object* self)
             blocked |= 1;
         }
 
-        if (member->func_slotB4() == 0)
+        if (member->has_tactical_skill() == 0)
         {
             blocked |= 8;
         }
 
-        member->unkce2 = blocked;
+        member->disabled_menu_commands = blocked;
     }
 }
-
-struct Battle221250Object2
-{
-    u8 unk00[0x20];
-    BattleMenuWindows* unk20;
-};
 
 struct Battle221250ObjectBase
 {
@@ -433,10 +324,10 @@ public:
  * @param self Menu control.
  * @param text_slot Resource slot of the battle texts.
  */
-void create_menu_windows(Battle221250Object2* self, s32 text_slot)
+void create_menu_windows(BattleMenuControl* self, s32 text_slot)
 {
-    init_menu_windows(self->unk20, text_slot, 0xFFF861, 1);
-    ((Battle221250Object*)g_update_list)->func_slot24((s32)self->unk20, -1);
+    init_menu_windows((BattleMenuWindows*)self->windows, text_slot, 0xFFF861, 1);
+    ((Battle221250Object*)g_update_list)->func_slot24((s32)(BattleMenuWindows*)self->windows, -1);
 }
 
 struct Battle2212A0Menu
@@ -574,7 +465,7 @@ void update_menu_control(Battle2212A0Object* self)
                 {
                     BattleActor* actor = get_actor(g_battle->get_unk18()->characters, g_battle->status->controlled_member);
 
-                    if (prepare_item_use((Battle274730Object5*)actor, menu->unk137c) != 0)
+                    if (prepare_item_use((BattlePlayerActor*)actor, menu->unk137c) != 0)
                     {
                         g_battle->status->unk07_bits.commands_on_cooldown |= 1;
                         battle_actor_set_state((Battle2A0720Object4*)actor, 9);

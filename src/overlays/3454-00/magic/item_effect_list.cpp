@@ -19,9 +19,6 @@ class BattleActor;
 struct BattleIndexedData;
 
 class Battle293600Object2;
-struct Battle293880Object3;
-class Battle293B60Object4;
-class Battle294670Object2;
 class Battle2AAB30Object4;
 struct Battle37BD80Object2;
 struct Battle37D400Object5;
@@ -903,20 +900,12 @@ void refill_fury(BattleMagicScript* self, u32 hp_loss_chance)
 {
     if (!battle_actor_is_down(self->unk04))
     {
-        if (resident_random_below(100) < hp_loss_chance)
+        if (resident_random_below(100) < hp_loss_chance && character_hp(self->unk04->record) > 1)
         {
-            if (character_hp(self->unk04->record) > 1)
-            {
-                change_hp_mp(self, -character_hp(self->unk04->record) / 2, 0);
-            }
-            else
-            {
-                goto block_16;
-            }
+            change_hp_mp(self, -character_hp(self->unk04->record) / 2, 0);
         }
         else
         {
-        block_16:
             resident_sound_play(g_sound, 0x1B4, 0, 0, 0x7F, 0x40, 0);
             play_line_to_actor(self->unk04, self->unk08);
         }
@@ -1217,7 +1206,7 @@ void apply_item_effect(BattleMagicScript* self, s32 effect_id, BattleActor* targ
         return;
     case 0x16:
     case 0x17:
-        end_freeze((Battle293880Object3*)target, 0, 0);
+        end_freeze(target, 0, 0);
         play_line_to_actor(target, (BattleActor*)source);
         return;
     case 0x18:
@@ -1279,20 +1268,20 @@ void apply_item_effect(BattleMagicScript* self, s32 effect_id, BattleActor* targ
 
         return;
     case 290:
-        stun_actor((Battle294AA0Object3*)target, 0, 0);
+        stun_actor(target, 0, 0);
         return;
     case 0x160:
-        poison_actor((Battle292EA0Object2*)target, 0);
+        poison_actor(target, 0);
         react_to_item_damage((BattleMagicScript*)(Battle37BD80Object2*)self, 0);
         return;
     case 0x161:
-        paralyze_actor((Battle294670Object2*)target, 0);
+        paralyze_actor(target, 0);
         return;
     case 0x162:
         petrify_actor((Battle293600Object2*)target, 0);
         return;
     case 0x163:
-        freeze_actor((Battle293B60Object4*)target, 0);
+        freeze_actor(target, 0);
         return;
     case 0x98:
         if (is_status_immune((const BattleObjectB84*)self->unk04) || g_battle->unk2c_bits.bit6 != 0 || is_actor_invincible(self->unk04) != 0 ||

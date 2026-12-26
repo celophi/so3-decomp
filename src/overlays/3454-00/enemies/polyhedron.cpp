@@ -13,7 +13,7 @@
 
 class BattleActor;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 
@@ -30,7 +30,7 @@ struct Battle34BA30Object6
     u8 unk00[0x50];
     s32 unk50;
     u8 unk54[0x4];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[48];
     u8 unk90[352];

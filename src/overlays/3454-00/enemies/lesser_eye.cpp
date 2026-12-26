@@ -38,20 +38,6 @@ struct Battle30D720Object4
     u16 unk66;
 };
 
-struct Battle30D720Object8
-{
-    u8 unk00[0x78];
-    Battle30D720Object6* unk78[1];
-};
-
-struct Battle30D720Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0xB14];
-    LibCharacterRecord* unkb84;
-};
-
 /**
  * @brief Run Misery Circle: while the circle is open, every opponent within 600 of the shadow loses HP and MP again
  *        and again, and the eye gets them. This never takes the last point.
@@ -62,10 +48,10 @@ void BattleLesserEyeActor::update_skill_2()
     s32 stored;
     Battle30D720Object4* action_data;
     LibCharacterRecord* character;
-    Battle30D720Object6* actor;
+    BattleActor* actor;
     s32 hp;
     s32 own_hp;
-    Battle30D720Object8* table;
+    BattleCharacterManager* table;
     s32 own_mp;
     s32 old_hp;
     s32 total_hp;
@@ -87,15 +73,7 @@ void BattleLesserEyeActor::update_skill_2()
     switch (step)
     {
     case 0:
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shadow.pool, this->shadow.slot, this->shadow.serial) == 0)
-        {
-            this->shadow.slot = -1;
-            this->shadow.serial = -1;
-            this->shadow.pool = -1;
-            this->shadow.object = 0;
-        }
-
-        BattleGeneralAttack* shadow = this->shadow.object;
+        BattleGeneralAttack* shadow = this->shadow.get();
 
         if (is_other_object(shadow, 0) != 0)
         {
@@ -105,8 +83,8 @@ void BattleLesserEyeActor::update_skill_2()
         }
 
         skill_effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3450, (Battle27BD10Object4*)get_position(),
-                                                     (Battle27BD10Object5*)get_rotation(), (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3450, get_position(),
+                                                     get_rotation(), (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
         shadow_follow_goal = 0.0f;
         shadow_follow_rate = 0.0f;
         action_step++;
@@ -116,15 +94,7 @@ void BattleLesserEyeActor::update_skill_2()
         Battle30D720Timing* timing2 = (Battle30D720Timing*)((Battle30D720Object4*)this->action_data[action])->unk28;
         battle = g_battle;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)battle->app->effects, this->shadow.pool, this->shadow.slot, this->shadow.serial) == 0)
-        {
-            this->shadow.slot = -1;
-            this->shadow.serial = -1;
-            this->shadow.pool = -1;
-            this->shadow.object = 0;
-        }
-
-        BattleGeneralAttack* shadow3 = this->shadow.object;
+        BattleGeneralAttack* shadow3 = this->shadow.get();
 
         if (is_equal((s32)shadow3, 0) || !(battle_get_part_frame((BattlePartSet*)shadow3->part_set.parts) < (float)(u32)timing2->unk2))
         {
@@ -137,15 +107,7 @@ void BattleLesserEyeActor::update_skill_2()
         const Battle30D720Timing* timing = (const Battle30D720Timing*)action_data->unk28;
         BattleState* battle2 = g_battle;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)battle2->app->effects, this->shadow.pool, this->shadow.slot, this->shadow.serial) == 0)
-        {
-            this->shadow.slot = -1;
-            this->shadow.serial = -1;
-            this->shadow.pool = -1;
-            this->shadow.object = 0;
-        }
-
-        BattleGeneralAttack* shadow4 = this->shadow.object;
+        BattleGeneralAttack* shadow4 = this->shadow.get();
 
         if (is_equal((s32)shadow4, 0) || !(battle_get_part_frame((BattlePartSet*)shadow4->part_set.parts) < (float)(u32)timing->unk04))
         {
@@ -161,17 +123,17 @@ void BattleLesserEyeActor::update_skill_2()
                 total_mp = 0;
                 BattleData_18* world = g_battle->app;
                 numbers = world->damage_numbers;
-                table = (Battle30D720Object8*)world->characters;
+                table = world->characters;
 
                 for (s32 i = 0; i < 0xB; i++)
                 {
-                    actor = table->unk78[i];
+                    actor = table->actors[i];
 
-                    if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0 && !battle_actor_is_down((BattleActor*)actor) &&
+                    if (actor != 0 && battle_get_side(actor, 0) == 0 && !battle_actor_is_down(actor) &&
                         !is_out_of_battle((const BattleObjectB84*)actor))
                     {
                         FieldVec4A offset;
-                        subtract_xyz(&offset, &actor->unk60, &this->shadow.object->position);
+                        subtract_xyz(&offset, &actor->position, &this->shadow.object->position);
 
                         if (vector_length(&offset) < 600.0f)
                         {
@@ -184,7 +146,7 @@ void BattleLesserEyeActor::update_skill_2()
                             damage = level * 4 + (battle_random() & 0x3F);
                             damage *= action_data->unk1a;
                             damage >>= 10;
-                            old_hp = character_hp(actor->unkb84);
+                            old_hp = character_hp(actor->record);
                             hp = old_hp - damage;
 
                             if (hp <= 0)
@@ -195,7 +157,7 @@ void BattleLesserEyeActor::update_skill_2()
 
                             if (damage > 0)
                             {
-                                lower_hp(actor->unkb84, hp);
+                                lower_hp(actor->record, hp);
 
                                 add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)actor, damage, 0);
                             }
@@ -204,7 +166,7 @@ void BattleLesserEyeActor::update_skill_2()
                             drain = level + (battle_random() & 0x1F);
                             drain *= action_data->unk66;
                             drain >>= 7;
-                            old = character_mp(actor->unkb84);
+                            old = character_mp(actor->record);
                             hp = old - drain;
 
                             if (hp <= 0)
@@ -215,7 +177,7 @@ void BattleLesserEyeActor::update_skill_2()
 
                             if (drain > 0)
                             {
-                                lower_mp(actor->unkb84, hp);
+                                lower_mp(actor->record, hp);
 
                                 add_damage_number((Battle2510E0Object6*)numbers, (BattleLesserEyeActor*)actor, drain, 1);
                             }
@@ -312,15 +274,7 @@ void BattleLesserEyeActor::update_skill_2()
             action_counter2++;
         }
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shadow.pool, this->shadow.slot, this->shadow.serial) == 0)
-        {
-            this->shadow.slot = -1;
-            this->shadow.serial = -1;
-            this->shadow.pool = -1;
-            this->shadow.object = 0;
-        }
-
-        BattleGeneralAttack* shadow5 = this->shadow.object;
+        BattleGeneralAttack* shadow5 = this->shadow.get();
 
         if (is_equal((s32)shadow5, 0) || (battle_part_is_finished((BattlePartSet*)shadow5->part_set.parts) & 0xFF) == 1)
         {
@@ -457,8 +411,8 @@ void BattleLesserEyeActor::update_skill_1()
     switch (self->unk570)
     {
     case 0:
-        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E3450, (Battle27BD10Object4*)self->unk60,
-                                                       (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)self->unk2f94, 0.0f);
+        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E3450, (FieldVec4A*)self->unk60,
+                                                       (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)self->unk2f94, 0.0f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fdc, self->unk2fd4, self->unk2fd8) == 0)
         {
@@ -577,22 +531,6 @@ void BattleLesserEyeActor::update_skill_1()
 }
 #pragma pop
 
-struct Battle30EC50Object4
-{
-    u8 unk00[0x90];
-    u8 unk90[12036];
-    s32 unk2f94;
-    s32 unk2f98;
-    s32 unk2f9c;
-    Battle30EC50Object6* unk2fa0;
-};
-
-struct Battle30EC50Object6
-{
-    u8 unk00[0x50];
-    void* unk50;
-};
-
 class Battle30EC50Object2
 {
 public:
@@ -665,23 +603,23 @@ float func_004CE4C0(void* object0, const void* object1);
  * @param self Enemy that acts.
  * @param emitter_index Number of the emitter, 0 to 5.
  */
-void shoot_lesser_eye_projectile(Battle30EC50Object4* self, s32 emitter_index)
+void shoot_lesser_eye_projectile(BattleLesserEyeActor* self, s32 emitter_index)
 {
     FieldVec4A turn;
     FieldVec4A node_position;
 
-    if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
+    if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->skill_effect.pool, self->skill_effect.slot, self->skill_effect.serial) == 0)
     {
-        self->unk2f94 = -1;
-        self->unk2f98 = -1;
-        self->unk2f9c = -1;
-        self->unk2fa0 = 0;
+        self->skill_effect.slot = -1;
+        self->skill_effect.serial = -1;
+        self->skill_effect.pool = -1;
+        self->skill_effect.object = 0;
     }
 
-    if (!is_equal((s32)self->unk2fa0, 0))
+    if (!is_equal((s32)self->skill_effect.object, 0))
     {
         D_3DDB38[0] = emitter_index + 0x30;
-        Battle30EC50Object2* node = (Battle30EC50Object2*)func_00473390(self->unk2fa0->unk50, D_3DDB30);
+        Battle30EC50Object2* node = (Battle30EC50Object2*)func_00473390(self->skill_effect.object->model, D_3DDB30);
 
         if (node->unk61 == 0)
         {
@@ -690,7 +628,7 @@ void shoot_lesser_eye_projectile(Battle30EC50Object4* self, s32 emitter_index)
 
         float named27 = 0.017453292f * (90.0f * battle_random_fraction() - 225.0f);
         func_004CE4C0(&turn, &FieldVec4A(-0.5235988f, named27, 0.0f, 1.0f));
-        vu0_quaternion_multiply_assign((FieldVec4B*)&turn, (FieldVec4B*)self->unk90);
+        vu0_quaternion_multiply_assign((FieldVec4B*)&turn, (FieldVec4B*)&self->rotation);
         func_004CD8A0(&turn);
         node_position.x = node->unk9c;
         node_position.y = node->unkac;
@@ -698,15 +636,15 @@ void shoot_lesser_eye_projectile(Battle30EC50Object4* self, s32 emitter_index)
         node_position.w = 1.0f;
         s32 index = battle_random() & 3;
         Battle30EC50Object3* projectile =
-            (Battle30EC50Object3*)shoot_enemy_projectile((BattleEnemyActor*)self, D_3E3460[index], (Battle27B1F0Object3*)D_3E3490, &node_position,
-                                                         (Battle27B1F0Object4*)&turn, (D_3E3470[index] | 0x20) & 0xFF, 0);
+            (Battle30EC50Object3*)shoot_enemy_projectile(self, D_3E3460[index], (Battle27B1F0Object3*)D_3E3490, &node_position,
+                                                         &turn, (D_3E3470[index] | 0x20) & 0xFF, 0);
 
         if (projectile != 0)
         {
             projectile->unk279 = 1;
         }
 
-        resident_sound_play_at(g_sound, 0x1A7, (ResidentSoundEmitter*)node, 0, 0, 100, 0);
+        resident_sound_play_at(g_sound, 0x1A7, (LibTransform*)node, 0, 0, 100, 0);
     }
 }
 
@@ -729,7 +667,7 @@ void BattleLesserEyeActor::update_special_attack_1()
         if (!(battle_get_part_frame(&part_set) < 56.0f))
         {
             action_step++;
-            shoot_lesser_eye_projectile((Battle30EC50Object4*)this, 3);
+            shoot_lesser_eye_projectile(this, 3);
         }
 
         break;
@@ -737,7 +675,7 @@ void BattleLesserEyeActor::update_special_attack_1()
         if (!(battle_get_part_frame(&part_set) < 60.0f))
         {
             action_step++;
-            shoot_lesser_eye_projectile((Battle30EC50Object4*)this, 4);
+            shoot_lesser_eye_projectile(this, 4);
         }
 
         break;
@@ -745,8 +683,8 @@ void BattleLesserEyeActor::update_special_attack_1()
         if (!(battle_get_part_frame(&part_set) < 62.0f))
         {
             action_step++;
-            shoot_lesser_eye_projectile((Battle30EC50Object4*)this, 0);
-            shoot_lesser_eye_projectile((Battle30EC50Object4*)this, 1);
+            shoot_lesser_eye_projectile(this, 0);
+            shoot_lesser_eye_projectile(this, 1);
         }
 
         break;
@@ -754,7 +692,7 @@ void BattleLesserEyeActor::update_special_attack_1()
         if (!(battle_get_part_frame(&part_set) < 64.0f))
         {
             action_step++;
-            shoot_lesser_eye_projectile((Battle30EC50Object4*)this, 5);
+            shoot_lesser_eye_projectile(this, 5);
         }
 
         break;
@@ -762,7 +700,7 @@ void BattleLesserEyeActor::update_special_attack_1()
         if (!(battle_get_part_frame(&part_set) < 66.0f))
         {
             action_step++;
-            shoot_lesser_eye_projectile((Battle30EC50Object4*)this, 2);
+            shoot_lesser_eye_projectile(this, 2);
         }
 
         break;
@@ -857,18 +795,10 @@ void BattleLesserEyeActor::update_attack()
         {
         case 0:
             skill_effect.object =
-                (BattleEffect*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3420, (Battle27BD10Object4*)get_position(),
-                                                              (Battle27BD10Object5*)get_rotation(), (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
+                (BattleEffect*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3420, get_position(),
+                                                              get_rotation(), (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, skill_effect.pool, skill_effect.slot, skill_effect.serial) == 0)
-            {
-                skill_effect.slot = -1;
-                skill_effect.serial = -1;
-                skill_effect.pool = -1;
-                skill_effect.object = 0;
-            }
-
-            if (is_other_object(skill_effect.object, 0) != 0)
+            if (is_other_object(skill_effect.get(), 0) != 0)
             {
                 for (s32 i = 0; i < 6; i++)
                 {
@@ -903,15 +833,7 @@ void BattleLesserEyeActor::update_attack()
 
                 if (time <= 0.0f)
                 {
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, skill_effect.pool, skill_effect.slot, skill_effect.serial) == 0)
-                    {
-                        skill_effect.slot = -1;
-                        skill_effect.serial = -1;
-                        skill_effect.pool = -1;
-                        skill_effect.object = 0;
-                    }
-
-                    if (is_other_object(skill_effect.object, 0) != 0)
+                    if (is_other_object(skill_effect.get(), 0) != 0)
                     {
                         Battle30F0F0Object6* roll = (Battle30F0F0Object6*)emitter_nodes[battle_random() % 6];
 
@@ -934,7 +856,7 @@ void BattleLesserEyeActor::update_attack()
                             func_004CD8A0(&turn);
                             u32 roll2 = battle_random();
                             Battle30EC50Object3* projectile = (Battle30EC50Object3*)shoot_enemy_projectile(
-                                this, D_3E3460[roll2 & 3], (Battle27B1F0Object3*)D_3E3480, &node_position, (Battle27B1F0Object4*)&turn,
+                                this, D_3E3460[roll2 & 3], (Battle27B1F0Object3*)D_3E3480, &node_position, &turn,
                                 (u8)((D_3E3470[roll2 & 3] | 0x20) & 0xFF), (Battle27B1F0Object5*)0);
 
                             if (projectile != 0)
@@ -943,7 +865,7 @@ void BattleLesserEyeActor::update_attack()
                             }
 
                             action_timer = 2.0f;
-                            resident_sound_play_at(g_sound, 0x1A7, (ResidentSoundEmitter*)roll, 0, 0, 100, 0);
+                            resident_sound_play_at(g_sound, 0x1A7, (LibTransform*)roll, 0, 0, 100, 0);
                         }
                     }
                 }
@@ -961,15 +883,7 @@ void BattleLesserEyeActor::update_attack()
                 this, (Battle27BF90Object6*)D_3E3430, (s32)4, (Battle27BF90Object7*)get_position(), (Battle27BF90Object8*)get_rotation(), (s32)model,
                 (Battle27BF90Object9*)&this->attack.slot, (float)30.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-            {
-                this->attack.slot = -1;
-                this->attack.serial = -1;
-                this->attack.pool = -1;
-                this->attack.object = 0;
-            }
-
-            BattleGeneralAttack* attack = this->attack.object;
+            BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
@@ -987,15 +901,7 @@ void BattleLesserEyeActor::update_attack()
 
             break;
         case 2:
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-            {
-                this->attack.slot = -1;
-                this->attack.serial = -1;
-                this->attack.pool = -1;
-                this->attack.object = 0;
-            }
-
-            BattleGeneralAttack* attack2 = this->attack.object;
+            BattleGeneralAttack* attack2 = this->attack.get();
 
             if (is_other_object(attack2, 0) != 0)
             {
@@ -1075,7 +981,7 @@ public:
     s32 unk2fd4;
     s32 unk2fd8;
     s32 unk2fdc;
-    Battle30F8C0Object4* unk2fe0;
+    BattleGeneralAttack* unk2fe0;
     Battle30F8C0Object5* unk2fe4[3];
     FieldVec4A unk2ff0;
 
@@ -1121,12 +1027,6 @@ public:
     virtual void func_slot34();
 
     virtual float func_slot38(void* value0, s32 value1);
-};
-
-struct Battle30F8C0Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
 };
 
 class Battle30F8C0Object5
@@ -1201,7 +1101,7 @@ void BattleLesserEyeActor::update()
                 self->unk2ff0.x += offset_x * self->unk2fcc;
                 self->unk2ff0.y = ((Battle30F8C0Object6*)g_battle->app->stage_holder->stage)->func_slot38(&self->unk60, 0);
                 self->unk2ff0.z += offset_z * self->unk2fcc;
-                self->unk2fe0->unk60 = self->unk2ff0;
+                self->unk2fe0->position = self->unk2ff0;
                 float time = self->unk3000 + g_frame_ticks;
                 self->unk3000 = time;
 
@@ -1255,7 +1155,7 @@ void BattleLesserEyeActor::on_state_change(u8 new_state, u8 previous_state)
         {
             shadow->set_motion(0, 0.0f, 1, 0);
             BattleGeneralAttack* shadow2 = this->shadow.object;
-            set_attack_windows_enabled((Battle3C8350Object*)shadow2, 0);
+            set_attack_windows_enabled(shadow2, 0);
             shadow2->window_count = 0;
             Battle30FB20Object2* joint = (Battle30FB20Object2*)&this->shadow.object->unk290;
             void* sequencer = (void*)joint->unkb0;
@@ -1297,33 +1197,16 @@ u8 load_motion(BattleGeneralAttack* self, s32 value, u32 value2, u8 value3, s32 
 /** @brief Create the shadow on the ground with its three motions, then go on with the common appearance. */
 void BattleLesserEyeActor::update_appearance()
 {
-
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shadow.pool, this->shadow.slot, this->shadow.serial) == 0)
-    {
-        this->shadow.slot = -1;
-        this->shadow.serial = -1;
-        this->shadow.pool = -1;
-        this->shadow.object = 0;
-    }
-
-    if (is_equal((s32)this->shadow.object, 0))
+    if (is_equal((s32)this->shadow.get(), 0))
     {
         this->shadow.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E34A0, 0, (Battle27BF90Object7*)&position, 0, 0,
                                                                                (Battle27BF90Object9*)&this->shadow.slot, 0.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shadow.pool, this->shadow.slot, this->shadow.serial) == 0)
-        {
-            this->shadow.slot = -1;
-            this->shadow.serial = -1;
-            this->shadow.pool = -1;
-            this->shadow.object = 0;
-        }
-
-        BattleGeneralAttack* shadow = this->shadow.object;
+        BattleGeneralAttack* shadow = this->shadow.get();
 
         if (is_other_object(shadow, 0) != 0)
         {
-            set_attack_windows_enabled((Battle3C8350Object*)shadow, 0);
+            set_attack_windows_enabled(shadow, 0);
             shadow->window_count = 0;
             this->shadow.object->ends_itself = 0;
 

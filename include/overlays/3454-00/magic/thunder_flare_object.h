@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 
 struct Battle37DC70Object5;
-struct Battle37E2E0Object2;
+class BattleThunderFlareEffect;
 class Battle37E5E0Object3;
 class Battle37FD20Object2;
 class Battle37FD20Object3;
@@ -66,6 +66,6 @@ void create_thunder_flare_shock_waves(BattleThunderFlareEffect* self, u8 is_last
  * @brief Make the particles that fly around the ball of lightning.
  * @param self Effect to work on.
  */
-void create_thunder_flare_sparks(Battle37E2E0Object2* self);
+void create_thunder_flare_sparks(BattleThunderFlareEffect* self);
 
 #endif

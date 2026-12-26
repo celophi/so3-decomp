@@ -150,8 +150,6 @@ class Battle373E40Object;
 struct Battle3B24E0Object6;
 struct Battle3B3DF0Object;
 struct Battle3C92E0Object;
-struct Battle3C92E0Object2;
-
 extern u8 D_15D960[];
 extern u8 D_15F550[];
 extern u8 D_3E5C30[];
@@ -567,7 +565,7 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, B
         if (g_battle->status->phase <= 4)
         {
             Battle3704C0Object* attack = (Battle3704C0Object*)create_enemy_model_effect((BattleEnemyActor*)owner, (Battle27BD10Object3*)D_3E6DD8,
-                                                                                        (Battle27BD10Object4*)&center, 0, 0, 0, 0.0f);
+                                                                                        (FieldVec4A*)&center, 0, 0, 0, 0.0f);
 
             if (attack != 0)
             {
@@ -1625,7 +1623,7 @@ void BattleFireCorpseActor::record_damage_taken(void* attacker, s32 unused, s32 
         dissolve_time = 1.0f;
     }
 
-    record_enemy_damage((Battle28BEC0Object18*)this, (Battle28BEC0Object19*)attacker, unused, flags, hp_damage, mp_damage, unused2);
+    record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, flags, hp_damage, mp_damage, unused2);
 }
 
 /** @brief Destroy the object. */
@@ -1805,15 +1803,13 @@ void BattleEarthDragonActor::start_skill(s32 action, s32 opponent)
         {
             return;
         }
-
-        goto block_6;
     }
-
-    if (action == 0x13)
+    else if (action != 0x13)
     {
-    block_6:
-        start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
+        return;
     }
+
+    start_enemy_skill((Battle27E740Object2*)this, action, (BattleActor*)opponent);
 }
 
 /**
@@ -1859,17 +1855,13 @@ void begin_earth_dragon_skill(BattleEarthDragonActor* self, s32 announces, s32 u
             battle_actor_set_state((Battle2A0720Object4*)self, 0);
             return;
         }
-
-        goto block_6;
     }
-
-    if (self->action != 0x13)
+    else if (self->action != 0x13)
     {
         battle_actor_set_state((Battle2A0720Object4*)self, 0);
         return;
     }
 
-block_6:
     ((BattleEnemyActor*)(Battle27DDF0Object3*)self)->BattleEnemyActor::begin_skill(announces);
 }
 
@@ -2042,7 +2034,7 @@ void hit_actor_with_follow_up_flight_model(Battle3740A0Object* self, s32 origin,
         create_follow_up_attack((Battle349F70Object3*)self, (Battle349F70Object4*)point);
     }
 
-    hit_actor_with_model_flight((Battle3C92E0Object*)self->unk20, origin, (Battle3C92E0Object2*)point, (void*)hit_actor);
+    hit_actor_with_model_flight((Battle3C92E0Object*)self->unk20, origin, (FieldVec4A*)point, (void*)hit_actor);
 }
 
 struct Battle374110Object2

@@ -37,24 +37,11 @@ void hit_actor_with_heat_whip(BattleHeatWhipEffect* self, void* origin, void* po
     s32 hit_count = self->hit_actor_count;
     s32 i = 0;
 
-    if (0 < hit_count)
+    for (i = 0; i < self->hit_actor_count; i++)
     {
-        BattleHeatWhipEffect* entry = self;
-    loop_2:
-
-        if (entry->unk474 == (s32)hit_actor)
+        if ((&self->unk474)[i] == (s32)hit_actor)
         {
             return;
-        }
-        else
-        {
-            i++;
-            entry = (BattleHeatWhipEffect*)((u8*)entry + 4);
-
-            if (i < self->hit_actor_count)
-            {
-                goto loop_2;
-            }
         }
     }
 
@@ -326,7 +313,6 @@ void BattleHeatWhipEffect::update()
     }
 }
 
-struct Battle2BF720Object2;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
@@ -334,8 +320,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2C4B60Object3;
-struct Battle2C4B60Object9;
-
 /** @brief Destroy the object. */
 BattleHeatWhipEffect::~BattleHeatWhipEffect()
 {
@@ -369,10 +353,7 @@ void stop_heat_whip(BattleRogerActor* self)
                 effect->state = 3;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else
@@ -557,7 +538,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2C4B60Object9* unk50;
+    BattleScene* unk50;
     u8 unk54[0x23C];
     s32 unk290;
     s32 unk294;
@@ -575,12 +556,6 @@ public:
     float unk394;
     u8 unk398[0x2];
     s8 unk39a;
-};
-
-struct Battle2C4B60Object9
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -604,7 +579,7 @@ void update_heat_whip_skill(Battle2C4B60Object5* self)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -613,8 +588,8 @@ void update_heat_whip_skill(Battle2C4B60Object5* self)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;
@@ -651,7 +626,7 @@ void update_heat_whip_skill(Battle2C4B60Object5* self)
             s32 index = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = index;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
 
             if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0), battle_get_indexed_entry((BattleIndexedData*)record, (s32)1),
                                     0, 0) &

@@ -59,7 +59,6 @@ class Battle301A20Object3;
 struct Battle3024F0Object2;
 struct Battle3024F0Object3;
 struct Battle3024F0Object7;
-struct Battle302AE0Object2;
 struct CachedDescriptorF2520;
 struct ObjAE500;
 
@@ -81,14 +80,6 @@ void BattleEnemyNelActor::record_damage_dealt(void* hit_actor, s32, s32, s32, s3
     }
 }
 
-struct Battle2FF370Object
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
 /**
  * @brief Stop a skill: release the sequence and let the flying blades and the lightning fade.
  * @param self Enemy that acts.
@@ -103,31 +94,31 @@ void stop_enemy_nel_skill(BattleEnemyNelActor* self)
         self->sequencer = 0;
     }
 
-    Battle2FF370Object* guillotine_flight = self->guillotine_flight;
+    BattleKokuyousenEffect* guillotine_flight = self->guillotine_flight.object;
 
     if (guillotine_flight != 0)
     {
-        bool guillotine_flight_serial = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->guillotine_flight_pool,
-                                                                self->guillotine_flight_slot, self->guillotine_flight_serial);
+        bool guillotine_flight_serial = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->guillotine_flight.pool,
+                                                                self->guillotine_flight.slot, self->guillotine_flight.serial);
 
         if (guillotine_flight_serial != 0)
         {
-            guillotine_flight->unk3a9 = 1;
-            guillotine_flight->unk360 = 0x3D124925;
+            guillotine_flight->is_fading = 1;
+            guillotine_flight->fade_rate = 0.035714287f;
         }
 
-        self->guillotine_flight = 0;
-        self->guillotine_flight_pool = -1;
-        self->guillotine_flight_slot = -1;
-        self->guillotine_flight_serial = -1;
+        self->guillotine_flight.object = 0;
+        self->guillotine_flight.pool = -1;
+        self->guillotine_flight.slot = -1;
+        self->guillotine_flight.serial = -1;
     }
 
-    BattleRaikouhaEffect* lightning_flight = self->lightning_flight;
+    BattleRaikouhaEffect* lightning_flight = self->lightning_flight.object;
 
     if (lightning_flight != 0)
     {
-        bool lightning_flight_serial = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->lightning_flight_pool,
-                                                               self->lightning_flight_slot, self->lightning_flight_serial);
+        bool lightning_flight_serial = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->lightning_flight.pool,
+                                                               self->lightning_flight.slot, self->lightning_flight.serial);
 
         if (lightning_flight_serial != 0)
         {
@@ -135,10 +126,10 @@ void stop_enemy_nel_skill(BattleEnemyNelActor* self)
             lightning_flight->is_finished = 1;
         }
 
-        self->lightning_flight = 0;
-        self->lightning_flight_pool = -1;
-        self->lightning_flight_slot = -1;
-        self->lightning_flight_serial = -1;
+        self->lightning_flight.object = 0;
+        self->lightning_flight.pool = -1;
+        self->lightning_flight.slot = -1;
+        self->lightning_flight.serial = -1;
     }
 }
 
@@ -904,7 +895,7 @@ void BattleEnemyNelActor::update_skill_3()
                 homing.unk04 = 0x40060A92;
                 homing.unk08 = 10.0f;
                 homing.unk0c = 0;
-                set_flight_homing((Battle3C9A30Object*)&effect3->unk220, 3, (Battle3C9A30Object2*)&homing, 420.0f);
+                set_flight_homing((Battle3C9A30Object*)&effect3->unk220, 3, (FieldVec4A*)&homing, 420.0f);
                 void* records2 = &effect_records;
                 s32 entry = battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x26);
                 s32 entry_copy = battle_copy_aligned(entry, battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x27) - entry);
@@ -924,9 +915,9 @@ void BattleEnemyNelActor::update_skill_3()
                         effect3->unkd4 = slot;
                         start_model_effect_sequencer((BattleFireBoltEffect*)effect3, (void*)battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x2F),
                                                      0);
-                        lightning_flight_pool = 2;
-                        lightning_flight_slot = slot;
-                        lightning_flight_serial = battle_get_effect_serial((Battle243E00Object2*)records, (s32)2, slot);
+                        lightning_flight.pool = 2;
+                        lightning_flight.slot = slot;
+                        lightning_flight.serial = battle_get_effect_serial((Battle243E00Object2*)records, (s32)2, slot);
                     }
                 }
 
@@ -942,7 +933,7 @@ void BattleEnemyNelActor::update_skill_3()
                 }
             }
 
-            lightning_flight = (BattleRaikouhaEffect*)effect3;
+            lightning_flight.object = (BattleRaikouhaEffect*)effect3;
         }
 
         break;
@@ -1247,7 +1238,7 @@ void BattleEnemyNelActor::update_skill_1()
                 s32 index = action;
                 flight2->unk358 = 1;
                 flight2->unk35c = index;
-                set_flight_homing((Battle3C9A30Object*)&flight2->unk460, (s32)0, (Battle3C9A30Object2*)0, (float)0.0f);
+                set_flight_homing((Battle3C9A30Object*)&flight2->unk460, (s32)0, (FieldVec4A*)0, (float)0.0f);
                 flight2->unk4f5 = 1;
                 func_004CCBE0(&rotation, &direction);
                 position = this->position;
@@ -1289,9 +1280,9 @@ void BattleEnemyNelActor::update_skill_1()
                             has_failed = 0;
                             flight2->unk290 = 2;
                             flight2->unk294 = slot;
-                            guillotine_flight_pool = 2;
-                            guillotine_flight_slot = slot;
-                            guillotine_flight_serial = battle_get_effect_serial((Battle243E00Object2*)effects, (s32)2, slot);
+                            guillotine_flight.pool = 2;
+                            guillotine_flight.slot = slot;
+                            guillotine_flight.serial = battle_get_effect_serial((Battle243E00Object2*)effects, (s32)2, slot);
                         }
                     }
                 }
@@ -1305,7 +1296,7 @@ void BattleEnemyNelActor::update_skill_1()
                 }
             }
 
-            guillotine_flight = (Battle2FF370Object*)flight2;
+            guillotine_flight.object = (BattleKokuyousenEffect*)flight2;
             skill_effect.object = 0;
             action_step++;
             return;
@@ -3087,14 +3078,6 @@ void BattleEnemyNelActor::update_attack()
     ((BattleEnemyActor*)self)->BattleEnemyActor::update_attack();
 }
 
-struct Battle302AE0Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
 struct Battle302AE0Object3
 {
     u8 unk00[0x1F0];
@@ -3111,12 +3094,12 @@ struct Battle302AE0Object3
  */
 void BattleEnemyNelActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    Battle300D80Object2* dash_effect = this->dash_effect;
+    Battle300D80Object2* dash_effect = this->dash_effect.object;
 
     if (dash_effect != 0)
     {
         bool dash_effect_serial =
-            battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, dash_effect_pool, dash_effect_slot, this->dash_effect_serial);
+            battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->dash_effect.pool, this->dash_effect.slot, this->dash_effect.serial);
 
         if (dash_effect_serial)
         {
@@ -3125,10 +3108,10 @@ void BattleEnemyNelActor::on_state_change(u8 new_state, u8 previous_state)
             dash_effect->unk476 = 1;
         }
 
-        this->dash_effect = 0;
-        dash_effect_pool = -1;
-        dash_effect_slot = -1;
-        this->dash_effect_serial = -1;
+        this->dash_effect.object = 0;
+        this->dash_effect.pool = -1;
+        this->dash_effect.slot = -1;
+        this->dash_effect.serial = -1;
     }
 
     u8 action = this->action;
@@ -3141,7 +3124,7 @@ void BattleEnemyNelActor::on_state_change(u8 new_state, u8 previous_state)
         case 20:
             if (g_battle->status->phase <= 5 && unk3010 < 0.0f)
             {
-                Battle302AE0Object2* skill_effect = (Battle302AE0Object2*)this->skill_effect.object;
+                BattleGeneralAttack* skill_effect = this->skill_effect.object;
 
                 if (skill_effect != 0)
                 {
@@ -3149,8 +3132,8 @@ void BattleEnemyNelActor::on_state_change(u8 new_state, u8 previous_state)
 
                     if (is_loaded)
                     {
-                        skill_effect->unk3a9 = 1;
-                        skill_effect->unk360 = 0x3D124925;
+                        skill_effect->is_fading = 1;
+                        skill_effect->fade_rate = 0.035714287f;
                     }
 
                     this->skill_effect.object = 0;
@@ -3177,12 +3160,12 @@ void BattleEnemyNelActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (previous_state == 5)
     {
-        Battle302AE0Object3* dive_effect = this->dive_effect;
+        Battle302AE0Object3* dive_effect = this->dive_effect.object;
 
         if (dive_effect != 0)
         {
             bool dive_effect_serial =
-                battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, dive_effect_pool, dive_effect_slot, this->dive_effect_serial);
+                battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->dive_effect.pool, this->dive_effect.slot, this->dive_effect.serial);
 
             if (dive_effect_serial)
             {
@@ -3192,10 +3175,10 @@ void BattleEnemyNelActor::on_state_change(u8 new_state, u8 previous_state)
                 dive_effect->unk360 = 0x3D124925;
             }
 
-            this->dive_effect = 0;
-            dive_effect_pool = -1;
-            dive_effect_slot = -1;
-            this->dive_effect_serial = -1;
+            this->dive_effect.object = 0;
+            this->dive_effect.pool = -1;
+            this->dive_effect.slot = -1;
+            this->dive_effect.serial = -1;
         }
     }
 
@@ -3218,13 +3201,10 @@ BattleEnemyNelActor::BattleEnemyNelActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
-    dash_effect = 0;
-    dive_effect = 0;
-    lightning_flight = 0;
-    guillotine_flight = 0;
+    unk2fb4.reset();
+    dash_effect.object = 0;
+    dive_effect.object = 0;
+    lightning_flight.object = 0;
+    guillotine_flight.object = 0;
     is_chained_dive = 0;
 }

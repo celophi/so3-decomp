@@ -15,7 +15,7 @@
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 
@@ -81,7 +81,7 @@ struct Battle3B9B70Object3
 struct Battle3B9B70Object10
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4C4];
     float unk520;
 };
@@ -588,7 +588,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
         func_004CF5E0(&direction);
         vu0_load_direction_and_scale(&direction, hit_actor->unk520);
         vu0_end_move_along_xyz(&hit_position);
-        apply_item_hit((Battle295C00Object2*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
+        apply_item_hit((BattleActor*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
         trail = self->unk4c8;
 
         if (trail != 0 && trail->unk224 != 0)
@@ -619,7 +619,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
     else
     {
         actor_position = hit_actor->unk60;
-        apply_item_hit((Battle295C00Object2*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
+        apply_item_hit((BattleActor*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
         burst_trail = self->unk4c8;
 
         if (burst_trail != 0 && burst_trail->unk224 != 0)

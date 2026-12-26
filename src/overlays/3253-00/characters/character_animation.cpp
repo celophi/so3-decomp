@@ -136,17 +136,20 @@ void* find_model_part(BattleEnemyActor* self, s32 group, s32 index)
         {
             Battle2AE430Object2* target = (Battle2AE430Object2*)target3->func_slotB0();
             Battle2AE430Object2* target2 = target;
-        loop_3:
-            target2 = target2->unk08;
 
-            if (target != target2)
+            while (true)
             {
+                target2 = target2->unk08;
+
+                if (target == target2)
+                {
+                    break;
+                }
+
                 if (group == target2->unk3c && index == target2->unk40)
                 {
                     return target2;
                 }
-
-                goto loop_3;
             }
 
             target3 = (Battle2AE430Object*)lib_find_next_renderable_entry((LibEntryManager*)self->model, target3);
@@ -642,7 +645,7 @@ BattleEffectBody::BattleEffectBody()
     part_set.index = 0;
     part_set.parts[0] = 0;
     part_set.parts[1] = 0;
-    release_motion_set((Battle2AF540Object3*)&part_set);
+    release_motion_set((BattlePartSet*)&part_set);
     parts = 0;
     part_index = -1;
     is_section_looping = 0;

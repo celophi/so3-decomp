@@ -30,7 +30,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleDragoonActor;
 class BattleEnemyActor;
@@ -87,7 +87,7 @@ struct Battle361930Object3
 void start_dragoon_breath(BattleDragoonActor* self, Battle361930Object2* record, s32 slot)
 {
     Battle361930Object3 settings;
-    ResidentSoundEmitter* node = get_muzzle_joint(self);
+    LibTransform* node = get_muzzle_joint(self);
 
     if (node == 0)
     {
@@ -117,7 +117,7 @@ void start_dragoon_breath(BattleDragoonActor* self, Battle361930Object2* record,
 
         if (sequence_index >= 0)
         {
-            start_breath_sequencer((Battle3B6630Object*)breath, (void*)battle_get_indexed_entry(records, sequence_index));
+            start_breath_sequencer((BattleBreathObject*)breath, (void*)battle_get_indexed_entry(records, sequence_index));
         }
     }
 
@@ -244,8 +244,8 @@ void BattleDragoonActor::update_skill_3()
         switch (action_step)
         {
         case 0:
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5090, (Battle27BD10Object4*)&position,
-                                                                     (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5090, (FieldVec4A*)&position,
+                                                                     (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -649,15 +649,7 @@ void BattleDragoonActor::update_skill_1()
 
             break;
         case 4:
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-            {
-                this->attack.slot = -1;
-                this->attack.serial = -1;
-                this->attack.pool = -1;
-                this->attack.object = 0;
-            }
-
-            if (is_other_object(this->attack.object, 0) != 0)
+            if (is_other_object(this->attack.get(), 0) != 0)
             {
                 BattleActionTiming* sound_timing = (BattleActionTiming*)((s32)action_data[action] + 0x30);
 
@@ -692,8 +684,8 @@ void BattleDragoonActor::update_skill_1()
             {
                 effect_position = position;
                 effect_position.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
-                effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5048, (Battle27BD10Object4*)&effect_position,
-                                                                         (Battle27BD10Object5*)&rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
+                effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E5048, (FieldVec4A*)&effect_position,
+                                                                         (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
                 action_step++;
             }
 
@@ -702,40 +694,25 @@ void BattleDragoonActor::update_skill_1()
         case 3:
             BattleActionTiming* wave_timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if (step == 2)
+            if ((step == 2 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)wave_timing->start_frame)) ||
+                (action_step == 3 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)wave_timing->end_frame)))
             {
-                if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)wave_timing->start_frame)
+                wave_start = position;
+                wave_start.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
+                wave_start.y -= 20.0f;
+                Battle3626D0Object9* wave = (Battle3626D0Object9*)battle_enemy_create_flight(
+                    (Battle27B490Object5*)this, (Battle27B490Object6*)D_3E5030, 2000.0f, (FieldVec4A*)&wave_start, (FieldVec4A*)&rotation,
+                    (const FieldVec4A*)D_3E5020, 0);
+
+                if (wave != 0)
                 {
-                    goto block_63;
+                    wave->unk298 = 2;
+                    wave->unk29c = 0x3F977777;
+                    wave->unk4f6 = 0;
+                    resident_sound_play_at(g_sound, 0x1CF, body_joint, 0, 0, 0x7F, 0);
                 }
 
-                goto block_69;
-            }
-
-        block_63:
-
-            if (action_step == 3)
-            {
-                if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)wave_timing->end_frame))
-                {
-                block_69:
-                    wave_start = position;
-                    wave_start.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
-                    wave_start.y -= 20.0f;
-                    Battle3626D0Object9* wave = (Battle3626D0Object9*)battle_enemy_create_flight(
-                        (Battle27B490Object5*)this, (Battle27B490Object6*)D_3E5030, 2000.0f, (Battle27B490Object7*)&wave_start, (Battle27B490Object8*)&rotation,
-                        (const FieldVec4A*)D_3E5020, 0);
-
-                    if (wave != 0)
-                    {
-                        wave->unk298 = 2;
-                        wave->unk29c = 0x3F977777;
-                        wave->unk4f6 = 0;
-                        resident_sound_play_at(g_sound, 0x1CF, body_joint, 0, 0, 0x7F, 0);
-                    }
-
-                    action_step++;
-                }
+                action_step++;
             }
 
             break;

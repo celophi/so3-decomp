@@ -353,14 +353,12 @@ struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle243E00Object2;
 struct Battle243E90Object3;
-struct Battle270480Object4;
 struct Battle270810Object6;
 class Battle276C80Actor;
 class Battle277C90Object4;
 struct Battle277C90Object5;
 class Battle278710Object4;
 struct Battle27AE10Object2;
-struct Battle286650Object;
 struct Battle290B90Object;
 class Battle2928D0Object2;
 struct Battle2928D0Object3;
@@ -369,7 +367,6 @@ struct Battle2A1390Object4;
 struct Battle2B2F50Object4;
 class Battle2B3100Object;
 class Battle2B3610Object;
-struct Battle2B3610Object6;
 class Battle2B60B0Object2;
 class Battle2B60B0Object4;
 struct Battle2B60B0Object6;
@@ -854,7 +851,7 @@ void update_active_enchant(BattleFaytActor* self)
         }
 
         self->attack_elements &= ~self->enchant_elements & 0xFF;
-        goto block_22;
+        return;
     }
 
     if ((Battle2B3450Object3*)self->enchant_effect != 0)
@@ -892,7 +889,7 @@ void update_active_enchant(BattleFaytActor* self)
                 }
 
                 self->attack_elements &= ~self->enchant_elements & 0xFF;
-                goto block_22;
+                return;
             }
         }
     }
@@ -909,7 +906,6 @@ void update_active_enchant(BattleFaytActor* self)
         }
 
         self->attack_elements &= ~self->enchant_elements & 0xFF;
-    block_22:;
     }
 }
 
@@ -1009,7 +1005,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2B3610Object6* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -1037,12 +1033,6 @@ public:
     u8 unk468[0x8];
     s8 unk470;
     s8 unk471;
-};
-
-struct Battle2B3610Object6
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -1081,7 +1071,7 @@ void update_enchant_weapon(Battle2B3610Object4* self)
             s32 ability = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = ability;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk3a5 = 1;
             effect->unk3a6 = 1;
             effect->unk3a7 = 0;

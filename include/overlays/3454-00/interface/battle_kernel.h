@@ -7,16 +7,16 @@ struct Battle21C310Object3;
 struct Battle21CB70Object;
 struct Battle21CBF0Object2;
 struct Battle21CC20Object10;
-struct Battle21CC20Object11;
+class BattlePlayerActor;
 struct Battle21CF80Object;
 class Battle21CF80Object2;
-struct Battle21CF80Object3;
+class FieldVec4A;
 struct Battle21D180Object7;
-struct Battle21D180Object9;
+class BattleActor;
 struct Battle21D680Object;
 struct Battle21D990Object2;
 struct Battle21DCB0Object2;
-struct Battle21DCB0Object3;
+class BattleActor;
 struct Battle21DE40Object9;
 struct Battle21E2C0Object;
 struct Battle21E410Object;
@@ -48,7 +48,7 @@ void reset_attack_input(Battle21CBF0Object2* kernel, void* player);
  * @param slot Player, 0 or 1.
  * @param actor Actor the player controls.
  */
-void handle_attack_buttons(Battle21CC20Object10* self, s32 slot, Battle21CC20Object11* actor);
+void handle_attack_buttons(Battle21CC20Object10* self, s32 slot, BattlePlayerActor* actor);
 
 /**
  * @brief Start a dodge when the stick points backwards or sideways from the way the actor faces.
@@ -57,7 +57,7 @@ void handle_attack_buttons(Battle21CC20Object10* self, s32 slot, Battle21CC20Obj
  * @param stick Direction of the stick, relative to the camera.
  * @return One when a dodge was started, else zero.
  */
-s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, Battle21CF80Object3* stick);
+s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, FieldVec4A* stick);
 
 /**
  * @brief Move an actor by a player's stick or direction buttons, and start a dodge when the player asks for one.
@@ -65,7 +65,7 @@ s32 try_dodge(Battle21CF80Object* self, Battle21CF80Object2* actor, Battle21CF80
  * @param index Player, 0 or 1.
  * @param actor Actor the player controls.
  */
-void handle_movement_input(Battle21D180Object7* self, s32 index, Battle21D180Object9* actor);
+void handle_movement_input(Battle21D180Object7* self, s32 index, BattleActor* actor);
 
 /**
  * @brief Check whether the battle is decided, and store its outcome.
@@ -93,7 +93,7 @@ s32 update_target_selection(Battle21D990Object2* self, s32 player, void* member)
  * @param new_target New target; the nearest opponent is taken when it is zero or on the member's own side.
  * @param forced Nonzero to update the marker even when the target stays the same.
  */
-void set_player_target(Battle21DCB0Object2* self, s32 player, Battle21DCB0Object3* member, s32 new_target, s32 forced);
+void set_player_target(Battle21DCB0Object2* self, s32 player, BattleActor* member, s32 new_target, s32 forced);
 
 /**
  * @brief Let the player take over the previous or next party member, and move the marker, the camera and the target

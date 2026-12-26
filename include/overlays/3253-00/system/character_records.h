@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle1E2330Object3;
-struct Battle1E5920Object5;
+class BattleSetup;
 struct Battle1E5B90Object;
 struct LibCharacterRecord;
 
@@ -69,7 +69,7 @@ s16 lib_character_set_character_id(void* record, s16 character_id);
  *        order.
  * @param self Battle setup.
  */
-void copy_party_records(Battle1E5920Object5* self);
+void copy_party_records(BattleSetup* self);
 
 /**
  * @brief Read an actor's settings from its file: size, look limits and footsteps, and for an enemy also its levels,

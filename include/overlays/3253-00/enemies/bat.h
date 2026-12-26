@@ -8,7 +8,7 @@
 class BattleGeneralAttack;
 struct Battle34FBC0Object5;
 struct Battle34FBC0Object6;
-struct Battle34FBC0Object7;
+class FieldVec4A;
 struct Battle34FBC0Object8;
 struct Battle350230Object5;
 
@@ -47,7 +47,7 @@ public:
  * @param direction Direction to fly in.
  * @param range Distance it flies.
  */
-void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record, Battle34FBC0Object7* position, Battle34FBC0Object8* direction, float range);
+void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range);
 
 /**
  * @brief Move the bat down to its target and back up to its flight height in step with the motion.

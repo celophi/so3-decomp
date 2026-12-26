@@ -503,7 +503,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
             ring->unk938 = 1;
             ring->unk828 = 1;
             ring->unk82c = 0x3E4CCCCD;
-            set_shared_texture((Battle39B040Object2*)ring, 0x1B, -1);
+            set_shared_texture((BattleBufferedModel*)ring, 0x1B, -1);
 
             if (ring->func_slot108() != 0)
             {

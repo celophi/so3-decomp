@@ -63,7 +63,6 @@ void BattleSoundWave::update()
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 struct Battle340FF0Object5;
 
@@ -124,7 +123,7 @@ public:
     virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
 
     u8 unk04[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     FieldVec4A unk70;
     u8 unk80[0x50];
@@ -196,11 +195,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle340FF0Object7
-{
-    FieldVec4A unk00;
-};
-
 struct Battle340FF0Object8
 {
     FieldVec4A unk00;
@@ -220,10 +214,9 @@ struct Battle340FF0Object6
  * @param direction Direction of the wave.
  * @param duration Life time in ticks.
  */
-void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, Battle340FF0Object7* position, Battle340FF0Object8* direction,
+void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
                                 float duration)
 {
-
     FieldVec4A start_scale;
     FieldVec4A end_scale;
     Battle340FF0Object* wave = (Battle340FF0Object*)new (367, D_3E7758) BattleSoundWave;
@@ -243,7 +236,7 @@ void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* 
         wave2->unkd8 = 1;
         wave2->unkdc = duration;
         init_flight_homing((FlightHoming*)&wave2->unk220, 0, 0, 0.0f);
-        wave2->unk60 = position->unk00;
+        wave2->unk60 = (*position);
         void* records = self->unkcc0;
         wave2->unkf0 = direction->unk00;
         wave2->unk1e2 = 0;
@@ -352,7 +345,7 @@ void BattleGiantBatActor::update_skill_1()
             joint_position.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
             func_004E7600(&rotation, &forward);
-            shoot_giant_bat_sound_wave((Battle340FF0Object5*)this, (Battle340FF0Object6*)D_3E5A50, (Battle340FF0Object7*)&joint_position, &forward, 500.0f);
+            shoot_giant_bat_sound_wave((Battle340FF0Object5*)this, (Battle340FF0Object6*)D_3E5A50, (FieldVec4A*)&joint_position, &forward, 500.0f);
         }
 
         break;

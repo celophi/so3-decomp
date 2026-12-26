@@ -19,12 +19,10 @@ class BattleActor;
 struct BattlePartSet;
 
 struct Battle265660Object3;
-struct Battle270480Object4;
 class Battle2928D0Object2;
 struct Battle2928D0Object3;
 struct Battle39FAD0Object6;
 struct Battle3ACC50Object;
-struct Battle3ACC50Object2;
 struct Battle3B1520Object;
 class Battle3B1590Object;
 struct Battle3B1590Object2;
@@ -394,7 +392,7 @@ void BattlePressEffect::update()
 
                 if (target != 0 && side == battle_get_side((BattleActor*)target, (BattleActor*)unk338) && *timer <= 0.0f &&
                     !battle_actor_is_down((BattleActor*)target) && !is_out_of_battle((const BattleObjectB84*)target) &&
-                    battle_point_near_actor((Battle3ACC50Object*)&position, (Battle3ACC50Object2*)((s32)target), 140.0f))
+                    battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)((s32)target), 140.0f))
                 {
                     const FieldVec4A& foot = target->unk60;
                     FieldVec4A point = foot;
@@ -421,7 +419,7 @@ void BattlePressEffect::update()
         {
             this->timer = 0.0f;
             state = 3;
-            set_model_render_mode((Battle270480Object4*)this, (u8)2);
+            set_model_render_mode((BattleModelObject*)this, (u8)2);
         }
 
         break;
@@ -473,11 +471,6 @@ s32 load_press(BattlePressEffect* self, void* model_data, s32 animation_data, s3
 BattlePressEffect::~BattlePressEffect()
 {
 }
-
-struct Battle384CA0Object
-{
-    FieldVec4A unk00;
-};
 
 void battle_set_part_frame(BattlePartSet* object, float value);
 
@@ -551,15 +544,15 @@ void BattlePressBunny::update()
         {
             unk47a = 1;
             timer = 0.0f;
-            set_model_render_mode((Battle270480Object4*)this, 2);
+            set_model_render_mode((BattleModelObject*)this, 2);
         }
     }
     else
     {
         float opacity = 1.0f - 0.02027027f * timer;
         opacity = ee_max(opacity, 0.0f);
-        Battle384CA0Object* color_factor = (Battle384CA0Object*)&scale;
-        color = color_factor->unk00;
+        FieldVec4A* color_factor = (FieldVec4A*)&scale;
+        color = (*color_factor);
         color.w = opacity;
         battle_effect_body_set_color((Battle270810Object6*)this, &color);
 

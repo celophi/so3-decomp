@@ -100,7 +100,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
             }
 
             if (is_new && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)&center, (Battle3ACC50Object2*)actor, 350.0f))
+                battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, 350.0f))
             {
                 actor_center = actor->unk60;
                 actor_center.y -= 0.5f * actor->get_unk698();

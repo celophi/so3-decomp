@@ -109,12 +109,6 @@ BattleBurstEmissionEffect::~BattleBurstEmissionEffect()
 {
 }
 
-struct Battle2D5790Object2
-{
-    u8 unk00[0x469];
-    s8 unk479;
-};
-
 /**
  * @brief Stop Burst Emission: end its sounds and tell the burst to end.
  * @param self Maria.
@@ -139,7 +133,7 @@ void stop_burst_emission(BattleMariaActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2D5790Object2* effect = (Battle2D5790Object2*)self->ability_effect.object;
+        BattleBurstEmissionEffect* effect = (BattleBurstEmissionEffect*)self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -147,7 +141,7 @@ void stop_burst_emission(BattleMariaActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk479 = 1;
+                effect->is_canceled = 1;
             }
 
             self->ability_effect.clear();

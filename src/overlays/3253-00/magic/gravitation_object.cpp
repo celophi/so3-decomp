@@ -18,7 +18,6 @@ struct BattlePartSet;
 
 struct Battle388FE0Object3;
 struct Battle3C83D0Object6;
-struct Battle3C8640Object;
 struct ObjAAAA0;
 
 extern float D_3DE160[];
@@ -135,7 +134,7 @@ void BattleGravitationEffect::update()
                 shake.unk00 = 6.0f;
                 shake.unk04 = 6.0f;
                 position = self->unk60;
-                start_battle_camera_shake((g_battle->app->camera), (Battle249480Object2*)&shake, (Battle249480Object3*)&position, 416.0f, 0.1f);
+                start_battle_camera_shake((g_battle->app->camera), (FieldVec4A*)&shake, (FieldVec4A*)&position, 416.0f, 0.1f);
                 void* field_modifiers = (void*)g_battle->app->stage_holder->stage->unk178;
                 BattleClass16F490* modifier = (BattleClass16F490*)new (184, D_3E8B50) BattleClass16F490;
 
@@ -237,7 +236,7 @@ s32 load_gravitation(BattleGravitationEffect* self, void* model_data, s32 animat
     float hold_time;
     s32 chance_mask;
 
-    if (!(load_general_attack((Battle3C8640Object*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_general_attack((BattleGeneralAttack*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

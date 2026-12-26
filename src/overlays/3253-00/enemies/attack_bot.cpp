@@ -20,12 +20,6 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/effect_global.h"
 
-struct Battle333280Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
-};
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -47,17 +41,17 @@ void hit_actors_near_attack_bot_point(BattleAttackBotActor* self, const FieldVec
         hit_delay = 3.4028235e38f;
     }
 
-    Battle333280Object2* characters = (Battle333280Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
 
     for (s32 i = 0; i < 11; i++)
     {
-        BattleActor* member = characters->unk78[i];
+        BattleActor* member = characters->actors[i];
 
         if (member != 0 && member->is_enemy == 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
         {
             if (self->hit_delays[i] <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (Battle3ACC50Object2*)member, radius))
+                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
                     FieldVec4A direction;
                     FieldVec4A other_position = member->position;
@@ -160,15 +154,7 @@ void BattleAttackBotActor::update_skill_2()
 {
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, right_flame.pool, right_flame.slot, right_flame.serial) == 0)
-        {
-            right_flame.slot = -1;
-            right_flame.serial = -1;
-            right_flame.pool = -1;
-            right_flame.object = 0;
-        }
-
-        BattleEffect* target = right_flame.object;
+        BattleEffect* target = right_flame.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -176,15 +162,7 @@ void BattleAttackBotActor::update_skill_2()
             right_flame.object = 0;
         }
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, left_flame.pool, left_flame.slot, left_flame.serial) == 0)
-        {
-            left_flame.slot = -1;
-            left_flame.serial = -1;
-            left_flame.pool = -1;
-            left_flame.object = 0;
-        }
-
-        BattleEffect* target2 = left_flame.object;
+        BattleEffect* target2 = left_flame.get();
 
         if (is_other_object(target2, 0) != 0)
         {
@@ -225,69 +203,53 @@ void BattleAttackBotActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x30);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame))
+        if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame)
         {
-            action_step++;
-            right_flame.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
-            left_flame.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
-            this->sound_handle = resident_sound_play_at(g_sound, 0x170, sound_emitter, 0, 0, 100, 0x7D0);
-            memset(hit_delays, 0, 0x2C);
-        case_0:
-            BattleActionTiming* timing3 = (BattleActionTiming*)((s32)action_data[action] + 0x30);
-
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing3->end_frame))
-            {
-                action_step++;
-
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, right_flame.pool, right_flame.slot, right_flame.serial) == 0)
-                {
-                    right_flame.slot = -1;
-                    right_flame.serial = -1;
-                    right_flame.pool = -1;
-                    right_flame.object = 0;
-                }
-
-                BattleEffect* effect = right_flame.object;
-
-                if (is_other_object(effect, 0) != 0)
-                {
-                    effect->release();
-                    right_flame.object = 0;
-                }
-
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, left_flame.pool, left_flame.slot, left_flame.serial) == 0)
-                {
-                    left_flame.slot = -1;
-                    left_flame.serial = -1;
-                    left_flame.pool = -1;
-                    left_flame.object = 0;
-                }
-
-                BattleEffect* effect2 = left_flame.object;
-
-                if (is_other_object(effect2, 0) != 0)
-                {
-                    effect2->release();
-                    left_flame.object = 0;
-                }
-
-                s32 sound_handle = this->sound_handle;
-
-                if (sound_handle >= 0)
-                {
-                    resident_sound_stop(g_sound, sound_handle, 0);
-                    this->sound_handle = -1;
-                }
-            }
-
-            update_attack_bot_flames(this, 1);
+            break;
         }
 
-        break;
+        action_step++;
+        right_flame.object =
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
+        left_flame.object =
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
+        this->sound_handle = resident_sound_play_at(g_sound, 0x170, sound_emitter, 0, 0, 100, 0x7D0);
+        memset(hit_delays, 0, 0x2C);
     case 3:
-        goto case_0;
+        BattleActionTiming* timing3 = (BattleActionTiming*)((s32)action_data[action] + 0x30);
+
+        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing3->end_frame))
+        {
+            action_step++;
+
+            BattleEffect* effect = right_flame.get();
+
+            if (is_other_object(effect, 0) != 0)
+            {
+                effect->release();
+                right_flame.object = 0;
+            }
+
+            BattleEffect* effect2 = left_flame.get();
+
+            if (is_other_object(effect2, 0) != 0)
+            {
+                effect2->release();
+                left_flame.object = 0;
+            }
+
+            s32 sound_handle = this->sound_handle;
+
+            if (sound_handle >= 0)
+            {
+                resident_sound_stop(g_sound, sound_handle, 0);
+                this->sound_handle = -1;
+            }
+        }
+
+        update_attack_bot_flames(this, 1);
+
+        break;
     }
 
     battle_enemy_update_action(this);
@@ -490,7 +452,7 @@ void BattleAttackBotActor::update_skill_1()
             joint_position.y = joint->unkac;
             joint_position.z = joint->unkbc;
             joint_position.w = 1.0f;
-            shoot_enemy_projectile((BattleEnemyActor*)self, 0x12, (Battle27B1F0Object3*)D_3E6030, &joint_position, (Battle27B1F0Object4*)&rotation, 20, 0);
+            shoot_enemy_projectile((BattleEnemyActor*)self, 0x12, (Battle27B1F0Object3*)D_3E6030, &joint_position, (FieldVec4A*)&rotation, 20, 0);
             Battle333C10Object4* control_joint4 = self->unk26c;
 
             if (control_joint4->unk61 == 0)
@@ -502,8 +464,8 @@ void BattleAttackBotActor::update_skill_1()
             joint_position.y = control_joint4->unkac;
             joint_position.z = control_joint4->unkbc;
             joint_position.w = 1.0f;
-            shoot_enemy_projectile((BattleEnemyActor*)self, 0x12, (Battle27B1F0Object3*)D_3E6030, &joint_position, (Battle27B1F0Object4*)&rotation, 20, 0);
-            resident_sound_play_at(g_sound, 0x16D, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x7F, 0);
+            shoot_enemy_projectile((BattleEnemyActor*)self, 0x12, (Battle27B1F0Object3*)D_3E6030, &joint_position, (FieldVec4A*)&rotation, 20, 0);
+            resident_sound_play_at(g_sound, 0x16D, (LibTransform*)self->unk58, 0, 0, 0x7F, 0);
         }
 
         break;
@@ -517,15 +479,7 @@ void BattleAttackBotActor::update_attack()
 {
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, right_flame.pool, right_flame.slot, right_flame.serial) == 0)
-        {
-            right_flame.slot = -1;
-            right_flame.serial = -1;
-            right_flame.pool = -1;
-            right_flame.object = 0;
-        }
-
-        BattleEffect* target = right_flame.object;
+        BattleEffect* target = right_flame.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -533,15 +487,7 @@ void BattleAttackBotActor::update_attack()
             right_flame.object = 0;
         }
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, left_flame.pool, left_flame.slot, left_flame.serial) == 0)
-        {
-            left_flame.slot = -1;
-            left_flame.serial = -1;
-            left_flame.pool = -1;
-            left_flame.object = 0;
-        }
-
-        BattleEffect* target2 = left_flame.object;
+        BattleEffect* target2 = left_flame.get();
 
         if (is_other_object(target2, 0) != 0)
         {
@@ -554,85 +500,60 @@ void BattleAttackBotActor::update_attack()
 
     u8 action = this->action;
 
-    if (action != 0)
+    if (action == 0 || action == 6)
     {
-        if (action == 6)
-        {
-            goto block_13;
-        }
-    }
-    else
-    {
-    block_13:
-
         switch (action_step)
         {
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action & 0xFF] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame)
             {
-                action_step++;
-                right_flame.object =
-                    (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
-                left_flame.object =
-                    (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
-                this->sound_handle = resident_sound_play_at(g_sound, 0x170, sound_emitter, 0, 0, 100, 0x7D0);
-                memset(hit_delays, 0, 0x2C);
-            case_0:
-                BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
-
-                if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
-                {
-                    action_step++;
-
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, right_flame.pool, right_flame.slot, right_flame.serial) == 0)
-                    {
-                        right_flame.slot = -1;
-                        right_flame.serial = -1;
-                        right_flame.pool = -1;
-                        right_flame.object = 0;
-                    }
-
-                    BattleEffect* effect = right_flame.object;
-
-                    if (is_other_object(effect, 0) != 0)
-                    {
-                        effect->release();
-                        right_flame.object = 0;
-                    }
-
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, left_flame.pool, left_flame.slot, left_flame.serial) == 0)
-                    {
-                        left_flame.slot = -1;
-                        left_flame.serial = -1;
-                        left_flame.pool = -1;
-                        left_flame.object = 0;
-                    }
-
-                    BattleEffect* effect2 = left_flame.object;
-
-                    if (is_other_object(effect2, 0) != 0)
-                    {
-                        effect2->release();
-                        left_flame.object = 0;
-                    }
-
-                    s32 sound_handle = this->sound_handle;
-
-                    if (sound_handle >= 0)
-                    {
-                        resident_sound_stop(g_sound, sound_handle, 0);
-                        this->sound_handle = -1;
-                    }
-                }
-
-                update_attack_bot_flames(this, 1);
+                break;
             }
 
-            break;
+            action_step++;
+            right_flame.object =
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&right_flame.slot, -1.0f);
+            left_flame.object =
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6020, 0, 0, 0, (Battle27BD10Object6*)&left_flame.slot, -1.0f);
+            this->sound_handle = resident_sound_play_at(g_sound, 0x170, sound_emitter, 0, 0, 100, 0x7D0);
+            memset(hit_delays, 0, 0x2C);
         case 1:
-            goto case_0;
+            BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
+
+            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+            {
+                action_step++;
+
+                BattleEffect* effect = right_flame.get();
+
+                if (is_other_object(effect, 0) != 0)
+                {
+                    effect->release();
+                    right_flame.object = 0;
+                }
+
+                BattleEffect* effect2 = left_flame.get();
+
+                if (is_other_object(effect2, 0) != 0)
+                {
+                    effect2->release();
+                    left_flame.object = 0;
+                }
+
+                s32 sound_handle = this->sound_handle;
+
+                if (sound_handle >= 0)
+                {
+                    resident_sound_stop(g_sound, sound_handle, 0);
+                    this->sound_handle = -1;
+                }
+            }
+
+            update_attack_bot_flames(this, 1);
+
+            break;
         }
     }
 

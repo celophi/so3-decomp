@@ -156,7 +156,7 @@ void update_albel_kuhazan(BattleAlbelActor* self)
                 wave->position = position;
                 FieldVec4A direction;
                 func_004E7600(&rotation, &direction);
-                turn_direction_by_yaw_pitch(&position, &self->target->position, (Battle3AE190Object*)&direction, 0.05235988f, 0.0f);
+                turn_direction_by_yaw_pitch(&position, &self->target->position, (FieldVec4A*)&direction, 0.05235988f, 0.0f);
                 wave->direction = direction;
                 wave->takes_rotation_direction = 0;
                 FieldVec4A angles;

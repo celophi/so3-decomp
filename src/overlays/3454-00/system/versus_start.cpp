@@ -40,7 +40,6 @@ struct Battle1F7840Owner
  */
 void build_versus_start_packet(Battle1F7840Owner* self)
 {
-
     self->unkbc[self->unkbf] = 0;
     Battle1F7840Buffer* packet = self->unk90[self->unkbf];
     packet->unk08 = packet->unk00 + 0x40;

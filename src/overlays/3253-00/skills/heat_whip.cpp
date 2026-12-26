@@ -212,7 +212,7 @@ void BattleHeatWhipEffect::update()
                     func_004EA000(&velocity);
                     velocity.x *= 32.0f;
                     velocity.z *= 32.0f;
-                    knock_back_actor((Battle2928D0Object2*)hit_actor, (Battle2928D0Object3*)&velocity, 0, 1);
+                    knock_back_actor((Battle2928D0Object2*)hit_actor, (FieldVec4A*)&velocity, 0, 1);
                 }
             }
         }

@@ -140,13 +140,6 @@ void create_explosion(BattleMagicScript* self)
     }
 }
 
-struct Battle390AC0Object2
-{
-    s32 unk00;
-    s16 unk04;
-    s16 unk06;
-};
-
 /**
  * @brief Run the spell Explosion. It ends when the effect is over; the caster is free after 120 ticks, or at once when the script has no start rings.
  * @param self Spell script.
@@ -172,15 +165,15 @@ void update_explosion_spell(BattleMagicScript* self)
             break;
         case 1:
             BattleEffect* effect = self->effects[0].effect;
-            Battle390AC0Object2* first_entry = (Battle390AC0Object2*)&self->effects[0].effect;
-            Battle390AC0Object2* entry = first_entry;
+            BattleMagicScriptEffect* first_entry = (BattleMagicScriptEffect*)&self->effects[0].effect;
+            BattleMagicScriptEffect* entry = first_entry;
 
             if (effect != 0)
             {
                 if (self->effects[0].effect->is_finished != 0)
                 {
-                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, entry->unk06, entry->unk04);
-                    first_entry->unk00 = 0;
+                    battle_remove_effect((Battle2440D0Object3*)g_battle->app->effects, entry->pool, entry->slot);
+                    first_entry->effect = 0;
                     self->step = 2;
                 }
             }

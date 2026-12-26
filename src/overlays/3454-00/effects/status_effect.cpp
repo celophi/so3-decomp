@@ -1168,14 +1168,13 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
                 self->unk244 = interval;
                 self->unk24c = size_scale;
             }
-
-            goto block_19;
         }
-
-        return 0;
+        else
+        {
+            return 0;
+        }
     }
 
-block_19:
     self->unke4 = 2;
     self->unk0f |= 4;
     return 1;
@@ -1517,14 +1516,13 @@ s32 start_paralysis_effect(void* effect, void* actor)
                 self->unk244 = emission_rate;
                 self->unk248 = 0;
             }
-
-            goto block_19;
         }
-
-        return 0;
+        else
+        {
+            return 0;
+        }
     }
 
-block_19:
     self->unke4 = 2;
     self->unk0f |= 4;
     return 1;
@@ -1695,16 +1693,8 @@ void update_stun_effect(Battle3BC680Object2* self)
     {
         Battle3BC680Object* emitter = self->unk2c;
 
-        if (emitter != 0)
+        if (emitter == 0 || emitter->func_slot18() == 0)
         {
-            if (emitter->func_slot18() == 0)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
             self->func_slot20();
         }
     }
@@ -2505,30 +2495,10 @@ void* func_003BD000(Battle3BD000Object* self, s16 delete_flag)
     return self;
 }
 
-struct Battle3BD070Object2
-{
-    u8 unk00[0xF];
-    u8 unk0f;
-    u8 unk10[0x40];
-    LibScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x60];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x14C];
-    Battle3BD070Object* unk224;
-};
-
 struct Battle3BD070Object
 {
     u8 unk00[0x270];
     FieldVec4A unk270;
-};
-
-struct Battle3BD070Object3
-{
-    FieldVec4A unk00;
 };
 
 struct Battle3BD070Object4
@@ -2542,7 +2512,7 @@ struct Battle3BD070Object4
  * @param color Color of the dust.
  * @return Always one.
  */
-s32 start_ground_dust(Battle3BD070Object2* self, Battle3BD070Object3* color)
+s32 start_ground_dust(BattleGroundDust* self, FieldVec4A* color)
 {
     Battle3BD070Object4 resources;
     bool is_loaded;
@@ -2557,8 +2527,8 @@ s32 start_ground_dust(Battle3BD070Object2* self, Battle3BD070Object3* color)
         FieldVec4A origin;
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
-        self->unk60 = origin;
-        self->unk224 = (Battle3BD070Object*)(self->unk50)->func_00473040((char*)D_3E4B60);
+        self->position = origin;
+        self->emitter = ((Battle3BD070Object*)((LibScene*)self->model)->func_00473040((char*)D_3E4B60));
         is_loaded = 1;
     }
 
@@ -2568,18 +2538,18 @@ s32 start_ground_dust(Battle3BD070Object2* self, Battle3BD070Object3* color)
 
         if (slot >= 0)
         {
-            self->unkd0 = 2;
-            self->unkd4 = slot;
-            Battle3BD070Object* emitter = self->unk224;
+            self->unk290 = 2;
+            self->unk294 = slot;
+            Battle3BD070Object* emitter = (Battle3BD070Object*)self->emitter;
 
             if (emitter != 0)
             {
-                emitter->unk270 = color->unk00;
+                emitter->unk270 = (*color);
             }
         }
     }
 
-    self->unk0f |= 4;
+    self->object_kind |= 4;
     return 1;
 }
 

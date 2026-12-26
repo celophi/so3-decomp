@@ -56,7 +56,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4);
 
     u8 unk04[0x4C];
-    Battle3AC3F0Object6* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -144,12 +144,6 @@ struct Battle3AC3F0Object4
     FieldVec4A unk00;
 };
 
-struct Battle3AC3F0Object6
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
 /**
  * @brief Create an effect, load it and add it to the effect manager. The slot, pool and serial number are written back to the settings.
  * @param self Settings of the new object. They also receive its slot.
@@ -200,7 +194,7 @@ void* create_effect_from_settings(Battle3AC3F0Object5* self)
         if (parent != 0)
         {
             pool = 4;
-            effect->unk50->unk7c = parent;
+            effect->unk50->linked = (LibEntryManager*)parent;
         }
 
         void* data = self->unk00;
@@ -412,7 +406,7 @@ s32 create_attack_from_settings(Battle3AC5F0Object5* self)
         func_003B3430(attack);
         *(s32*)attack = (s32)D_170160;
         attack->unk2a8 = (s32)D_170184;
-        set_attack_windows_enabled((Battle3C8350Object*)attack, 0);
+        set_attack_windows_enabled((BattleGeneralAttack*)attack, 0);
         attack->unk5f0 = 0;
         attack->unk5f5 = 0;
         attack->unk5f6 = 0;
@@ -515,21 +509,20 @@ bool func_003AC860(BattleActor* self)
 
     if (g_battle->unk2c_bits.is_versus != 0)
     {
-        if (self->controller == 2)
+        if (self->controller != 2)
         {
-            goto off;
+            controlled = true;
         }
-
-        controlled = true;
-        goto end;
-    off:
-        controlled = false;
+        else
+        {
+            controlled = false;
+        }
     }
     else
     {
         controlled = self->is_player_controlled() != 0;
     }
-end:
+
     return controlled;
 }
 
@@ -697,16 +690,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
     return 0;
 }
 
-struct Battle3ACC50Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-};
-
 struct Battle3ACC50Object
 {
     float unk00;
@@ -727,17 +710,17 @@ struct Battle3ACC50Object
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, Battle3ACC50Object2* actor, float distance)
+u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance)
 {
-    FieldVec4A offset = actor->unk60;
+    FieldVec4A offset = actor->position;
     offset.x -= point->unk00;
     offset.z -= point->unk08;
     float gap = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-    gap -= actor->unk520;
+    gap -= actor->radius;
 
     if (gap <= distance)
     {
-        float height = actor->unk698;
+        float height = actor->height;
 
         if ((!(offset.y < point->unk04) && offset.y - height <= point->unk04 + distance) ||
             (!(point->unk04 <= offset.y) && point->unk04 - distance <= offset.y))
@@ -1011,32 +994,18 @@ s32 has_emitter_particles(Battle3AD010Object4* self)
             {
                 s32 count = cells->unk04;
                 Battle3AD010Object3* cell = cells->unk08;
-                s32 index = 0;
 
-                if (0 < count)
+                for (s32 index = 0; index < count; index++, cell++)
                 {
-                loop_4:
-
                     if (cell->unk00 != 0)
                     {
                         return 1;
                     }
-
-                    index++;
-                    cell++;
-
-                    if (index >= count)
-                    {
-                        goto block_8;
-                    }
-
-                    goto loop_4;
                 }
             }
         }
     }
 
-block_8:
     return 0;
 }
 
@@ -1329,7 +1298,6 @@ struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
 struct Battle2440D0Object3;
-struct Battle270480Object4;
 struct Battle270810Object6;
 struct Battle3AE2A0Object2;
 struct Battle3AE2A0Object3;
@@ -1337,7 +1305,6 @@ struct Battle3AE2A0Object4;
 struct Battle3AE2A0Object5;
 class Battle3AF290Object4;
 class Battle3AF3F0Object;
-struct Battle3AFB60Object;
 struct Battle3B3C00Object2;
 struct CachedDescriptorF2520;
 extern u8 D_16F230[];
@@ -1622,23 +1589,24 @@ void turn_direction_toward(void* self, void* goal, Battle3ADD30Object* direction
     {
         angle = func_004CD010(old_direction.x * goal_direction.x + old_direction.y * goal_direction.y + old_direction.z * goal_direction.z);
 
-        if (angle != 0.0f)
+        if (angle == 0.0f)
         {
-            angle = -ee_min(angle, max_angle);
-            goto block_4;
+            return;
         }
+
+        angle = -ee_min(angle, max_angle);
     }
     else
     {
         angle = -max_angle;
-    block_4:
-        func_004CC2D0(angle, &sine_cosine);
-        vu0_cross_xyz_unit_w(&axis, &old_direction, &goal_direction);
-        vu0_cross_xyz_unit_w(&side, &old_direction, &axis);
-        vu0_turn_about_axis_vf12(&side, &old_direction, &axis, axis.z * old_direction.z + (axis.x * old_direction.x + axis.y * old_direction.y));
-        vu0_store_vf12(direction);
-        func_004CF5E0(direction);
     }
+
+    func_004CC2D0(angle, &sine_cosine);
+    vu0_cross_xyz_unit_w(&axis, &old_direction, &goal_direction);
+    vu0_cross_xyz_unit_w(&side, &old_direction, &axis);
+    vu0_turn_about_axis_vf12(&side, &old_direction, &axis, axis.z * old_direction.z + (axis.x * old_direction.x + axis.y * old_direction.y));
+    vu0_store_vf12(direction);
+    func_004CF5E0(direction);
 }
 
 /**

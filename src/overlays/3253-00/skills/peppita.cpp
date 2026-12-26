@@ -47,10 +47,7 @@ class Battle2BDAC0Object4;
 class Battle2BE9F0Object4;
 struct Battle3AD460Object;
 struct Battle3AD460Object2;
-struct Battle3ADD30Object;
 struct Battle3C8350Object;
-struct Battle3C8640Object;
-
 extern u8 D_15B410[];
 extern const u8 D_3E26F8[];
 extern u8 D_3E2700[];
@@ -95,7 +92,7 @@ void BattlePeppitaActor::update_ability()
     }
 }
 
-void turn_direction_toward(void* self, void* object, Battle3ADD30Object* object2, s32 value, float amount);
+void turn_direction_toward(void* self, void* object, FieldVec4A* object2, s32 value, float amount);
 
 /**
  * @brief Update the light attack from a distance: turn to the target and rush at it.
@@ -136,7 +133,7 @@ void update_peppita_long_light_attack(void* actor)
         target_position.y = 0.0f;
         position.y = 0.0f;
         func_004E7600(&self->rotation, &forward);
-        turn_direction_toward(&position, &target_position, (Battle3ADD30Object*)&forward, 0, 0.08726646f);
+        turn_direction_toward(&position, &target_position, (FieldVec4A*)&forward, 0, 0.08726646f);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
         func_004E9850(&angles, &forward, 0.0f);
@@ -146,7 +143,7 @@ void update_peppita_long_light_attack(void* actor)
         speed /= self->step_timer;
         speed = ee_min(speed, 60.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
         float timer = self->step_timer - g_frame_ticks;
         self->step_timer = timer;
 
@@ -159,7 +156,7 @@ void update_peppita_long_light_attack(void* actor)
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero, 0, 1);
         self->action_step++;
         break;
     }
@@ -180,7 +177,7 @@ void start_peppita_counter(BattlePeppitaActor* self)
             if (self->action == 0)
             {
                 self->action = 3;
-                func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, 3);
+                func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, 3);
 
                 if (self->brief_invincibility_timer < 60.0f)
                 {
@@ -190,7 +187,7 @@ void start_peppita_counter(BattlePeppitaActor* self)
             else
             {
                 self->action = 9;
-                func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, 9);
+                func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, 9);
 
                 if (self->brief_invincibility_timer < 120.0f)
                 {
@@ -302,17 +299,8 @@ void change_peppita_state(BattlePeppitaActor* self, u8 new_state, s32 previous_s
     {
         s32 state = new_state & 0xFF;
 
-        if ((u32)(state - 6) > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x60:

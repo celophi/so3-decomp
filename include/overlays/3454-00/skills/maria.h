@@ -7,7 +7,7 @@
 #include "overlays/3454-00/battle_player_actor.h"
 
 struct Battle2D6F30Object5;
-struct Battle2D7110Object5;
+class FieldVec4A;
 struct Battle2D7720Object3;
 struct Battle2D8380Object;
 class BattleEffect;
@@ -99,6 +99,6 @@ void create_muzzle_flash(BattleMariaActor* self, Battle2D6F30Object5* color);
  * @param fixed_direction Direction of the shot, or null for the one Maria faces.
  * @param power Power in sixteenths.
  */
-void create_laser_shot(BattleMariaActor* self, s32 step_count, s32 attack_kind, float speed, float max_length, float aim_range, s32 attack_index, Battle2D7110Object5* fixed_direction, u8 power);
+void create_laser_shot(BattleMariaActor* self, s32 step_count, s32 attack_kind, float speed, float max_length, float aim_range, s32 attack_index, FieldVec4A* fixed_direction, u8 power);
 
 #endif

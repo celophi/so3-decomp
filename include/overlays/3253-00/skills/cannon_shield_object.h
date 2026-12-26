@@ -117,7 +117,8 @@ public:
     float unk38;
     float unk3c;
     s32 unk40;
-    u8 unk44[0x8];
+    s32 unk44;
+    s32 unk48;
     u8 unk4c;
     u8 unk4d[0x3];
 };

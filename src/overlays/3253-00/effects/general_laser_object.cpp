@@ -22,7 +22,6 @@ class Battle3C6D60Object13;
 class Battle3C6D60Object18;
 class Battle3C6D60Object8;
 class BattleActor;
-struct Battle270480Object4;
 struct Battle3C6240Object2;
 struct Battle3C6240Object3;
 struct Battle3C64F0Object2;
@@ -1244,7 +1243,7 @@ void BattleGeneralLaser::update()
                     {
                         self->phase = 1;
                         time = 0.0f;
-                        set_model_render_mode((Battle270480Object4*)self, (u8)2);
+                        set_model_render_mode((BattleModelObject*)self, (u8)2);
                     }
                 }
                 else if (g_battle->ground_y <= next.y)

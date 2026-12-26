@@ -21,7 +21,7 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/enemy_inlines.h"
 
-struct ResidentSoundEmitter;
+class LibTransform;
 struct Obj27E060;
 struct Battle364E70Object5;
 extern u8 D_3E4E80[];
@@ -90,9 +90,8 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
     BattleState* battle = g_battle;
     center.w = 1.0f;
     Battle364E70Object4* characters = (Battle364E70Object4*)battle->app->characters;
-    s32 i = 0;
 
-    while (i < 0xB)
+    for (s32 i = 0; i < 0xB; i++)
     {
         Battle364E70Object5* actor = characters->unk78[i];
 
@@ -100,51 +99,46 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
         {
             bool is_enabled = 1;
 
-            if (self->unk608[i] == 0 || self->unk3030[i] <= 0.0f)
+            if (self->unk608[i] != 0 && !(self->unk3030[i] <= 0.0f))
             {
-                if (is_enabled && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
-                {
-                    contact = actor->unk60;
-                    subtract_xyz(&contact, &contact, &center);
-
-                    float distance = vector_length(&contact);
-                    distance -= radius + actor->unk520;
-
-                    if (distance < 0.0f)
-                    {
-                        func_004EA000(&contact);
-                        float actor_radius = actor->unk520;
-                        contact.x *= actor_radius;
-                        contact.y *= actor_radius;
-                        contact.z *= actor_radius;
-                        contact.w *= actor_radius;
-                        unused_copy = contact;
-                        LibTransform* actor_node = actor->unk28c;
-
-                        if (!actor_node->matrix_ready)
-                        {
-                            actor_node->update_transform_matrix();
-                        }
-
-                        node_position.x = actor_node->transform.m[0][3];
-                        node_position.y = actor_node->transform.m[1][3];
-                        node_position.z = actor_node->transform.m[2][3];
-                        node_position.w = 1.0f;
-                        add_xyz(&contact, &contact, &node_position);
-                        battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
-                        self->unk608[i]++;
-                        self->unk3030[i] = 30.0f;
-                    }
-                }
-
-                goto block_11;
+                break;
             }
 
-            break;
-        }
+            if (is_enabled && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
+            {
+                contact = actor->unk60;
+                subtract_xyz(&contact, &contact, &center);
 
-    block_11:
-        i++;
+                float distance = vector_length(&contact);
+                distance -= radius + actor->unk520;
+
+                if (distance < 0.0f)
+                {
+                    func_004EA000(&contact);
+                    float actor_radius = actor->unk520;
+                    contact.x *= actor_radius;
+                    contact.y *= actor_radius;
+                    contact.z *= actor_radius;
+                    contact.w *= actor_radius;
+                    unused_copy = contact;
+                    LibTransform* actor_node = actor->unk28c;
+
+                    if (!actor_node->matrix_ready)
+                    {
+                        actor_node->update_transform_matrix();
+                    }
+
+                    node_position.x = actor_node->transform.m[0][3];
+                    node_position.y = actor_node->transform.m[1][3];
+                    node_position.z = actor_node->transform.m[2][3];
+                    node_position.w = 1.0f;
+                    add_xyz(&contact, &contact, &node_position);
+                    battle_apply_attack_hit(self, actor, &contact, hit_kind, action, 0, 0x100, 0, 0);
+                    self->unk608[i]++;
+                    self->unk3030[i] = 30.0f;
+                }
+            }
+        }
     }
 }
 
@@ -177,8 +171,8 @@ void BattleProclaimerActor::update_skill_4()
             clear_vector((LibVector4*)&effect_rotation);
             effect_rotation.w = 1.0f;
             loop_motion_section(this, 0x63, 1, 1, 0);
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EC0, (Battle27BD10Object4*)&effect_position,
-                                                                     (Battle27BD10Object5*)&effect_rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EC0, (FieldVec4A*)&effect_position,
+                                                                     (FieldVec4A*)&effect_rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_timer = 0.0f;
             action_step++;
         }
@@ -242,7 +236,7 @@ void BattleProclaimerActor::update_skill_4()
             }
 
             s32 emitter = (s32)sound_emitter;
-            resident_sound_play_at(g_sound, 0x1F9, (ResidentSoundEmitter*)emitter, 0, 0, 0x7F, -0x7D0);
+            resident_sound_play_at(g_sound, 0x1F9, (LibTransform*)emitter, 0, 0, 0x7F, -0x7D0);
             effect.object = 0;
             loop_motion_section(this, 0, 1, 1, 0);
             action_step++;
@@ -291,8 +285,8 @@ void BattleProclaimerActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        this->effect.object = (BattleEffect*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EB0, (Battle27BD10Object4*)&this->position,
-                                                                            (Battle27BD10Object5*)&rotation, 0, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
+        this->effect.object = (BattleEffect*)(s32)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EB0, (FieldVec4A*)&this->position,
+                                                                            (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         BattleEffect* effect = this->effect.get();
 
@@ -303,8 +297,8 @@ void BattleProclaimerActor::update_skill_1()
 
         second_position = this->position;
         second_position.y -= 10.0f;
-        ground_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EA0, (Battle27BD10Object4*)&second_position,
-                                                                        (Battle27BD10Object5*)&rotation, 0, (Battle27BD10Object6*)&ground_effect.slot, 0.0f);
+        ground_effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4EA0, (FieldVec4A*)&second_position,
+                                                                        (FieldVec4A*)&rotation, 0, (Battle27BD10Object6*)&ground_effect.slot, 0.0f);
         action_step++;
         break;
     case 1:

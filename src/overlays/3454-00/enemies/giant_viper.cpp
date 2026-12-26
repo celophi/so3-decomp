@@ -107,7 +107,7 @@ void BattleGiantViperActor::update_skill_2()
     case 1:
         if (!(battle_get_part_frame(&part_set) < 35.0f))
         {
-            this->sound_handle = resident_sound_play_at(g_sound, 0x203, (ResidentSoundEmitter*)(Battle328B00Object3*)this->attack_node, 0, 0, 90, -0xBB8);
+            this->sound_handle = resident_sound_play_at(g_sound, 0x203, (LibTransform*)(Battle328B00Object3*)this->attack_node, 0, 0, 90, -0xBB8);
             action_step++;
         }
 

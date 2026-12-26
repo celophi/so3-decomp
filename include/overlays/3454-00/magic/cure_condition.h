@@ -7,12 +7,11 @@
 
 class BattleMagicScript;
 struct Battle391CC0Object2;
-struct Battle391CC0Object;
-
+class BattleGeneralFlightModel;
 /** One of the objects a BattleDarkCircleEffect keeps, with its place in the pool. */
 struct BattleDarkCircleSoul
 {
-    Battle391CC0Object* soul;
+    BattleGeneralFlightModel* soul;
     s16 slot;
     s16 pool;
     s32 serial;

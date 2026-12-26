@@ -12,7 +12,6 @@ class BattleActor;
 
 struct Battle243E90Object3;
 struct Battle377190Object;
-struct Battle377190Object2;
 struct Battle377550Object3;
 struct Battle377550Object4;
 struct Battle3977D0Object;
@@ -285,7 +284,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
     s32 ring_color;
     blast->unk478 = 0;
 
-    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (Battle377190Object2*)actor) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (BattleActor*)actor) == 0)
     {
         return 0;
     }
@@ -459,7 +458,7 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
     FieldVec4A start_speed;
     blast->unk478 = 0;
 
-    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (Battle377190Object2*)actor) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (BattleActor*)actor) == 0)
     {
         return 0;
     }
@@ -687,7 +686,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
     FieldVec4A start_speed;
     blast->unk478 = 0;
 
-    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (Battle377190Object2*)actor) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)blast, (void*)model_data, animation_data, (BattleActor*)actor) == 0)
     {
         return 0;
     }

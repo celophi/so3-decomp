@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle230540Object;
+class BattleEquipmentList;
 struct Battle230570Object3;
 struct BattleMenuWindows;
 
@@ -12,7 +12,7 @@ struct BattleMenuWindows;
  * @param self Equipment list.
  * @param is_visible Nonzero to show the list.
  */
-void set_equipment_list_visible(Battle230540Object* self, s8 is_visible);
+void set_equipment_list_visible(BattleEquipmentList* self, s8 is_visible);
 
 /**
  * @brief Set up the list of the four equipment slots with a label and an item name for each.

@@ -164,8 +164,8 @@ void BattleGiantMantisActor::update_skill_2()
         void* rotation = self->unk90;
         void* position = &self->unk60;
         self->unk2fb0 =
-            (Battle355400Object2*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E52F0, (Battle27BD10Object4*)position,
-                                                                 (Battle27BD10Object5*)rotation, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
+            (Battle355400Object2*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E52F0, (FieldVec4A*)position,
+                                                                 (FieldVec4A*)rotation, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
         self->unk570++;
         break;
     case 1:
@@ -326,7 +326,7 @@ void BattleGiantMantisActor::update_skill_2()
                 throw_velocity.y = -20.0f;
                 throw_velocity.z *= 25.0f;
                 battle_actor_set_state((Battle2A0720Object4*)self->unk2f90, 6);
-                knock_back_actor((Battle2928D0Object2*)self->unk2f90, (Battle2928D0Object3*)&throw_velocity, 1, 1);
+                knock_back_actor((Battle2928D0Object2*)self->unk2f90, (FieldVec4A*)&throw_velocity, 1, 1);
                 self->unk570++;
             }
         }
@@ -365,7 +365,6 @@ void BattleGiantMantisActor::update_skill_1()
 
         if (is_other_object(attack, 0) != 0)
         {
-
             BattleActionData* action_data = this->action_data[action];
             s32 i = 0;
             attack->hit_interval = (float)(s32)action_data->hit_interval;

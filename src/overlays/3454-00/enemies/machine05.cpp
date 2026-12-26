@@ -24,14 +24,12 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
-struct Battle270480Object4;
 class Battle3318B0Object4;
 class Battle331CD0Object3;
 class Battle332200Object3;
@@ -198,12 +196,12 @@ void BattleMachine05Actor::update_skill_3()
             {
                 func_004CE4C0(&rotation, &FieldVec4A(-0.9599311f, -1.0471976f + 0.6981317f * i, 0.0f, 1.0f));
                 vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
-                battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E2560, 700.0f, (Battle27B490Object7*)&muzzle_position,
-                                           (Battle27B490Object8*)&rotation, (const FieldVec4A*)D_3E2580, 0);
+                battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E2560, 700.0f, &muzzle_position,
+                                           &rotation, (const FieldVec4A*)D_3E2580, 0);
                 i++;
             }
 
-            resident_sound_play_at(g_sound, 0x1A9, (ResidentSoundEmitter*)joint, 0, 0, 90, -0x7D0);
+            resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)joint, 0, 0, 90, -0x7D0);
         }
 
         break;
@@ -382,7 +380,7 @@ void BattleMachine05Actor::update_skill_2()
                     func_004CD3A0(&shot_rotation, &rotation, &last_muzzle_rotation, blend);
                     vu0_begin_weighted_sum_xyz(&last_muzzle_position, &muzzle_position, blend, 1.0f - blend);
                     vu0_end_weighted_sum_xyz(&shot_position);
-                    shoot_enemy_projectile(this, 0x1C, (Battle27B1F0Object3*)D_3E25C0, &shot_position, (Battle27B1F0Object4*)&shot_rotation, 0x12, 0);
+                    shoot_enemy_projectile(this, 0x1C, (Battle27B1F0Object3*)D_3E25C0, &shot_position, (FieldVec4A*)&shot_rotation, 0x12, 0);
                     last_shot_frame += 0.25f;
                 }
                 else
@@ -399,7 +397,7 @@ void BattleMachine05Actor::update_skill_2()
             }
 
             this->last_shot_frame = last_shot_frame;
-            resident_sound_play_at(g_sound, 0x1A7, (ResidentSoundEmitter*)joint, 0, 0, 0x7F, -0xDAC);
+            resident_sound_play_at(g_sound, 0x1A7, (LibTransform*)joint, 0, 0, 0x7F, -0xDAC);
         }
         else
         {
@@ -527,15 +525,7 @@ void BattleMachine05Actor::update_skill_1()
                                                                                (Battle27BF90Object8*)&this->rotation, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 10.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = this->attack.object;
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -587,9 +577,9 @@ void BattleMachine05Actor::update_skill_1()
 
             position = func_004DA6F0(body_joint);
             func_004CBAC0(&rotation, body_joint->unk90);
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E25B0, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation, (s32)model, 0,
+            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E25B0, &position, (FieldVec4A*)&rotation, (s32)model, 0,
                                       0.0f);
-            resident_sound_play_at(g_sound, 0x211, (ResidentSoundEmitter*)body_joint, 0, 0, 100, 0x3E8);
+            resident_sound_play_at(g_sound, 0x211, (LibTransform*)body_joint, 0, 0, 100, 0x3E8);
         }
     case 3:
         float move_time = this->move_time;
@@ -717,15 +707,7 @@ void BattleMachine05Actor::update_special_attack_1()
                 (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2590, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)get_rotation(), (s32)model, (Battle27BF90Object9*)&attack.slot, 10.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, attack.pool, attack.slot, attack.serial) == 0)
-            {
-                attack.slot = -1;
-                attack.serial = -1;
-                attack.pool = -1;
-                attack.object = 0;
-            }
-
-            void* created = attack.object;
+            void* created = attack.get();
 
             if (is_other_object(created, 0) != 0)
             {
@@ -974,9 +956,9 @@ void BattleMachine05Actor::update_attack()
                 func_004CE4C0(&rotation, &FieldVec4A(-0.9599311f, 0.0f, 0.0f, 1.0f));
 
                 vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
-                battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E2560, 700.0f, (Battle27B490Object7*)&muzzle_position,
-                                           (Battle27B490Object8*)&rotation, (const FieldVec4A*)D_3E2580, 0);
-                resident_sound_play_at(g_sound, 0x1A9, (ResidentSoundEmitter*)joint, 0, 0, 80, -0x7D0);
+                battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E2560, 700.0f, &muzzle_position,
+                                           &rotation, (const FieldVec4A*)D_3E2580, 0);
+                resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)joint, 0, 0, 80, -0x7D0);
             }
 
             break;
@@ -1033,7 +1015,6 @@ float func_004CE4C0(void* object0, const void* object1);
 /** @brief Turn the machine to its target once when asked to. */
 void BattleMachine05Actor::update()
 {
-
     if (unk544_bits.is_countered != 0)
     {
         BattleStatus* status = g_battle->status;

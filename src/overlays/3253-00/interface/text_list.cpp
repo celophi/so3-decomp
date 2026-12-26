@@ -182,20 +182,12 @@ public:
 struct Battle229380Object6
 {
     u8 unk00[0x134C];
-    Battle229380Object* unk134c;
+    BattleFactorTooltip* unk134c;
     Battle229380Object11* unk1350;
     void* unk1354;
     s32 unk1358;
     u8 unk135c[0x8];
     s32 unk1364;
-};
-
-struct Battle229380Object
-{
-    u8 unk00[0xCB];
-    s8 unkcb;
-    u8 unkcc[0x944];
-    s32 unk9ec;
 };
 
 struct Battle229380Object8
@@ -240,10 +232,10 @@ struct Battle229380Object9
  * @brief Hide the help window.
  * @param help Help window.
  */
-static inline void hide_help(Battle229380Object* help)
+static inline void hide_help(BattleFactorTooltip* help)
 {
-    help->unk9ec = 0;
-    help->unkcb = 0;
+    help->position_z = 0.0f;
+    help->visible = 0;
 }
 
 /**
@@ -305,7 +297,7 @@ static inline s32 entry_icon(const Battle229380Object6* menu, s32 index)
  * @param y Vertical position.
  * @param z Depth.
  */
-static inline void show_icon(Battle229380Object* help, s32 icon, float x, float y, float z)
+static inline void show_icon(BattleFactorTooltip* help, s32 icon, float x, float y, float z)
 {
     Battle229380Object9 icons;
 
@@ -502,18 +494,6 @@ float BattleTextList::get_selected_width()
     return entry->width;
 }
 
-struct Battle229990Object2
-{
-    u8 unk00[0x444];
-    u8 unk444[0x113C];
-    float unk1580;
-    float unk1584;
-    float unk1588;
-    u8 unk158c[0x18];
-    s8 unk15a4;
-    s8 unk15a5;
-};
-
 struct Battle229990Object
 {
     u8 unk00[0x1C];
@@ -538,9 +518,9 @@ struct Battle229990Object
  */
 void BattleTextList::arrange_rows(float offset)
 {
-    Battle229990Object2* self = (Battle229990Object2*)this;
-    self->unk15a5 = 0;
-    Battle229990Object* cell = (Battle229990Object*)self->unk444;
+    BattleTextList* self = (BattleTextList*)this;
+    self->current_box.enabled = 0;
+    Battle229990Object* cell = (Battle229990Object*)self->rows;
     s32 row = 0;
     float y = 24.0f + offset;
 
@@ -561,12 +541,12 @@ void BattleTextList::arrange_rows(float offset)
 
             if (cell->unk222 != 0)
             {
-                self->unk15a5 = 1;
-                self->unk1580 = text_x;
-                self->unk1584 = y;
-                self->unk15a4 = 1;
-                self->unk1588 = cell->unk21c;
-                self->unk15a4 = 1;
+                self->current_box.enabled = 1;
+                self->current_box.rect.x = text_x;
+                self->current_box.rect.y = y;
+                self->current_box.needs_redraw = 1;
+                self->current_box.rect.width = cell->unk21c;
+                self->current_box.needs_redraw = 1;
             }
 
             column++;

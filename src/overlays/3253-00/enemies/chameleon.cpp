@@ -211,7 +211,7 @@ void BattleChameleonActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x23));
+                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x23));
                 }
 
                 if (this->breath == 0)

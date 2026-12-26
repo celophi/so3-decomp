@@ -53,6 +53,7 @@ public:
      * @param window Active window.
      * @return One once the menu is running; zero for a null window or while loading.
      */
+    void dispatch_buttons(FieldMenuWindow* window, u8& result);
     u8 handle_input(FieldMenuWindow* window);
 
     /**

@@ -64,7 +64,7 @@ struct Battle3368F0Object
     float unk7d8;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /** @brief Move the shot through its steps and animate its color. */
 void BattleLesserDemonShot::update()
@@ -107,7 +107,7 @@ void BattleLesserDemonShot::update()
     case 1:
         if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
         {
-            set_model_render_mode((Battle270480Object4*)self, 2);
+            set_model_render_mode((BattleModelObject*)self, 2);
             self->unk4f4 = 1;
             self->unk510++;
         }
@@ -141,14 +141,6 @@ void BattleLesserDemonShot::update()
     }
 }
 
-struct Battle336AA0Object
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x4C4];
-    s32 unk518;
-};
-
 s32 func_00473940(void* object0, const char* name);
 
 /**
@@ -160,13 +152,13 @@ s32 func_00473940(void* object0, const char* name);
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_lesser_demon_shot(Battle336AA0Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 load_lesser_demon_shot(BattleLesserDemonShot* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     s32 has_loaded = load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
 
     if (has_loaded != 0)
     {
-        self->unk518 = func_00473940(self->unk50, (const char*)D_3E3B38);
+        self->animated_node = (void*)(func_00473940(self->model, (const char*)D_3E3B38));
     }
 
     return has_loaded;
@@ -177,7 +169,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 class BattleLesserDemonActor;
@@ -858,7 +850,7 @@ void BattleLesserDemonActor::update_skill_3()
 
                 if (is_other_object(attack2, 0) != 0)
                 {
-                    set_attack_windows_enabled((Battle3C8350Object*)attack2, 1);
+                    set_attack_windows_enabled(attack2, 1);
                 }
             }
 
@@ -1096,8 +1088,8 @@ void BattleLesserDemonActor::update_skill_1()
     {
     case 0:
         self->unk2fc0 =
-            (Battle337800Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E24C0, (Battle27BD10Object4*)self->unk60,
-                                                            (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fb4, (float)0.0f);
+            (Battle337800Object3*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E24C0, (FieldVec4A*)self->unk60,
+                                                            (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fb4, (float)0.0f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fbc, self->unk2fb4, self->unk2fb8) == 0)
         {
@@ -1375,21 +1367,21 @@ void BattleLesserDemonActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 0xC)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
+        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->shot.pool, this->shot.slot, this->shot.serial) == 0)
         {
-            shot_slot = -1;
-            shot_serial = -1;
-            shot_pool = -1;
-            this->shot = 0;
+            this->shot.slot = -1;
+            this->shot.serial = -1;
+            this->shot.pool = -1;
+            this->shot.object = 0;
         }
 
-        shot = this->shot;
+        shot = this->shot.object;
 
         if (is_other_object(shot, 0) != 0)
         {
             shot->unk3a9 = 1;
             shot->unk360 = 0x3D124925;
-            this->shot = 0;
+            this->shot.object = 0;
         }
 
         skill_effect = this->skill_effect.get();

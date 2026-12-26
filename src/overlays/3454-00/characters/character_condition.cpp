@@ -20,7 +20,7 @@
 
 struct Battle3BC5C0Object4;
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 
@@ -29,22 +29,9 @@ struct Battle2A4430Object;
 class Battle2A4430Object4;
 class Battle2A4430Object6;
 class Battle2A4430Object7;
-struct Battle2A4660Object4;
-
 extern u16 D_3DCBC0[];
 
 s32 func_0010CF80();
-
-struct Battle2A2D30Object2
-{
-    s16 unk00;
-    s16 unk02;
-    s16 unk04;
-    u8 unk06[0xE2];
-    s32 unke8;
-    u8 unkec[0x20];
-    s32 unk10c;
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -54,14 +41,14 @@ struct Battle2A2D30Object2
  * @param equipment Record to read.
  * @return Luck, or 0 if the checksum is wrong.
  */
-static inline s32 get_equipment_luck(const Battle2A2D30Object2* equipment)
+static inline s32 get_equipment_luck(const LibCharacterEquipment* equipment)
 {
-    if (equipment->unke8 != (equipment->unk10c ^ (equipment->unk04 ^ (equipment->unk00 + equipment->unk02))))
+    if (equipment->luck_checksum != (equipment->checksum_salt ^ (equipment->encoded_luck ^ (equipment->encoded_base_luck + equipment->encoded_effective_luck))))
     {
         return 0;
     }
 
-    return equipment->unk04 ^ 0x7E93;
+    return equipment->encoded_luck ^ 0x7E93;
 }
 
 /**
@@ -208,7 +195,7 @@ s32 try_survive_defeat(BattleActor* self)
     }
     else
     {
-        Battle2A2D30Object2* equipment = (Battle2A2D30Object2*)self->get_equipment();
+        LibCharacterEquipment* equipment = (LibCharacterEquipment*)self->get_equipment();
         float bonus;
 
         if (equipment != 0)
@@ -694,53 +681,9 @@ void BattleTimedEmitter::release()
     }
 }
 
-struct Battle2A4660Object3Bits540
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
-
-struct Battle2A4660Object3Bits541
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 4;
-};
-
-struct Battle2A4660Object3Bits542
-{
-    u8 bit0 : 4;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle2A4660Object3Bits543
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle2A4660Object3Bits544
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle2A4660Object3Bits546
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 6;
-};
-
 struct Battle2A4660Object8
 {
-    Battle2A4660Object4* unk00;
+    BattleActor* unk00;
     s32 unk04;
     s32 unk08;
     s32 unk0c;
@@ -835,40 +778,40 @@ public:
     virtual s32 func_slotAC();
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4C8];
     s8 unk524;
     u8 unk525[0x1B];
     union
     {
     u8 unk540;
-    Battle2A4660Object3Bits540 unk540_bits;
+    BattleFlagBits unk540_bits;
     };
     union
     {
     u8 unk541;
-    Battle2A4660Object3Bits541 unk541_bits;
+    BattleFlagBits unk541_bits;
     };
     union
     {
     u8 unk542;
-    Battle2A4660Object3Bits542 unk542_bits;
+    BattleFlagBits unk542_bits;
     };
     union
     {
     u8 unk543;
-    Battle2A4660Object3Bits543 unk543_bits;
+    BattleFlagBits unk543_bits;
     };
     union
     {
     u8 unk544;
-    Battle2A4660Object3Bits544 unk544_bits;
+    BattleFlagBits unk544_bits;
     };
     u8 unk545[0x1];
     union
     {
     u8 unk546;
-    Battle2A4660Object3Bits546 unk546_bits;
+    BattleFlagBits unk546_bits;
     };
     u8 unk547[0x11];
     u8 unk558;
@@ -938,27 +881,6 @@ public:
     Battle3BC5C0Object4* unkba4;
 };
 
-struct Battle2A4660Object4Bits541
-{
-    u8 bit0 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 4;
-};
-
-struct Battle2A4660Object4
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x4E5];
-    union
-    {
-    u8 unk541;
-    Battle2A4660Object4Bits541 unk541_bits;
-    };
-    u8 unk542[0x642];
-    LibCharacterRecord* unkb84;
-};
-
 struct Battle2A4660Object5
 {
     u8 unk00[0x26];
@@ -991,11 +913,11 @@ static inline void count_down(float& timer, float step)
  * @param target Character that was hit.
  * @return True when the target was marked.
  */
-static inline bool mark_downed_target(Battle2A4660Object3* self, Battle2A4660Object4* target)
+static inline bool mark_downed_target(Battle2A4660Object3* self, BattleActor* target)
 {
-    if (self->func_slot70(4) != 0 && (character_status_flags(target->unkb84) & 1))
+    if (self->func_slot70(4) != 0 && (character_status_flags(target->record) & 1))
     {
-        target->unk541_bits.bit3 = 1;
+        target->unk541_bits.has_experience_bonus = 1;
         return true;
     }
 
@@ -1244,7 +1166,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
     if (g_battle->status->phase == 4)
     {
-        self->unk542_bits.bit7 = 1;
+        self->unk542_bits.ignores_gravity = 1;
 
         if (!is_down && !(character_status_flags(record) & 4))
         {
@@ -1361,18 +1283,18 @@ void update_actor_conditions(Battle2A4660Object3* self)
             }
 
             s32 index = self->unk774;
-            Battle2A4660Object4* delayed_target = self->unk778[index].unk00;
+            BattleActor* delayed_target = self->unk778[index].unk00;
 
             if (delayed_target != 0)
             {
                 if (self->unk778[index].unk04 != 0)
                 {
-                    lose_hp((BattleActor*)delayed_target, self->unk778[index].unk04, 1, 0, 0);
+                    lose_hp(delayed_target, self->unk778[index].unk04, 1, 0, 0);
                 }
 
                 if (self->unk778[index].unk08 != 0)
                 {
-                    lose_mp((BattleActor*)delayed_target, self->unk778[index].unk08, 1, 0, 0);
+                    lose_mp(delayed_target, self->unk778[index].unk08, 1, 0, 0);
                 }
 
                 if (self->func_slotAC() != 0)
@@ -1388,7 +1310,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (sound >= 0)
                 {
-                    ResidentSoundEmitter* emitter = delayed_target->unk58;
+                    LibTransform* emitter = delayed_target->sound_emitter;
                     play_emitter_sound(emitter, sound, 0x7F, (s32)(-1500.0f + ee_abs(2000.0f) * func_0010C8E0()));
                 }
 
@@ -1401,7 +1323,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (g_battle->status->trophies != 0)
                 {
-                    check_hit_trophies(g_battle->status->trophies, g_battle->app->hit_counter->hit_count, (BattleActor*)delayed_target);
+                    check_hit_trophies(g_battle->status->trophies, g_battle->app->hit_counter->hit_count, delayed_target);
                 }
 
                 self->unk778[index].unk00 = 0;
@@ -1429,14 +1351,14 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 attack *= 3;
                 agility += agility / 3;
                 hit += 300;
-                self->unk543_bits.bit7 = 1;
+                self->unk543_bits.ignores_gravity = 1;
             }
             else
             {
-                self->unk543_bits.bit7 = 0;
+                self->unk543_bits.ignores_gravity = 0;
             }
 
-            if (self->unk544_bits.bit0 != self->unk543_bits.bit7)
+            if (self->unk544_bits.ignores_invincibility != self->unk543_bits.ignores_gravity)
             {
                 s32 max_hp = character_max_hp(record);
 
@@ -1447,7 +1369,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 float ratio = (float)character_hp(record) / (float)max_hp;
 
-                if (self->unk543_bits.bit7)
+                if (self->unk543_bits.ignores_gravity)
                 {
                     max_hp = character_base_hp(record) * 2 + 1000;
                 }
@@ -1462,7 +1384,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 s32 max_mp = character_max_mp(record);
                 ratio = (float)character_mp(record) / (float)max_mp;
 
-                if (self->unk543_bits.bit7)
+                if (self->unk543_bits.ignores_gravity)
                 {
                     max_mp = character_base_mp(record) * 2 + 100;
                 }
@@ -1476,7 +1398,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
                 lower_mp(record, (s32)((float)max_mp * ratio));
             }
 
-            self->unk544_bits.bit0 = self->unk543_bits.bit7;
+            self->unk544_bits.ignores_invincibility = self->unk543_bits.ignores_gravity;
         }
 
         count_down(self->unk6fc, step);
@@ -1668,7 +1590,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                 if (timer <= 0.0f)
                 {
-                    end_freeze((Battle293880Object3*)self, 0, 0);
+                    end_freeze((BattleActor*)self, 0, 0);
                 }
             }
 
@@ -1719,7 +1641,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
         }
         else
         {
-            self->unk546_bits.bit1 = 0;
+            self->unk546_bits.overrides_silent_hit = 0;
         }
 
         self->unk6b4 = timer;
@@ -1859,18 +1781,18 @@ void update_actor_conditions(Battle2A4660Object3* self)
         {
             s32 flags = self->unk5cc;
 
-            if (self->unk542_bits.bit4)
+            if (self->unk542_bits.slows_in_air)
             {
-                self->unk542_bits.bit4 = 0;
+                self->unk542_bits.slows_in_air = 0;
             }
             else
             {
                 flags &= ~2;
             }
 
-            if (self->unk542_bits.bit6)
+            if (self->unk542_bits.touches_ground)
             {
-                self->unk542_bits.bit6 = 0;
+                self->unk542_bits.touches_ground = 0;
             }
             else
             {
@@ -1884,12 +1806,12 @@ void update_actor_conditions(Battle2A4660Object3* self)
             self->unk5cc &= ~6;
         }
 
-        self->unk542_bits.bit7 = 0;
+        self->unk542_bits.ignores_gravity = 0;
     }
 
-    if (!self->unk541_bits.bit1 && (character_status_flags(record) & 1))
+    if (!self->unk541_bits.overrides_silent_hit && (character_status_flags(record) & 1))
     {
-        self->unk541_bits.bit1 = 1;
+        self->unk541_bits.overrides_silent_hit = 1;
         self->unk524 = 0;
         self->unk72c = 0.0f;
         self->unk730 = 0.0f;
@@ -1906,7 +1828,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
         self->unk6b4 = 0.0f;
         self->unk6b8 = 0.0f;
         self->unk6e0 = 0.0f;
-        self->unk546_bits.bit1 = 0;
+        self->unk546_bits.overrides_silent_hit = 0;
 
         if (self->unk6b0 > 0.0f)
         {
@@ -1916,13 +1838,13 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
         if (record->stat_limit_type == 1)
         {
-            if (!self->unk540_bits.bit5)
+            if (!self->unk540_bits.is_countered)
             {
                 cure_poison((BattleActor*)self, 1);
                 finish_silence(self);
                 cure_paralysis((BattleActor*)self, 1);
                 cure_confusion((BattleActor*)self, 1);
-                end_freeze((Battle293880Object3*)self, 0, 1);
+                end_freeze((BattleActor*)self, 0, 1);
                 self->unk5cc = 0;
                 battle_actor_set_state((Battle2A0720Object4*)self, 6);
                 battle_actor_set_state((Battle2A0720Object4*)self, 8);
@@ -1944,7 +1866,7 @@ void update_actor_conditions(Battle2A4660Object3* self)
 
                     s32 rate = g_battle->status->experience_rate;
 
-                    if (self->unk541_bits.bit3)
+                    if (self->unk541_bits.has_experience_bonus)
                     {
                         rate += 0xCCD;
                     }

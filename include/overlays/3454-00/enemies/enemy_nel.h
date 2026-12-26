@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class Battle300D80Object6;
@@ -13,7 +14,7 @@ class BattleEffect;
 class BattleEnemyNelActor;
 class BattleGeneralAttack;
 class BattleRaikouhaEffect;
-struct Battle2FF370Object;
+class BattleKokuyousenEffect;
 struct Battle300AE0Object3;
 struct Battle300D80Object2;
 struct Battle302AE0Object3;
@@ -44,22 +45,10 @@ public:
     BattleEffectHandle<BattleActor> struck_actor;
     BattleEffectHandle<BattleEffect> unk2fa8;
     BattleEffectHandle<BattleEffect> unk2fb4;
-    Battle300D80Object2* dash_effect;
-    s16 dash_effect_slot;
-    s16 dash_effect_pool;
-    s32 dash_effect_serial;
-    Battle302AE0Object3* dive_effect;
-    s16 dive_effect_slot;
-    s16 dive_effect_pool;
-    s32 dive_effect_serial;
-    BattleRaikouhaEffect* lightning_flight;
-    s16 lightning_flight_slot;
-    s16 lightning_flight_pool;
-    s32 lightning_flight_serial;
-    Battle2FF370Object* guillotine_flight;
-    s16 guillotine_flight_slot;
-    s16 guillotine_flight_pool;
-    s32 guillotine_flight_serial;
+    BattleEffectHandle<Battle300D80Object2> dash_effect;
+    BattleEffectHandle<Battle302AE0Object3> dive_effect;
+    BattleEffectHandle<BattleRaikouhaEffect> lightning_flight;
+    BattleEffectHandle<BattleKokuyousenEffect> guillotine_flight;
     FieldVec4A last_rush_position;
     u8 unk3000[0x10];
     float unk3010;

@@ -296,9 +296,8 @@ void hit_actors_near_shrieker(Battle327750Object6* self, float reach, s32 attack
         joint_position.z = body_joint->unkbc;
         joint_position.w = 1.0f;
         Battle327750Object3* characters = (Battle327750Object3*)((Battle327750Object2*)g_battle)->get_unk18()->characters;
-        s32 i = 0;
 
-        while (i < 0xB)
+        for (s32 i = 0; i < 0xB; i++)
         {
             Battle327750Object4* member = characters->unk78[i];
 
@@ -306,49 +305,44 @@ void hit_actors_near_shrieker(Battle327750Object6* self, float reach, s32 attack
             {
                 bool can_hit = 1;
 
-                if (self->unk600[i] == 0)
+                if (self->unk600[i] != 0)
                 {
-                    if (can_hit && !battle_actor_is_down((BattleActor*)member) && !is_out_of_battle((const BattleObjectB84*)member))
-                    {
-                        offset = member->unk60;
-                        subtract_xyz(&offset, &offset, &joint_position);
-                        float distance = vector_length(&offset);
-                        distance -= reach + member->unk520;
-
-                        if (distance < 0.0f)
-                        {
-                            func_004CF5E0(&offset);
-                            float radius = member->unk520;
-                            offset.x *= radius;
-                            offset.y *= radius;
-                            offset.z *= radius;
-                            offset.w *= radius;
-                            offset2 = offset;
-                            Battle327750Object5* body_joint2 = member->unk28c;
-
-                            if (body_joint2->unk61 == 0)
-                            {
-                                body_joint2->func_slot60();
-                            }
-
-                            joint_position2.x = body_joint2->unk9c;
-                            joint_position2.y = body_joint2->unkac;
-                            joint_position2.z = body_joint2->unkbc;
-                            joint_position2.w = 1.0f;
-                            add_xyz(&offset, &offset, &joint_position2);
-                            battle_apply_attack_hit(self, member, &offset, attack_kind, action, 0, 0x100, 0, 0);
-                            self->unk600[i]++;
-                        }
-                    }
-
-                    goto block_15;
+                    break;
                 }
 
-                break;
-            }
+                if (can_hit && !battle_actor_is_down((BattleActor*)member) && !is_out_of_battle((const BattleObjectB84*)member))
+                {
+                    offset = member->unk60;
+                    subtract_xyz(&offset, &offset, &joint_position);
+                    float distance = vector_length(&offset);
+                    distance -= reach + member->unk520;
 
-        block_15:
-            i++;
+                    if (distance < 0.0f)
+                    {
+                        func_004CF5E0(&offset);
+                        float radius = member->unk520;
+                        offset.x *= radius;
+                        offset.y *= radius;
+                        offset.z *= radius;
+                        offset.w *= radius;
+                        offset2 = offset;
+                        Battle327750Object5* body_joint2 = member->unk28c;
+
+                        if (body_joint2->unk61 == 0)
+                        {
+                            body_joint2->func_slot60();
+                        }
+
+                        joint_position2.x = body_joint2->unk9c;
+                        joint_position2.y = body_joint2->unkac;
+                        joint_position2.z = body_joint2->unkbc;
+                        joint_position2.w = 1.0f;
+                        add_xyz(&offset, &offset, &joint_position2);
+                        battle_apply_attack_hit(self, member, &offset, attack_kind, action, 0, 0x100, 0, 0);
+                        self->unk600[i]++;
+                    }
+                }
+            }
         }
     }
 }
@@ -491,11 +485,6 @@ struct Battle327A20Object4
 
 extern Battle327A20Object4 D_3E28B0[];
 
-struct Battle327A20Object7
-{
-    FieldVec4A unk00;
-};
-
 struct Battle327A20Object8
 {
     FieldVec4A unk00;
@@ -519,7 +508,7 @@ s32 func_00100AC0(u32 value0, s32 value1);
  * @param rotation Rotation of the wave.
  * @return The wave, or zero if it could not be made.
  */
-s32 shoot_shrieker_sound_wave(Battle327A20Object6* self, s32 wave_kind, Battle327A20Object7* position, Battle327A20Object8* rotation)
+s32 shoot_shrieker_sound_wave(Battle327A20Object6* self, s32 wave_kind, FieldVec4A* position, Battle327A20Object8* rotation)
 {
     FieldVec4A start_scale;
     FieldVec4A end_scale;
@@ -557,7 +546,7 @@ s32 shoot_shrieker_sound_wave(Battle327A20Object6* self, s32 wave_kind, Battle32
         wave->unk70 = wave->unk2e0;
         set_xyz(&start_scale, entry->unk1c, 0.0f, entry->unk20);
         wave->unk220 = start_scale;
-        wave->unk60 = position->unk00;
+        wave->unk60 = (*position);
         wave->unk90 = rotation->unk00;
         Battle327A20Object5* files = &D_3E28A0[self->unk2f90 >> 4];
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
@@ -599,7 +588,7 @@ BattleSoundWave::~BattleSoundWave()
 struct Battle327E30Object8
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[556];
     Battle327E30Object4* unk28c;
@@ -760,7 +749,7 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
         float hit_value;
         s32 size_kind = self->unk2f90 >> 4;
         self->unk2fa4 = (BattleEffectBody*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)&D_3E2830[0].unk00[size_kind],
-                                                                          (Battle27BD10Object4*)self->unk60, 0, 0, (Battle27BD10Object6*)&self->unk2f98, 1.2f);
+                                                                          (FieldVec4A*)self->unk60, 0, 0, (Battle27BD10Object6*)&self->unk2f98, 1.2f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
         {
@@ -806,7 +795,7 @@ void create_shrieker_shock_wave(Battle327E30Object8* self, s32 unused)
 
         func_004CE4C0(&rotation, &FieldVec4A(1.5707964f, 0.0f, 0.0f, 1.0f));
         BattleEffect* flight = (BattleEffect*)battle_enemy_create_flight((Battle27B490Object5*)self, (Battle27B490Object6*)&D_3E2850[0].unk00[size_kind],
-                                                                         hit_value, (Battle27B490Object7*)&joint_position, (Battle27B490Object8*)&rotation,
+                                                                         hit_value, &joint_position, (FieldVec4A*)&rotation,
                                                                          (const FieldVec4A*)&D_3E2880[0].unk00[size_kind], 0);
 
         if (flight != 0)
@@ -945,7 +934,6 @@ static inline Battle328270Entry* get_entry(Battle328270Data* timing, s32 index)
 /** @brief Run skill 2: send out several shock waves. */
 void BattleShriekerActor::update_skill_2()
 {
-
     if (g_battle->status->phase >= 5)
     {
         action_step = 100;
@@ -1034,7 +1022,6 @@ static inline Battle328270Entry* get_entry(Battle3284A0Object2* timing, s32 inde
 /** @brief Run skill 1: send out two shock waves. */
 void BattleShriekerActor::update_skill_1()
 {
-
     if (g_battle->status->phase >= 5)
     {
         action_step = 100;
@@ -1144,8 +1131,8 @@ void BattleShriekerActor::update_attack()
             pitch = 0;
         }
 
-        resident_sound_play_at(g_sound, 0x221, (ResidentSoundEmitter*)joint, 0, 0, 0x7F, pitch);
-        shoot_shrieker_sound_wave((Battle327A20Object6*)this, wave_kind, (Battle327A20Object7*)&joint_position, &rotation);
+        resident_sound_play_at(g_sound, 0x221, (LibTransform*)joint, 0, 0, 0x7F, pitch);
+        shoot_shrieker_sound_wave((Battle327A20Object6*)this, wave_kind, &joint_position, &rotation);
         action_counter2++;
         action_value = 0.0f;
         break;

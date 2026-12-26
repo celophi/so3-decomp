@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle334570Object4;
-struct Battle334570Object5;
+class FieldVec4A;
 class BattleEffect;
 class BattleGeneralAttack;
 
@@ -42,6 +42,6 @@ public:
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_mechafly_point(Battle334570Object4* self, Battle334570Object5* center, float radius);
+void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* center, float radius);
 
 #endif

@@ -23,22 +23,6 @@ struct Battle230880ObjectBits2c
     u8 bit7 : 1;
 };
 
-struct Battle230880Object
-{
-    u8 unk00[0x4];
-    u8* unk04;
-    u8 unk08[0x10];
-    BattleData_18* unk18;
-    u8 unk1c[0x10];
-    union
-    {
-        u8 unk2c;
-        Battle230880ObjectBits2c unk2c_bits;
-    };
-    u8 unk2d[0x3B];
-    BattleStatus* unk68;
-};
-
 struct Battle230880Object5
 {
     u8 unk00[0x78];
@@ -225,9 +209,9 @@ void refresh_party_item_effects(void* self)
     s16 chance = 0;
     s16 experience = 0x100;
     u16 money = 0;
-    ((Battle230880Object*)g_battle)->unk68->party_effects = 0;
+    ((BattleState*)g_battle)->status->party_effects = 0;
     s32 i;
-    Battle230880Object5* party = (Battle230880Object5*)((Battle230880Object*)g_battle)->unk18->characters;
+    Battle230880Object5* party = (Battle230880Object5*)((BattleState*)g_battle)->app->characters;
 
     for (i = 0; i < 0xB; i++)
     {
@@ -276,23 +260,23 @@ void refresh_party_item_effects(void* self)
                 case 0xED:
                 case 0x27A:
                 case 0x27B:
-                    ((Battle230880Object*)g_battle)->unk68->party_effects |= 1;
+                    ((BattleState*)g_battle)->status->party_effects |= 1;
                     break;
                 case 0xEE:
                 case 0x27C:
                 case 0x27D:
-                    ((Battle230880Object*)g_battle)->unk68->party_effects |= 2;
+                    ((BattleState*)g_battle)->status->party_effects |= 2;
                     break;
                 case 0xEF:
-                    ((Battle230880Object*)g_battle)->unk68->party_effects |= 4;
+                    ((BattleState*)g_battle)->status->party_effects |= 4;
                     break;
                 case 0x8A:
                 case 0x25E:
                 case 0x25F:
-                    ((Battle230880Object*)g_battle)->unk68->party_effects |= 0x200;
+                    ((BattleState*)g_battle)->status->party_effects |= 0x200;
                     break;
                 case 0x8B:
-                    ((Battle230880Object*)g_battle)->unk68->party_effects |= 0x400;
+                    ((BattleState*)g_battle)->status->party_effects |= 0x400;
                     break;
                 case 0x67:
                 case 0x24B:
@@ -312,7 +296,7 @@ void refresh_party_item_effects(void* self)
                     experience -= 0xE6;
                     break;
                 case 0x13A:
-                    ((Battle230880Object*)g_battle)->unk68->party_effects |= 0x800;
+                    ((BattleState*)g_battle)->status->party_effects |= 0x800;
                     break;
                 case 0x137:
                     rate += 0x500;
@@ -383,14 +367,14 @@ void refresh_party_item_effects(void* self)
         money = 0x100;
     }
 
-    ((Battle230880Object*)g_battle)->unk68->enemy_defense_rate = rate;
-    ((Battle230880Object*)g_battle)->unk68->enemy_attack_bonus = chance;
-    ((Battle230880Object*)g_battle)->unk68->experience_rate = experience;
-    ((Battle230880Object*)g_battle)->unk68->money_rate = money;
+    ((BattleState*)g_battle)->status->enemy_defense_rate = rate;
+    ((BattleState*)g_battle)->status->enemy_attack_bonus = chance;
+    ((BattleState*)g_battle)->status->experience_rate = experience;
+    ((BattleState*)g_battle)->status->money_rate = money;
 
     {
-        void* trophies = ((Battle230880Object*)g_battle)->unk04 + 0xA4;
-        s32 flags = ((Battle230880Object*)g_battle)->unk68->party_effects;
+        void* trophies = (u8*)((BattleState*)g_battle)->settings + 0xA4;
+        s32 flags = ((BattleState*)g_battle)->status->party_effects;
 
         for (u32 i = 0; i < 6; i++)
         {
@@ -400,7 +384,7 @@ void refresh_party_item_effects(void* self)
             }
         }
 
-        ((Battle230880Object*)g_battle)->unk68->party_effects |= flags;
+        ((BattleState*)g_battle)->status->party_effects |= flags;
     }
 }
 

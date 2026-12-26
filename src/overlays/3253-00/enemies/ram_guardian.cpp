@@ -29,14 +29,11 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle3250E0Object2;
-struct Battle325660Object7;
 class Battle3258E0Object2;
 struct Battle326250Object2;
 struct Battle326250Object3;
@@ -56,12 +53,6 @@ extern u8 D_3E66C0[];
 extern u8 D_3E7450[];
 
 float func_004E7600(void* object0, void* object1);
-
-struct Battle3250E0Object2
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[11];
-};
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -84,17 +75,17 @@ void hit_actors_in_ram_guardian_blast(BattleRamGuardianActor* self, const FieldV
         hit_delay = 3.4028235e38f;
     }
 
-    Battle3250E0Object2* characters = (Battle3250E0Object2*)g_battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
 
     for (s32 i = 0; i < 11; i++)
     {
-        BattleActor* member = characters->unk78[i];
+        BattleActor* member = characters->actors[i];
 
         if (member != 0 && member->is_enemy == 0 && !battle_actor_is_down(member) && !is_out_of_battle((const BattleObjectB84*)member))
         {
             if (self->hit_delays[i] <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (Battle3ACC50Object2*)member, radius))
+                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
                     FieldVec4A direction;
                     FieldVec4A other_position = member->position;
@@ -551,7 +542,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle325660Object7* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -610,17 +601,6 @@ struct Battle325660Object3
     s32 unk08;
 };
 
-struct Battle325660Object7
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
-struct Battle325660Object4
-{
-    FieldVec4A unk00;
-};
-
 struct Battle325660Object5
 {
     FieldVec4A unk00;
@@ -645,7 +625,7 @@ struct Battle325660Object6
  * @param duration Life time in ticks. Zero and negative values select other end rules.
  * @return The effect, or null if it could not be made.
  */
-void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Object3* files, Battle325660Object4* position, Battle325660Object5* rotation,
+void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation,
                                  s32 parent, Battle325660Object6* handle, float duration)
 {
     s32 serial;
@@ -684,7 +664,7 @@ void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Objec
         else
         {
             pool = 4;
-            effect->unk50->unk7c = parent;
+            effect->unk50->linked = (LibEntryManager*)parent;
         }
 
         if (duration < 0.0f)
@@ -711,7 +691,7 @@ void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Objec
 
         if (position != 0)
         {
-            effect->unk60 = position->unk00;
+            effect->unk60 = (*position);
         }
 
         if (rotation != 0)
@@ -862,7 +842,7 @@ void BattleRamGuardianActor::update_skill_2()
                 position = this->position;
             }
 
-            void* effect = create_ram_guardian_effect(this, (Battle325660Object3*)D_3E66C0, (Battle325660Object4*)&position, &rotation, (s32)model, 0, 0.0f);
+            void* effect = create_ram_guardian_effect(this, (Battle325660Object3*)D_3E66C0, (FieldVec4A*)&position, &rotation, (s32)model, 0, 0.0f);
 
             if (effect != 0)
             {
@@ -952,8 +932,8 @@ void BattleRamGuardianActor::update_skill_1()
     {
     case 0:
         skill_effect.object =
-            ((BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6690, (Battle27BD10Object4*)&this->position,
-                                                      (Battle27BD10Object5*)&this->rotation, (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f));
+            ((BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E6690, (FieldVec4A*)&this->position,
+                                                      (FieldVec4A*)&this->rotation, (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f));
         next_step = action_step + 1;
         action_step = next_step;
         break;

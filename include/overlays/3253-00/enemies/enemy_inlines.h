@@ -20,7 +20,7 @@ void func_001158F0(LibDisplay* display);
  * @param self Enemy that acts.
  * @return Joint, or null.
  */
-static inline ResidentSoundEmitter* get_muzzle_joint(BattleActor* self)
+static inline LibTransform* get_muzzle_joint(BattleActor* self)
 {
     return self->control_joint3;
 }

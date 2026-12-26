@@ -12,7 +12,7 @@
 #include "overlays/3253-00/system/battle_setup.h"
 
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct Obj27E060;
@@ -226,7 +226,7 @@ void shoot_tarantula_thread(Battle350760Object4* self, float angle, s16 unused)
         func_004E9500(&rotation, &turn);
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle350760Object2* flight = (Battle350760Object2*)battle_enemy_create_flight_model((Battle27B870Object5*)self, (Battle27B870Object6*)D_3E54B0, 500.0f,
-                                                                                             (Battle27B870Object7*)&start, (Battle27B870Object8*)&rotation,
+                                                                                             (FieldVec4A*)&start, (FieldVec4A*)&rotation,
                                                                                              (Battle27B870Object9*)D_3E5460, 0);
 
         if (flight != 0)
@@ -319,7 +319,7 @@ void BattleTarantulaActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
             }
 
             if (this->breath == 0)
@@ -379,7 +379,7 @@ void BattleTarantulaActor::update_skill_1()
                 angle += 0.3926991f;
             } while (i < 0x10);
 
-            resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
         }
 
         break;
@@ -414,7 +414,7 @@ void BattleTarantulaActor::update_special_attack_1()
                 angle += 0.19634955f;
             } while (i < 0x20);
 
-            resident_sound_play_at(g_sound, 472, (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
         }
 
         break;

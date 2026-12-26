@@ -193,19 +193,17 @@ void BattleSouffleDanceEffect::update()
             member++;
             i++;
         }
-
-        goto block_39;
     }
-
-    fade_out_effect((Battle3B24E0Object6*)this);
-
-    if (is_finished != 0)
+    else
     {
-        ((Battle2B7510Object5*)&unk290)->func_slot0C();
-        return;
-    }
+        fade_out_effect((Battle3B24E0Object6*)this);
 
-block_39:
+        if (is_finished != 0)
+        {
+            ((Battle2B7510Object5*)&unk290)->func_slot0C();
+            return;
+        }
+    }
 
     if (battle_part_is_finished(&part_set) && !has_live_particles((Battle3B5CC0Object7*)&unk290))
     {

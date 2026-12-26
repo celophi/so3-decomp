@@ -19,9 +19,6 @@ class BattleActor;
 struct FieldArgumentStore12;
 
 struct Battle3A5C30Object2;
-struct Battle3A5C30Object3;
-struct Battle3A5C30Object4;
-struct Battle3ADD30Object;
 struct Battle3B5870Object;
 
 extern u8 D_3E8120[];
@@ -156,7 +153,7 @@ void create_ray_bullet_burst(BattleRayBullet* self)
 
     if (wave != 0)
     {
-        set_shared_texture((Battle39B040Object2*)wave, 0x1C, -1);
+        set_shared_texture((BattleBufferedModel*)wave, 0x1C, -1);
         FieldVec4A wave_position = self->position;
         wave->set_translation_vector((LibVector4*)&wave_position);
         set_ring_shape((Battle3AE210Object*)wave, 0x804060FF, 0x804060FF, 120.0f, 20.0f, 0.0f);
@@ -221,7 +218,7 @@ void fade_out_ray_bullet(BattleRayBullet* self)
     fade_out_effect((Battle3B24E0Object6*)self);
 }
 
-void turn_direction_toward(void* self, void* object, Battle3ADD30Object* object2, float amount, s32 value);
+void turn_direction_toward(void* self, void* object, FieldVec4A* object2, float amount, s32 value);
 
 /** @brief Turn the bullet toward its goal, faster every tick, and move it on. It bursts within 150 of the goal. */
 void BattleRayBullet::update()
@@ -244,7 +241,7 @@ void BattleRayBullet::update()
         is_finished = 1;
     }
 
-    turn_direction_toward(&position, ((u8*)&goal), (Battle3ADD30Object*)&direction, turn_speed * g_frame_ticks, 0);
+    turn_direction_toward(&position, ((u8*)&goal), (FieldVec4A*)&direction, turn_speed * g_frame_ticks, 0);
     turn_speed += 0.004363323f * g_frame_ticks;
     turn_speed = ee_min(turn_speed, 0.34906584f);
     this->direction = direction;
@@ -568,7 +565,7 @@ void BattleRaySkyCircle::update()
                     end.x += 200.0f - 400.0f * lib_light_random_fraction();
                     end.y = 1000.0f;
                     end.z += 200.0f - 400.0f * lib_light_random_fraction();
-                    emit_laser_trail(lasers->unk00, (Battle3A5C30Object3*)&start, (Battle3A5C30Object4*)&end);
+                    emit_laser_trail(lasers->unk00, (FieldVec4A*)&start, (FieldVec4A*)&end);
                 }
 
                 pattern_index = pattern;
@@ -770,7 +767,7 @@ s32 load_ray_sky_circle(BattleRaySkyCircle* self, void* model_data, s32 animatio
         if (allocate_waves((Battle3A16D0Object3*)waves, 6) != 0)
         {
             waves->unk938 = 1;
-            set_shared_texture((Battle39B040Object2*)waves, 0x29, 0);
+            set_shared_texture((BattleBufferedModel*)waves, 0x29, 0);
             FieldVec4A place = self->position;
             place.y = -15.0f;
             waves->set_translation_vector((LibVector4*)&place);

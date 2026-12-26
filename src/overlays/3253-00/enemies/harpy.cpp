@@ -149,63 +149,10 @@ extern u8 D_3E7F40[];
  */
 LibPooledFloatCurveTrack* float_curve_track_pool_allocate(LibTrackPool<LibPooledFloatCurveTrack>* pool);
 
-class Battle366230Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-};
-
 struct Battle366230Object13
 {
     u8 unk00[0x208];
-    Battle366230Object2* unk208;
+    LibTransform* unk208;
 };
 
 struct Battle366230Object4
@@ -369,24 +316,16 @@ void BattleHarpyActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        Battle366230Object2* node = (Battle366230Object2*)func_004A0B70(model, D_3E7F40);
+        LibTransform* node = (LibTransform*)func_004A0B70(model, D_3E7F40);
 
-        if (node->unk61 == 0)
+        if (node->matrix_ready == 0)
         {
-            node->func_slot60();
+            node->update_transform_matrix();
         }
 
         particle_effect.object = (BattleModelEffect*)create_enemy_effect(this, 0x17, 0, 0, 0, 0, (Battle27C2A0Object7*)&particle_effect.slot);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, particle_effect.pool, particle_effect.slot, particle_effect.serial) == 0)
-        {
-            particle_effect.slot = -1;
-            particle_effect.serial = -1;
-            particle_effect.pool = -1;
-            particle_effect.object = 0;
-        }
-
-        BattleModelEffect* effect = particle_effect.object;
+        BattleModelEffect* effect = particle_effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
@@ -400,15 +339,7 @@ void BattleHarpyActor::update_skill_4()
         action_step++;
         break;
     case 1:
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, particle_effect.pool, particle_effect.slot, particle_effect.serial) == 0)
-        {
-            particle_effect.slot = -1;
-            particle_effect.serial = -1;
-            particle_effect.pool = -1;
-            particle_effect.object = 0;
-        }
-
-        if (is_other_object(particle_effect.object, 0) != 0)
+        if (is_other_object(particle_effect.get(), 0) != 0)
         {
             Battle366230Object4* renderable = particle_emitter;
 
@@ -443,7 +374,7 @@ void BattleHarpyActor::update_skill_4()
                                     {
                                         if (has_slot(particle_slots, slot) &&
                                             (vu0_apply_matrix(particles->unk60, (void*)(particles->func_slot1C(slot) + 0x10), &particle_position),
-                                             battle_point_near_actor((Battle3ACC50Object*)&particle_position, (Battle3ACC50Object2*)actor, 1.0f)))
+                                             battle_point_near_actor((Battle3ACC50Object*)&particle_position, (BattleActor*)actor, 1.0f)))
                                         {
                                             battle_apply_attack_hit(this, actor, &particle_position, 1, action, 0, 0x100, 0, 0);
                                             clear_slot_used((BattleSlotMask*)particle_slots, slot);
@@ -471,15 +402,7 @@ void BattleHarpyActor::update_skill_4()
     default:
         if (battle_part_is_finished((BattlePartSet*)part_set.parts))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, particle_effect.pool, particle_effect.slot, particle_effect.serial) == 0)
-            {
-                particle_effect.slot = -1;
-                particle_effect.serial = -1;
-                particle_effect.pool = -1;
-                particle_effect.object = 0;
-            }
-
-            BattleModelEffect* effect2 = particle_effect.object;
+            BattleModelEffect* effect2 = particle_effect.get();
 
             if (is_other_object(effect2, 0) != 0)
             {
@@ -814,15 +737,7 @@ void BattleHarpyActor::update_skill_2()
 
             effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E4E50, 0, 0, 0, (Battle27BD10Object6*)&effect.slot, -1.0f);
 
-            if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, effect.pool, effect.slot, effect.serial) & 0xFF))
-            {
-                effect.slot = -1;
-                effect.serial = -1;
-                effect.pool = -1;
-                effect.object = 0;
-            }
-
-            BattleEffect* new_effect = effect.object;
+            BattleEffect* new_effect = effect.get();
 
             if (is_other_object(new_effect, 0) != 0)
             {
@@ -857,15 +772,7 @@ void BattleHarpyActor::update_skill_2()
         {
             action_step++;
 
-            if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, effect.pool, effect.slot, effect.serial) & 0xFF))
-            {
-                effect.slot = -1;
-                effect.serial = -1;
-                effect.pool = -1;
-                effect.object = 0;
-            }
-
-            BattleEffect* effect2 = effect.object;
+            BattleEffect* effect2 = effect.get();
 
             if (is_other_object(effect2, 0) != 0)
             {

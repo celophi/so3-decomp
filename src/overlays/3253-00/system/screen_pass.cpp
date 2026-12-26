@@ -36,13 +36,13 @@ void BattleScreenPass::build_packet(const void*, void*)
             {
                 return;
             }
-
-            goto block_6;
+        }
+        else
+        {
+            self->unkc0 = self->unkbf;
+            self->unkbf ^= 1;
         }
 
-        self->unkc0 = self->unkbf;
-        self->unkbf ^= 1;
-    block_6:
         self->unk63 = 1;
     }
 }

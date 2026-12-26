@@ -320,15 +320,6 @@ void update_arrow_colors(Battle25B420Object* self)
     }
 }
 
-struct Battle25B640Status
-{
-    u8 unk00;
-    u8 unk01;
-    u8 unk02[0x54];
-    u16 unk56;
-    u16 unk58;
-};
-
 struct Battle25B640Actor
 {
     u8 unk00[0x60];
@@ -482,9 +473,9 @@ void BattleDirectionArrows::update()
         hidden = true;
     }
 
-    Battle25B640Actor* leader = group->unk78[((Battle25B640Status*)g_battle->status)->unk00];
+    Battle25B640Actor* leader = group->unk78[((BattleStatus*)g_battle->status)->controlled_member];
 
-    if (((Battle25B640Status*)g_battle->status)->unk01 != 4 || leader == 0 || g_battle->unk2c_bits.is_versus)
+    if (((BattleStatus*)g_battle->status)->phase != 4 || leader == 0 || g_battle->unk2c_bits.is_versus)
     {
         self->unkbe = 0;
         return;
@@ -495,9 +486,9 @@ void BattleDirectionArrows::update()
     packet->unk0c = packet->unk08;
     packet->unk15 = 1;
     func_0011F140(packet, *(s64*)0x4ED330);
-    Battle25B640Status* status = (Battle25B640Status*)g_battle->status;
-    u16 texture = status->unk56;
-    u16 palette = status->unk58;
+    BattleStatus* status = (BattleStatus*)g_battle->status;
+    u16 texture = status->image_address;
+    u16 palette = status->palette_address;
     func_0011F020(packet, (((u64)palette << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     func_0011F020(packet, (u64)texture | 0x626C20000ULL | (u64)palette << 37);
     update_arrow_colors((Battle25B420Object*)self);

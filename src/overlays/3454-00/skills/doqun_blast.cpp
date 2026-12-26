@@ -15,15 +15,13 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
 struct Battle2B9CC0Object2;
 struct Battle3ACC50Object;
-struct Battle3ACC50Object2;
-
 struct Battle2B9CC0Object7
 {
     u8 unk00[0x8];
@@ -234,7 +232,7 @@ void hit_actor_with_doqun_blast(Battle2B9CC0Object3* self, BattleActor* target, 
 
         if (is_main_target && allocate_sound_slots((Battle3B5AC0Object2*)effect->unk290, 2) != 0)
         {
-            s32 sound = play_emitter_sound((ResidentSoundEmitter*)effect->unk58, 0x1B7, 100, 0);
+            s32 sound = play_emitter_sound((LibTransform*)effect->unk58, 0x1B7, 100, 0);
             Battle2B9CC0Object2* sounds = effect->unk344;
 
             if (sounds != 0)
@@ -242,7 +240,7 @@ void hit_actor_with_doqun_blast(Battle2B9CC0Object3* self, BattleActor* target, 
                 sounds->unk00 = sound;
             }
 
-            s32 sound2 = play_emitter_sound((ResidentSoundEmitter*)effect->unk58, 0x1C6, 0x7F, 0);
+            s32 sound2 = play_emitter_sound((LibTransform*)effect->unk58, 0x1C6, 0x7F, 0);
             Battle2B9CC0Object2* sounds2 = effect->unk344;
 
             if (sounds2 != 0)
@@ -345,7 +343,7 @@ void update_doqun_blast(BattlePeppitaActor* self)
 
                     if (other != 0 && other != self->target && side == (battle_get_side((BattleActor*)other, self) & 0xFF) &&
                         !battle_actor_is_down((BattleActor*)other) && !is_out_of_battle((const BattleObjectB84*)other) &&
-                        battle_point_near_actor((Battle3ACC50Object*)&contact, (Battle3ACC50Object2*)other, reach) != 0)
+                        battle_point_near_actor((Battle3ACC50Object*)&contact, (BattleActor*)other, reach) != 0)
                     {
                         hit_actor_with_doqun_blast((Battle2B9CC0Object3*)self, (BattleActor*)other, 0);
                     }

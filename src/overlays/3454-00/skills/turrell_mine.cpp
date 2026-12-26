@@ -15,7 +15,6 @@
 #include "overlays/3454-00/skills/turrell_mine_object.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
@@ -25,7 +24,6 @@ class BattlePlayerActor;
 
 class Battle2C3D50Object;
 class Battle2C40C0Object3;
-struct Battle2C40C0Object9;
 class Battle2C4690Object3;
 struct Battle2C4690Object5;
 struct Battle3B4C50Object;
@@ -84,10 +82,7 @@ void stop_turrell_mine(BattleRogerActor* self)
                 battle_set_part_frame((BattlePartSet*)((void*)(effect + 0x1F0)), 150.0f);
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
 }
@@ -488,7 +483,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2C40C0Object9* unk50;
+    BattleScene* unk50;
     u8 unk54[0x23C];
     s32 unk290;
     s32 unk294;
@@ -510,12 +505,6 @@ public:
     s8 unk3a1;
     u8 unk3a2[0xB6];
     s8 unk458;
-};
-
-struct Battle2C40C0Object9
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -553,7 +542,7 @@ void update_turrell_mine_skill(Battle2C40C0Object5* self)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -562,8 +551,8 @@ void update_turrell_mine_skill(Battle2C40C0Object5* self)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;
@@ -603,7 +592,7 @@ void update_turrell_mine_skill(Battle2C40C0Object5* self)
             effect->unk338 = self;
             ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
             set_origin(effect, 2, self->unkcdf);
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk458 = 0;
             bool has_failed = 1;
             effect->unk39f = 1;

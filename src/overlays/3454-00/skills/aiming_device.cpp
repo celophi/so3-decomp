@@ -21,8 +21,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2D9A30Object2;
-struct Battle2D9A30Object9;
-
 struct Battle2D9A30Object6
 {
     u8 unk00[0x8];
@@ -201,7 +199,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2D9A30Object9* unk50;
+    BattleScene* unk50;
     u8 unk54[0x23C];
     s32 unk290;
     s32 unk294;
@@ -223,12 +221,6 @@ public:
     s8 unk458;
     u8 unk459[0x13];
     s32 unk46c;
-};
-
-struct Battle2D9A30Object9
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 struct Battle2D9A30Object5
@@ -284,7 +276,7 @@ void update_aiming_device_skill(void* actor)
 
         if (effect != 0)
         {
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk334 = (s32)self->unkb88;
             effect->unk338 = self;
             ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
@@ -352,7 +344,7 @@ void update_aiming_device_skill(void* actor)
             battle_actor_turn_to_actor((BattleActor*)self, self->unkb88, (float)0.0f);
             self->unk570++;
             create_laser_shot((BattleMariaActor*)self, (s32)5, (s32)2, (float)150.0f, (float)800.0f, (float)1500.0f, self->unkcdf,
-                              (Battle2D7110Object5*)self->unk2f70, (s32)(self->func_slotC8()));
+                              (FieldVec4A*)self->unk2f70, (s32)(self->func_slotC8()));
             flash_color.unk04 = 255.0f;
             flash_color.unk08 = 255.0f;
             flash_color.unk0c = 128.0f;

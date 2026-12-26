@@ -637,7 +637,7 @@ void add_petrifying_gas_cloud(Battle315DD0Object3* self)
             vortex->unk95c = 300.0f;
             vortex->unk960 = 0;
             vortex->unk978 = 7.0f;
-            set_shared_texture((Battle39B040Object2*)vortex, 20, -1);
+            set_shared_texture((BattleBufferedModel*)vortex, 20, -1);
             bool is_added = 0;
 
             if (vortex->func_slot108() != 0)

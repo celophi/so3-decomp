@@ -84,7 +84,7 @@ void* construct_stage_holder(void* memory)
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
@@ -176,7 +176,7 @@ void stop_stage_sounds(Battle265100Object3* self)
     {
         if (sound->unk00[0] != -1)
         {
-            resident_sound_iclear_target(g_sound, (ResidentSoundEmitter*)emitter);
+            resident_sound_iclear_target(g_sound, (LibTransform*)emitter);
             resident_sound_stop(g_sound, sound->unk00[0], (s32) * (float*)&g_battle->status->end_fade_time + 10);
         }
     }
@@ -690,7 +690,7 @@ void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_dat
             s32 pitch = values[4];
             values += 5;
             ((Battle2658E0Object4*)&emitters->unk00[i])->func_slot1C(x, y, z);
-            sounds->unk00[i] = resident_sound_play_at(g_sound, sound, (ResidentSoundEmitter*)&emitters->unk00[i], 0, 0x2D, volume, pitch);
+            sounds->unk00[i] = resident_sound_play_at(g_sound, sound, (LibTransform*)&emitters->unk00[i], 0, 0x2D, volume, pitch);
         }
     }
 }
@@ -1288,7 +1288,7 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
         part_set->unk23 = 0;
         part_set->unk00 = 0;
         part_set->unk04 = 0;
-        release_motion_set((Battle2AF540Object3*)part_set);
+        release_motion_set((BattlePartSet*)part_set);
     }
 
     self->unk17c = part_set;

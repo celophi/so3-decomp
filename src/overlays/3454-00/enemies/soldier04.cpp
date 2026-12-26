@@ -19,7 +19,7 @@
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -311,7 +311,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -375,7 +375,7 @@ void BattleSoldier04Actor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
         {
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2770, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation, (s32)model, 0,
+            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2770, &position, &rotation, (s32)model, 0,
                                       0.0f);
             action_step++;
         }
@@ -474,7 +474,7 @@ void BattleSoldier04Actor::update_skill_1()
 
             if (is_other_object(target, 0) != 0)
             {
-                resident_sound_play_at(g_sound, 0x206, (ResidentSoundEmitter*)(lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E3CE8)), 0, 0,
+                resident_sound_play_at(g_sound, 0x206, (LibTransform*)(lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E3CE8)), 0, 0,
                                        0x7F, 0);
             }
 
@@ -489,7 +489,7 @@ void BattleSoldier04Actor::update_skill_1()
 
             if (is_other_object(attack, 0) != 0)
             {
-                resident_sound_play_at(g_sound, 490, (ResidentSoundEmitter*)(lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3CE8)), 0, 0, 110,
+                resident_sound_play_at(g_sound, 490, (LibTransform*)(lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3CE8)), 0, 0, 110,
                                        -0xDAC);
             }
 

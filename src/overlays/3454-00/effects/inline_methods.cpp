@@ -65,13 +65,6 @@ extern u8 D_1708C0[];
 extern u8 D_170990[];
 extern u8 D_170A60[];
 
-struct Battle3CA170Object2
-{
-    u8 unk00[0x344];
-    Battle3CA170Object* unk344;
-    s32 unk348;
-};
-
 struct Battle3CA170Object
 {
     s32 unk00;
@@ -86,20 +79,20 @@ struct Battle3CA170Object
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 func_003CA170(Battle3CA170Object2* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 func_003CA170(BattleClass1702F0* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->unk344 = (Battle3CA170Object*)operator new[](4, 0);
-    Battle3CA170Object* sounds = self->unk344;
+    self->sounds = ((Battle3CA170Object*)operator new[](4, 0));
+    Battle3CA170Object* sounds = (Battle3CA170Object*)self->sounds;
 
     if (sounds != 0)
     {
         sounds->unk00 = -1;
-        self->unk348 = 1;
+        self->sound_count = 1;
     }
 
     return 1;
@@ -388,14 +381,6 @@ void set_burst_particle_sizes(BattleClass170350* self, float first_size, float s
     }
 }
 
-struct Battle3CA3C0Object3
-{
-    u8 unk00[0x124];
-    Battle3CA3C0Object2* unk124;
-    u8 unk128[0xF8];
-    Battle3CA3C0Object* unk220;
-};
-
 struct Battle3CA3C0Object
 {
     u8 unk00[0x4];
@@ -417,20 +402,20 @@ struct Battle3CA3C0Object2
  * @param self Effect to work on.
  * @param burst Burst to add.
  */
-void add_burst(Battle3CA3C0Object3* self, Battle3CA3C0Object* burst)
+void add_burst(BattleClass170350* self, Battle3CA3C0Object* burst)
 {
     s32 second_emitter;
     s32 first_emitter;
-    Battle3CA3C0Object* first = self->unk220;
+    Battle3CA3C0Object* first = (Battle3CA3C0Object*)self->bursts;
 
     if (first != 0)
     {
         first->unk04 = burst;
-        burst->unk08 = self->unk220;
+        burst->unk08 = (Battle3CA3C0Object*)self->bursts;
     }
 
-    self->unk220 = burst;
-    Battle3CA3C0Object2* emitters = self->unk124;
+    self->bursts = burst;
+    Battle3CA3C0Object2* emitters = (Battle3CA3C0Object2*)self->emitters;
 
     if (emitters != 0)
     {
@@ -1112,7 +1097,7 @@ FieldPlayerTrailEffect::~FieldPlayerTrailEffect()
 void func_003CB000(void* disc, void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)disc;
-    ((BattleFieldModifier*)((Battle3B06B0Disc*)disc))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    ((BattleFieldModifier*)disc)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk70 = 1.0f / settings->unk60 * settings->unk28;
 }
 
@@ -1133,7 +1118,7 @@ BattleClass16F470::~BattleClass16F470()
 void BattleClass16F470::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    ((BattleFieldModifier*)((Battle3B06B0Disc*)this))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    ((BattleFieldModifier*)this)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
 }
 
@@ -1154,7 +1139,7 @@ BattleClass16F490::~BattleClass16F490()
 void BattleClass16F490::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    ((BattleFieldModifier*)((Battle3B06B0Disc*)this))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    ((BattleFieldModifier*)this)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
 }
 

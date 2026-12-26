@@ -30,18 +30,6 @@ void func_00493060(void* object0);
 
 void func_004931F0(void* object0);
 
-struct Battle2AF950Object3
-{
-    u8 unk00[0xC];
-    Battle2AF950Object2* unk0c;
-    u8 unk10[0x48];
-    Battle2AF950Object* unk58;
-    u8 unk5c[0x48];
-    s32 unka4;
-    u8 unka8[0x164];
-    s8 unk20c;
-};
-
 class Battle2AF950Object
 {
 public:
@@ -96,11 +84,11 @@ struct Battle2AF950Object2
  * @brief Read the start and end times of a motion's sections from its section track.
  * @param self Motion to set up.
  */
-void load_motion_sections(Battle2AF950Object3* self)
+void load_motion_sections(BattleBodyPart* self)
 {
     float time;
     float value;
-    Battle2AF950Object* track = self->unk58;
+    Battle2AF950Object* track = (Battle2AF950Object*)self->channels[2];
 
     if (track != 0)
     {
@@ -111,8 +99,8 @@ void load_motion_sections(Battle2AF950Object3* self)
         key_count = (s16)track->func_slot54();
         section_count = key_count / 2;
 
-        self->unk0c = (Battle2AF950Object2*)operator new[](section_count * 8, 553, D_3E1C20);
-        section = self->unk0c;
+        self->sections = (s32)((Battle2AF950Object2*)operator new[](section_count * 8, 553, D_3E1C20));
+        section = (Battle2AF950Object2*)self->sections;
 
         if (key_count & 1)
         {
@@ -142,10 +130,10 @@ void load_motion_sections(Battle2AF950Object3* self)
             }
         }
 
-        self->unka4 = section_count;
+        self->section_count = section_count;
     }
 
-    self->unk20c = 1;
+    self->has_sections = 1;
 }
 
 /**
@@ -174,7 +162,7 @@ void reset_battle_motion(BattleBodyPart* self, s32 is_blending)
 
     if (self->has_sections == 0)
     {
-        load_motion_sections((Battle2AF950Object3*)self);
+        load_motion_sections((BattleBodyPart*)self);
     }
 
     if (is_blending == 0)
@@ -182,16 +170,6 @@ void reset_battle_motion(BattleBodyPart* self, s32 is_blending)
         lib_animation_apply((LibAnimation*)self->unkb0, 0, 0.0f);
     }
 }
-
-struct Battle2AFB00Object11
-{
-    FieldVec4A unk00;
-};
-
-struct Battle2AFB00Object12
-{
-    FieldVec4A unk00;
-};
 
 struct Battle2AFB00Object10
 {
@@ -519,7 +497,7 @@ static inline float evaluated(Battle2AFB00Object7* curve, float time)
  * @param turn_out Receives the rotation, or null.
  * @param speed Speed factor.
  */
-void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* movement_out, Battle2AFB00Object12* turn_out, float speed)
+void update_battle_motion(Battle2AFB00Object10* self, FieldVec4A* movement_out, FieldVec4A* turn_out, float speed)
 {
     float rate;
     float marker_value;
@@ -530,14 +508,14 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
 
     if (movement_out != 0)
     {
-        clear_vector((LibVector4*)&movement_out->unk00);
-        movement_out->unk00.w = 1.0f;
+        clear_vector((LibVector4*)movement_out);
+        (*movement_out).w = 1.0f;
     }
 
     if (turn_out != 0)
     {
-        clear_vector((LibVector4*)&turn_out->unk00);
-        turn_out->unk00.w = 1.0f;
+        clear_vector((LibVector4*)turn_out);
+        (*turn_out).w = 1.0f;
     }
 
     if (g_battle->status->pause_flags & 0x2B || (self->unk203 != 0 && self->unk202 == 0) || self->unk204 != 0)
@@ -750,12 +728,12 @@ void update_battle_motion(Battle2AFB00Object10* self, Battle2AFB00Object11* move
 
             if (movement_out != 0)
             {
-                movement_out->unk00 = self->unk1f0;
+                (*movement_out) = self->unk1f0;
             }
 
             if (turn_out != 0)
             {
-                turn_out->unk00 = *direction;
+                (*turn_out) = *direction;
             }
         }
         else

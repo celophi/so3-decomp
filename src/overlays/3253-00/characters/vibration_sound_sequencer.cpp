@@ -12,7 +12,7 @@
 #include "overlays/3253-00/system/battle_app.h"
 
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 
@@ -366,7 +366,6 @@ static inline void clear_entries(Battle262A60Object3* self)
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 s32 construct_sequencer_manager(Battle262A60Object3* self)
 {
-
     self->unk00 = (s32)D_1575F0;
 
     self->unk00 = (s32)D_157600;
@@ -616,7 +615,7 @@ void update_sequencer(void* sequencer)
 
                         if (emitter_address != 0)
                         {
-                            self->unk20[entry->unk0e] = play_emitter_sound((ResidentSoundEmitter*)emitter_address, entry->unk06, entry->unk0c, entry->unk0a);
+                            self->unk20[entry->unk0e] = play_emitter_sound((LibTransform*)emitter_address, entry->unk06, entry->unk0c, entry->unk0a);
                         }
                         else
                         {
@@ -841,14 +840,12 @@ struct Battle264A70Object3;
 struct Battle264A70Object4;
 struct Battle264A70Object7;
 struct Battle270410Object;
-struct Battle270480Object4;
 struct Battle2705C0Object6;
 class Battle270B40Object4;
 class Battle270B40Object6;
 struct Battle270F90Object2;
 struct Battle2A2070Object3;
 struct Battle2AE820Object4;
-struct Battle2AF540Object3;
 struct Battle380700Object;
 struct Battle3808A0Object;
 struct Battle3808A0Object3;

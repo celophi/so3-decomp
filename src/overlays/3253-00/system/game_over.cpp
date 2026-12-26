@@ -7,9 +7,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 
 struct Battle2087D0Object2;
-struct Battle2089F0Object6;
 class Battle208EB0Object;
-struct Battle209260Object10;
 struct Battle209260Object8;
 
 extern float D_3D7C80[];
@@ -178,15 +176,6 @@ void load_game_over_texture(void* object)
     }
 }
 
-struct Battle2089F0Object6
-{
-    u8 unk00[0x5C];
-    u16 unk5e;
-    u16 unk60;
-    u8 unk62[0x28];
-    BattleData_68_90* unk90;
-};
-
 struct Battle2089F0Packet
 {
     s64 unk00;
@@ -245,8 +234,8 @@ void draw_game_over_screen(BattleGameOver* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     resident_packet_set_alpha_2(buffer, g_normal_blend_alpha[0]);
-    u16 page = ((Battle2089F0Object6*)g_battle->status)->unk5e;
-    u16 block = ((Battle2089F0Object6*)g_battle->status)->unk60;
+    u16 page = ((BattleStatus*)g_battle->status)->banner_image_address;
+    u16 block = ((BattleStatus*)g_battle->status)->banner_palette_address;
     load_battle_palette(buffer, block);
     resident_packet_set_tex0_2(buffer, (u64)page | 0x626C18000ULL | (s64)block << 6 << 31);
     Battle2089F0Packet* packet = (Battle2089F0Packet*)resident_packet_reserve(buffer, 12);
@@ -386,7 +375,6 @@ void BattleGameOver::update()
 
         if (self->unke0 > 0 && !(self->unk100 <= 0.25f) && g_battle->status->phase <= 7)
         {
-
             if (self->unk10c < 1.0f)
             {
                 self->unk10c += 0.0008f;
@@ -513,12 +501,6 @@ struct Battle209260Object7
     u8 unk24[0xC];
 };
 
-struct Battle209260Object10
-{
-    u8 unk00[0x50];
-    s32 unk50;
-};
-
 struct Battle209260Object8Bits24
 {
     u8 bit0 : 1;
@@ -590,7 +572,7 @@ s32 set_up_game_over_screen(Battle209260Object6* self)
     self->unk12d = 0;
     self->unk11c = 0;
     self->unk120 = 0;
-    ((Battle209260Object10*)g_battle->app->camera)->unk50 = 0x3E23D70A;
+    ((BattleCamera*)g_battle->app->camera)->display_scale = 0.16f;
     self->unk10c = 0x3E23D70A;
     s32 victory_motion = g_battle->unk2f;
 

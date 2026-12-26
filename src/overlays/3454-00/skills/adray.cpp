@@ -461,7 +461,7 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                 s32 action = self->unk561;
                 shot->unk358 = 1;
                 shot->unk35c = action;
-                set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)0, (Battle3C9A30Object2*)0, (float)0.0f);
+                set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)0, (FieldVec4A*)0, (float)0.0f);
                 clear_vector((LibVector4*)&velocity);
                 shot->unk460 = velocity;
                 shot->unk298 = 1;
@@ -545,7 +545,7 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
 struct Battle2F21C0Object6
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[48];
     u8 unk90[352];
@@ -728,7 +728,7 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                 s32 action = self->unk561;
                 shot->unk358 = 1;
                 shot->unk35c = action;
-                set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)0, (Battle3C9A30Object2*)0, (float)0.0f);
+                set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)0, (FieldVec4A*)0, (float)0.0f);
                 velocity.y = 0.0f;
                 velocity.x = 40.0f;
                 velocity.z = 40.0f;
@@ -975,17 +975,8 @@ void change_adray_state(BattleAdrayActor* self, u8 new_state, s32 old_state)
     {
         s32 state = new_state & 0xFF;
 
-        if ((u32)(state - 6) > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x6D:
@@ -1004,11 +995,11 @@ void change_adray_state(BattleAdrayActor* self, u8 new_state, s32 old_state)
     {
         self->charge_effect.release(0.06666667f);
 
-        Battle2F13A0Object* shot = self->shot;
+        Battle2F13A0Object* shot = self->shot.object;
 
         if (shot != 0)
         {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->shot_pool, self->shot_slot, self->shot_serial);
+            bool is_loaded = self->shot.is_registered();
 
             if (is_loaded)
             {
@@ -1026,10 +1017,7 @@ void change_adray_state(BattleAdrayActor* self, u8 new_state, s32 old_state)
                 }
             }
 
-            self->shot = 0;
-            self->shot_pool = -1;
-            self->shot_slot = -1;
-            self->shot_serial = -1;
+            self->shot.clear();
         }
     }
 

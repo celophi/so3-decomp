@@ -8,7 +8,7 @@ struct Battle265100Object3;
 struct Battle2651E0Object3;
 struct Battle265590Object2;
 struct Battle265660Object3;
-struct Battle2656C0Object3;
+class BattleStage;
 struct Battle265780Object5;
 struct Battle2658E0Object;
 struct Battle2658E0Object5;
@@ -64,7 +64,7 @@ u8 battle_sample_ground_height(BattleStage* self, void* position, Battle265660Ob
  * @brief Take the limits of the stage from the two marker nodes of its model.
  * @param self Stage.
  */
-void read_stage_limits(Battle2656C0Object3* self);
+void read_stage_limits(BattleStage* self);
 
 /**
  * @brief Collect the parts of the stage model that can bend and those that can move up and down.

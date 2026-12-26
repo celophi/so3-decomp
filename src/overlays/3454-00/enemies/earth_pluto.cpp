@@ -18,7 +18,7 @@
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -109,7 +109,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
                 return;
             }
         }
@@ -341,7 +341,7 @@ void BattleEarthPlutoActor::update_skill_1()
             action_step++;
             ground_attack = 0;
             s32 node = (s32)sound_emitter;
-            resident_sound_play_at(g_sound, 0x23E, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0x5DC);
+            resident_sound_play_at(g_sound, 0x23E, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
             impact = position;
             impact.y = 0.0f;
             func_004CCBE0(&rotation, &direction);

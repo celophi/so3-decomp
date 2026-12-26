@@ -14,7 +14,6 @@
 
 class BattleGeneralAttack;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -224,10 +223,10 @@ void BattleFloatingArmorActor::update_skill_1()
             wave_settings.unk08 = 15.0f;
             wave_settings.unk00 = 0;
             wave_settings.unk0c = 0;
-            battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E21D0, 8.0f, (Battle27B490Object7*)&joint_position,
-                                       (Battle27B490Object8*)&rotation, (const FieldVec4A*)&wave_settings, 0);
+            battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E21D0, 8.0f, &joint_position,
+                                       (FieldVec4A*)&rotation, (const FieldVec4A*)&wave_settings, 0);
             create_ground_slam((Battle33CFB0Object*)this, (Battle33CFB0Object2*)&joint_position, 0, 80.0f);
-            resident_sound_play_at(g_sound, 0x20C, (ResidentSoundEmitter*)joint, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x20C, (LibTransform*)joint, 0, 0, 0x7F, 0);
         }
 
         break;

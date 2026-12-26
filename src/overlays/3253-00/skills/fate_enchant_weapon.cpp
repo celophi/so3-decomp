@@ -354,17 +354,13 @@ struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle243E00Object2;
 struct Battle243E90Object3;
-struct Battle270480Object4;
 struct Battle270810Object6;
 class Battle276C80Actor;
 class Battle277C90Object4;
-struct Battle277C90Object5;
 class Battle278710Object4;
 struct Battle27AE10Object2;
-struct Battle286650Object;
 struct Battle290B90Object;
 class Battle2928D0Object2;
-struct Battle2928D0Object3;
 class Battle2A0C90Object5;
 struct Battle2A1390Object4;
 struct Battle2B2F50Object4;
@@ -604,20 +600,6 @@ void emit_enchant_particles(BattleFaytActor* self, void* position)
     }
 }
 
-struct Battle2B3260Object
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x2F];
-    s8 unk39f;
-    u8 unk3a0[0x1];
-    s8 unk3a1;
-    u8 unk3a2[0x6];
-    s8 unk3a9;
-    u8 unk3aa[0xC3];
-    u8 unk470;
-};
-
 struct Battle2B3260Object2
 {
     u8 unk00[0x450];
@@ -630,9 +612,9 @@ struct Battle2B3260Object2
  */
 void cancel_enchant_weapon(BattleFaytActor* self)
 {
-    Battle2B3260Object* enchant_effect = (Battle2B3260Object*)self->enchant_effect;
+    BattleEnchantWeaponEffect* enchant_effect = (BattleEnchantWeaponEffect*)self->enchant_effect;
 
-    if (enchant_effect != 0 && enchant_effect->unk470 == 0)
+    if (enchant_effect != 0 && enchant_effect->is_active == 0)
     {
         self->ability_active = 0;
         self->unkcda = 0;
@@ -648,11 +630,11 @@ void cancel_enchant_weapon(BattleFaytActor* self)
 
         if (g_battle->status->phase < 6)
         {
-            Battle2B3260Object* fading_effect = (Battle2B3260Object*)self->enchant_effect;
-            fading_effect->unk3a9 = 1;
-            fading_effect->unk360 = 0x3D124925;
-            ((Battle2B3260Object*)self->enchant_effect)->unk39f = 1;
-            ((Battle2B3260Object*)self->enchant_effect)->unk3a1 = 1;
+            BattleEnchantWeaponEffect* fading_effect = (BattleEnchantWeaponEffect*)self->enchant_effect;
+            fading_effect->is_fading = 1;
+            fading_effect->fade_rate = 0.035714287f;
+            ((BattleEnchantWeaponEffect*)self->enchant_effect)->ends_itself = 1;
+            ((BattleEnchantWeaponEffect*)self->enchant_effect)->waits_for_particles = 1;
         }
 
         self->enchant_effect = 0;
@@ -668,43 +650,29 @@ void cancel_enchant_weapon(BattleFaytActor* self)
     }
 }
 
-struct Battle2B3340Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[380];
-    u8 unk36c;
-    u8 unk36d[0x26];
-    s8 unk39f;
-    u8 unk3a0[0x1];
-    s8 unk3a1;
-    u8 unk3a2[0xCA];
-    s8 unk470;
-    s8 unk471;
-};
-
 /**
  * @brief End the enchantment: let its effects run out and take the element away from the attacks.
  * @param self Fayt.
  */
 void end_enchant_weapon(BattleFaytActor* self)
 {
-    if ((Battle2B3340Object*)self->enchant_effect != 0)
+    if ((BattleEnchantWeaponEffect*)self->enchant_effect != 0)
     {
         bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, 4, self->enchant_effect_slot, self->enchant_effect_serial);
 
         if (is_loaded != 0)
         {
-            Battle2B3340Object* enchant_effect = (Battle2B3340Object*)self->enchant_effect;
+            BattleEnchantWeaponEffect* enchant_effect = (BattleEnchantWeaponEffect*)self->enchant_effect;
 
-            if (enchant_effect->unk36c != 3)
+            if (enchant_effect->state != 3)
             {
-                enchant_effect->unk36c = 3;
-                enchant_effect->unk470 = 1;
-                enchant_effect->unk471 = 1;
-                set_motion_hold((BattlePartSet*)enchant_effect->unk1f0, 0);
-                resume_motion((BattlePartSet*)enchant_effect->unk1f0);
-                enchant_effect->unk39f = 1;
-                enchant_effect->unk3a1 = 1;
+                enchant_effect->state = 3;
+                enchant_effect->is_active = 1;
+                enchant_effect->has_ended = 1;
+                set_motion_hold((BattlePartSet*)&enchant_effect->part_set, 0);
+                resume_motion((BattlePartSet*)&enchant_effect->part_set);
+                enchant_effect->ends_itself = 1;
+                enchant_effect->waits_for_particles = 1;
             }
         }
 
@@ -734,13 +702,6 @@ void end_enchant_weapon(BattleFaytActor* self)
     self->attack_elements &= ~self->enchant_elements & 0xFF;
 }
 
-struct Battle2B3450Object3
-{
-    u8 unk00[0x460];
-    u8 unk470;
-    u8 unk471;
-};
-
 /**
  * @brief Watch a running enchantment, and clean up once its effect has ended or the battle is over.
  * @param self Fayt.
@@ -768,21 +729,21 @@ void update_active_enchant(BattleFaytActor* self)
         }
 
         self->attack_elements &= ~self->enchant_elements & 0xFF;
-        goto block_22;
+        return;
     }
 
-    if ((Battle2B3450Object3*)self->enchant_effect != 0)
+    if ((BattleEnchantWeaponEffect*)self->enchant_effect != 0)
     {
         bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, 4, self->enchant_effect_slot, self->enchant_effect_serial);
 
         if (is_loaded)
         {
-            if ((s32)self->divine_weapon_angel != 0 && ((Battle2B3450Object3*)self->enchant_effect)->unk470 != 0)
+            if ((s32)self->divine_weapon_angel != 0 && ((BattleEnchantWeaponEffect*)self->enchant_effect)->is_active != 0)
             {
                 self->divine_weapon_angel = 0;
             }
 
-            if (((Battle2B3450Object3*)self->enchant_effect)->unk471 != 0)
+            if (((BattleEnchantWeaponEffect*)self->enchant_effect)->has_ended != 0)
             {
                 self->enchant_effect = 0;
                 self->enchant_effect_slot = -1;
@@ -806,7 +767,7 @@ void update_active_enchant(BattleFaytActor* self)
                 }
 
                 self->attack_elements &= ~self->enchant_elements & 0xFF;
-                goto block_22;
+                return;
             }
         }
     }
@@ -823,7 +784,6 @@ void update_active_enchant(BattleFaytActor* self)
         }
 
         self->attack_elements &= ~self->enchant_elements & 0xFF;
-    block_22:;
     }
 }
 

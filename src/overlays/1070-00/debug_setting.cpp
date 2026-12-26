@@ -739,7 +739,6 @@ void FieldDebugSetting::update()
     }
     else
     {
-
         FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
         LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
 
@@ -812,7 +811,6 @@ void FieldDebugSetting::update()
 
         if (frame && frame->in_transition_state(LIB_PANEL_IDLE))
         {
-
             s16 previous_line = line;
 
             if (repeated_buttons(0x10))

@@ -26,14 +26,11 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
-struct Battle369BD0Object;
 class Battle369F90Object;
-struct Battle36B0C0Object3;
-
 extern u8 D_3E1150[];
 extern u8 D_3E1160[];
 extern u8 D_3E1170[];
@@ -46,11 +43,6 @@ extern u8 D_3E3F20[];
 extern u8 D_3E3F28[];
 
 float func_004CCBE0(void* object0, void* object1);
-
-struct Battle369BD0Object
-{
-    FieldVec4A unk00;
-};
 
 struct Battle369BD0Object2
 {
@@ -66,12 +58,12 @@ struct Battle369BD0Object2
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void push_actors_near_greater_demon(void* unused, Battle369BD0Object* position, float radius)
+void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float radius)
 {
     FieldVec4A center;
     Battle369BD0Object2 velocity;
     s32 i = 0;
-    center = position->unk00;
+    center = (*position);
     BattleCharacterManager* characters = g_battle->app->characters;
 
     do
@@ -79,7 +71,7 @@ void push_actors_near_greater_demon(void* unused, Battle369BD0Object* position, 
         BattleActor* actor = characters->actors[0];
 
         if (actor != 0 && battle_get_side(actor, 0) == 0 && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
-            actor->is_on_ground != 0 && battle_point_near_actor((Battle3ACC50Object*)&center, (Battle3ACC50Object2*)actor, radius))
+            actor->is_on_ground != 0 && battle_point_near_actor((Battle3ACC50Object*)&center, actor, radius))
         {
             velocity.unk00 = 0;
             velocity.unk04 = 0;
@@ -193,16 +185,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle369D00Object4
-{
-    FieldVec4A unk00;
-};
-
-struct Battle369D00Object6
-{
-    FieldVec4A unk00;
-};
-
 struct Battle369D00Object5
 {
     FieldVec4A unk00;
@@ -224,8 +206,8 @@ struct Battle369D00Object3
  * @param handle Receives the effect slot and the shot, or null.
  * @param range Distance it flies.
  */
-void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3* records, Battle369D00Object4* position, Battle369D00Object5* direction,
-                              Battle369D00Object6* handle, float range)
+void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3* records, FieldVec4A* position, Battle369D00Object5* direction,
+                              FieldVec4A* handle, float range)
 {
     void* records_table;
     Battle369D00Object* flight = (Battle369D00Object*)new (0) BattleGeneralFlight;
@@ -244,8 +226,8 @@ void shoot_greater_demon_wave(BattleGreaterDemonActor* self, Battle369D00Object3
         flight->unk29c = range;
         flight->unk4f5 = 1;
         flight->unk460 = D_3E11B0[0];
-        flight->unk60 = position->unk00;
-        flight->unk90 = handle->unk00;
+        flight->unk60 = (*position);
+        flight->unk90 = (*handle);
         flight->unk2b0 = direction->unk00;
         flight->unk3a2 = 0;
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08);
@@ -421,7 +403,7 @@ void BattleGreaterDemonActor::update_skill_6()
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 80.0f))
         {
             this->effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1190, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1190, &position, &rotation,
                                                          (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
             action_step++;
         }
@@ -575,7 +557,7 @@ void BattleGreaterDemonActor::update_skill_5()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x2F));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)end_timing, 0x2F));
                 }
             }
 
@@ -660,8 +642,8 @@ void BattleGreaterDemonActor::update_skill_4()
     switch (action_step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1180, (Battle27BD10Object4*)&position,
-                                                                 (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1180, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:
@@ -683,7 +665,7 @@ void BattleGreaterDemonActor::update_skill_4()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x30));
+                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x30));
                 }
             }
 
@@ -812,7 +794,7 @@ void BattleGreaterDemonActor::update_skill_3()
             particles.unkb8 = 0;
             particles.unkbc = 0;
             battle_create_multi_wave((Battle39FAD0Object6*)&particles, 1, 0);
-            push_actors_near_greater_demon(this, (Battle369BD0Object*)&position, 400.0f);
+            push_actors_near_greater_demon(this, &position, 400.0f);
             resident_sound_play_at(g_sound, 0x257, sound_emitter, 0, 0, 0x7F, 0);
             Battle36A880Object4 amplitude;
             amplitude.unk00 = 10.0f;
@@ -908,7 +890,7 @@ void BattleGreaterDemonActor::update_skill_1()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath2, 0x2F));
+                    start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath2, 0x2F));
                 }
             }
 
@@ -969,8 +951,8 @@ void BattleGreaterDemonActor::update_special_attack_1()
         {
             u32 own_rotation = (u32) & this->rotation;
             u32 own_position = (u32) & this->position;
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1150, (Battle27BD10Object4*)own_position,
-                                                                     (Battle27BD10Object5*)own_rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E1150, (FieldVec4A*)own_position,
+                                                                     (FieldVec4A*)own_rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
         }
 
@@ -990,7 +972,7 @@ void BattleGreaterDemonActor::update_special_attack_1()
             func_004CE4C0(&rotation, (const void*)(s32)&angles);
             vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&this->rotation);
             func_004CCBE0(&rotation, &direction);
-            shoot_greater_demon_wave(this, (Battle369D00Object3*)D_3E1160, (Battle369D00Object4*)&start, &direction, (Battle369D00Object6*)&rotation, 500.0f);
+            shoot_greater_demon_wave(this, (Battle369D00Object3*)D_3E1160, &start, &direction, &rotation, 500.0f);
             resident_sound_play_at(g_sound, 560, sound_emitter, 0, 0, 0x7F, 0);
         }
 
@@ -1039,8 +1021,8 @@ void BattleGreaterDemonActor::update_attack()
             {
                 action_step++;
                 s32 weapon_node = weapon_joint3;
-                resident_sound_play_at(g_sound, 0x156, (ResidentSoundEmitter*)weapon_node, 0, 0, 0x7F, 0);
-                resident_sound_play_at(g_sound, 0x1B7, (ResidentSoundEmitter*)weapon_node, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x156, (LibTransform*)weapon_node, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1B7, (LibTransform*)weapon_node, 0, 0, 0x7F, 0);
             }
 
             break;
@@ -1049,14 +1031,6 @@ void BattleGreaterDemonActor::update_attack()
 
     battle_enemy_update_action(this);
 }
-
-struct Battle36B0C0Object3
-{
-    u8 unk00[0x1A0];
-    s32 unk1a0;
-    u8 unk1a4[0x45];
-    s8 unk1e9;
-};
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -1086,25 +1060,17 @@ void BattleGreaterDemonActor::on_state_change(u8 new_state, u8 previous_state)
             this->second_breath = 0;
         }
 
-        Battle36B0C0Object3* impact_effect = (Battle36B0C0Object3*)this->impact_effect;
+        BattleModelEffect* impact_effect = (BattleModelEffect*)this->impact_effect;
 
         if (impact_effect != 0)
         {
-            impact_effect->unk1e9 = 1;
-            impact_effect->unk1a0 = 0x3EAAAAAB;
+            impact_effect->is_fading = 1;
+            impact_effect->fade_rate = 0.33333334f;
             this->impact_effect = 0;
         }
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->effect.pool, this->effect.slot, this->effect.serial) == 0)
-    {
-        this->effect.slot = -1;
-        this->effect.serial = -1;
-        this->effect.pool = -1;
-        this->effect.object = 0;
-    }
-
-    BattleEffect* effect = this->effect.object;
+    BattleEffect* effect = this->effect.get();
 
     if (is_other_object(effect, 0) != 0)
     {
@@ -1113,15 +1079,7 @@ void BattleGreaterDemonActor::on_state_change(u8 new_state, u8 previous_state)
         this->effect.object = 0;
     }
 
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-    {
-        this->attack.slot = -1;
-        this->attack.serial = -1;
-        this->attack.pool = -1;
-        this->attack.object = 0;
-    }
-
-    BattleGeneralAttack* attack = this->attack.object;
+    BattleGeneralAttack* attack = this->attack.get();
 
     if (is_other_object(attack, 0) != 0)
     {

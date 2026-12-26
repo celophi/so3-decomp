@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class Battle36E620Object;
@@ -42,10 +43,7 @@ public:
     BattleEffectHandle<BattleEffect> unk2f9c;
     BattleEffectHandle<BattleEffect> unk2fa8;
     BattleEffectHandle<BattleEffect> unk2fb4;
-    Battle36DF70Object* dash_effect;
-    s16 dash_effect_slot;
-    s16 dash_effect_pool;
-    s32 dash_effect_serial;
+    BattleEffectHandle<Battle36DF70Object> dash_effect;
     BattleEffectHandle<BattleGeneralAttack> attack;
     u8 unk2fd8[0x18];
     s32 last_hit_actor;

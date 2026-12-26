@@ -8,7 +8,6 @@
 #include "overlays/3454-00/battle_body_parts.h"
 
 class Battle3AF3F0Object;
-struct Battle270480Object4;
 struct Battle270810Object6;
 
 extern u8 D_168FE0[];
@@ -46,7 +45,7 @@ struct Battle3AF290Object
     u8 unk1d780[1];
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Load the model that holds the common effect textures. The model itself is kept invisible far below the ground.
@@ -76,7 +75,7 @@ s32 load_effect_textures(BattlePolygonObject* self, Battle3AF290Object* model_da
     color.unk08 = 1.0f;
     color.unk0c = 0;
     battle_effect_body_set_color((Battle270810Object6*)self, (const FieldVec4A*)&color);
-    set_model_render_mode((Battle270480Object4*)self, 2);
+    set_model_render_mode((BattleModelObject*)self, 2);
     self->unk220 = (s32)model_data->unk780;
     self->unk224 = (s32)model_data->unk1d780;
     return 1;
@@ -574,12 +573,6 @@ s32 BattleClass16F350::replace_texture(void* image, s32 index)
     return 0;
 }
 
-struct Battle3AFB60Object
-{
-    u8 unk00[0x14];
-    s32 unk14;
-};
-
 /**
  * @brief Put the model's own image for a record in VRAM.
  * @param image Image header the record draws.
@@ -595,7 +588,7 @@ s32 BattleClass16F350::place_texture(void* image, s16 index, void** palette)
 
         if (target != 0)
         {
-            *palette = (u8*)target + ((Battle3AFB60Object*)target)->unk14;
+            *palette = (u8*)target + ((LibImageHeader*)target)->palette_offset;
             return g_texture_cache->acquire_clut(target, index, 1);
         }
     }

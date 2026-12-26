@@ -6,8 +6,7 @@
 struct Battle22A9D0Object5;
 struct Battle22AC90Object5;
 struct Battle22AE30Object2;
-struct Battle22AE80Object4;
-
+class BattleTacticalSkillWindow;
 /**
  * @brief Fill the right side of the tactical skill window: the learned auras, or whether to preserve HP or MP.
  * @param self Tactical skill window.
@@ -34,6 +33,6 @@ void set_tactical_skills_shown(Battle22AE30Object2* self, s8 is_shown);
  * @param windows Menu windows that own it.
  * @return One on success, else zero.
  */
-s32 init_tactical_window(Battle22AE80Object4* self, void* windows);
+s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows);
 
 #endif

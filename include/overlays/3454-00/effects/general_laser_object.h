@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle3C6640Object;
-struct Battle3C6770Object9;
+class FieldVec4A;
 struct Battle3C7DA0Object;
 class BattleGeneralLaser;
 
@@ -15,7 +15,7 @@ void* func_003C6640(Battle3C6640Object* self);
  * @param self Laser.
  * @param point Place on the ground.
  */
-void explode_laser_on_ground(BattleGeneralLaser* self, Battle3C6770Object9* point);
+void explode_laser_on_ground(BattleGeneralLaser* self, FieldVec4A* point);
 
 void* func_003C7DA0(Battle3C7DA0Object* self);
 

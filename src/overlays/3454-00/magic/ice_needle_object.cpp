@@ -18,7 +18,6 @@ void fade_out_ice_needle(ConstantByteSetterOwnertext_003806E0* self)
     self->unk1ac = 0x2;
 }
 
-struct Battle270480Object4;
 class Battle387660Object3;
 struct Battle3B5210Object;
 
@@ -197,7 +196,7 @@ void BattleIceNeedleEffect::update()
             {
                 self->unk1ac = 1;
                 time = 0.0f;
-                set_model_render_mode((Battle270480Object4*)self, 2);
+                set_model_render_mode((BattleModelObject*)self, 2);
             }
         }
         else

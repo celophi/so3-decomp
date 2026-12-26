@@ -57,7 +57,7 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, FieldVec4A* orig
                     burst->unk34 = 1;
                     burst->unk38 = 30.0f;
                     burst->unk3c = 25.0f;
-                    add_burst((Battle3CA3C0Object3*)bursts, (Battle3CA3C0Object*)burst);
+                    add_burst((BattleClass170350*)bursts, (BattleClass15FA70*)burst);
                 }
 
                 bursts->is_finished = 1;
@@ -77,7 +77,7 @@ void hit_actor_with_stream_shell(BattleStreamAttackShell* self, FieldVec4A* orig
         battle_show_debug_text(new (392, D_3E2FB0) BattleDebugText, D_3E2FD0);
     }
 
-    hit_actor_with_model_flight((Battle3C92E0Object*)self, (s32)origin, (Battle3C92E0Object2*)contact_point, actor);
+    hit_actor_with_model_flight((Battle3C92E0Object*)self, (s32)origin, (FieldVec4A*)contact_point, actor);
     ((BattleRogerActor*)self->unk338)->has_shell_hit = 1;
 }
 
@@ -179,7 +179,7 @@ void BattleStreamAttackEffect::update()
                 float height = target_actor->height;
                 aim_point.y -= 0.65f * height;
                 aim_direction = direction;
-                turn_direction_by_yaw_pitch(&origin, &aim_point, (Battle3AE190Object*)&aim_direction, 0.0f, 1.0471976f);
+                turn_direction_by_yaw_pitch(&origin, &aim_point, (FieldVec4A*)&aim_direction, 0.0f, 1.0471976f);
                 clear_vector((LibVector4*)&zero);
                 float angle = battle_get_angle_between(&zero, &aim_direction, 0) - 0.5235988f;
                 float step = 0.2617994f;

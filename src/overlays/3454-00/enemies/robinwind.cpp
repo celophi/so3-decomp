@@ -20,7 +20,7 @@
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -368,7 +368,7 @@ void shoot_robinwind_flight(Battle323900Object6* self, Battle323900Object7* file
                 trail_settings.unk28 = 6;
                 trail_settings.unk2c = 1;
                 flight->func_slot70(&trail_settings);
-                resident_sound_play_at(g_sound, 0x1A5, (ResidentSoundEmitter*)muzzle_node, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1A5, (LibTransform*)muzzle_node, 0, 0, 0x7F, 0);
                 has_failed = 0;
             }
         }
@@ -436,15 +436,7 @@ void BattleRobinwindActor::update_skill_2()
     {
         action_step = 100;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, ground_attack.pool, ground_attack.slot, ground_attack.serial) == 0)
-        {
-            ground_attack.slot = -1;
-            ground_attack.serial = -1;
-            ground_attack.pool = -1;
-            ground_attack.object = 0;
-        }
-
-        BattleGeneralAttack* target = ground_attack.object;
+        BattleGeneralAttack* target = ground_attack.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -471,15 +463,7 @@ void BattleRobinwindActor::update_skill_2()
                                                                                 (Battle27BF90Object8*)get_rotation(), (s32)model,
                                                                                 (Battle27BF90Object9*)&ground_attack.slot, 20.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, ground_attack.pool, ground_attack.slot, ground_attack.serial) == 0)
-        {
-            ground_attack.slot = -1;
-            ground_attack.serial = -1;
-            ground_attack.pool = -1;
-            ground_attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = ground_attack.object;
+        BattleGeneralAttack* attack = ground_attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -547,15 +531,7 @@ void BattleRobinwindActor::update_skill_1()
     {
         action_step = 100;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, forward_attack.pool, forward_attack.slot, forward_attack.serial) == 0)
-        {
-            forward_attack.slot = -1;
-            forward_attack.serial = -1;
-            forward_attack.pool = -1;
-            forward_attack.object = 0;
-        }
-
-        BattleGeneralAttack* target = forward_attack.object;
+        BattleGeneralAttack* target = forward_attack.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -591,15 +567,7 @@ void BattleRobinwindActor::update_skill_1()
                                                                                  (Battle27BF90Object8*)get_rotation(), (s32)model,
                                                                                  (Battle27BF90Object9*)&forward_attack.slot, 15.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, forward_attack.pool, forward_attack.slot, forward_attack.serial) == 0)
-        {
-            forward_attack.slot = -1;
-            forward_attack.serial = -1;
-            forward_attack.pool = -1;
-            forward_attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = forward_attack.object;
+        BattleGeneralAttack* attack = forward_attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -646,7 +614,7 @@ void BattleRobinwindActor::update_attack()
         case 1:
             if (!(battle_get_part_frame(&part_set) < 12.0f))
             {
-                resident_sound_play_at(g_sound, 420, (ResidentSoundEmitter*)left_finger_joint, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 420, (LibTransform*)left_finger_joint, 0, 0, 0x7F, 0);
                 action_step++;
             }
 
@@ -684,7 +652,7 @@ void BattleRobinwindActor::update_attack()
         case 1:
             if (!(battle_get_part_frame(&part_set) < 60.0f))
             {
-                resident_sound_play_at(g_sound, 420, (ResidentSoundEmitter*)left_finger_joint, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 420, (LibTransform*)left_finger_joint, 0, 0, 0x7F, 0);
                 next_step = action_step + 1;
                 action_step = next_step;
                 break;

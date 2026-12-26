@@ -1721,7 +1721,7 @@ void BootNewGameSettings::update()
             }
 
             voice_line = resident_sound_play_voice(g_sound, g_voice_lines[line],
-                                                   (ResidentSoundEmitter*)lib_find_transform_entry(girl_scene, g_root_node_name), 0, 0x7F, 0);
+                                                   (LibTransform*)lib_find_transform_entry(girl_scene, g_root_node_name), 0, 0x7F, 0);
         }
 
         if (button_pressed(input, settings->confirm_buttons))

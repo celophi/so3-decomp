@@ -16,14 +16,10 @@ class BattleActor;
 class LibImageModel;
 
 struct Battle243E90Object3;
-class Battle295C00Object2;
 class Battle3ACD10Object2;
 struct Battle3ADD30Object;
-struct Battle3B6750Object2;
 class Battle3B6750Object4;
 struct Battle3B6750Object5;
-struct Battle3B6750Object7;
-struct Battle3B6750Object8;
 struct Battle3B6B80Object8;
 struct Battle3B6B80Settings;
 class Battle3B7710Object3;
@@ -299,21 +295,14 @@ void BattleBreathObject::stop()
     }
 }
 
-struct Battle3B6630Object
-{
-    u8 unk00[0x40];
-    s32 unk40;
-    Battle3ACD10Object2* unk44;
-};
-
 /**
  * @brief Start a sequence at the node the breath comes from.
  * @param self Breath to work on.
  * @param data Sequence data.
  */
-void start_breath_sequencer(Battle3B6630Object* self, void* data)
+void start_breath_sequencer(BattleBreathObject* self, void* data)
 {
-    self->unk40 = (s32)start_transform_sequencer(self->unk44, data, 0);
+    self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer((Battle3ACD10Object2*)self->node, data, 0));
 }
 
 struct Battle3B6660Object
@@ -429,21 +418,6 @@ void BattleBreathObject::set_default_settings(void* settings)
     object->unk13a = 0;
 }
 
-struct Battle3B6750Object
-{
-    u8 unk00[0x18];
-    Battle3B6750Object7* unk18;
-    u8 unk1c[0x4C];
-    Battle3B6750Object8* unk68;
-};
-
-struct Battle3B6750Object8
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
-
 class Battle3B6750Object6
 {
 public:
@@ -474,7 +448,7 @@ public:
     u8 unk2f[0x1];
     Battle3B6750Object5* unk30;
     u8 unk34[0xC];
-    Battle3B6750Object2* unk40;
+    BattleSequencer* unk40;
     Battle3B6750Object4* unk44;
     Battle3B6750Object3* unk48;
     float unk4c;
@@ -483,18 +457,6 @@ public:
     float unk58;
     u8 unk5c;
     u8 unk5d;
-};
-
-struct Battle3B6750Object2
-{
-    u8 unk00[0x1FB];
-    s8 unk1fb;
-};
-
-struct Battle3B6750Object7
-{
-    u8 unk00[0xB8];
-    void* unkb8;
 };
 
 class Battle3B6750Object3
@@ -589,20 +551,20 @@ void BattleBreathObject::update()
     FieldVec4A offset;
     float level;
 
-    if (!has_missing_bits(((Battle3B6750Object*)g_battle)->unk68->unk02, self->unk2c))
+    if (!has_missing_bits(((BattleState*)g_battle)->status->pause_flags, self->unk2c))
     {
-        if (((Battle3B6750Object*)g_battle)->unk68->unk01 >= 5)
+        if (((BattleState*)g_battle)->status->phase >= 5)
         {
-            Battle3B6750Object2* sequencer = self->unk40;
+            BattleSequencer* sequencer = self->unk40;
 
             if (sequencer != 0)
             {
-                sequencer->unk1fb = 1;
-                Battle3B6750Object2* released_sequencer = self->unk40;
+                sequencer->signal7 = 1;
+                BattleSequencer* released_sequencer = self->unk40;
 
                 if (released_sequencer != 0)
                 {
-                    schedule_sequencer_release(((Battle3B6750Object*)g_battle)->unk18->unkb8, released_sequencer, 20);
+                    schedule_sequencer_release(((BattleState*)g_battle)->app->sequencers, released_sequencer, 20);
                     self->unk40 = 0;
                 }
             }
@@ -700,11 +662,11 @@ void BattleBreathObject::update()
             breath_model2->unkb50 = direction;
         }
 
-        if (!has_missing_bits(((Battle3B6750Object*)g_battle)->unk68->unk02, self->unk2c))
+        if (!has_missing_bits(((BattleState*)g_battle)->status->pause_flags, self->unk2c))
         {
             if (self->unk2e == 0)
             {
-                if (((Battle3B6750Object*)g_battle)->unk68->unk01 < 5)
+                if (((BattleState*)g_battle)->status->phase < 5)
                 {
                     level = self->unk28 - D_1B6688;
                     self->unk28 = level;
@@ -2613,7 +2575,7 @@ void advance_breath_particles(Battle3B7BF0Object12* self, Battle3B7BF0View* mode
                                 else
                                 {
                                     origin = attacker->unk60;
-                                    apply_item_hit((Battle295C00Object2*)attacker, victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
+                                    apply_item_hit((BattleActor*)attacker, victim->unk00, 0x40, self->unk110, self->unk114, &origin, &center);
                                 }
 
                                 attacker->unk543_bits.bit1 = false;
@@ -3032,38 +2994,19 @@ void update_breath_emission(BattleBreathModel* self)
     }
 }
 
-struct Battle3B99D0Object
-{
-    u8 unk00[0x6C];
-    s16 unk6c;
-    u8 unk6e[0xA36];
-    float unkaa4;
-    u8 unkaa8[0x14];
-    s32 unkabc;
-    u8 unkac0[0x1F];
-    s8 unkadf;
-    s8 unkae0;
-    u8 unkae1[0x2B];
-    void* unkb0c;
-    s32 unkb10;
-    u8 unkb14[0x10];
-    s32 unkb24;
-    s32 unkb28;
-};
-
 /**
  * @brief Set the primitive, blend mode and image of a breath model.
  * @param self Breath model to set up.
  */
-void set_up_breath_model(Battle3B99D0Object* self)
+void set_up_breath_model(BattleBreathModel* self)
 {
-    self->unk6c = 0x5105;
-    func_00468E50(self, self->unkb24, 0, self->unkb28, 0.5f);
-    self->unkadf = 0;
-    self->unkabc = 0;
-    self->unkae0 = 1;
-    self->unkaa4 = 50.0f;
-    func_0046AE20(self, self->unkb0c, (void*)self->unkb10);
+    self->type_id = 0x5105;
+    func_00468E50(self, self->primitive, 0, self->unkb28, 0.5f);
+    self->pauses_when_culled = 0;
+    self->culled_grace_time = 0.0f;
+    self->blend_bucket = 1;
+    self->bounds_padding = 50.0f;
+    func_0046AE20(self, (void*)self->image_file, (void*)self->image_index);
 }
 
 struct Battle3B9A40Object

@@ -108,7 +108,7 @@ void fade_out_cannon_shield(BattleSouffleDanceEffect* self)
 
 struct Battle2C6CB0Object7;
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
@@ -123,10 +123,7 @@ struct Battle2C7FE0Object2;
 struct Battle2C7FE0Object3;
 struct Battle3C8A10Object6;
 struct Battle3C9A30Object;
-struct Battle3C9A30Object2;
 struct Battle3CA3C0Object;
-struct Battle3CA3C0Object3;
-
 extern u8 D_3E09E0[];
 extern u8 D_3E09E8[];
 extern u8 D_3E09F0[];
@@ -382,7 +379,7 @@ void* create_cannon_missile(BattleCannonShieldEffect* self, void* node_name, u8 
             homing.y = 0.01134464f;
             homing.z = 0.43633232f;
             homing.w = 10.0f + 5.0f * battle_random_fraction();
-            set_flight_homing((Battle3C9A30Object*)&missile->unk460, 100, (Battle3C9A30Object2*)&homing, 100.0f);
+            set_flight_homing((Battle3C9A30Object*)&missile->unk460, 100, &homing, 100.0f);
         }
         else
         {
@@ -390,7 +387,7 @@ void* create_cannon_missile(BattleCannonShieldEffect* self, void* node_name, u8 
             lobbed_homing.unk04 = 0x3C0EFA35;
             lobbed_homing.unk08 = 0x3EE85696;
             lobbed_homing.unk0c = 0;
-            set_flight_homing((Battle3C9A30Object*)&missile->unk460, 2, (Battle3C9A30Object2*)&lobbed_homing, 100.0f);
+            set_flight_homing((Battle3C9A30Object*)&missile->unk460, 2, (FieldVec4A*)&lobbed_homing, 100.0f);
         }
 
         speed_settings.x = 20.0f;
@@ -764,7 +761,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x220];
@@ -1056,14 +1053,14 @@ void BattleCannonShieldEffect::update()
                                 burst->unk34 = 1;
                                 burst->unk38 = 30.0f;
                                 burst->unk3c = 25.0f;
-                                add_burst((Battle3CA3C0Object3*)self->unk490, (Battle3CA3C0Object*)burst);
+                                add_burst((BattleClass170350*)self->unk490, (Battle3CA3C0Object*)burst);
                             }
 
                             s32 sound_index = find_free_sound_slot((Battle3B5A00Object*)self->unk290);
 
                             if (sound_index >= 0)
                             {
-                                s32 sound = resident_sound_play_at(g_sound, 0x1BB, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x7F, 0);
+                                s32 sound = resident_sound_play_at(g_sound, 0x1BB, (LibTransform*)self->unk58, 0, 0, 0x7F, 0);
                                 Battle2C7570Object8* sounds = self->unk344;
 
                                 if (sounds != 0)
@@ -1177,7 +1174,7 @@ void BattleCannonShieldEffect::update()
                             last_burst->unk34 = 1;
                             last_burst->unk38 = 30.0f;
                             last_burst->unk3c = 25.0f;
-                            add_burst((Battle3CA3C0Object3*)self->unk490, (Battle3CA3C0Object*)last_burst);
+                            add_burst((BattleClass170350*)self->unk490, (Battle3CA3C0Object*)last_burst);
                         }
                     }
 
@@ -1312,10 +1309,7 @@ void stop_cannon_shield(BattleRogerActor* self)
                 }
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

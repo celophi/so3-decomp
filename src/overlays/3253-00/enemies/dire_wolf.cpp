@@ -114,7 +114,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -200,7 +200,7 @@ void BattleDireWolfActor::update_skill_1()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x1C));
+                start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry(records, 0x1C));
                 ((Battle329610Object7*)this->breath->model)->unkb88 = 3;
             }
 
@@ -420,15 +420,15 @@ void BattleDireWolfActor::update_attack()
             clear_vector((LibVector4*)&rotation);
             rotation.w = 1.0f;
             mouth_effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E62E0, (Battle27BD10Object4*)&position,
-                                                         (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&mouth_effect.slot, -1.0f);
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E62E0, (FieldVec4A*)&position,
+                                                         (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&mouth_effect.slot, -1.0f);
             BattleEffect* effect = mouth_effect.get();
 
             if (is_other_object(effect, 0) != 0)
             {
                 LibTransform* joint = (LibTransform*)control_joint3;
                 ((LibTransform*)effect->sound_emitter)->parent_transform = joint;
-                resident_sound_play_at(g_sound, 0x1D6, (ResidentSoundEmitter*)joint, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1D6, (LibTransform*)joint, 0, 0, 0x7F, 0);
             }
 
             action_step++;

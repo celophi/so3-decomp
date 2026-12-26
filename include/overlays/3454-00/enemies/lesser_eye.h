@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle30EC50Object4;
+class BattleLesserEyeActor;
 class BattleEffect;
 class BattleGeneralAttack;
 
@@ -57,6 +57,6 @@ public:
  * @param self Enemy that acts.
  * @param emitter_index Number of the emitter, 0 to 5.
  */
-void shoot_lesser_eye_projectile(Battle30EC50Object4* self, s32 emitter_index);
+void shoot_lesser_eye_projectile(BattleLesserEyeActor* self, s32 emitter_index);
 
 #endif

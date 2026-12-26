@@ -15,8 +15,6 @@
 
 class BattleActor;
 
-struct Battle292EA0Object2;
-class Battle294AA0Object3;
 struct Battle2AEB40Object;
 struct Battle374C70Object3;
 struct Battle3776F0Object2;
@@ -1233,12 +1231,12 @@ void func_00375F30(Battle376050Object7* self, void* target)
 {
     if (self->unk4a4 == 0)
     {
-        poison_actor((Battle292EA0Object2*)target, 0);
+        poison_actor((BattleActor*)target, 0);
         BattleMagicScript* script = g_battle->app->item_effects;
         *(s32*)&script->unk04 = (s32)target;
         react_to_item_damage(script, 0);
         return;
     }
 
-    stun_actor((Battle294AA0Object3*)target, 0, 0);
+    stun_actor((BattleActor*)target, 0, 0);
 }

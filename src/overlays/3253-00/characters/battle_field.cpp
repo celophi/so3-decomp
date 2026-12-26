@@ -92,7 +92,7 @@ void* construct_stage_holder(void* memory)
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 struct BattlePartSet;
@@ -104,15 +104,12 @@ struct Battle265100Object3;
 class Battle2651E0Object2;
 struct Battle265590Object4;
 struct Battle265780Object10;
-struct Battle265780Object3;
 struct Battle265780Object7;
-struct Battle265780Object8;
 struct Battle2658E0Object2;
 struct Battle2658E0Object3;
 struct Battle265A50Object;
 class Battle265A50Object3;
 struct Battle265BD0Object2;
-class Battle265BD0Object4;
 struct Battle265BD0Object8;
 class Battle265F20Object;
 class Battle265F20Object2;
@@ -184,7 +181,7 @@ void stop_stage_sounds(Battle265100Object3* self)
     {
         if (sound->unk00[0] != -1)
         {
-            resident_sound_iclear_target(g_sound, (ResidentSoundEmitter*)emitter);
+            resident_sound_iclear_target(g_sound, (LibTransform*)emitter);
             resident_sound_stop(g_sound, sound->unk00[0], (s32) * (float*)&g_battle->status->end_fade_time + 10);
         }
     }
@@ -768,17 +765,6 @@ u8 battle_sample_ground_height(BattleStage* self, void* position, Battle265660Ob
     return grid->out_of_range == 0;
 }
 
-struct Battle2656C0Object3
-{
-    u8 unk00[0x50];
-    s32 unk50;
-    u8 unk54[0x160];
-    float unk1b4;
-    float unk1b8;
-    float unk1bc;
-    float unk1c0;
-};
-
 struct Battle2656C0Object4
 {
     u8 unk00[0xC];
@@ -800,7 +786,7 @@ struct Battle2656C0Object2
  * @brief Take the limits of the stage from the two marker nodes of its model.
  * @param self Stage.
  */
-void read_stage_limits(Battle2656C0Object3* self)
+void read_stage_limits(BattleStage* self)
 {
     float min_x;
     float unset_min_x;
@@ -816,7 +802,7 @@ void read_stage_limits(Battle2656C0Object3* self)
     min_z = unset_min_z;
     max_x = unset_max_x;
     min_x = unset_min_x;
-    model = (void*)self->unk50;
+    model = (void*)(s32)self->model;
 
     for (i = 0; i < 2; i++)
     {
@@ -854,26 +840,12 @@ void read_stage_limits(Battle2656C0Object3* self)
 struct Battle265780Object5
 {
     u8 unk00[0x50];
-    Battle265780Object3* unk50;
+    BattleScene* unk50;
     u8 unk54[0x84];
     u8 unkd8[64];
     u8 unk118[0x8C];
     s32 unk1a4;
     s32 unk1a8;
-};
-
-struct Battle265780Object3
-{
-    u8 unk00[0x18];
-    Battle265780Object7* unk18;
-    u8 unk1c[0x4];
-    Battle265780Object8* unk20;
-};
-
-struct Battle265780Object8
-{
-    u8 unk00[0x4];
-    s32 unk04;
 };
 
 struct Battle265780Object4
@@ -907,17 +879,17 @@ struct Battle265780Object6
 void collect_moving_stage_parts(Battle265780Object5* self)
 {
     Battle265780Object6 name;
-    Battle265780Object3* model = self->unk50;
+    BattleScene* model = self->unk50;
     s32* bend_part = (s32*)self->unkd8;
     s32* up_down_part = (s32*)self->unk118;
     s32 bend_count = 0;
     s32 up_down_count = 0;
-    s32 entry_count = model->unk20->unk04;
+    s32 entry_count = model->header->count;
 
     for (s32 i = 0; i < entry_count; i++)
     {
         lib_copy_entry_name((LibEntryManager*)model, i, (char*)&name);
-        Battle265780Object4* entry = &model->unk18->unk00[i];
+        Battle265780Object4* entry = &((Battle265780Object7*)model->entries)->unk00[i];
         s32 kind = entry->unk0c->unk0f;
 
         if (entry->unk00 == 0)
@@ -933,7 +905,7 @@ void collect_moving_stage_parts(Battle265780Object5* self)
                     }
 
                     bend_count++;
-                    *bend_part = model->unk18->unk00[i].unk08;
+                    *bend_part = ((Battle265780Object7*)model->entries)->unk00[i].unk08;
                     bend_part++;
                 }
                 else if (func_004DAAB0(&name, D_3E1460, 4) == 0)
@@ -945,7 +917,7 @@ void collect_moving_stage_parts(Battle265780Object5* self)
                     }
 
                     up_down_count++;
-                    *up_down_part = model->unk18->unk00[i].unk08;
+                    *up_down_part = ((Battle265780Object7*)model->entries)->unk00[i].unk08;
                     up_down_part++;
                 }
             }
@@ -1041,7 +1013,7 @@ void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_dat
             s32 pitch = values[4];
             values += 5;
             ((Battle2658E0Object4*)&emitters->unk00[i])->func_slot1C(x, y, z);
-            sounds->unk00[i] = resident_sound_play_at(g_sound, sound, (ResidentSoundEmitter*)&emitters->unk00[i], 0, 0x2D, volume, pitch);
+            sounds->unk00[i] = resident_sound_play_at(g_sound, sound, (LibTransform*)&emitters->unk00[i], 0, 0x2D, volume, pitch);
         }
     }
 }
@@ -1270,7 +1242,7 @@ struct Battle265BD0Object8
 {
     s32 unk00;
     s32 unk04;
-    Battle265BD0Object4* unk08;
+    LibListSentinel* unk08;
     u8 unk0c[0x90];
     float unk9c;
     u8 unka0[0x10];
@@ -1287,14 +1259,6 @@ struct Battle265BD0Object8
     s8 unk20a;
     u8 unk20d;
     u8 unk20c_old[0x4];
-};
-
-class Battle265BD0Object4
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08(s32 value0);
 };
 
 struct Battle265BD0Object7
@@ -1431,7 +1395,7 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
 
     self->unk178 = modifier;
     battle_add_effect_entry(g_battle->app->effects, self->unk178, 1, 2);
-    read_stage_limits((Battle2656C0Object3*)self);
+    read_stage_limits((BattleStage*)self);
     self->unk1d4 = battle_get_indexed_entry((BattleIndexedData*)&entries, 5);
 }
 
@@ -1649,7 +1613,7 @@ s32 construct_battle_height_grid(Battle266080Object2* self)
         part_set->unk23 = 0;
         part_set->unk00 = 0;
         part_set->unk04 = 0;
-        release_motion_set((Battle2AF540Object3*)part_set);
+        release_motion_set((BattlePartSet*)part_set);
     }
 
     self->unk17c = part_set;

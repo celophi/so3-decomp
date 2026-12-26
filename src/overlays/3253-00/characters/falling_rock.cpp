@@ -23,14 +23,14 @@ void on_rock_hit_ball(BattleFallingRock* self, s32 where, s32 ball_kind)
 {
     if (ball_kind == 2)
     {
-        resident_sound_play_at(g_sound, 0x21B, (ResidentSoundEmitter*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x21B, (LibTransform*)(s32)self->sound_emitter, 0, 0, 0x7F, 0);
     }
 }
 
 struct Battle2662B0Object
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x410];
     float unk480;
     u8 unk484[0x40];
@@ -72,18 +72,10 @@ void on_rock_hit_ground(Battle2662B0Object* self, FieldVec4A* position)
     }
 }
 
-struct Battle266400Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0xB14];
-    LibCharacterRecord* unkb84;
-};
-
 struct Battle266400Object
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     float unk60;
     float unk64;
     float unk68;
@@ -106,13 +98,13 @@ struct Battle266400Object
  * @param actor Actor that was hit.
  * @return Always 1.
  */
-s32 on_rock_hit_actor(Battle266400Object* self, Battle266400Object2* actor)
+s32 on_rock_hit_actor(Battle266400Object* self, BattleActor* actor)
 {
     FieldVec4A direction;
     FieldVec4A direction_copy;
     FieldVec4A push_copy;
     FieldVec4A offset_copy;
-    direction = actor->unk60;
+    direction = actor->position;
     direction.x -= self->unk60;
     direction.y -= self->unk64;
     direction.z -= self->unk68;
@@ -124,7 +116,7 @@ s32 on_rock_hit_actor(Battle266400Object* self, Battle266400Object2* actor)
     direction.z *= speed;
     direction.w *= speed;
     push_copy = direction;
-    s32 max_hp = character_max_hp(actor->unkb84);
+    s32 max_hp = character_max_hp(actor->record);
     s32 percentage = 0.5f + self->unk4e0 * (float)(u32)D_1B60D8[self->unk4f8];
     s32 damage = (max_hp / 16 - 1) * percentage / 100 + 1;
     apply_item_change((s32)self->unk460, (BattleActor*)actor, damage, 0, &direction, 2, 0);

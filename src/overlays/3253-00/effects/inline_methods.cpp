@@ -26,12 +26,10 @@ class Battle3CB530Object2;
 class BattleActor;
 class LibImageModel;
 class LibTransform;
-struct Battle3ADD30Object;
 struct Battle3CA170Object;
 struct Battle3CA360Object3;
 struct Battle3CA360Object4;
 struct Battle3CA3C0Object2;
-struct Battle3CA3C0Object;
 struct Battle3CA420Object4;
 struct Battle3CAC90Object2;
 struct Battle3CB230Object2;
@@ -398,24 +396,6 @@ void set_burst_particle_sizes(BattleClass170350* self, float first_size, float s
     }
 }
 
-struct Battle3CA3C0Object3
-{
-    u8 unk00[0x124];
-    Battle3CA3C0Object2* unk124;
-    u8 unk128[0xE8];
-    Battle3CA3C0Object* unk220;
-};
-
-struct Battle3CA3C0Object
-{
-    u8 unk00[0x4];
-    Battle3CA3C0Object* unk04;
-    Battle3CA3C0Object* unk08;
-    u8 unk0c[0x38];
-    s32 unk44;
-    s32 unk48;
-};
-
 struct Battle3CA3C0Object2
 {
     s32 unk00;
@@ -427,20 +407,20 @@ struct Battle3CA3C0Object2
  * @param self Effect to work on.
  * @param burst Burst to add.
  */
-void add_burst(Battle3CA3C0Object3* self, Battle3CA3C0Object* burst)
+void add_burst(BattleClass170350* self, BattleClass15FA70* burst)
 {
     s32 second_emitter;
     s32 first_emitter;
-    Battle3CA3C0Object* first = self->unk220;
+    BattleClass15FA70* first = (BattleClass15FA70*)self->bursts;
 
     if (first != 0)
     {
-        first->unk04 = burst;
-        burst->unk08 = self->unk220;
+        first->previous = (LibListSentinel*)burst;
+        burst->next = (LibListSentinel*)(BattleClass15FA70*)self->bursts;
     }
 
-    self->unk220 = burst;
-    Battle3CA3C0Object2* emitters = self->unk124;
+    self->bursts = (void*)burst;
+    Battle3CA3C0Object2* emitters = (Battle3CA3C0Object2*)self->emitters;
 
     if (emitters != 0)
     {
@@ -1232,7 +1212,7 @@ FieldPlayerTrailEffect::~FieldPlayerTrailEffect()
 void func_003C6A20(void* disc, void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)disc;
-    ((BattleFieldModifier*)((Battle3B06B0Disc*)disc))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    ((BattleFieldModifier*)((BattleFieldModifier*)disc))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk70 = 1.0f / settings->unk60 * settings->unk28;
 }
 
@@ -1248,7 +1228,7 @@ BattleClass16F470::~BattleClass16F470()
 void BattleClass16F470::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    ((BattleFieldModifier*)((Battle3B06B0Disc*)this))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    ((BattleFieldModifier*)((BattleFieldModifier*)this))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
 }
 
@@ -1264,7 +1244,7 @@ BattleClass16F490::~BattleClass16F490()
 void BattleClass16F490::func_slot0C(void* mesh)
 {
     FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    ((BattleFieldModifier*)((Battle3B06B0Disc*)this))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
+    ((BattleFieldModifier*)((BattleFieldModifier*)this))->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
     settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
 }
 
@@ -2822,7 +2802,7 @@ void update_tiled_sparks(Battle3CC0B0Grid* self, Battle3CC0B0Object* model)
                     FieldVec4A direction;
                     vu0_store_advanced_vf10(&position);
                     vu0_store_grid_frame_vector(&direction);
-                    turn_direction_toward(&position, &center, (Battle3ADD30Object*)&direction, turn_now, 0);
+                    turn_direction_toward(&position, &center, (FieldVec4A*)&direction, turn_now, 0);
                     vu0_load_vf1(&direction);
                     FieldVec4A color = cell->get_color();
                     float distance = vector_distance(&position, &center);
@@ -4002,7 +3982,7 @@ void update_sparks(Battle3CDED0Grid* self, Battle3CDED0Object* model)
                     FieldVec4A direction;
                     vu0_store_advanced_vf10(&position);
                     vu0_store_grid_frame_vector(&direction);
-                    turn_direction_toward(&position, &center, (Battle3ADD30Object*)&direction, turn_now, 0);
+                    turn_direction_toward(&position, &center, (FieldVec4A*)&direction, turn_now, 0);
                     vu0_load_vf1(&direction);
                     FieldVec4A color = cell->get_color();
                     float distance = vector_distance(&position, &center);

@@ -1788,7 +1788,6 @@ s32 FieldTrailParticleBatch::cell_value()
  */
 void FieldTrailParticleBatch::finish_pass()
 {
-
 }
 
 /**
@@ -1815,7 +1814,6 @@ void FieldTrailParticleBatch::set_particle_size(float value)
  */
 void FieldTrailParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-
 }
 
 /**
@@ -2068,7 +2066,6 @@ s32 FieldDustParticleBatch::cell_value()
  */
 void FieldDustParticleBatch::finish_pass()
 {
-
 }
 
 /**
@@ -2095,7 +2092,6 @@ void FieldDustParticleBatch::set_particle_size(float value)
  */
 void FieldDustParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-
 }
 
 /**
@@ -2348,7 +2344,6 @@ s32 FieldSmokeParticleBatch::cell_value()
  */
 void FieldSmokeParticleBatch::finish_pass()
 {
-
 }
 
 /**
@@ -2375,7 +2370,6 @@ void FieldSmokeParticleBatch::set_particle_size(float value)
  */
 void FieldSmokeParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-
 }
 
 /**
@@ -2628,7 +2622,6 @@ s32 FieldDebrisParticleBatch::cell_value()
  */
 void FieldDebrisParticleBatch::finish_pass()
 {
-
 }
 
 /**
@@ -2655,7 +2648,6 @@ void FieldDebrisParticleBatch::set_particle_size(float value)
  */
 void FieldDebrisParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-
 }
 
 /**
@@ -2908,7 +2900,6 @@ s32 FieldSparkParticleBatch::cell_value()
  */
 void FieldSparkParticleBatch::finish_pass()
 {
-
 }
 
 /**
@@ -2935,7 +2926,6 @@ void FieldSparkParticleBatch::set_particle_size(float value)
  */
 void FieldSparkParticleBatch::ignore_frames(FieldGridFrameHeader* header, FieldGridFrameRecord* records)
 {
-
 }
 
 /**

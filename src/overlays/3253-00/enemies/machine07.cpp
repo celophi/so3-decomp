@@ -24,7 +24,7 @@
 
 float func_004E7600(void* object0, void* object1);
 
-struct ResidentSoundEmitter;
+class LibTransform;
 struct Battle349F70Object5;
 struct Battle34A1A0Object3;
 struct Battle34A1A0Object6;
@@ -254,7 +254,7 @@ void func_0033C720(void* machine, void* position, float radius)
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (Battle3ACC50Object2*)actor, radius))
+                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->unk60;
                     float height = ((BattleActor*)actor)->height;
@@ -696,7 +696,7 @@ void update_machine07_missile_salvos(Battle34AAB0Object4* self)
 
                 if (i == (used_count & 0xFF))
                 {
-                    resident_sound_play_at(g_sound, 0x1D1, (ResidentSoundEmitter*)self->unk214[joint], 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x1D1, (LibTransform*)self->unk214[joint], 0, 0, 0x7F, 0);
                     next_used->unk00 = salvo->unk01;
                     next_used++;
                     used_count = (used_count + 1) & 0xFF;
@@ -716,7 +716,7 @@ void update_machine07_missile_salvos(Battle34AAB0Object4* self)
 struct Battle34AC70Object7
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk60[48];
     u8 unk90[0x4DA];
     u8 unk561;
@@ -1067,7 +1067,7 @@ void func_0033D090(BattleMachine07Actor* self)
         }
 
         self->effects[i].object = effect;
-        self->sounds[i] = resident_sound_play_at(g_sound, 0x170, (ResidentSoundEmitter*)joint, 0, 0, 30, 0);
+        self->sounds[i] = resident_sound_play_at(g_sound, 0x170, (LibTransform*)joint, 0, 0, 30, 0);
     }
 }
 

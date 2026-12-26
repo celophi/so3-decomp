@@ -30,16 +30,13 @@ void fade_out_dream_combo(BattleEffect* self)
 class Battle2B2050Object;
 class BattleEffect;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleDreamComboEffect;
 struct BattlePartSet;
 
-struct Battle270480Object4;
 struct Battle2BE170Object2;
 struct Battle2BE170Object3;
 struct Battle2BE290Object2;
-struct Battle2BE290Object3;
 class Battle2BE3D0Object;
 struct Battle3B5870Object;
 struct Battle3B5E50Object;
@@ -61,7 +58,7 @@ void miss_with_dream_combo(BattleDreamComboEffect* self, void* position)
 
     if (step == 1 || step == 3 || step == 5)
     {
-        create_dream_combo_impact((Battle2BE290Object3*)self, position, 0);
+        create_dream_combo_impact(self, position, 0);
     }
 }
 
@@ -75,7 +72,7 @@ void miss_with_dream_combo(BattleDreamComboEffect* self, void* position)
 void hit_actor_with_dream_combo(BattleEffect* self, void* origin, void* point, void* hit_actor)
 {
     battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power_rate * self->power, 0, 0);
-    create_dream_combo_impact((Battle2BE290Object3*)self, origin, hit_actor);
+    create_dream_combo_impact((BattleDreamComboEffect*)self, origin, hit_actor);
 }
 
 /** @brief Find the point of the weapon that hits. */
@@ -236,7 +233,7 @@ void attach_dream_combo(Battle2BDF60Object4* self)
         self->unk368 = 0;
         self->unk460 = 0;
         self->unkeb = 0;
-        set_model_render_mode((Battle270480Object4*)self, (bool)1);
+        set_model_render_mode((BattleModelObject*)self, (bool)1);
         Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter(self->unk290, 0);
 
         if (emitter != 0)
@@ -331,42 +328,6 @@ struct Battle2BE290Object4
     u8 unk31[0xF];
 };
 
-struct Battle2BE290Object3
-{
-    u8 unk00[0x334];
-    s32 unk334;
-    s32 unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x34];
-    float unk394;
-    u8 unk398[0xCC];
-    s32 unk464;
-    s32 unk468;
-};
-
-struct Battle2BE290Object
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x234];
-    u8 unk290[180];
-    Battle2BE290Object2* unk344;
-    u8 unk348[0x8];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x10];
-    s32 unk370;
-    float unk374;
-    u8 unk378[0x18];
-    s32 unk390;
-    float unk394;
-    u8 unk398;
-};
-
 struct Battle2BE290Object2
 {
     s32 unk00;
@@ -378,7 +339,7 @@ struct Battle2BE290Object2
  * @param position Position of the impact.
  * @param hit_actor Actor that was hit already, or null.
  */
-void create_dream_combo_impact(Battle2BE290Object3* self, void* position, void* hit_actor)
+void create_dream_combo_impact(BattleDreamComboEffect* self, void* position, void* hit_actor)
 {
     Battle2BE290Object4 settings;
 
@@ -390,35 +351,35 @@ void create_dream_combo_impact(Battle2BE290Object3* self, void* position, void* 
         settings.unk14 = 0;
         settings.unk30 = 0;
         settings.unk00 = 0;
-        settings.unk04 = self->unk464;
-        settings.unk08 = self->unk468;
+        settings.unk04 = self->impact_model_data;
+        settings.unk08 = self->impact_animation_data;
         settings.unk0c = (s32)position;
-        settings.unk20 = self->unk338;
-        settings.unk24 = self->unk334;
-        Battle2BE290Object* effect = (Battle2BE290Object*)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+        settings.unk20 = (s32)self->unk338;
+        settings.unk24 = (s32)self->target;
+        BattleDreamComboEffect* effect = (BattleDreamComboEffect*)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
         if (effect != 0)
         {
-            s32 attack_index = self->unk35c;
-            effect->unk358 = self->unk358;
-            effect->unk35c = attack_index;
-            effect->unk370 = 0;
+            s32 attack_index = self->attack_index;
+            effect->attack_kind = self->attack_kind;
+            effect->attack_index = attack_index;
+            effect->hit_emitter_index = 0;
             effect->unk374 = 10.0f;
-            effect->unk350 = 6000.0f;
-            effect->unk398 |= 0x20;
+            effect->hit_interval = 6000.0f;
+            effect->hit_override_flags |= 0x20;
 
             if (hit_actor != 0)
             {
-                set_effect_hit_timer((Battle3B5E50Object*)effect->unk290, hit_actor, 6000.0f);
+                set_effect_hit_timer((Battle3B5E50Object*)&effect->unk290, hit_actor, 6000.0f);
             }
 
-            effect->unk394 = self->unk394;
-            effect->unk390 = 0x80;
+            effect->power_rate = self->power_rate;
+            effect->power = 0x80;
 
-            if (allocate_sound_slots((Battle3B5AC0Object2*)effect->unk290, 1) != 0)
+            if (allocate_sound_slots((Battle3B5AC0Object2*)&effect->unk290, 1) != 0)
             {
-                s32 sound = resident_sound_play_at(g_sound, 0x1C6, effect->unk58, 0, 0, 0x7F, 0);
-                Battle2BE290Object2* sounds = effect->unk344;
+                s32 sound = resident_sound_play_at(g_sound, 0x1C6, effect->sound_emitter, 0, 0, 0x7F, 0);
+                Battle2BE290Object2* sounds = (Battle2BE290Object2*)effect->sounds;
 
                 if (sounds != 0)
                 {
@@ -714,10 +675,7 @@ void stop_dream_combo(BattlePeppitaActor* self)
                 attach_dream_combo((Battle2BDF60Object4*)effect);
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

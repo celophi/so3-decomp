@@ -22,8 +22,6 @@ struct Battle272690Object4;
 struct Battle272690Object5;
 struct Battle272690Object9;
 struct Battle272AD0Object;
-struct Battle272AD0Object2;
-struct Battle272D30Object3;
 struct Battle272EA0Object;
 struct Battle272EA0Object2;
 struct Battle272EA0Object3;
@@ -560,7 +558,7 @@ s32 find_attack_targets(Battle272A10Object* manager, void* attacker, void* shape
 struct Battle272AD0Object3
 {
     u8 unk00[0x78];
-    Battle272AD0Object2* unk78[33];
+    BattleActor* unk78[33];
     s32 unkfc;
     u8 unk100[0x4];
     Battle272AD0Object* unk104;
@@ -577,17 +575,7 @@ struct Battle272AD0Object3
 
 struct Battle272AD0Object
 {
-    Battle272AD0Object2* unk00;
-};
-
-struct Battle272AD0Object2
-{
-    u8 unk00[0x290];
-    s32 unk290;
-    u8 unk294[656];
-    u8 unk524;
-    u8 unk525[0x65F];
-    LibCharacterRecord* unkb84;
+    BattleActor* unk00;
 };
 
 /**
@@ -606,13 +594,13 @@ void search_actor_on_segment(Battle272AD0Object3* self)
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        Battle272AD0Object2* actor = self->unk78[i];
+        BattleActor* actor = self->unk78[i];
 
-        if (actor != 0 && (void*)actor != source && actor->unk524 & 1)
+        if (actor != 0 && (void*)actor != source && actor->collision_flags & 1)
         {
-            if (!(character_flags(actor->unkb84) & 1) && (side < 0 || side == source->is_enemy))
+            if (!(character_flags(actor->record) & 1) && (side < 0 || side == source->is_enemy))
             {
-                void* actor_shape = uses_ground_shape ? (void*)actor->unk294 : (void*)actor->unk290;
+                void* actor_shape = uses_ground_shape ? (void*)&actor->ground_shape : (void*)(s32)actor->body_shape;
 
                 if (actor_shape != 0 && collision_hits_segment(actor_shape, start, end))
                 {
@@ -698,7 +686,7 @@ u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start,
 struct Battle272D30Object
 {
     u8 unk00[0x78];
-    Battle272D30Object3* unk78[11];
+    BattleActor* unk78[11];
     u8 unka4[0x68];
     s32 unk10c;
     u8 unk110[0x20];
@@ -707,19 +695,7 @@ struct Battle272D30Object
 
 struct Battle272D30Object2
 {
-    Battle272D30Object3* unk00;
-};
-
-struct Battle272D30Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-    u8 unk69c[0x4E0];
-    LibCharacterRecord* unkb84;
+    BattleActor* unk00;
 };
 
 /**
@@ -750,19 +726,19 @@ s32 find_actors_nearby(Battle272D30Object* manager, BattleActor* actor, Battle27
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        Battle272D30Object3* other = manager->unk78[i];
+        BattleActor* other = manager->unk78[i];
 
-        if (other == 0 || (void*)other == (void*)actor || (character_flags(other->unkb84) & 1))
+        if (other == 0 || (void*)other == (void*)actor || (character_flags(other->record) & 1))
         {
             continue;
         }
 
-        FieldVec4A other_position = other->unk60;
+        FieldVec4A other_position = other->position;
         float y = other_position.y;
-        float low = y - other->unk698;
+        float low = y - other->height;
         float dz = other_position.z - position.z;
         float dx = other_position.x - position.x;
-        float range = radius + radius_rate * other->unk520;
+        float range = radius + radius_rate * other->radius;
 
         if (dx * dx + dz * dz <= range * range && low <= height && !(y < bottom))
         {

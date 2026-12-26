@@ -13,7 +13,7 @@
 #include "overlays/3454-00/characters/character_placement.h"
 
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
@@ -458,7 +458,7 @@ void BattleActor::update()
 
     if (self->unk55e == 1)
     {
-        follow_path((Battle29F7F0Object2*)self, &movement, (Battle29F7F0Object4*)&target);
+        follow_path((Battle29F7F0Object2*)self, &movement, (FieldVec4A*)&target);
 
         if (self->unk566 == 1)
         {
@@ -588,7 +588,7 @@ struct Battle2A8300Object2
 {
     s32 unk00;
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0xA44];
     u8 unkaa0[112];
     s32 unkb10;

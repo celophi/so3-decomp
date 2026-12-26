@@ -8,12 +8,12 @@ struct Battle2901D0Object2;
 struct Battle2901D0Object3;
 struct Battle290590Object3;
 struct Battle290620Object2;
-struct Battle290E00Object;
-class Battle291410Object2;
+class BattleActor;
+class BattleActor;
 struct Battle2916B0Object4;
 class Battle291A40Object13;
 class Battle2928D0Object2;
-struct Battle2928D0Object3;
+class FieldVec4A;
 class BattleActor;
 class BattleEnemyActor;
 struct BattleObject6C4;
@@ -133,7 +133,7 @@ s32 can_enemy_cast(BattleEnemyActor* self);
  * @param self Actor to test, or null.
  * @return 1 if it has, or without an actor.
  */
-s32 is_hp_low(Battle290E00Object* self);
+s32 is_hp_low(BattleActor* self);
 
 /**
  * @brief Return whether an actor takes no status effects.
@@ -170,7 +170,7 @@ void update_actor_appearance(BattleEnemyActor* self);
  * @param self Actor that leaves.
  * @return Nonzero once it is gone.
  */
-u8 update_escape(Battle291410Object2* self);
+u8 update_escape(BattleActor* self);
 
 /**
  * @brief Hit every target inside the active windows of an attack.
@@ -205,6 +205,6 @@ void set_fall_motion_speed(BattleActor* self);
  * @param kind 1 to launch, 2 to stagger, 3 to push.
  * @param airborne Nonzero to slow the actor down in the air.
  */
-void knock_back_actor(Battle2928D0Object2* self, Battle2928D0Object3* velocity, s32 kind, s32 airborne);
+void knock_back_actor(Battle2928D0Object2* self, FieldVec4A* velocity, s32 kind, s32 airborne);
 
 #endif

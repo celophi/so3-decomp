@@ -9,8 +9,8 @@
 struct Battle3169E0Object2;
 struct Battle3169E0Object3;
 struct Battle316B20Object3;
-struct Battle316B20Object4;
-struct Battle316B20Object5;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle316B20Object6;
 class Battle3173A0Object2;
 class BattleBreathObject;
@@ -105,6 +105,6 @@ void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* bre
  * @return The effect, or null when it could not be created.
  * TODO: My guess is that a time of zero means until the animation ends and a negative one means no limit.
  */
-void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3* entries, Battle316B20Object4* position, Battle316B20Object5* rotation, s32 model, Battle316B20Object6* ref, float duration);
+void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3* entries, FieldVec4A* position, FieldVec4A* rotation, s32 model, Battle316B20Object6* ref, float duration);
 
 #endif

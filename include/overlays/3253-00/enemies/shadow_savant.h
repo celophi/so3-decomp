@@ -8,8 +8,8 @@
 class BattleGeneralAttack;
 class BattleShadowSavantActor;
 struct Battle321C90Object3;
-struct Battle321C90Object4;
-struct Battle321C90Object5;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle321C90Object6;
 class BattleEffect;
 class BattleGeneralFlight;
@@ -61,7 +61,7 @@ public:
  * @param duration Life time in ticks. Zero and negative values select other end rules.
  * @return The effect, or null if it could not be made.
  */
-void* create_shadow_savant_effect(BattleShadowSavantActor* self, Battle321C90Object3* files, Battle321C90Object4* position, Battle321C90Object5* rotation, s32 parent, Battle321C90Object6* handle, float duration);
+void* create_shadow_savant_effect(BattleShadowSavantActor* self, Battle321C90Object3* files, FieldVec4A* position, FieldVec4A* rotation, s32 parent, Battle321C90Object6* handle, float duration);
 
 /**
  * @brief Hit every opponent near the enemy.

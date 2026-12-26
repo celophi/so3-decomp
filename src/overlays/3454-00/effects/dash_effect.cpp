@@ -152,7 +152,7 @@ void BattleDashEffect::update()
 
                 if (hit_timer->unk00 <= 0.0f && actor != 0 && (target_side & 0xFF) == (battle_get_side((BattleActor*)actor, (BattleActor*)unk338) & 0xFF) &&
                     !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                    battle_point_near_actor((Battle3ACC50Object*)&center, (Battle3ACC50Object2*)actor, hit_radius) != 0)
+                    battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, hit_radius) != 0)
                 {
                     hit_position = actor->unk60;
                     hit_position.y -= 0.5f * actor->get_unk698();

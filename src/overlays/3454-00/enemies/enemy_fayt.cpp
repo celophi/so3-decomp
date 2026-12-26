@@ -26,7 +26,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -35,7 +35,6 @@ struct Obj27E060;
 
 class Battle2A0C90Object5;
 struct Battle309970Object4;
-struct Battle30A880Object;
 struct Battle30B000Object4;
 struct Battle30B4D0Object4;
 struct Battle30B840Object4;
@@ -97,7 +96,7 @@ s32 update_enemy_fayt_dodge(BattleEnemyFaytActor* self)
         self->part_index = -1;
         self->set_motion(self->dodge_motion, 0.0f, 0, 0);
         s32 emitter = (s32)self->sound_emitter;
-        resident_sound_play_at(g_sound, 0x14E, (ResidentSoundEmitter*)emitter, 0, 0, 0x68, 0x5DC);
+        resident_sound_play_at(g_sound, 0x14E, (LibTransform*)emitter, 0, 0, 0x68, 0x5DC);
         self->action_step++;
     case 1:
         get_motion_marker((BattlePartSet*)self->part_set.parts, &marker);
@@ -360,18 +359,6 @@ struct Battle309750Object5
     u8 unk38[0x8];
 };
 
-struct Battle309750Object3
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x2E8];
-    s32 unk33c;
-    u8 unk340[0x50];
-    s32 unk390;
-    u8 unk394[0x16];
-    s8 unk3aa;
-};
-
 /**
  * @brief Create the attack for one blow of Blade of Fury.
  * @param self Enemy that acts.
@@ -446,18 +433,18 @@ void create_enemy_fayt_blade_attack(Battle309750Object4* self, s32 stage)
     settings.unk2c = 1;
     settings.unk30 = self->unk561;
     settings.unk34 = duration;
-    Battle309750Object3* attack = (Battle309750Object3*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+    BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
     if (attack != 0)
     {
         if (stage != 0)
         {
-            attack->unk3aa = 1;
-            attack->unk33c = (s32)lib_find_named_entry(attack->unk50, (char*)D_3E3A50);
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3A50));
         }
 
         add_attack_window((Battle3C8390Object2*)attack, 4, window_start, window_end);
-        attack->unk390 = valuec;
+        attack->power = valuec;
     }
 }
 
@@ -1146,7 +1133,7 @@ public:
     s32 unkc00;
     u8 unkc04[0xBC];
     u8 unkcc0[8992];
-    Battle30A880Object* unk2fe0;
+    BattleEffect* unk2fe0;
     s16 unk2fe4;
     s16 unk2fe6;
     s32 unk2fe8;
@@ -1175,16 +1162,6 @@ struct Battle30A880Object4
     s16 unk38;
     s16 unk3a;
     s32 unk3c;
-};
-
-struct Battle30A880Object
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x2E8];
-    s32 unk33c;
-    u8 unk340[0x6A];
-    s8 unk3aa;
 };
 
 struct Battle30A880Object2
@@ -1223,12 +1200,12 @@ s32 update_enemy_fayt_aerial_attack(Battle30A880Object3* self)
         settings.unk2c = 1;
         settings.unk30 = self->unk561;
         settings.unk34 = 20.0f;
-        Battle30A880Object* attack = (Battle30A880Object*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
         if (attack != 0)
         {
-            attack->unk3aa = 1;
-            attack->unk33c = (s32)lib_find_named_entry(attack->unk50, (char*)D_3E3870);
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3870));
             add_attack_window((Battle3C8390Object2*)attack, 4, 15.0f, 24.0f);
             self->unk2fe6 = settings.unk3a;
             self->unk2fe4 = settings.unk38;
@@ -1843,21 +1820,8 @@ u8 update_enemy_fayt_slide_attack(Battle30B4D0Object2* self)
         float velocity = ee_abs(self->unka0);
         float speed_z = ee_abs(self->unka8);
 
-        if (velocity < 8.0f && speed_z < 8.0f)
+        if ((velocity < 8.0f && speed_z < 8.0f && !(self->unk530 == 0)) || self->unk531 != 0)
         {
-            if (self->unk530 == 0)
-            {
-                goto block_16;
-            }
-
-            goto block_18;
-        }
-
-    block_16:
-
-        if (self->unk531 != 0)
-        {
-        block_18:
             set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
             self->unk570++;
         }
@@ -2209,10 +2173,7 @@ BattleEnemyFaytActor::BattleEnemyFaytActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
     hit_actors[8] = 0;
     has_hit_target = 0;
     has_hit = 0;

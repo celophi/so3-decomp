@@ -4,9 +4,8 @@
 #include "overlays/3454-00/effects/effect_owner.h"
 
 class Battle2B8150Object6;
-struct ResidentSoundEmitter;
+class LibTransform;
 
-struct Battle270480Object4;
 struct Battle2D1AA0Object;
 struct Battle2D1AA0Object2;
 class Battle2D1AA0Object3;
@@ -147,7 +146,7 @@ void BattleTougaKunai::update()
             if (!(self->unk2a0 < 1000.0f))
             {
                 self->unk2b4 = 1;
-                set_model_render_mode((Battle270480Object4*)self, 2);
+                set_model_render_mode((BattleModelObject*)self, 2);
                 self->unk2a4 = 0x3D4CCCCD;
             }
         }
@@ -213,7 +212,7 @@ void BattleTougaKunai::update()
                 if (sound_emitter != 0)
                 {
                     sound_emitter->func_slot20(&last_position);
-                    self->unk2d8 = resident_sound_play_at(g_sound, 0x1E2, (ResidentSoundEmitter*)sound_emitter, 0, 0, 0x7F, 0);
+                    self->unk2d8 = resident_sound_play_at(g_sound, 0x1E2, (LibTransform*)sound_emitter, 0, 0, 0x7F, 0);
                     self->unk2d4 = sound_emitter;
                 }
 

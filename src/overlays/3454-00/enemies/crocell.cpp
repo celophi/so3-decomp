@@ -21,23 +21,19 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle270480Object4;
 class Battle27C5C0Object;
 class Battle27C5C0Object2;
-class Battle291410Object2;
 class Battle31DF90Object5;
 struct Battle31F440Object2;
 struct Battle31F6D0Object3;
 struct Battle31FA20Object5;
 struct Battle3203E0Object;
-struct Battle320710Object;
-
 extern u8 D_3DDA10[];
 extern s8 D_3DDA18[];
 extern u8 D_3E2E20[];
@@ -131,7 +127,7 @@ void update_crocell_breath(BattleCrocellActor* self, s32 breath_index)
 
             if (self->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)self->breath,
+                start_breath_sequencer(self->breath,
                                        (void*)battle_get_indexed_entry(records, ((Battle31DD20Object5*)D_3E2E98)[breath_index].unk00));
             }
 
@@ -296,7 +292,7 @@ void BattleCrocellActor::update_skill_1()
             if (target != 0)
             {
                 resident_sound_play_at(g_sound, 0x24F, sound_emitter, 0, 0, 0x7F, 0);
-                resident_sound_play_at(g_sound, 0x20C, (ResidentSoundEmitter*)(s32)target->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x20C, (LibTransform*)(s32)target->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             action_counter2++;
@@ -319,7 +315,7 @@ void BattleCrocellActor::update_skill_1()
             if (target2 != 0)
             {
                 resident_sound_play_at(g_sound, 0x24F, sound_emitter, 0, 0, 0x7F, 0);
-                resident_sound_play_at(g_sound, 0x20C, (ResidentSoundEmitter*)(s32)target2->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x20C, (LibTransform*)(s32)target2->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             action_counter2++;
@@ -345,7 +341,7 @@ void BattleCrocellActor::update_skill_1()
                 if (target3 != 0)
                 {
                     resident_sound_play_at(g_sound, 0x24F, sound_emitter, 0, 0, 0x7F, 0);
-                    resident_sound_play_at(g_sound, 0x20C, (ResidentSoundEmitter*)(s32)target3->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x20C, (LibTransform*)(s32)target3->sound_emitter, 0, 0, 0x7F, 0);
                 }
 
                 action_counter2++;
@@ -360,7 +356,7 @@ void BattleCrocellActor::update_skill_1()
 
                 if (attack != 0)
                 {
-                    resident_sound_play_at(g_sound, 0x20C, (ResidentSoundEmitter*)(s32)attack->sound_emitter, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x20C, (LibTransform*)(s32)attack->sound_emitter, 0, 0, 0x7F, 0);
                 }
 
                 shake_range.unk00 = 25.0f;
@@ -397,7 +393,7 @@ void BattleCrocellActor::update_skill_1()
             position.y = joint->unkac;
             position.z = joint->unkbc;
             position.w = 1.0f;
-            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E80, (Battle27BD10Object4*)&position, 0, 0, 0, 0.4f);
+            create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2E80, &position, 0, 0, 0, 0.4f);
             action_counter2++;
         }
 

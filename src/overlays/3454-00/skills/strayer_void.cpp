@@ -230,7 +230,7 @@ void BattleStrayerVoidEffect::update()
     }
 }
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Stop the ability, fade its effect out and make Fayt visible again.
@@ -263,7 +263,7 @@ void stop_strayer_void(BattleFaytActor* self)
         self->ability_effect.object = 0;
     }
 
-    set_model_render_mode((Battle270480Object4*)self, 0);
+    set_model_render_mode((BattleModelObject*)self, 0);
     FieldVec4A color = self->scale;
     color.w = 1.0f;
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
@@ -276,7 +276,6 @@ struct BattleIndexedData;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle270480Object4;
 class Battle2B6A60Object3;
 struct Battle2B6A60Object6;
 class Battle2B6A60Object7;
@@ -799,7 +798,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
 
         if (!(frame < 146.0f))
         {
-            set_model_render_mode((Battle270480Object4*)self, (s32)2);
+            set_model_render_mode((BattleModelObject*)self, (s32)2);
             color = self->unk40;
             float frames_left = 151.0f - frame;
             frames_left = ee_max(frames_left, 0.0f);
@@ -929,7 +928,7 @@ void update_strayer_void_skill(Battle2B6A60Object8* self)
 
         if (!(timer2 < 5.0f))
         {
-            set_model_render_mode((Battle270480Object4*)self, (s32)0);
+            set_model_render_mode((BattleModelObject*)self, (s32)0);
             timer2 = 5.0f;
             self->unk570++;
         }

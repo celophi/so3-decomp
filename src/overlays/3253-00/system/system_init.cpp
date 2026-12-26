@@ -290,77 +290,52 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
 
         do
         {
-            file_index = self->unk1c;
-
-            if (file_index < 0x1A)
+            for (file_index = self->unk1c; file_index < 0x1A; file_index++)
             {
-                while (1)
+                source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
+
+                if (source == 0)
                 {
-                    source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
-
-                    if (source != 0)
-                    {
-                        if (file_index == 0x19)
-                        {
-                            file_size = 0x9C000;
-                        }
-                        else
-                        {
-                            s32 file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                            file_size = func_0011F340(D_1B6610, file_key);
-                        }
-
-                        if (app->unk0c + file_size > 0x540000)
-                        {
-                            is_done = 1;
-                        }
-                        else
-                        {
-                            copied_bytes += file_size;
-
-                            if (!is_first)
-                            {
-                                if (copied_bytes <= 0x140000)
-                                {
-                                    goto block_21;
-                                }
-
-                                goto block_25;
-                            }
-
-                        block_21:
-                            block = (s32)self->unk38->allocate_top(file_size + 0x80, 0);
-                            func_0013DAA0(0);
-
-                            if (block != 0)
-                            {
-                                memcpy((void*)((block + 0x7F) & ~0x7F), source, file_size);
-                                func_0040AC70(battle_setup, file_index, block, 1);
-                                func_00100D60(source);
-                                is_first = 0;
-                                app->unk0c += file_size;
-                            }
-
-                            self->unk1c = file_index + 1;
-                            goto block_24;
-                        }
-
-                        break;
-                    }
-
-                block_24:
-                    file_index++;
-
-                    if (file_index >= 0x1A)
-                    {
-                        goto block_25;
-                    }
+                    continue;
                 }
 
-                break;
-            }
+                if (file_index == 0x19)
+                {
+                    file_size = 0x9C000;
+                }
+                else
+                {
+                    s32 file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                    file_size = func_0011F340(D_1B6610, file_key);
+                }
 
-        block_25:
+                if (app->unk0c + file_size > 0x540000)
+                {
+                    is_done = 1;
+                    goto done;
+                }
+
+                copied_bytes += file_size;
+
+                if (!is_first && copied_bytes > 0x140000)
+                {
+                    break;
+                }
+
+                block = (s32)self->unk38->allocate_top(file_size + 0x80, 0);
+                func_0013DAA0(0);
+
+                if (block != 0)
+                {
+                    memcpy((void*)((block + 0x7F) & ~0x7F), source, file_size);
+                    func_0040AC70(battle_setup, file_index, block, 1);
+                    func_00100D60(source);
+                    is_first = 0;
+                    app->unk0c += file_size;
+                }
+
+                self->unk1c = file_index + 1;
+            }
 
             if (file_index >= 0x1A)
             {
@@ -371,6 +346,8 @@ u8 move_files_to_packet_heap(Battle1DFDF0Object* self)
 
         break;
     }
+
+done:
 
     if (is_done)
     {
@@ -472,48 +449,47 @@ bool compact_loaded_files(Battle1E0050Object2* self)
             {
                 source = (void*)(s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index);
 
-                if (source != 0)
+                if (source == 0)
                 {
-                    if (file_index == 0x19)
-                    {
-                        file_size = 0x9C000;
-                    }
-                    else
-                    {
-                        file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                        file_size = func_0011F340(D_1B6610, file_key);
-                    }
+                    continue;
+                }
 
-                    copied_bytes += file_size;
+                if (file_index == 0x19)
+                {
+                    file_size = 0x9C000;
+                }
+                else
+                {
+                    file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                    file_size = func_0011F340(D_1B6610, file_key);
+                }
 
-                    if (is_first || copied_bytes <= 0x140000)
-                    {
-                        probe_largest_free_block();
-                        low_block = allocate_low_block((Battle1DF530Object*)app, file_size, 0x80);
-                        memcpy((void*)low_block, source, file_size);
-                        func_0040AC70(battle_setup, file_index, low_block, 1);
-                        func_00100D60(source);
+                copied_bytes += file_size;
 
-                        if (file_index == 0)
-                        {
-                            self->unk3d = 1;
-                            self->unk24 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                        }
-                        else if (file_index == 0x18)
-                        {
-                            self->unk3e = 1;
-                            self->unk28 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
-                        }
-
-                        is_first = 0;
-                        self->unk1c = file_index + 1;
-                        goto block_28;
-                    }
-
+                if (!is_first && copied_bytes > 0x140000)
+                {
                     break;
                 }
 
-            block_28:;
+                probe_largest_free_block();
+                low_block = allocate_low_block((Battle1DF530Object*)app, file_size, 0x80);
+                memcpy((void*)low_block, source, file_size);
+                func_0040AC70(battle_setup, file_index, low_block, 1);
+                func_00100D60(source);
+
+                if (file_index == 0)
+                {
+                    self->unk3d = 1;
+                    self->unk24 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                }
+                else if (file_index == 0x18)
+                {
+                    self->unk3e = 1;
+                    self->unk28 = ((LibBattleSetup*)battle_setup)->get_file_key(file_index);
+                }
+
+                is_first = 0;
+                self->unk1c = file_index + 1;
             }
 
             if (file_index >= 0x1A)
@@ -555,47 +531,46 @@ bool compact_loaded_files(Battle1E0050Object2* self)
             {
                 source2 = (s32)((LibBattleSetup*)battle_setup)->get_file_buffer(file_index2);
 
-                if (source2 != 0)
+                if (source2 == 0)
                 {
-                    if (file_index2 == 0x19)
-                    {
-                        file_size2 = 0x9C000;
-                    }
-                    else
-                    {
-                        file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index2);
-                        file_size2 = func_0011F340(D_1B6610, file_key);
-                    }
+                    continue;
+                }
 
-                    copied_bytes2 += file_size2;
+                if (file_index2 == 0x19)
+                {
+                    file_size2 = 0x9C000;
+                }
+                else
+                {
+                    file_key = ((LibBattleSetup*)battle_setup)->get_file_key(file_index2);
+                    file_size2 = func_0011F340(D_1B6610, file_key);
+                }
 
-                    if (is_first2 || copied_bytes2 <= 0x140000)
-                    {
-                        if (self->unk3d != 0 && file_index2 == 0)
-                        {
-                            high_block = self->unk30;
-                        }
-                        else if (self->unk3e != 0 && file_index2 == 0x18)
-                        {
-                            high_block = self->unk34;
-                        }
-                        else
-                        {
-                            high_block = allocate_high_block((Battle1DF2F0Object*)app, file_size2, 0x80);
-                        }
+                copied_bytes2 += file_size2;
 
-                        memcpy((void*)high_block, (void*)source2, file_size2);
-                        func_0040AC70(battle_setup, file_index2, high_block, 1);
-                        free_battle_block(source2, 519, D_3DF978);
-                        is_first2 = 0;
-                        self->unk1c = file_index2 - 1;
-                        goto block_64;
-                    }
-
+                if (!is_first2 && copied_bytes2 > 0x140000)
+                {
                     break;
                 }
 
-            block_64:;
+                if (self->unk3d != 0 && file_index2 == 0)
+                {
+                    high_block = self->unk30;
+                }
+                else if (self->unk3e != 0 && file_index2 == 0x18)
+                {
+                    high_block = self->unk34;
+                }
+                else
+                {
+                    high_block = allocate_high_block((Battle1DF2F0Object*)app, file_size2, 0x80);
+                }
+
+                memcpy((void*)high_block, (void*)source2, file_size2);
+                func_0040AC70(battle_setup, file_index2, high_block, 1);
+                free_battle_block(source2, 519, D_3DF978);
+                is_first2 = 0;
+                self->unk1c = file_index2 - 1;
             }
 
             if (file_index2 <= -1)

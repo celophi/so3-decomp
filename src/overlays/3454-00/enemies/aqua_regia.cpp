@@ -21,14 +21,6 @@
 #include "overlays/3454-00/interface/effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle35A430Object
-{
-    u8 unk00[0x601];
-    u8 unk601;
-    u8 unk602[0x2];
-    s32 unk604;
-};
-
 /**
  * @brief Hit an actor. While nobody is held, a hit actor that can act is held by the attack.
  * @param self Attack that hits.
@@ -36,12 +28,12 @@ struct Battle35A430Object
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_aqua_regia_attack(Battle35A430Object* self, void* origin, void* point, void* hit_actor)
+void hit_actor_with_aqua_regia_attack(BattleAquaRegiaAttack* self, void* origin, void* point, void* hit_actor)
 {
-    if (self->unk601 == 0 && !battle_actor_is_down((BattleActor*)hit_actor) && !is_out_of_battle((const BattleObjectB84*)hit_actor) &&
+    if (self->phase == 0 && !battle_actor_is_down((BattleActor*)hit_actor) && !is_out_of_battle((const BattleObjectB84*)hit_actor) &&
         is_actor_invincible((BattleActor*)hit_actor) == 0 && !get_actor_disable_flags((BattleActor*)hit_actor))
     {
-        self->unk604 = (s32)hit_actor;
+        self->held_actor = (void*)((s32)hit_actor);
     }
 
     apply_attack_window_hit((Battle3C7E70Object3*)self, origin, point, hit_actor);
@@ -270,7 +262,6 @@ void BattleAquaRegiaAttack::update()
 
         if (held_actor != 0)
         {
-
             if (battle_actor_is_down((BattleActor*)held_actor) || is_out_of_battle((const BattleObjectB84*)self->unk604) || g_battle->status->phase >= 5)
             {
                 self->unk604 = 0;
@@ -362,8 +353,6 @@ struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle35AB20Object3;
 struct Battle35AB20Object5;
-struct Battle35B060Object;
-
 extern u8 D_3E16C0[];
 
 class Battle35AB20Object
@@ -731,21 +720,11 @@ public:
     virtual float func_slot38(void* object0, s32 value1);
 };
 
-struct Battle35B060Object
-{
-    u8 unk00[0x5F6];
-    u8 unk5f6;
-    u8 unk5f7[0x9];
-    s8 unk600;
-    u8 unk601[0x3];
-    Battle2AAA10Object* unk604;
-};
-
 /** @brief Run skill 1: create the holding attack in front of the enemy and wait until it caught someone. */
 void BattleAquaRegiaActor::update_skill_1()
 {
     FieldVec4A position;
-    Battle35B060Object* attack;
+    BattleAquaRegiaAttack* attack;
     void* held_actor;
     bool has_caught;
 
@@ -768,17 +747,17 @@ void BattleAquaRegiaActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        attack = (Battle35B060Object*)this->attack.get();
+        attack = (BattleAquaRegiaAttack*)this->attack.get();
 
-        if (is_other_object(attack, 0) != 0 && attack->unk5f6 != 0)
+        if (is_other_object(attack, 0) != 0 && attack->has_hit != 0)
         {
-            held_actor = attack->unk604;
+            held_actor = (Battle2AAA10Object*)attack->held_actor;
 
             if (held_actor != 0 && !get_actor_disable_flags((BattleActor*)held_actor))
             {
-                func_002AAA10(attack->unk604);
+                func_002AAA10((Battle2AAA10Object*)attack->held_actor);
                 has_caught = 1;
-                attack->unk600 = 1;
+                attack->holds_actor = 1;
             }
             else
             {

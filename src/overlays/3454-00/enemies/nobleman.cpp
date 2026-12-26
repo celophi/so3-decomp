@@ -64,15 +64,7 @@ void BattleNoblemanActor::update_skill_2()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, money_effect.pool, money_effect.slot, money_effect.serial) == 0)
-            {
-                money_effect.slot = -1;
-                money_effect.serial = -1;
-                money_effect.pool = -1;
-                money_effect.object = 0;
-            }
-
-            BattleModelEffect* effect = money_effect.object;
+            BattleModelEffect* effect = money_effect.get();
 
             if (is_other_object(effect, 0) != 0)
             {
@@ -93,15 +85,7 @@ void BattleNoblemanActor::update_skill_2()
         action_step = step + 1;
         break;
     case 2:
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, money_effect.pool, money_effect.slot, money_effect.serial) == 0)
-        {
-            money_effect.slot = -1;
-            money_effect.serial = -1;
-            money_effect.pool = -1;
-            money_effect.object = 0;
-        }
-
-        if (is_other_object(money_effect.object, 0) != 0)
+        if (is_other_object(money_effect.get(), 0) != 0)
         {
             for (s32 i = 0; i < 5; i++)
             {
@@ -270,8 +254,8 @@ void BattleNoblemanActor::update_skill_1()
     {
     case 0:
         self->unk2fb0 =
-            (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E20, (Battle27BD10Object4*)self->unk60,
-                                                           (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
+            (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E20, (FieldVec4A*)self->unk60,
+                                                           (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
         battle_enemy_play_voice((BattleEnemyActor*)self, 0x162E);
         self->unk570++;
         break;
@@ -280,8 +264,8 @@ void BattleNoblemanActor::update_skill_1()
         {
             self->func_slot20(0xB9, 0.0f, 1, 0);
             self->unk2fb0 =
-                (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E30, (Battle27BD10Object4*)self->unk60,
-                                                               (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
+                (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E30, (FieldVec4A*)self->unk60,
+                                                               (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
             self->unk2fbc = 0.0f;
             self->unk570++;
             self->unk571 = 0;
@@ -316,8 +300,8 @@ void BattleNoblemanActor::update_skill_1()
             else
             {
                 self->unk2fb0 =
-                    (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E30, (Battle27BD10Object4*)self->unk60,
-                                                                   (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
+                    (Battle3203E0Object*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2E30, (FieldVec4A*)self->unk60,
+                                                                   (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2fa4, 0.0f);
                 self->unk571++;
             }
         }
@@ -366,14 +350,6 @@ void BattleNoblemanActor::update_attack()
     battle_enemy_update_action(this);
 }
 
-struct Battle320710Object
-{
-    u8 unk00[0x1A0];
-    s32 unk1a0;
-    u8 unk1a4[0x45];
-    s8 unk1e9;
-};
-
 /**
  * @brief Update the enemy and end the effect of skill 2 in time.
  *
@@ -386,21 +362,21 @@ void BattleNoblemanActor::update()
     {
         if (g_battle->status->pause_flags == 0 && g_battle->status->phase <= 8)
         {
-            Battle320710Object* target = (Battle320710Object*)money_effect.get();
+            BattleModelEffect* target = (BattleModelEffect*)money_effect.get();
 
             if (is_other_object(target, 0) != 0)
             {
                 if (money_effect_time <= 0.0f)
                 {
-                    target->unk1e9 = 1;
-                    target->unk1a0 = 0x3D124925;
+                    target->is_fading = 1;
+                    target->fade_rate = 0.035714287f;
                     money_effect.object = 0;
                 }
 
                 money_effect_time -= g_frame_ticks;
             }
 
-            if (this->state == 0xF && update_escape((Battle291410Object2*)this))
+            if (this->state == 0xF && update_escape((BattleActor*)this))
             {
                 LibCharacterRecord* record = this->record;
 

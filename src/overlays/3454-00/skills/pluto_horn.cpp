@@ -17,7 +17,7 @@
 class Battle2B2050Object;
 class BattleEffect;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;
@@ -129,7 +129,7 @@ public:
     virtual u8 func_slotC8();
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x194];
     u8 unk1f0[120];
     Battle2B2050Object* unk268;

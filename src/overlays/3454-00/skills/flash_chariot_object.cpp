@@ -22,40 +22,11 @@ class BattleActor;
 
 struct BattlePartSet;
 
-struct Battle2DC520Object3;
-
 float func_004CCBE0(void* object0, void* object1);
 
 struct Battle2DC520Object2
 {
     FieldVec4A unk00;
-};
-
-struct Battle2DC520Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4D1];
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
-    union
-    {
-    u8 unk542;
-    BattleFlagBits unk542_bits;
-    };
-    u8 unk543[0x79];
-    s32 unk5bc;
-    u8 unk5c0[0x4];
-    s32 unk5c4;
-    s32 unk5c8;
-    u8 unk5cc[0xCC];
-    float unk698;
-    u8 unk69c[0x98];
-    float unk734;
-    float unk738;
 };
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -75,12 +46,12 @@ struct Battle2DC520Object3
 void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, Battle2DC520Object2* point, void* hit_actor, s32 unused, s32 unused2,
                                   s32 unused3, s32 unused4)
 {
-    Battle2DC520Object3* attacker;
+    BattleActor* attacker;
     bool has_override;
     Battle2B2050Object* node;
     FieldVec4A position = point->unk00;
     u8 window = self->window_index;
-    attacker = (Battle2DC520Object3*)self->unk338;
+    attacker = (BattleActor*)self->unk338;
 
     switch (window)
     {
@@ -91,10 +62,10 @@ void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, 
         attacker->unk542_bits.overrides_silent_hit = enabled;
         attacker->unk542_bits.silent_hit = enabled;
         has_override = enabled;
-        attacker->unk734 = 30.0f;
-        attacker->unk738 = 50.0f;
-        attacker->unk5bc = 0x167;
-        attacker->unk5c4 = 0x20;
+        attacker->knockback_forward = 30.0f;
+        attacker->knockback_up = 50.0f;
+        attacker->hit_sound = 0x167;
+        attacker->knockback_resistance = (void*)0x20;
         attacker->unk5c8 = 0xFF;
         break;
     case 2:
@@ -103,10 +74,10 @@ void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, 
         attacker->unk542_bits.overrides_silent_hit = 1;
         attacker->unk542_bits.silent_hit = 1;
         has_override = 1;
-        attacker->unk734 = 70.0f;
-        attacker->unk738 = 10.0f;
-        attacker->unk5bc = 0x167;
-        attacker->unk5c4 = 0x20;
+        attacker->knockback_forward = 70.0f;
+        attacker->knockback_up = 10.0f;
+        attacker->hit_sound = 0x167;
+        attacker->knockback_resistance = (void*)0x20;
         attacker->unk5c8 = 0xFF;
         break;
     default:
@@ -126,9 +97,9 @@ void hit_actor_with_flash_chariot(BattleFlashChariotEffect* self, void* origin, 
         }
         else
         {
-            position = attacker->unk60;
+            position = attacker->position;
             position.x += 100.0f * self->direction.x;
-            position.y -= 0.5f * attacker->unk698;
+            position.y -= 0.5f * attacker->height;
             position.z += 100.0f * self->direction.z;
         }
 

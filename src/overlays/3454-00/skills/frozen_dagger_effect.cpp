@@ -8,7 +8,7 @@
 class Battle2B8150Object6;
 class Battle2B8480Object3;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct Battle2440D0Object3;
 struct Battle2B8150Object;
@@ -245,7 +245,7 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
                             if (sound_place != 0)
                             {
                                 sound_place->func_slot20(&dagger->unk470);
-                                self->unk7c[i] = resident_sound_play_at(g_sound, 0x1E2, (ResidentSoundEmitter*)sound_place, 0, 0, 0x7F, 0);
+                                self->unk7c[i] = resident_sound_play_at(g_sound, 0x1E2, (LibTransform*)sound_place, 0, 0, 0x7F, 0);
                                 self->unk6c[i] = sound_place;
                             }
                         }
@@ -275,7 +275,7 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
             if (sound_place2 != 0)
             {
                 sound_place2->func_slot20(&position);
-                self->unk7c[silent_index] = resident_sound_play_at(g_sound, 0x1E2, (ResidentSoundEmitter*)sound_place2, 0, 0, 0x7F, 0);
+                self->unk7c[silent_index] = resident_sound_play_at(g_sound, 0x1E2, (LibTransform*)sound_place2, 0, 0, 0x7F, 0);
                 self->unk6c[silent_index] = sound_place2;
             }
         }
@@ -767,7 +767,6 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
             if (copy != 0)
             {
-
                 if (dagger->func_slot54(battle_get_indexed_entry(self->unk30, 0), battle_get_indexed_entry(self->unk30, 1), copy, 1) & 0xFF)
                 {
                     s32 dagger_slot = battle_add_effect((Battle243E90Object3*)g_battle->app->effects, dagger, 1, 2);

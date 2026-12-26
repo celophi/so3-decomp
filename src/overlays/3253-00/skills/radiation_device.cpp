@@ -317,76 +317,75 @@ void BattleRadiationDeviceBit::update()
                     goal.z += 250.0f - 400.0f * battle_random_unit();
                     this->goal = goal;
                 }
-
-                goto block_67;
             }
-
-            if (!(formation_timer < formation_time))
+            else
             {
-                speed = 0.0f;
-
-                if (has_shot == 0)
+                if (!(formation_timer < formation_time))
                 {
-                    opponent_count = 0;
-                    has_shot = 1;
-                    shot_position = this->goal;
-                    position = shot_position;
-                    BattleActor* caster = (BattleActor*)unk338;
-                    side = get_side(caster) & 0xFF;
-                    characters = (BattleCharacterManager*)caster->owner;
-                    index = 0;
+                    speed = 0.0f;
 
-                    while (index < 0xB)
+                    if (has_shot == 0)
                     {
-                        actor = characters->actors[index];
+                        opponent_count = 0;
+                        has_shot = 1;
+                        shot_position = this->goal;
+                        position = shot_position;
+                        BattleActor* caster = (BattleActor*)unk338;
+                        side = get_side(caster) & 0xFF;
+                        characters = (BattleCharacterManager*)caster->owner;
+                        index = 0;
 
-                        if (actor != 0 && (side & 0xFF) != (get_side(actor) & 0xFF) && !battle_actor_is_down(actor) &&
-                            !is_out_of_battle((const BattleObjectB84*)actor))
+                        while (index < 0xB)
                         {
-                            opponents[opponent_count] = index;
-                            opponent_count++;
+                            actor = characters->actors[index];
+
+                            if (actor != 0 && (side & 0xFF) != (get_side(actor) & 0xFF) && !battle_actor_is_down(actor) &&
+                                !is_out_of_battle((const BattleObjectB84*)actor))
+                            {
+                                opponents[opponent_count] = index;
+                                opponent_count++;
+                            }
+
+                            index++;
                         }
 
-                        index++;
-                    }
-
-                    if (opponent_count > 0)
-                    {
-                        float random = battle_random_unit();
-                        s32 choice = opponent_count * random;
-
-                        if (choice >= opponent_count)
+                        if (opponent_count > 0)
                         {
-                            choice = opponent_count - 1;
-                        }
+                            float random = battle_random_unit();
+                            s32 choice = opponent_count * random;
 
-                        chosen_actor = characters->actors[opponents[choice]];
-                        const FieldVec4A* actor_position = &chosen_actor->position;
-                        actor_center = *actor_position;
-                        actor_center.y -= 0.5f * get_height(chosen_actor);
-                        vu0_difference_xyz_vf1(&shot_direction, &shot_position, &actor_center);
-                        func_004EA000(&shot_direction);
-                        this->direction = shot_direction;
-                        clear_vector((LibVector4*)&shot_angles);
-                        func_004E9850(&shot_angles, &shot_direction, 0.0f);
-                        func_004E8EE0(&rotation, &shot_angles);
-                        shoot_radiation_bit_laser(this, chosen_actor);
+                            if (choice >= opponent_count)
+                            {
+                                choice = opponent_count - 1;
+                            }
+
+                            chosen_actor = characters->actors[opponents[choice]];
+                            const FieldVec4A* actor_position = &chosen_actor->position;
+                            actor_center = *actor_position;
+                            actor_center.y -= 0.5f * get_height(chosen_actor);
+                            vu0_difference_xyz_vf1(&shot_direction, &shot_position, &actor_center);
+                            func_004EA000(&shot_direction);
+                            this->direction = shot_direction;
+                            clear_vector((LibVector4*)&shot_angles);
+                            func_004E9850(&shot_angles, &shot_direction, 0.0f);
+                            func_004E8EE0(&rotation, &shot_angles);
+                            shoot_radiation_bit_laser(this, chosen_actor);
+                        }
+                    }
+
+                    if (!(formation_timer < 14.0f + formation_time))
+                    {
+                        is_shot_done = 1;
+                        return;
                     }
                 }
-
-                if (!(formation_timer < 14.0f + formation_time))
+                else
                 {
-                    is_shot_done = 1;
-                    return;
+                    speed = 25.0f * g_frame_ticks;
                 }
 
-                goto block_66;
+                formation_timer += g_frame_ticks;
             }
-
-            speed = 25.0f * g_frame_ticks;
-        block_66:
-            formation_timer += g_frame_ticks;
-        block_67:
 
             if (has_shot == 0 || is_shot_done != 0)
             {
@@ -394,7 +393,7 @@ void BattleRadiationDeviceBit::update()
 
                 if (is_in_formation == 0 || is_shot_done != 0)
                 {
-                    turn_direction_toward(&position, &goal, (Battle3ADD30Object*)&direction, 0.1134464f, 0);
+                    turn_direction_toward(&position, &goal, (FieldVec4A*)&direction, 0.1134464f, 0);
                     this->direction = direction;
                     clear_vector((LibVector4*)&angles);
                     func_004E9850(&angles, &direction, 0.0f);

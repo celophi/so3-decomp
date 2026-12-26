@@ -20,7 +20,6 @@ class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -86,7 +85,7 @@ public:
     virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
 
     u8 unk04[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     FieldVec4A unk70;
     u8 unk80[0x50];
@@ -158,11 +157,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle34FBC0Object7
-{
-    FieldVec4A unk00;
-};
-
 struct Battle34FBC0Object8
 {
     FieldVec4A unk00;
@@ -182,9 +176,8 @@ struct Battle34FBC0Object6
  * @param direction Direction to fly in.
  * @param range Distance it flies.
  */
-void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record, Battle34FBC0Object7* position, Battle34FBC0Object8* direction, float range)
+void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record, FieldVec4A* position, Battle34FBC0Object8* direction, float range)
 {
-
     FieldVec4A start_scale;
     FieldVec4A scale_step;
     Battle34FBC0Object* new_wave = (Battle34FBC0Object*)new (347, D_3E7A78) BattleSoundWave;
@@ -204,7 +197,7 @@ void shoot_bat_sound_wave(Battle34FBC0Object5* self, Battle34FBC0Object6* record
         wave->unkd8 = 1;
         wave->unkdc = range;
         init_flight_homing((FlightHoming*)&wave->unk220, 0, 0, 0.0f);
-        wave->unk60 = position->unk00;
+        wave->unk60 = (*position);
         void* records = self->unkcc0;
         wave->unkf0 = direction->unk00;
         wave->unk1e2 = 0;
@@ -361,7 +354,7 @@ void BattleBatActor::update_skill_1()
             start.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
             func_004E7600(&rotation, &direction);
-            shoot_bat_sound_wave((Battle34FBC0Object5*)this, (Battle34FBC0Object6*)D_3E54C0, (Battle34FBC0Object7*)&start, &direction, 500.0f);
+            shoot_bat_sound_wave((Battle34FBC0Object5*)this, (Battle34FBC0Object6*)D_3E54C0, (FieldVec4A*)&start, &direction, 500.0f);
         }
 
         break;
@@ -381,7 +374,7 @@ struct Battle350230Object5
     s32 unka8;
     u8 unkac[0x144];
     u8 unk1f0[156];
-    ResidentSoundEmitter* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x2DA];
     u8 unk561;
     u8 unk562[0xE];
@@ -541,16 +534,8 @@ void BattleBatActor::update_attack()
 {
     u8 action = this->action;
 
-    if (action != 0)
+    if (action == 0 || action == 6)
     {
-        if (action == 6)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         update_bat_dive((Battle350230Object5*)this, 0x20D, 0x7F, 1);
     }
 

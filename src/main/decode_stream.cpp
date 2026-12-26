@@ -438,7 +438,6 @@ extern "C" s32 resident_decode_lz_bytes_step(ResidentDecodeObject* decoder, Resi
 
             if (distance > 18)
             {
-
                 switch (length)
                 {
                     case 0:

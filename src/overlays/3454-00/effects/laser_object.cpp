@@ -79,7 +79,6 @@ class LibImageModel;
 
 struct FieldArgumentStore12;
 
-class Battle3A4B50Object2;
 struct Battle3A4D40Object3;
 struct Battle3A4D40Object4;
 struct Battle3A4D40Object9;
@@ -508,7 +507,7 @@ BattleLaserModel::~BattleLaserModel()
 struct Battle3A4B50Object3
 {
     s32 unk00;
-    Battle3A4B50Object2* unk04;
+    LibListSentinel* unk04;
     u8 unk08[0x4];
     s32 unk0c;
 };
@@ -524,12 +523,6 @@ public:
     virtual void func_slot08();
 
     virtual void func_slot0C();
-};
-
-class Battle3A4B50Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
 };
 
 /**
@@ -552,12 +545,9 @@ void* func_003A4B50(Battle3A4B50Object3* self, s16 flags)
             ((Battle3A4B50Object*)(self->unk00 + 0xAF0))->func_slot0C();
         }
 
-        Battle3A4B50Object2* grid = self->unk04;
+        LibListSentinel* grid = self->unk04;
 
-        if (grid != 0)
-        {
-            grid->func_slot08(1);
-        }
+        delete grid;
 
         self->unk04 = 0;
         FlushCache(0);
@@ -604,32 +594,20 @@ struct Battle3A4C40Object2
     u8 unk39[0x87];
 };
 
-struct Battle3A4C40Object3
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    s32 unk10;
-    Battle3A4C40Object2* unk14;
-    u8 unk18[0x2C];
-    s32 unk44;
-    u8 unk48[0x20];
-    float unk68;
-};
-
 /**
  * @brief Fill in the width of every vertex of a batch of laser trails.
  * @param self Grid to read.
  * @param limit Largest number of vertices to fill.
  * @param vertex Vertices to fill.
  */
-void fill_laser_widths(Battle3A4C40Object3* self, s32 limit, Battle3A4C40Object* vertex)
+void fill_laser_widths(BattleLaserGrid* self, s32 limit, Battle3A4C40Object* vertex)
 {
     s32 vertices_per_cell = self->unk10;
     float width = self->unk68;
     s32 cell_index = self->unk44;
     s32 cell_count = self->unk0c;
     s32 vertex_count = 0;
-    Battle3A4C40Object2* cell = &self->unk14[cell_index];
+    Battle3A4C40Object2* cell = &((Battle3A4C40Object2*)self->unk14)[cell_index];
 
     while (vertex_count < limit && cell_index < cell_count)
     {
@@ -870,28 +848,6 @@ struct Battle3A4FF0Trail
     u8 unkb2[0xE];
 };
 
-struct Battle3A4FF0Object
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-    s32 unk10;
-    Battle3A4FF0Trail* unk14;
-    u8 unk18[0x4];
-    Battle3A4FF0Bits* unk1c;
-    Battle3A4FF0Segment* unk20;
-    u8 unk24[0x20];
-    s32 unk44;
-    u8 unk48[0xC];
-    float unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    s32 unk64;
-    u8 unk68[0x4];
-    float unk6c;
-    float unk70;
-};
-
 /**
  * @brief Check a bit of a set.
  * @param bits The set.
@@ -909,7 +865,7 @@ static inline bool has_bit(const Battle3A4FF0Bits* bits, u32 index)
  * @param self The trail effect.
  * @return Number of frames, or 0 in the other modes.
  */
-static inline float step_of(const Battle3A4FF0Object* self)
+static inline float step_of(const BattleLaserGrid* self)
 {
     if (self->unk64 == 2)
     {
@@ -995,7 +951,7 @@ static inline FieldVec4A& trail_axis(Battle3A4FF0Trail* trail)
  */
 void BattleLaserGridRoot::func_slot0C()
 {
-    Battle3A4FF0Object* self = (Battle3A4FF0Object*)this;
+    BattleLaserGrid* self = (BattleLaserGrid*)this;
     s32 i = 0;
     self->unk44 = i;
     float max_distance = self->unk5c;
@@ -1017,14 +973,14 @@ void BattleLaserGridRoot::func_slot0C()
     float alpha_speed = self->unk54;
     float alpha_acceleration = self->unk58;
     float turn_speed = self->unk70;
-    Battle3A4FF0Trail* trail = &self->unk14[i];
+    Battle3A4FF0Trail* trail = &((Battle3A4FF0Trail*)self->unk14)[i];
 
     for (; i < cell_count; i++, trail++)
     {
-        if (has_bit(self->unk1c, i))
+        if (has_bit((Battle3A4FF0Bits*)self->unk1c, i))
         {
             trail->unk38 = 1;
-            Battle3A4FF0Segment* points = &self->unk20[i * points_per_trail];
+            Battle3A4FF0Segment* points = &((Battle3A4FF0Segment*)self->unk20)[i * points_per_trail];
 
             if (!trail->unkb1)
             {
@@ -1354,23 +1310,13 @@ struct Battle3A5C30Object5
     }
 };
 
-struct Battle3A5C30Object3
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3A5C30Object4
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Emit one laser trail that starts at a position and turns toward a goal.
  * @param self Laser model that emits.
  * @param position Where the trail starts.
  * @param goal Place the trail turns to.
  */
-void emit_laser_trail(Battle3A5C30Object2* self, Battle3A5C30Object3* position, Battle3A5C30Object4* goal)
+void emit_laser_trail(Battle3A5C30Object2* self, FieldVec4A* position, FieldVec4A* goal)
 {
     Battle3A5C30Object5* trail;
     s32 cell_value;
@@ -1400,8 +1346,8 @@ void emit_laser_trail(Battle3A5C30Object2* self, Battle3A5C30Object3* position, 
             }
 
             trail->unk70 = direction;
-            trail->unk80 = position->unk00;
-            trail->unk90 = goal->unk00;
+            trail->unk80 = (*position);
+            trail->unk90 = (*goal);
             trail->set_unka0(self->unkb54, self->unkb58);
             trail->unk20 = self->unkb30;
             trail->unkb1 = 0;

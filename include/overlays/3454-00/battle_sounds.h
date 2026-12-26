@@ -12,7 +12,7 @@
  * @param pitch Pitch offset.
  * @return Slot identifier of the sound.
  */
-inline s32 play_emitter_sound(ResidentSoundEmitter* emitter, s32 number, s32 volume, s32 pitch)
+inline s32 play_emitter_sound(LibTransform* emitter, s32 number, s32 volume, s32 pitch)
 {
     return resident_sound_play_at(g_sound, number, emitter, 0, 0, volume, pitch);
 }

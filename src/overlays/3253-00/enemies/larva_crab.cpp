@@ -22,7 +22,6 @@ class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -148,16 +147,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle320AB0Object5
-{
-    FieldVec4A unk00;
-};
-
-struct Battle320AB0Object6
-{
-    FieldVec4A unk00;
-};
-
 struct Battle320AB0Object7
 {
     FieldVec4A unk00;
@@ -203,7 +192,7 @@ struct Battle320AB0Object8
  * @return The shot, or null if it could not be made.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* files, Battle320AB0Object5* position, Battle320AB0Object6* rotation,
+void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation,
                             Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration)
 {
     s32 shape_data;
@@ -224,11 +213,11 @@ void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* fil
         shot2->unk4f5 = 1;
         shot2->unk39a = 1;
         set_flight_homing((Battle3C9A30Object*)&shot2->unk460, 0, 0, 0.0f);
-        shot2->unk60 = position->unk00;
+        shot2->unk60 = (*position);
 
         if (rotation != 0)
         {
-            shot2->unk90 = rotation->unk00;
+            shot2->unk90 = (*rotation);
         }
 
         shot2->unk460 = velocity->unk00;
@@ -307,28 +296,12 @@ void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* fil
     return shot2;
 }
 
-struct Battle320DA0Object4
-{
-    u8 unk00[0x5C];
-    ResidentSoundEmitter* unk5c;
-    u8 unk60[0x3F0];
-    u8 unk450[1];
-};
-
 struct Battle320DA0Object10
 {
     s32 unk00;
     s32 unk04;
     s32 unk08;
     float unk0c;
-};
-
-struct Battle320DA0Object7
-{
-    u8 unk00[0x5C];
-    ResidentSoundEmitter* unk5c;
-    u8 unk60[0x3F0];
-    u8 unk450[1];
 };
 
 struct Battle320DA0Object11
@@ -364,7 +337,7 @@ void BattleLarvaCrabActor::update_skill_2()
     {
     case 0:
         skill_effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E68A8, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E68A8, (FieldVec4A*)&position, (FieldVec4A*)&rotation,
                                                      (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
 
         BattleEffect* effect = skill_effect.get();
@@ -411,9 +384,9 @@ void BattleLarvaCrabActor::update_skill_2()
                 joint_position.y = control_joint4->transform.m[1][3];
                 joint_position.z = control_joint4->transform.m[2][3];
                 joint_position.w = 1.0f;
-                Battle320DA0Object4* target = (Battle320DA0Object4*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E68C0,
-                                                                                               1000.0f, (Battle27B490Object7*)&joint_position,
-                                                                                               (Battle27B490Object8*)&rotation, (const FieldVec4A*)D_3E68F0, 0);
+                BattleLarvaCrabShot* target = (BattleLarvaCrabShot*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E68C0,
+                                                                                               1000.0f, (FieldVec4A*)&joint_position,
+                                                                                               (FieldVec4A*)&rotation, (const FieldVec4A*)D_3E68F0, 0);
 
                 if (target != 0)
                 {
@@ -421,8 +394,8 @@ void BattleLarvaCrabActor::update_skill_2()
                     homing.unk04 = 0x3B2B92A6;
                     homing.unk08 = 0x3E32B8C2;
                     homing.unk0c = 1.0f;
-                    set_flight_homing_speeds((Battle3C9A30Object*)target->unk450, 2, (const FieldVec4A*)&homing, 60.0f);
-                    resident_sound_play_at(g_sound, 0x1D6, target->unk5c, 0, 0, 0x7F, -0x3E8);
+                    set_flight_homing_speeds((Battle3C9A30Object*)target->unk460, 2, (const FieldVec4A*)&homing, 60.0f);
+                    resident_sound_play_at(g_sound, 0x1D6, target->sound_emitter, 0, 0, 0x7F, -0x3E8);
                 }
 
                 action_counter3 = 1;
@@ -471,9 +444,9 @@ void BattleLarvaCrabActor::update_skill_2()
                 joint_position2.y = joint->transform.m[1][3];
                 joint_position2.z = joint->transform.m[2][3];
                 joint_position2.w = 1.0f;
-                Battle320DA0Object7* flight = (Battle320DA0Object7*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E68C0,
-                                                                                               1000.0f, (Battle27B490Object7*)&joint_position2,
-                                                                                               (Battle27B490Object8*)&rotation, (const FieldVec4A*)D_3E68F0, 0);
+                BattleLarvaCrabShot* flight = (BattleLarvaCrabShot*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E68C0,
+                                                                                               1000.0f, (FieldVec4A*)&joint_position2,
+                                                                                               (FieldVec4A*)&rotation, (const FieldVec4A*)D_3E68F0, 0);
 
                 if (flight != 0)
                 {
@@ -481,8 +454,8 @@ void BattleLarvaCrabActor::update_skill_2()
                     homing2.unk04 = 0x3B2B92A6;
                     homing2.unk08 = 0x3E32B8C2;
                     homing2.unk0c = 1.0f;
-                    set_flight_homing_speeds((Battle3C9A30Object*)flight->unk450, 2, (const FieldVec4A*)&homing2, 60.0f);
-                    resident_sound_play_at(g_sound, 0x1D6, flight->unk5c, 0, 0, 0x7F, -0x3E8);
+                    set_flight_homing_speeds((Battle3C9A30Object*)flight->unk460, 2, (const FieldVec4A*)&homing2, 60.0f);
+                    resident_sound_play_at(g_sound, 0x1D6, flight->sound_emitter, 0, 0, 0x7F, -0x3E8);
                 }
 
                 action_counter3 = 1;
@@ -700,8 +673,8 @@ void BattleLarvaCrabActor::update_skill_1()
             self->unk2f9c = 0;
             self->unk2fa0 = 0;
             self->unk2fa4 = 0;
-            self->unk2fb4 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E6878, (Battle27BD10Object4*)self->get_unk60(),
-                                                           (Battle27BD10Object5*)self->get_unk90(), self->unk50, (Battle27BD10Object6*)self->unk2fa8, 0.0f);
+            self->unk2fb4 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E6878, (FieldVec4A*)self->get_unk60(),
+                                                           (FieldVec4A*)self->get_unk90(), self->unk50, (Battle27BD10Object6*)self->unk2fa8, 0.0f);
             self->unk570++;
         }
 
@@ -730,9 +703,9 @@ void BattleLarvaCrabActor::update_skill_1()
             joint_position.w = 1.0f;
             joint_position.y =
                 ee_min(joint_position.y, ((Battle321480Object8*)battle->app->stage_holder->stage)->func_slot38((s32)&joint_position, 0) - 150.0f);
-            shoot_larva_crab_shot((BattleLarvaCrabActor*)self, (Battle320AB0Object4*)D_3E6890, (Battle320AB0Object5*)&joint_position,
-                                  (Battle320AB0Object6*)self->get_unk90(), (Battle320AB0Object7*)D_3E68E0, 0, 1000.0f);
-            resident_sound_play_at(g_sound, 0x1D3, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x7F, -0x1388);
+            shoot_larva_crab_shot((BattleLarvaCrabActor*)self, (Battle320AB0Object4*)D_3E6890, (FieldVec4A*)&joint_position,
+                                  (FieldVec4A*)self->get_unk90(), (Battle320AB0Object7*)D_3E68E0, 0, 1000.0f);
+            resident_sound_play_at(g_sound, 0x1D3, (LibTransform*)self->unk58, 0, 0, 0x7F, -0x1388);
             self->unk570++;
         }
 
@@ -761,7 +734,7 @@ void BattleLarvaCrabActor::update_skill_1()
             self->unk571++;
             vu0_dot_matrix_rows((void*)(self->unk58 + 0x90), offset, self->unka0);
             self->unk530 = 0;
-            resident_sound_play_at(g_sound, 0x1D6, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x7F, -0x1388);
+            resident_sound_play_at(g_sound, 0x1D6, (LibTransform*)self->unk58, 0, 0, 0x7F, -0x1388);
         }
 
         break;

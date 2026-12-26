@@ -40,8 +40,6 @@ struct Battle2584D0Object3;
 struct Battle258A30Object3;
 struct Battle258B00Object2;
 class Battle273350Object2;
-struct Battle28EC90Object2;
-
 extern Battle1E5920Object* D_1B64F8;
 extern u8 D_3DC210[];
 extern u16 D_3DC220[];

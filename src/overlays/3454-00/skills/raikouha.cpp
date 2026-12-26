@@ -21,20 +21,11 @@
 #include "overlays/3454-00/skills/nel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2CC190Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x104];
-    BattleActor* unk174;
-    void* unk178;
-};
-
 /**
  * @brief Let the lightning look for its next target: a random other opponent within 750 units, or else the nearest one.
  * @param self Lightning effect.
  */
-void find_next_raikouha_target(Battle2CC190Object5* self)
+void find_next_raikouha_target(BattleRaikouhaEffect* self)
 {
     FieldVec4A center;
     BattleActor* near_actors[11];
@@ -43,10 +34,10 @@ void find_next_raikouha_target(Battle2CC190Object5* self)
     if (g_battle->status->phase <= 5)
     {
         s32 near_count = 0;
-        center = self->unk60;
+        center = self->position;
         float nearest_distance = 500000.0f;
-        BattleActor* nearest = self->unk174;
-        s32 side = battle_get_side(nearest, self->unk178) & 0xFF;
+        BattleActor* nearest = (BattleActor*)self->target;
+        s32 side = battle_get_side(nearest, self->unk338) & 0xFF;
         BattleCharacterManager* characters = g_battle->app->characters;
         s32 index = 0;
 
@@ -54,7 +45,7 @@ void find_next_raikouha_target(Battle2CC190Object5* self)
         {
             BattleActor* actor = characters->actors[index];
 
-            if (actor != 0 && actor != self->unk174 && (side & 0xFF) == (battle_get_side(actor, self->unk178) & 0xFF) && !battle_actor_is_down(actor) &&
+            if (actor != 0 && actor != (BattleActor*)self->target && (side & 0xFF) == (battle_get_side(actor, self->unk338) & 0xFF) && !battle_actor_is_down(actor) &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 actor_center = actor->position;
@@ -79,11 +70,11 @@ void find_next_raikouha_target(Battle2CC190Object5* self)
 
         if (near_count > 0)
         {
-            self->unk174 = near_actors[func_0010CF80() % near_count];
+            self->target = (near_actors[func_0010CF80() % near_count]);
             return;
         }
 
-        self->unk174 = nearest;
+        self->target = nearest;
     }
 }
 
@@ -102,7 +93,7 @@ void hit_actor_with_raikouha(BattleRaikouhaEffect* self, s32 origin, void* conta
 
     if (actor == (s32)self->target)
     {
-        find_next_raikouha_target((Battle2CC190Object5*)self);
+        find_next_raikouha_target(self);
     }
 }
 
@@ -149,7 +140,7 @@ void BattleRaikouhaEffect::update()
 
             if (battle_actor_is_down((BattleActor*)target_actor) || is_out_of_battle((const BattleObjectB84*)target_actor))
             {
-                find_next_raikouha_target((Battle2CC190Object5*)this);
+                find_next_raikouha_target((BattleRaikouhaEffect*)this);
             }
         }
         else
@@ -177,7 +168,7 @@ void cancel_raikouha(BattleNelActor* self)
 {
     if (g_battle->status->phase <= 5 && self->unk2f40 < 0.0f)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+        BattleEffect* effect = self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -185,14 +176,11 @@ void cancel_raikouha(BattleNelActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
 
         self->ability_active = 0;
@@ -590,7 +578,7 @@ void update_raikouha_skill(s32 actor)
                 homing.unk04 = 0x40060A92;
                 homing.unk08 = 10.0f;
                 homing.unk0c = 0;
-                set_flight_homing((Battle3C9A30Object*)&effect->unk220, 3, (Battle3C9A30Object2*)&homing, self->unk2f50);
+                set_flight_homing((Battle3C9A30Object*)&effect->unk220, 3, (FieldVec4A*)&homing, self->unk2f50);
                 void* flight_data = &self->unkda4[find_ability_slot((BattlePlayerActor*)self, (s32)self->unkcdf)];
                 s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)1);
                 s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)2) - shape_source);

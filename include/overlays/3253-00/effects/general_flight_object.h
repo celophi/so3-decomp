@@ -9,13 +9,13 @@ struct Battle3C8990Object;
 struct Battle3C8990Object2;
 struct Battle3C8A10Object6;
 struct Battle3C92E0Object;
-struct Battle3C92E0Object2;
+class FieldVec4A;
 struct Battle3C9360Object6;
 struct Battle3C9A30Object;
-struct Battle3C9A30Object2;
+class FieldVec4A;
 class Battle3C9A70Object;
-struct Battle3C9A70Object2;
-struct Battle3C9A70Object3;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle3C9DF0Object;
 class BattleGeneralFlight;
 class BattleGeneralFlightModel;
@@ -82,7 +82,7 @@ void count_model_flight_miss(BattleGeneralFlightModel* self);
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, Battle3C92E0Object2* point, void* hit_actor);
+void hit_actor_with_model_flight(Battle3C92E0Object* self, s32 origin, FieldVec4A* point, void* hit_actor);
 
 /**
  * @brief End the flight. The body moves out of sight, and its trail and particles fade on their own.
@@ -111,11 +111,6 @@ struct Battle3C9A30Object
     s8 unk93;
 };
 
-struct Battle3C9A30Object2
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Choose how the flight turns toward its goal.
  * @param self Flight to work on.
@@ -123,13 +118,13 @@ struct Battle3C9A30Object2
  * @param settings Turn speeds of the mode, or null to keep them.
  * @param duration Time after which the flight stops turning, or zero for no limit.
  */
-static inline void set_flight_homing(Battle3C9A30Object* self, s32 mode, Battle3C9A30Object2* settings, float duration)
+static inline void set_flight_homing(Battle3C9A30Object* self, s32 mode, FieldVec4A* settings, float duration)
 {
     self->unk60 = mode;
 
     if (settings != 0)
     {
-        self->unk50 = settings->unk00;
+        self->unk50 = (*settings);
     }
 
     self->unk78 = duration;
@@ -172,7 +167,7 @@ static inline void set_flight_homing_speeds(Battle3C9A30Object* self, s32 mode, 
  * @param goal Point it flies to.
  * @param direction Direction, updated.
  */
-void move_flight(Battle3C9A70Object* self, Battle3C9A70Object2* position, void* goal, Battle3C9A70Object3* direction);
+void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, FieldVec4A* direction);
 
 void* func_003C53C0(Battle3C9DF0Object* self);
 

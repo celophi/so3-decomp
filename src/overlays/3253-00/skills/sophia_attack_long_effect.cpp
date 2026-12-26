@@ -34,7 +34,7 @@ void BattleSophiaPachinkoShot::update()
 
                 if (ring != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)ring, 0x1B, 10);
+                    set_shared_texture((BattleBufferedModel*)ring, 0x1B, 10);
                     ring->facing = direction;
                     FieldVec4A ring_position = position;
                     ring->set_translation_vector((const LibVector4*)&ring_position);
@@ -242,7 +242,7 @@ void BattleSophiaPachinkoCharge::update()
                 target_position.y = body_node->unkac;
                 target_position.z = body_node->unkbc;
                 target_position.w = 1.0f;
-                turn_direction_toward(&shot_position, &target_position, (Battle3ADD30Object*)&shot_direction, turn_limit, 0);
+                turn_direction_toward(&shot_position, &target_position, (FieldVec4A*)&shot_direction, turn_limit, 0);
                 shot->direction = shot_direction;
                 shot->takes_rotation_direction = 0;
                 FieldVec4A speed;

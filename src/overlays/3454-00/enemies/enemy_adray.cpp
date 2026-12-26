@@ -47,7 +47,6 @@ class Battle2FABD0Object7;
 struct Battle2FB0C0Object;
 struct Battle2FB560Object2;
 struct Battle3ACC50Object;
-struct Battle3ACC50Object2;
 struct Battle3B4160Object;
 struct Battle3B4160Object2;
 struct Battle3C80E0Object2;
@@ -708,7 +707,7 @@ u8 hit_enemies_near_enemy_adray(BattleEnemyAdrayActor* self, FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, self) & 0xFF) && !battle_actor_is_down(actor) &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (Battle3ACC50Object2*)actor, 120.0f) != 0)
+                battle_point_near_actor((Battle3ACC50Object*)point, actor, 120.0f) != 0)
             {
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -1507,7 +1506,7 @@ void update_enemy_adray_far_heavy_attack(Battle2FABD0Object6* self)
                 s32 index = self->unk561;
                 flight2->unk358 = 1;
                 flight2->unk35c = index;
-                set_flight_homing((Battle3C9A30Object*)&flight2->unk460, (s32)0, (Battle3C9A30Object2*)0, (float)0.0f);
+                set_flight_homing((Battle3C9A30Object*)&flight2->unk460, (s32)0, (FieldVec4A*)0, (float)0.0f);
                 clear_vector((LibVector4*)&flight_speed);
                 flight2->unk460 = flight_speed;
                 flight2->unk298 = 1;
@@ -1973,22 +1972,8 @@ void BattleEnemyAdrayActor::on_state_change(u8 new_state, u8 previous_state)
 {
     u8 action = this->action;
 
-    if (action >= 0x12)
+    if (action >= 0x12 && ((u32)(new_state - 6) <= 1 || new_state == 0x10))
     {
-        s32 new_state2 = new_state;
-
-        if ((u32)(new_state2 - 6) > 1)
-        {
-            if (new_state2 == 0x10)
-            {
-                goto block_4;
-            }
-
-            goto block_11;
-        }
-
-    block_4:
-
         switch (action)
         {
         case 0x12:
@@ -2001,8 +1986,6 @@ void BattleEnemyAdrayActor::on_state_change(u8 new_state, u8 previous_state)
     }
     else
     {
-    block_11:
-
         if (previous_state == 5 && g_battle->status->phase <= 5)
         {
             attack_charge_effect.release(0.06666667f);
@@ -2041,10 +2024,7 @@ BattleEnemyAdrayActor::BattleEnemyAdrayActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
     attack_charge_effect.object = 0;
     attack_flight.object = 0;
     titan_fist_attack.object = 0;

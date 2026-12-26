@@ -29,7 +29,7 @@ extern const char D_3E80E0[];
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattleIndexedDataBlock;
@@ -205,7 +205,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             velocity.y = 0.0f;
             velocity.z *= 50.0f;
             velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&velocity, 0, 1);
             create_enemy_albel_dash_effect(this);
 
             if (dash_effect.object == 0)
@@ -237,7 +237,7 @@ void BattleEnemyAlbelActor::update_skill_2()
                 end_velocity.y = 0.0f;
                 end_velocity.z *= 25.0f;
                 end_velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&end_velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&end_velocity, 0, 1);
             }
         }
         else
@@ -247,7 +247,7 @@ void BattleEnemyAlbelActor::update_skill_2()
             dash_velocity.y = 0.0f;
             dash_velocity.z *= 50.0f;
             dash_velocity.w = 1.0f;
-            knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&dash_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&dash_velocity, 0, 1);
         }
 
         break;
@@ -366,7 +366,7 @@ void BattleEnemyAlbelActor::update_skill_1()
                 shot->attack_index = action;
                 shot->position = start;
                 func_004E7600(&rotation, &direction);
-                turn_direction_by_yaw_pitch(&start, &this->target->position, (Battle3AE190Object*)&direction, 0.05235988f, 0.0f);
+                turn_direction_by_yaw_pitch(&start, &this->target->position, (FieldVec4A*)&direction, 0.05235988f, 0.0f);
                 shot->direction = direction;
                 shot->takes_rotation_direction = 0;
                 clear_vector((LibVector4*)&angles);
@@ -449,14 +449,14 @@ s32 update_enemy_albel_side_step(BattleEnemyAlbelActor* self)
         }
 
         s32 emitter = (s32)self->sound_emitter;
-        resident_sound_play_at(g_sound, 0x11C, (ResidentSoundEmitter*)emitter, 0, 0, 0x68, 0x5DC);
+        resident_sound_play_at(g_sound, 0x11C, (LibTransform*)emitter, 0, 0, 0x68, 0x5DC);
         self->action_step++;
     case 1:
         get_motion_marker(&self->part_set, &marker);
 
         if (!(marker < 1.0f))
         {
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&self->dodge_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&self->dodge_velocity, 0, 1);
             set_fall_motion_speed(self);
             self->motion_speed = self->reaction_motion_speed;
             self->action_step++;
@@ -886,7 +886,7 @@ u8 update_enemy_albel_double_attack(BattleEnemyAlbelActor* self)
                 velocity.x *= 10.0f;
                 velocity.y = -5.0f;
                 velocity.z *= 10.0f;
-                knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
                 return 1;
             }
 
@@ -1039,7 +1039,7 @@ void BattleEnemyAlbelActor::update_attack()
                 velocity.y = -22.0f;
                 velocity.z *= 16.0f;
                 velocity.w = 1.0f;
-                knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)this, (FieldVec4A*)&velocity, 0, 1);
             }
 
             break;

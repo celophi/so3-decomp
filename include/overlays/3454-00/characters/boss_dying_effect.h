@@ -6,9 +6,9 @@
 #include "overlays/3454-00/battle_item_effects.h"
 
 struct Battle26E1D0Object2;
-struct Battle26E1D0Object3;
+class FieldVec4A;
 struct Battle26E380Object2;
-struct Battle26E450Object5;
+class BattleActor;
 struct Battle26E450Object6;
 struct Battle26FA20Object;
 class BattleActor;
@@ -67,7 +67,7 @@ public:
  * @param self Lists of the model's emitters and eyes.
  * @param model_scale New scale.
  */
-void scale_dying_model(Battle26E1D0Object2* self, Battle26E1D0Object3* model_scale);
+void scale_dying_model(Battle26E1D0Object2* self, FieldVec4A* model_scale);
 
 /**
  * @brief List the particle emitters of a dying boss.
@@ -82,7 +82,7 @@ s32 collect_model_emitters(Battle26E380Object2* self);
  * @param actor Dying boss.
  * @return 1 on success, 0 without memory.
  */
-s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor);
+s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor);
 
 /**
  * @brief Choose the dying effect for a boss by its enemy kind, or by its radius.

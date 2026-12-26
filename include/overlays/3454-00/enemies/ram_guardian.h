@@ -6,9 +6,9 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle3250E0Object4;
-struct Battle3250E0Object5;
+class FieldVec4A;
 struct Battle325660Object3;
-struct Battle325660Object4;
+class FieldVec4A;
 struct Battle325660Object5;
 struct Battle325660Object6;
 class BattleEffect;
@@ -51,7 +51,7 @@ public:
  * @param center Center of the blast.
  * @param radius Radius of the blast.
  */
-void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, Battle3250E0Object5* center, float radius);
+void hit_actors_in_ram_guardian_blast(Battle3250E0Object4* self, FieldVec4A* center, float radius);
 
 /**
  * @brief Shoot a flying attack.
@@ -87,6 +87,6 @@ void create_ram_guardian_sphere(void* self, s32 color, void* position, float gro
  * @param duration Life time in ticks. Zero and negative values select other end rules.
  * @return The effect, or null if it could not be made.
  */
-void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Object3* files, Battle325660Object4* position, Battle325660Object5* rotation, s32 parent, Battle325660Object6* handle, float duration);
+void* create_ram_guardian_effect(BattleRamGuardianActor* self, Battle325660Object3* files, FieldVec4A* position, Battle325660Object5* rotation, s32 parent, Battle325660Object6* handle, float duration);
 
 #endif

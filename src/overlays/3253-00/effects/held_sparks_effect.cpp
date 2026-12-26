@@ -59,16 +59,8 @@ void update_spark_holder(Battle3AAD70Object2* self)
 {
     Battle3AAD70Object* emitter = self->unk28;
 
-    if (emitter != 0)
+    if (emitter == 0 || emitter->func_slot18() == 0)
     {
-        if (emitter->func_slot18() == 0)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         self->func_slot20();
     }
 }

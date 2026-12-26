@@ -28,9 +28,6 @@ struct BattlePartSet;
 struct Battle264740Object;
 class Battle308D70Object;
 struct Battle308D70Object4;
-struct Battle309190Object;
-struct Battle309190Object2;
-
 struct Battle308170Object2
 {
     s32 unk00;
@@ -871,22 +868,6 @@ void end_enemy_sophia_cast_effect(BattleEnemySophiaActor* self, u8 fades)
     }
 }
 
-struct Battle309190Object
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
-struct Battle309190Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
 /**
  * @brief Clean up the running skill or attack when the state changes.
  * @param new_state State the enemy enters.
@@ -896,22 +877,8 @@ void BattleEnemySophiaActor::on_state_change(u8 new_state, u8 previous_state)
 {
     u8 action = this->action;
 
-    if (action >= 0x12)
+    if (action >= 0x12 && ((u32)(new_state - 6) <= 1 || new_state == 0x10))
     {
-        u32 new_state2 = new_state;
-
-        if (new_state2 - 6 > 1)
-        {
-            if (new_state2 == 0x10)
-            {
-                goto block_4;
-            }
-
-            goto block_12;
-        }
-
-    block_4:
-
         switch (action)
         {
         case 0x16:
@@ -924,11 +891,9 @@ void BattleEnemySophiaActor::on_state_change(u8 new_state, u8 previous_state)
     }
     else
     {
-    block_12:
-
         if (previous_state == 5 && g_battle->status->phase <= 5)
         {
-            Battle309190Object* slingshot_charge = (Battle309190Object*)this->slingshot_charge.object;
+            BattleEffect* slingshot_charge = this->slingshot_charge.object;
 
             if (slingshot_charge != 0)
             {
@@ -936,8 +901,8 @@ void BattleEnemySophiaActor::on_state_change(u8 new_state, u8 previous_state)
 
                 if (is_loaded)
                 {
-                    slingshot_charge->unk3a9 = 1;
-                    slingshot_charge->unk360 = 0x3D124925;
+                    slingshot_charge->is_fading = 1;
+                    slingshot_charge->fade_rate = 0.035714287f;
                 }
 
                 this->slingshot_charge.object = 0;
@@ -946,7 +911,7 @@ void BattleEnemySophiaActor::on_state_change(u8 new_state, u8 previous_state)
                 this->slingshot_charge.serial = -1;
             }
 
-            Battle309190Object2* swing_attack = (Battle309190Object2*)this->swing_attack.object;
+            BattleGeneralAttack* swing_attack = this->swing_attack.object;
 
             if (swing_attack != 0)
             {
@@ -954,8 +919,8 @@ void BattleEnemySophiaActor::on_state_change(u8 new_state, u8 previous_state)
 
                 if (is_loaded2)
                 {
-                    swing_attack->unk3a9 = 1;
-                    swing_attack->unk360 = 0x3D124925;
+                    swing_attack->is_fading = 1;
+                    swing_attack->fade_rate = 0.035714287f;
                 }
 
                 this->swing_attack.object = 0;
@@ -984,10 +949,7 @@ BattleEnemySophiaActor::BattleEnemySophiaActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
     swing_attack.object = 0;
     slingshot_charge.object = 0;
 }

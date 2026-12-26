@@ -3,10 +3,11 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2BF720Object2;
+class BattleEffect;
 struct Battle2EE190Object;
 class BattleGeneralAttack;
 
@@ -27,10 +28,7 @@ public:
     BattleEffectHandle<BattleGeneralAttack> skill_effect;
     s32 hit_target;
     u8 unk2ed0[0x8];
-    Battle2BF720Object2* combo_attack;
-    s16 combo_attack_slot;
-    s16 combo_attack_pool;
-    s32 combo_attack_serial;
+    BattleEffectHandle<BattleEffect> combo_attack;
     u8 unk2ee4[0xC];
     FieldVec4A unk2ef0;
     float rush_speed;

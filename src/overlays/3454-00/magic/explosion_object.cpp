@@ -16,7 +16,6 @@ struct BattlePartSet;
 
 struct Battle24FE90Object;
 struct Battle24FFF0Object;
-struct Battle270480Object4;
 struct Battle38F8C0Object;
 struct Battle38FA60Object2;
 class Battle38FB60Object8;
@@ -142,7 +141,7 @@ void fade_out_explosion(Battle38F8C0Object3* self)
     if (self->unk364 == 0.0f)
     {
         ((BattleEffectOwner*)self->unk290)->BattleEffectOwner::fade_out();
-        set_model_render_mode((Battle270480Object4*)self, 2);
+        set_model_render_mode((BattleModelObject*)self, 2);
 
         if (self->unk36c <= 5)
         {
@@ -793,7 +792,7 @@ static inline FieldVec4A* make_scale(FieldVec4A* out, float scale)
 static inline void add_flash(void* flashes, const FieldVec4A* place, float scale, float value, float value2)
 {
     FieldVec4A size;
-    start_battle_camera_shake((BattleCamera*)flashes, (Battle249480Object2*)(make_scale(&size, scale)), (Battle249480Object3*)((void*)place), value, value2);
+    start_battle_camera_shake((BattleCamera*)flashes, (make_scale(&size, scale)), (FieldVec4A*)((void*)place), value, value2);
 }
 
 /**

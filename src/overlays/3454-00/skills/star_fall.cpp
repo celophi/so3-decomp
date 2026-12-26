@@ -12,7 +12,6 @@
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2BF720Object2;
 class BattleEffect;
 struct BattleIndexedData;
 
@@ -48,23 +47,19 @@ void stop_roger_skill_effects(BattleRogerActor* self)
         self->second_sound_sequencer = 0;
     }
 
-    Battle2BF720Object2* effect = self->star_fall_effect;
+    BattleEffect* effect = self->star_fall_effect.object;
 
     if (effect != 0)
     {
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->star_fall_effect_pool, self->star_fall_effect_slot,
-                                                 self->star_fall_effect_serial);
+        bool is_loaded = self->star_fall_effect.is_registered();
 
         if (is_loaded != 0)
         {
-            effect->unk3a9 = 1;
-            effect->unk360 = 0x3D124925;
+            effect->is_fading = 1;
+            effect->fade_rate = 0.035714287f;
         }
 
-        self->star_fall_effect = 0;
-        self->star_fall_effect_pool = -1;
-        self->star_fall_effect_slot = -1;
-        self->star_fall_effect_serial = -1;
+        self->star_fall_effect.clear();
     }
 }
 
@@ -262,7 +257,7 @@ void update_star_fall_skill(Battle2CA9D0Object4* self)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -271,8 +266,8 @@ void update_star_fall_skill(Battle2CA9D0Object4* self)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;

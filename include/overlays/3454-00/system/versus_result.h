@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle1F6880Object;
-struct Battle1F6910Object;
+class BattleVersusResult;
 struct Battle1F7220Object4;
 class BattleVersusResult;
 
@@ -28,7 +28,7 @@ void show_versus_winner(Battle1F6880Object* self, s32 result_kind);
  * @param self Versus result.
  * @param result_kind Zero when one side is beaten, one when the time is over.
  */
-void start_versus_result(Battle1F6910Object* self, s32 result_kind);
+void start_versus_result(BattleVersusResult* self, s32 result_kind);
 
 /**
  * @brief Draw one image of the versus result: first plain, then again shifted by six pixels in a second color.

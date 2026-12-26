@@ -76,7 +76,7 @@ struct Battle32F3B0Object5
     s32 unk938;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 struct Battle32F3B0Layer
 {
@@ -139,7 +139,7 @@ void BattleCockatriceRockfall::update()
                 self->unk220.x = 0.001f;
                 self->unk220.y = 0.001f;
                 self->unk220.z = 0.001f;
-                set_model_render_mode((Battle270480Object4*)self, 2);
+                set_model_render_mode((BattleModelObject*)self, 2);
                 func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&self->unk60, 0, 20.0f);
                 Battle32F3B0Object2* emitter = self->unk58;
                 FieldVec4A center;
@@ -319,16 +319,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle32F6D0Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle32F6D0Object8
-{
-    FieldVec4A unk00;
-};
-
 struct Battle32F6D0Object9
 {
     FieldVec4A unk00;
@@ -352,7 +342,7 @@ float func_004E8EE0(void* object0, const void* object1);
  * @param direction Direction of the fall.
  * @param velocity Velocity.
  */
-void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files, Battle32F6D0Object7* position, Battle32F6D0Object8* direction,
+void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files, FieldVec4A* position, FieldVec4A* direction,
                           Battle32F6D0Object9* velocity)
 {
     FieldVec4A rotation;
@@ -369,8 +359,8 @@ void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files,
         rock->unk2b5 = 1;
         rock->unk1da = 1;
         set_flight_homing((Battle3C9A30Object*)&rock->unk220, 0, 0, 0.0f);
-        rock->unk60 = position->unk00;
-        rock->unkf0 = direction->unk00;
+        rock->unk60 = (*position);
+        rock->unkf0 = (*direction);
         rock->unk1e2 = 0;
         rock->unk220 = velocity->unk00;
         rock->unkd8 = 0;
@@ -467,7 +457,7 @@ void BattleCockatriceActor::update_skill_2()
 
                 if (this->breath != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath, 0x1A));
+                    start_breath_sequencer((BattleBreathObject*)this->breath, (void*)battle_get_indexed_entry((BattleIndexedData*)breath, 0x1A));
                 }
             }
 
@@ -785,8 +775,8 @@ void BattleCockatriceActor::update_attack()
                     float height = random_between(800.0f, 1200.0f);
                     sine_cosine.y -= height;
                     sine_cosine.w = 1.0f;
-                    drop_cockatrice_rock((Battle32F6D0Object5*)this, (Battle32F6D0Object6*)D_3E60F0, (Battle32F6D0Object7*)&sine_cosine,
-                                         (Battle32F6D0Object8*)&angles, (Battle32F6D0Object9*)D_3E6100);
+                    drop_cockatrice_rock((Battle32F6D0Object5*)this, (Battle32F6D0Object6*)D_3E60F0, (FieldVec4A*)&sine_cosine,
+                                         (FieldVec4A*)&angles, (Battle32F6D0Object9*)D_3E6100);
                 }
 
                 action_step++;

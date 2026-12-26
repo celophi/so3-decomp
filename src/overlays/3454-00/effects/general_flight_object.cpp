@@ -35,11 +35,10 @@ void count_flight_miss(BattleGeneralFlight* self)
     }
 }
 
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 
-struct Battle270480Object4;
 struct Battle3ADD30Object;
 struct Battle3B5870Object;
 struct Battle3C8740Object2;
@@ -66,8 +65,6 @@ struct Battle3C9480Object6;
 class Battle3C9480Object7;
 struct Battle3C9480Object8;
 class Battle3C9A70Object;
-struct Battle3C9A70Object2;
-struct Battle3C9A70Object3;
 struct Battle3C9E80Object4;
 struct Battle3C9E80Object5;
 struct Battle3C9E80Object6;
@@ -697,7 +694,7 @@ void BattleGeneralFlight::update()
 
         if (self->unk4fa != 0)
         {
-            move_flight((Battle3C9A70Object*)self->unk460, (Battle3C9A70Object2*)&new_position, &goal, (Battle3C9A70Object3*)&direction);
+            move_flight((Battle3C9A70Object*)self->unk460, (FieldVec4A*)&new_position, &goal, (FieldVec4A*)&direction);
             self->unk60 = new_position;
             self->unk2b0 = direction;
             clear_vector((LibVector4*)&angles);
@@ -715,7 +712,7 @@ void BattleGeneralFlight::update()
                 if (!(self->unk4e0 < self->unk29c))
                 {
                     self->unk4f4 = 1;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    set_model_render_mode((BattleModelObject*)self, 2);
                 }
 
                 break;
@@ -727,7 +724,7 @@ void BattleGeneralFlight::update()
                 {
                     self->unk4f4 = 1;
                     self->unk368 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    set_model_render_mode((BattleModelObject*)self, 2);
                 }
 
                 break;
@@ -740,7 +737,7 @@ void BattleGeneralFlight::update()
                 {
                     self->unk4f4 = 1;
                     self->unk368 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    set_model_render_mode((BattleModelObject*)self, 2);
                     self->unk60 = goal;
                     self->unk4fa = 0;
                 }
@@ -1495,7 +1492,7 @@ void BattleGeneralFlightModel::update()
 
         if (self->unk2ba != 0)
         {
-            move_flight((Battle3C9A70Object*)self->unk220, (Battle3C9A70Object2*)&new_position, &goal, (Battle3C9A70Object3*)&direction);
+            move_flight((Battle3C9A70Object*)self->unk220, (FieldVec4A*)&new_position, &goal, (FieldVec4A*)&direction);
             self->unk60 = new_position;
             self->unkf0 = direction;
             clear_vector((LibVector4*)&angles);
@@ -1514,7 +1511,7 @@ void BattleGeneralFlightModel::update()
                 {
                     self->unk2b4 = 1;
                     self->unk1a8 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    set_model_render_mode((BattleModelObject*)self, 2);
                 }
 
                 break;
@@ -1526,7 +1523,7 @@ void BattleGeneralFlightModel::update()
                 {
                     self->unk2b4 = 1;
                     self->unk1a8 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    set_model_render_mode((BattleModelObject*)self, 2);
                 }
 
                 break;
@@ -1536,7 +1533,7 @@ void BattleGeneralFlightModel::update()
                 {
                     self->unk2b4 = 1;
                     self->unk1a8 = 0.0f;
-                    set_model_render_mode((Battle270480Object4*)self, 2);
+                    set_model_render_mode((BattleModelObject*)self, 2);
                     self->unk60 = goal;
                     self->unk2ba = 0;
                 }
@@ -1703,11 +1700,6 @@ struct Battle3C9A30Object
     s8 unk93;
 };
 
-struct Battle3C9A30Object2
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Choose how the flight turns toward its goal.
  * @param self Flight to work on.
@@ -1715,13 +1707,13 @@ struct Battle3C9A30Object2
  * @param settings Turn speeds of the mode, or null to keep them.
  * @param duration Time after which the flight stops turning, or zero for no limit.
  */
-void set_flight_homing(Battle3C9A30Object* self, s32 mode, Battle3C9A30Object2* settings, float duration)
+void set_flight_homing(Battle3C9A30Object* self, s32 mode, FieldVec4A* settings, float duration)
 {
     self->unk60 = mode;
 
     if (settings != 0)
     {
-        self->unk50 = settings->unk00;
+        self->unk50 = (*settings);
     }
 
     self->unk78 = duration;
@@ -1755,16 +1747,6 @@ public:
     virtual float func_slot10(s32 value0, s32 value1, s32 value2);
 };
 
-struct Battle3C9A70Object2
-{
-    FieldVec4A unk00;
-};
-
-struct Battle3C9A70Object3
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
  *
@@ -1776,14 +1758,14 @@ struct Battle3C9A70Object3
  * @param goal Point it flies to.
  * @param direction Direction, updated.
  */
-void move_flight(Battle3C9A70Object* self, Battle3C9A70Object2* position, void* goal, Battle3C9A70Object3* direction)
+void move_flight(Battle3C9A70Object* self, FieldVec4A* position, void* goal, FieldVec4A* direction)
 {
     FieldVec4A turn_settings;
     FieldVec4A homing_settings;
     FieldVec4A scatter_settings;
     FieldVec4A speed;
     FieldVec4A new_direction;
-    self->unk40 = position->unk00;
+    self->unk40 = (*position);
 
     if (self->unk93 != 0)
     {
@@ -1801,11 +1783,11 @@ void move_flight(Battle3C9A70Object* self, Battle3C9A70Object2* position, void* 
             turn_settings = self->unk50;
             float turn = turn_settings.x * D_1B6688;
             float lift = turn_settings.y * D_1B6688;
-            new_direction = direction->unk00;
+            new_direction = (*direction);
             turn_yaw_toward(position, goal, &new_direction, turn);
             new_direction.y = turn_pitch_toward(position, goal, direction, lift);
             func_004CF5E0(&new_direction);
-            direction->unk00 = new_direction;
+            (*direction) = new_direction;
             turn_settings.x += turn_settings.z * D_1B6688;
 
             if (!(turn_settings.z < 0.0f))
@@ -1948,27 +1930,6 @@ void func_003C9E60(u8* self)
     }
 }
 
-struct Battle3C9E80Object8
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0x3F];
-    Battle3C9E80Object5* unk2e4;
-    u8 unk2e8[0x5C];
-    Battle3C9E80Object4* unk344;
-    s32 unk348;
-    u8 unk34c[0x20];
-    u8 unk36c;
-    u8 unk36d[0x2C];
-    u8 unk399;
-};
-
 struct Battle3C9E80Object4
 {
     s32 unk00[1];
@@ -1998,7 +1959,7 @@ public:
 /** @brief Play the sound, hit everything around at frame 12 of the animation, and end with it. */
 void BattleClass1702F0::update()
 {
-    Battle3C9E80Object8* self = (Battle3C9E80Object8*)this;
+    BattleClass1702F0* self = (BattleClass1702F0*)this;
     u8 ignored_pauses = self->unk2a4;
     BattleStatus* status = g_battle->status;
 
@@ -2009,50 +1970,50 @@ void BattleClass1702F0::update()
 
     func_003B2750((Battle3B2750Object11*)self);
 
-    switch (self->unk36c)
+    switch (self->state)
     {
     case 0:
-        s32 sound_index = find_free_sound(self->unk344, self->unk348);
+        s32 sound_index = find_free_sound((Battle3C9E80Object4*)self->sounds, self->sound_count);
 
         if (sound_index >= 0)
         {
-            s32 sound = resident_sound_play_at(g_sound, 440, self->unk58, 0, 0, 0x7F, 0);
+            s32 sound = resident_sound_play_at(g_sound, 440, self->sound_emitter, 0, 0, 0x7F, 0);
 
-            if (self->unk344 != 0)
+            if ((Battle3C9E80Object4*)self->sounds != 0)
             {
-                self->unk344->unk00[sound_index] = sound;
+                ((Battle3C9E80Object4*)self->sounds)->unk00[sound_index] = sound;
             }
         }
 
-        self->unk36c++;
+        self->state++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 12.0f))
+        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 12.0f))
         {
-            self->unk36c++;
+            self->state++;
 
             if (g_battle->status->phase <= 4)
             {
-                FieldVec4A hit_origin = self->unk60;
-                test_effect_hit((Battle3B5870Object*)self->unk290, &hit_origin, 3, 4);
+                FieldVec4A hit_origin = self->position;
+                test_effect_hit((Battle3B5870Object*)&self->unk290, &hit_origin, 3, 4);
             }
         }
 
         break;
     case 2:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
         {
-            reset_parts(self->unk2e4, self->unk399);
-            self->unk36c++;
+            reset_parts((Battle3C9E80Object5*)self->emitters, self->emitter_count);
+            self->state++;
         }
 
         break;
     default:
-        if (!has_live_particles((Battle3B5CC0Object7*)self->unk290))
+        if (!has_live_particles((Battle3B5CC0Object7*)&self->unk290))
         {
-            if (!has_playing_sound(self->unk344, self->unk348))
+            if (!has_playing_sound((Battle3C9E80Object4*)self->sounds, self->sound_count))
             {
-                ((Battle3C9E80Object7*)self->unk290)->func_slot0C();
+                ((Battle3C9E80Object7*)&self->unk290)->func_slot0C();
             }
         }
 

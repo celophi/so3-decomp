@@ -16,14 +16,12 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class BattleActor;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
 struct Battle3ACC50Object;
-struct Battle3ACC50Object2;
-
 struct Battle2B9CC0Object2
 {
     s32 unk00;
@@ -214,7 +212,7 @@ void update_doqun_blast(BattlePeppitaActor* self)
 
                     if (other != 0 && other != self->target && side == get_actor_side(other) && !battle_actor_is_down(other) &&
                         !is_out_of_battle((const BattleObjectB84*)other) &&
-                        (battle_point_near_actor((Battle3ACC50Object*)&contact, (Battle3ACC50Object2*)other, reach) & 0xFF))
+                        (battle_point_near_actor((Battle3ACC50Object*)&contact, (BattleActor*)other, reach) & 0xFF))
                     {
                         hit_actor_with_doqun_blast(self, other, 0);
                     }

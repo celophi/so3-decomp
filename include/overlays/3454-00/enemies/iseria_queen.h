@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_laser.h"
 
@@ -16,8 +17,7 @@ struct Battle31B480Object6;
 struct Battle31B480Object7;
 struct Battle31B480Object8;
 struct Battle31B8F0Object;
-struct Battle31BF90Object2;
-
+class BattleGeneralAttack;
 /** Battle object with vtable D_163AE0 in main data. */
 class BattleIseriaQueenLaser : public BattleGeneralLaser
 {
@@ -74,10 +74,7 @@ public:
     float star_glow_times[12];
     float star_hit_delays[12];
     float star_hit_times[12];
-    s32 binding_field_slot;
-    s32 binding_field_serial;
-    s32 binding_field_pool;
-    Battle31BF90Object2* binding_field;
+    BattleObjectRef<BattleGeneralAttack> binding_field;
     void* cylinder_node;
     void* wave_node;
     s32 binding_result;

@@ -17,9 +17,8 @@ struct Battle3BC1D0Object7;
 struct Battle3BC5C0Object4;
 struct Battle3BCBE0Object2;
 struct Battle3BCBE0Object3;
-struct Battle3BD070Object2;
-struct Battle3BD070Object3;
-
+class BattleGroundDust;
+class FieldVec4A;
 /** BattleBreathObject with vtable D_16F9C0 in main data. */
 class BattleFreezeEffect : public BattleBreathObject
 {
@@ -133,6 +132,6 @@ void func_003BCBE0(Battle3BCBE0Object2* self, Battle3BCBE0Object3* position, u8 
  * @param color Color of the dust.
  * @return Always one.
  */
-s32 start_ground_dust(Battle3BD070Object2* self, Battle3BD070Object3* color);
+s32 start_ground_dust(BattleGroundDust* self, FieldVec4A* color);
 
 #endif

@@ -1,6 +1,5 @@
 #include "overlays/3454-00/interface/battle_interface_input.h"
 
-struct Battle220A60Object;
 struct Battle220790Object4
 {
     s16 unk00;
@@ -137,34 +136,6 @@ s32 is_off_screen(BattleState* battle, const FieldVec4A* position)
     return 0;
 }
 
-struct Battle220A60Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    s32 unk14;
-    BattleData_18* unk18;
-    s32 unk1c;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    u8 unk2c[0x14];
-    float unk40;
-    u8 unk44[4];
-    u8 unk48[4];
-    float unk4c;
-    float unk50;
-};
-
-struct Battle220A60Object
-{
-    u8 unk00[0x3C6C];
-    s16 unk3c6c;
-    s16 unk3c6e;
-};
-
 s32 memset_guess(void* object0, s32 value1, s32 value2);
 
 /**
@@ -173,26 +144,26 @@ s32 memset_guess(void* object0, s32 value1, s32 value2);
  * @param self Battle state.
  * @param app Battle application, which holds the controllers and the display.
  */
-void init_battle_data(Battle220A60Object2* self, BattleData_18* app)
+void init_battle_data(BattleState* self, BattleData_18* app)
 {
     memset_guess(self, 0, 120);
-    self->unk18 = app;
-    self->unk00 = app->pads;
-    Battle220A60Object* display = (Battle220A60Object*)self->unk18->display;
-    self->unk40 = 1.3333334f * (1.0714285f * display->unk3c6e) / display->unk3c6c;
-    self->unk1c = 0x800 - display->unk3c6c / 2;
-    self->unk20 = 0x800 - display->unk3c6e / 2;
-    self->unk24 = 0x800 + display->unk3c6c / 2;
-    self->unk28 = 0x800 + display->unk3c6e / 2;
-    ((LibDisplay*)display)->get_area_scale((float*)self->unk44, (float*)self->unk48);
-    self->unk4c = self->unk24 - self->unk1c;
-    self->unk50 = self->unk28 - self->unk20;
+    self->app = app;
+    self->pads = (BattlePads*)app->pads;
+    BattleData_18_14* display = self->app->display;
+    self->aspect_ratio = 1.3333334f * (1.0714285f * display->unk3c6e) / display->unk3c6c;
+    self->viewport_left = 0x800 - display->unk3c6c / 2;
+    self->viewport_top = 0x800 - display->unk3c6e / 2;
+    self->viewport_right = 0x800 + display->unk3c6c / 2;
+    self->viewport_bottom = 0x800 + display->unk3c6e / 2;
+    ((LibDisplay*)display)->get_area_scale(&self->area_scale_x, &self->area_scale_y);
+    self->viewport_width = self->viewport_right - self->viewport_left;
+    self->viewport_height = self->viewport_bottom - self->viewport_top;
     s32 entries = (s32)resident_get_entry_table(resident_get_system());
-    self->unk04 = resident_find_entry((void*)entries, 1);
-    self->unk08 = resident_find_entry((void*)entries, 2);
-    self->unk0c = resident_find_entry((void*)entries, 3);
-    self->unk10 = resident_find_entry((void*)entries, 7);
-    self->unk14 = resident_find_entry((void*)entries, 4);
+    self->settings = (BattleData_4*)(resident_find_entry((void*)entries, 1));
+    self->party_records = (void*)(resident_find_entry((void*)entries, 2));
+    self->party_equipment = (void*)(resident_find_entry((void*)entries, 3));
+    self->bonus_values = (BattleData_10*)(resident_find_entry((void*)entries, 7));
+    self->field_values = (Battle220790Object2*)(resident_find_entry((void*)entries, 4));
 }
 
 /**

@@ -140,7 +140,7 @@ void create_might_discharge_wave(BattleMightDischargeEffect* self, u8 part)
 
         if (ring != 0)
         {
-            set_shared_texture((Battle39B040Object2*)ring, 0x12, 4);
+            set_shared_texture((BattleBufferedModel*)ring, 0x12, 4);
             set_skill_ring_shape(ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             FieldVec4A direction;
             func_004E7600(&self->rotation, &direction);

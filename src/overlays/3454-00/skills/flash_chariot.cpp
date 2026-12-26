@@ -36,7 +36,7 @@ void stop_cliff_flash_chariot(BattleCliffActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -44,14 +44,11 @@ void stop_cliff_flash_chariot(BattleCliffActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else
@@ -60,7 +57,6 @@ void stop_cliff_flash_chariot(BattleCliffActor* self)
     }
 }
 
-struct Battle2BF720Object2;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
@@ -68,7 +64,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2E0520Object3;
-struct Battle2E0520Object8;
 struct Battle2E0910Object;
 
 struct Battle2E0520Object6
@@ -247,7 +242,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2E0520Object8* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -274,12 +269,6 @@ public:
     s8 unk3aa;
     u8 unk3ab[0x259];
     s32 unk604;
-};
-
-struct Battle2E0520Object8
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -318,7 +307,7 @@ void update_cliff_flash_chariot(Battle2E0520Object5* self)
             s32 ability = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = ability;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk399 = 6;
             effect->unk60 = position = self->unk60;
             effect->unk90 = rotation = self->unk90;

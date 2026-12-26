@@ -179,24 +179,6 @@ void BattleFactorTooltip::update_state()
 }
 #pragma pop
 
-struct Battle229210Object2
-{
-    u8 unk00[0x8E];
-    s16 unk8c;
-    u8 unk8e[0x3B];
-    s8 unkcb;
-    u8 unkcc[0x24];
-    s32 unkf0;
-    u8 unkf4[0x3D];
-    s8 unk12d;
-    u8 unk12e[0x6];
-    u8 unk134[16];
-    u8 unk144[0x8C8];
-    s32 unk9ec;
-    u8 unk9f0[0x10];
-    s8 unka00;
-};
-
 struct Battle229210Object
 {
     u8 unk00[0x1C];
@@ -220,20 +202,20 @@ struct Battle229210Object
  * @param windows Menu windows that own the tooltip.
  * @return One on success, else zero.
  */
-s32 init_factor_tooltip(Battle229210Object2* self, void* windows)
+s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows)
 {
     bool is_frame_ready;
-    self->unkf0 = (s32)windows;
+    self->windows = (BattleMenuWindows*)((s32)windows);
     lib_container_init((LibContainer*)self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
-    self->unk8c = 0x7FF2;
+    self->type_id = 0x7FF2;
 
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)self->unk134, 0x12) == 0)
+    if (lib_allocate_drawing_storage((LibStorageBlock0C*)&self->frame.storage, 0x12) == 0)
     {
         is_frame_ready = 0;
     }
     else
     {
-        self->unk12d = 1;
+        self->frame.active = 1;
         is_frame_ready = 1;
     }
 
@@ -242,8 +224,8 @@ s32 init_factor_tooltip(Battle229210Object2* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
-    Battle229210Object* text = (Battle229210Object*)self->unk144;
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->frame);
+    Battle229210Object* text = (Battle229210Object*)self->factor_texts;
     float y = 6.0f;
     s32 index = 0;
 
@@ -267,8 +249,8 @@ s32 init_factor_tooltip(Battle229210Object2* self, void* windows)
         index++;
     } while (index < 8);
 
-    self->unk9ec = 0;
-    self->unka00 = 0;
-    self->unkcb = 0;
+    self->position_z = 0.0f;
+    self->state = 0;
+    self->visible = 0;
     return 1;
 }

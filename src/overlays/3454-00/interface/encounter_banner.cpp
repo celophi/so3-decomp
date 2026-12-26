@@ -5,8 +5,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
-struct Battle2435C0Object2;
-
 struct Battle242B00Window
 {
     u8 unk00[0x90];
@@ -47,15 +45,6 @@ struct Battle242B00Packet
     s64 unk38;
 };
 
-struct Battle242B00Status
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x32];
-    BattleData_68_8c* unk8c;
-};
-
 /**
  * @brief Draw the banner that tells how the battle started.
  * @param self Encounter banner.
@@ -68,8 +57,8 @@ void draw_encounter_banner(Battle242B00Window* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     func_0011F140(((void*)buffer), (s64)(*(s64*)0x4ED330));
-    u16 page = ((Battle242B00Status*)g_battle->status)->unk56;
-    u16 block = ((Battle242B00Status*)g_battle->status)->unk58;
+    u16 page = g_battle->status->image_address;
+    u16 block = g_battle->status->palette_address;
     func_0011F020(((void*)buffer), (u64)((((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL));
     func_0011F020(((void*)buffer), (u64)page | 0x626C20000ULL | (u64)block << 37);
     Battle242B00Packet* packet = (Battle242B00Packet*)func_0011F860(((void*)buffer), (s32)12);
@@ -158,23 +147,12 @@ struct Battle2435C0Object
     u8 unk00[0x58];
     float unk58;
     u8 unk5c[0xC];
-    Battle2435C0Object2* unk68;
+    BattleStatus* unk68;
 
-    Battle2435C0Object2* get_unk68() const
+    BattleStatus* get_unk68() const
     {
     return unk68;
     }
-};
-
-struct Battle2435C0Object2
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-    u8 unk03[0x2];
-    u8 unk05;
-    u8 unk06[0xEA];
-    void* unkf0;
 };
 
 class Battle2435C0Object3
@@ -208,16 +186,16 @@ void BattleEncounterBanner::update()
 {
     Battle2435C0Object3* self = (Battle2435C0Object3*)this;
     float ticks = ((Battle2435C0Object*)g_battle)->unk58;
-    Battle2435C0Object2* status = ((Battle2435C0Object*)g_battle)->unk68;
+    BattleStatus* status = ((Battle2435C0Object*)g_battle)->unk68;
     s32 whole_ticks = ticks;
 
-    if (status->unk01 >= 5)
+    if (status->phase >= 5)
     {
         self->unk118 = 1;
         goto block_49;
     }
 
-    if (!(status->unk02 & 9))
+    if (!(status->pause_flags & 9))
     {
         switch (self->unke0)
         {
@@ -277,11 +255,11 @@ void BattleEncounterBanner::update()
         case 4:
             if (self->unk119 == 0)
             {
-                void* trophies = ((Battle2435C0Object*)g_battle)->get_unk68()->unkf0;
+                void* trophies = ((Battle2435C0Object*)g_battle)->get_unk68()->trophies;
 
                 if (trophies != 0)
                 {
-                    count_encounter_kind((Battle23C590Object2*)trophies, status->unk05, self->unkfc);
+                    count_encounter_kind((Battle23C590Object2*)trophies, status->encounter_kind, self->unkfc);
                 }
 
                 self->unk119 = 1;
@@ -290,7 +268,7 @@ void BattleEncounterBanner::update()
             self->unk114 += ticks;
             bool is_over = 0;
 
-            if (((Battle2435C0Object*)g_battle)->unk68->unk01 >= 4)
+            if (((Battle2435C0Object*)g_battle)->unk68->phase >= 4)
             {
                 if (!(self->unk114 < 60.0f))
                 {

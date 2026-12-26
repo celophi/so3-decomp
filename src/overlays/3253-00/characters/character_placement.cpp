@@ -16,7 +16,7 @@
 
 class BattleActor;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -37,22 +37,15 @@ struct Battle2A9520Object4;
 struct Battle2A9F80Object;
 struct Battle2A9F80Object2;
 struct Battle2AA4B0Object2;
-struct Battle2AA4B0Object3;
 struct Battle2AAB30Object;
 struct Battle2AAB30Object3;
 struct Battle2AB490Object2;
 class Battle2AB980Object;
 class Battle2ABCA0Object;
-struct Battle2AC310ObjectItem;
-struct Battle2AD5D0Object16;
-struct Battle2AD5D0Object4;
-struct Battle2AD5D0Object7;
 struct Battle2AE610Object;
 class Battle2AE610Object2;
 struct Battle2AE7A0Object2;
 class Battle2AE820Object2;
-struct Battle37B590Object2;
-
 extern ItemCreationAllocationRecord* D_1B6578;
 extern u16 D_3DD11C[];
 extern u32 D_3DD240[];
@@ -271,11 +264,6 @@ public:
     };
 };
 
-struct Battle2A8B40Object7
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Count the actors that an actor touches at its place.
  * @param grid Character manager.
@@ -332,7 +320,7 @@ static inline void damp(FieldVec4A* out, const FieldVec4A& impulse, const FieldV
  * @param velocity Movement to change.
  * @return 1 if a free movement was found, otherwise 0.
  */
-s32 push_out_of_contact(Battle2A8B40Object6* self, Battle2A8B40Object7* origin, Battle2A8B40Object8* velocity)
+s32 push_out_of_contact(Battle2A8B40Object6* self, FieldVec4A* origin, Battle2A8B40Object8* velocity)
 {
     FieldVec4A nearest;
     FieldVec4A delta;
@@ -428,7 +416,7 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, Battle2A8B40Object7* origin, 
         }
 
         Battle2A8B40Object4* body = self->unk58;
-        place = origin->unk00;
+        place = (*origin);
         place.x += velocity->unk00.x;
         place.y += velocity->unk00.y;
         place.z += velocity->unk00.z;
@@ -474,11 +462,6 @@ s32 push_out_of_contact(Battle2A8B40Object6* self, Battle2A8B40Object7* origin, 
     return 1;
 }
 #pragma pop
-
-struct Battle2A91D0Object4
-{
-    FieldVec4A unk00;
-};
 
 struct Battle2A91D0Object2Bits20e
 {
@@ -546,11 +529,6 @@ public:
     };
 };
 
-struct Battle2A91D0Object6
-{
-    FieldVec4A unk00;
-};
-
 struct Battle2A91D0Object7
 {
     s32 unk00;
@@ -567,7 +545,7 @@ struct Battle2A91D0Object7
  * @param hits Receives the actors that are touched.
  * @return 1 if a free direction was found, otherwise 0.
  */
-s32 find_way_around(BattleActor* self, s32 shape, s32 obstacle, Battle2A91D0Object4* position, Battle2A8B40Object8* movement, Battle2A91D0Object6* slide_out,
+s32 find_way_around(BattleActor* self, s32 shape, s32 obstacle, FieldVec4A* position, Battle2A8B40Object8* movement, FieldVec4A* slide_out,
                     Battle2A91D0Object7* hits)
 {
     FieldVec4A slide;
@@ -623,7 +601,7 @@ s32 find_way_around(BattleActor* self, s32 shape, s32 obstacle, Battle2A91D0Obje
             func_004E6CF0(test_angle, &direction);
             slide.x = direction.z * length;
             slide.z = direction.w * length;
-            place = position->unk00;
+            place = (*position);
             place.x += slide.x;
             place.y += slide.y;
             place.z += slide.z;
@@ -643,7 +621,7 @@ s32 find_way_around(BattleActor* self, s32 shape, s32 obstacle, Battle2A91D0Obje
 
                 if (is_blocked == 0)
                 {
-                    slide_out->unk00 = slide;
+                    (*slide_out) = slide;
                     break;
                 }
             }
@@ -936,7 +914,7 @@ void test_movement_now(Battle2A9520Object5* self)
                         push.z *= length;
                         push.w = 1.0f;
                         battle_actor_set_state((Battle2A0720Object4*)other, (s32)7);
-                        knock_back_actor((Battle2928D0Object2*)other, (Battle2928D0Object3*)&push, 3, 1);
+                        knock_back_actor((Battle2928D0Object2*)other, (FieldVec4A*)&push, 3, 1);
                     }
                 }
             }
@@ -952,7 +930,7 @@ void test_movement_now(Battle2A9520Object5* self)
         {
             if (is_touching)
             {
-                if (push_out_of_contact((Battle2A8B40Object6*)self, (Battle2A8B40Object7*)&position, motion) != 0)
+                if (push_out_of_contact((Battle2A8B40Object6*)self, (FieldVec4A*)&position, motion) != 0)
                 {
                     self->unka0 = motion->unk00;
                     self->unk531 = 1;
@@ -977,8 +955,8 @@ void test_movement_now(Battle2A9520Object5* self)
         {
             FieldVec4A slide = motion->unk00;
 
-            if (!blocked && find_way_around((BattleActor*)self, (s32)((void*)(s32)self->unk294), surface, (Battle2A91D0Object4*)&position, motion,
-                                            (Battle2A91D0Object6*)&slide, (Battle2A91D0Object7*)self->unkbcc) != 0)
+            if (!blocked && find_way_around((BattleActor*)self, (s32)((void*)(s32)self->unk294), surface, (FieldVec4A*)&position, motion,
+                                            (FieldVec4A*)&slide, (Battle2A91D0Object7*)self->unkbcc) != 0)
             {
                 motion->unk00 = slide;
             }
@@ -1089,88 +1067,83 @@ void find_reachable_place_now(BattleActor* self)
             place_out->unk00 = self->destination;
             return;
         }
-
-        goto block_24;
     }
-
-    float distance = self->max_reach + (self->radius + target->radius);
-    target_position = target->position;
-
-    if (self->is_flying != 0 && !(self->flight_height <= 0.0f))
+    else
     {
-        BattleStageHolder* stage_holder = g_battle->app->stage_holder;
+        float distance = self->max_reach + (self->radius + target->radius);
+        target_position = target->position;
 
-        if (stage_holder != 0)
+        if (self->is_flying != 0 && !(self->flight_height <= 0.0f))
         {
-            void* stage = stage_holder->stage;
+            BattleStageHolder* stage_holder = g_battle->app->stage_holder;
 
-            if (stage != 0 && battle_sample_ground_height((BattleStage*)(Battle265660Object2*)stage, &target_position, (Battle265660Object3*)&ground_y))
+            if (stage_holder != 0)
             {
-                target_position.y = ground_y - self->flight_height;
+                void* stage = stage_holder->stage;
+
+                if (stage != 0 && battle_sample_ground_height((BattleStage*)(Battle265660Object2*)stage, &target_position, (Battle265660Object3*)&ground_y))
+                {
+                    target_position.y = ground_y - self->flight_height;
+                }
             }
         }
+
+        float offset = 0.0f;
+        float angle = atan2f(self->position.z - target_position.z, self->position.x - target_position.x);
+
+        do
+        {
+            float left_angle = angle + offset;
+            float right_angle = angle - offset;
+
+            for (s32 i = 0; i < 2; i++)
+            {
+                if (i == 0)
+                {
+                    test_angle = left_angle;
+
+                    if (!(left_angle < 6.2831855f))
+                    {
+                        test_angle -= 6.2831855f;
+                    }
+
+                    if (offset == 0.0f)
+                    {
+                        i = 2;
+                    }
+                }
+                else
+                {
+                    test_angle = right_angle;
+
+                    if (right_angle <= 0.0f)
+                    {
+                        test_angle += 6.2831855f;
+                    }
+                }
+
+                func_004E6CF0(test_angle, &place);
+                movement.x = target_position.x + place.z * distance;
+                movement.y = target_position.y;
+                movement.z = target_position.z + place.w * distance;
+                movement.w = 1.0f;
+                place = movement;
+                movement.x -= self->position.x;
+                movement.y -= self->position.y;
+                movement.z -= self->position.z;
+
+                if (test_movement(self, &movement, 1, 0) == 0)
+                {
+                    place_out->unk00 = place;
+                    return;
+                }
+            }
+
+            offset += 0.5235988f;
+        } while (offset < 3.1415927f);
     }
 
-    float offset = 0.0f;
-    float angle = atan2f(self->position.z - target_position.z, self->position.x - target_position.x);
-
-    while (1)
-    {
-        float left_angle = angle + offset;
-        float right_angle = angle - offset;
-
-        for (s32 i = 0; i < 2; i++)
-        {
-            if (i == 0)
-            {
-                test_angle = left_angle;
-
-                if (!(left_angle < 6.2831855f))
-                {
-                    test_angle -= 6.2831855f;
-                }
-
-                if (offset == 0.0f)
-                {
-                    i = 2;
-                }
-            }
-            else
-            {
-                test_angle = right_angle;
-
-                if (right_angle <= 0.0f)
-                {
-                    test_angle += 6.2831855f;
-                }
-            }
-
-            func_004E6CF0(test_angle, &place);
-            movement.x = target_position.x + place.z * distance;
-            movement.y = target_position.y;
-            movement.z = target_position.z + place.w * distance;
-            movement.w = 1.0f;
-            place = movement;
-            movement.x -= self->position.x;
-            movement.y -= self->position.y;
-            movement.z -= self->position.z;
-
-            if (test_movement(self, &movement, 1, 0) == 0)
-            {
-                place_out->unk00 = place;
-                return;
-            }
-        }
-
-        offset += 0.5235988f;
-
-        if (!(offset < 3.1415927f))
-        {
-        block_24:
-            self->is_reachable = 0;
-            return;
-        }
-    }
+    self->is_reachable = 0;
 }
 
 /**

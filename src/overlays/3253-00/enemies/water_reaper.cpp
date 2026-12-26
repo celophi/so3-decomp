@@ -44,19 +44,7 @@ struct Battle339B00Object5
     s32 unk2f94;
     s32 unk2f98;
     s32 unk2f9c;
-    Battle339B00Object2* unk2fa0;
-};
-
-struct Battle339B00Object2
-{
-    u8 unk00[0x5C];
-    Battle339B00Object10* unk58;
-    u8 unk5c[0x10];
-    FieldVec4A unk70;
-    u8 unk80[0x2E0];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
+    BattleWaterReaperActor* unk2fa0;
 };
 
 struct Battle339B00Object10
@@ -113,8 +101,8 @@ void BattleWaterReaperActor::update_skill_1()
     {
     case 0:
         loop_motion_section((BattleActor*)self, 1, 1, 1, 0);
-        create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5EA0, (Battle27BD10Object4*)self->get_unk60(),
-                                  (Battle27BD10Object5*)self->get_unk90(), self->unk50, 0, 0.0f);
+        create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5EA0, (FieldVec4A*)self->get_unk60(),
+                                  (FieldVec4A*)self->get_unk90(), self->unk50, 0, 0.0f);
         self->unk570++;
         break;
     case 1:
@@ -126,8 +114,8 @@ void BattleWaterReaperActor::update_skill_1()
             position2.w = 1.0f;
             clear_vector((LibVector4*)&position);
             self->unk2fa0 =
-                (Battle339B00Object2*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5EB0, (Battle27BD10Object4*)&position,
-                                                                (Battle27BD10Object5*)&position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
+                (BattleWaterReaperActor*)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E5EB0, (FieldVec4A*)&position,
+                                                                (FieldVec4A*)&position2, 0, (Battle27BD10Object6*)&self->unk2f94, -1.0f);
 
             if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
             {
@@ -143,9 +131,9 @@ void BattleWaterReaperActor::update_skill_1()
                 position.x = 0.8f;
                 position.z = 2.0f;
                 position.y = 0.8f;
-                self->unk2fa0->unk70 = position;
-                self->unk2fa0->unk58->unk208 = named47;
-                resident_sound_play_at(g_sound, 0x1D6, (ResidentSoundEmitter*)self->unk2fa0->unk58, 0, 0, 0x7F, 0xBB8);
+                self->unk2fa0->model_scale = position;
+                ((Battle339B00Object10*)self->unk2fa0->sound_emitter)->unk208 = named47;
+                resident_sound_play_at(g_sound, 0x1D6, (LibTransform*)(Battle339B00Object10*)self->unk2fa0->sound_emitter, 0, 0, 0x7F, 0xBB8);
             }
 
             self->unk570++;
@@ -181,7 +169,7 @@ void BattleWaterReaperActor::update_skill_1()
                 self->unk2fa0 = 0;
             }
 
-            Battle339B00Object2* effect = self->unk2fa0;
+            BattleWaterReaperActor* effect = self->unk2fa0;
 
             if (is_other_object(effect, 0) != 0)
             {

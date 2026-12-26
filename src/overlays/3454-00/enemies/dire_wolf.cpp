@@ -113,7 +113,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -195,7 +195,7 @@ void BattleDireWolfActor::update_skill_1()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x1C));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x1C));
                 ((Battle329610Object7*)this->breath->model)->unkb88 = 3;
             }
         }
@@ -529,7 +529,7 @@ void BattleDireWolfActor::update_attack()
                 clear_vector((LibVector4*)&position2);
                 position2.w = 1.0f;
                 self->unk2fa4 = (Battle329BD0Object2*)(s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E2800,
-                                                                                     (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&position2,
+                                                                                     &position, &position2,
                                                                                      self->unk50, (Battle27BD10Object6*)&self->unk2f98, -1.0f);
 
                 if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2fa0, self->unk2f98, self->unk2f9c) == 0)
@@ -546,7 +546,7 @@ void BattleDireWolfActor::update_attack()
                 {
                     s32 joint = self->unk268;
                     target2->unk58->unk208 = joint;
-                    resident_sound_play_at(g_sound, 0x210, (ResidentSoundEmitter*)joint, 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x210, (LibTransform*)joint, 0, 0, 0x7F, 0);
                 }
 
                 self->unk570++;

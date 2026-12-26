@@ -792,42 +792,6 @@ void set_tactical_skills_shown(Battle22AE30Object2* self, s8 is_shown)
     self->unkc49 = is_shown;
 }
 
-struct Battle22AE80Object4
-{
-    u8 unk00[0x8E];
-    s16 unk8c;
-    u8 unk8e[0x3B];
-    s8 unkcb;
-    u8 unkcc[0x24];
-    s32 unkf0;
-    u8 unkf4[0x7C4];
-    u8 unk89c[0x90];
-    s8 unk928;
-    u8 unk929[0x3];
-    u8 unk92c[0x41];
-    s8 unk969;
-    u8 unk96a[0x8A];
-    u8 unk9f8[408];
-    u8 unkb90[0x41];
-    s8 unkbcd;
-    u8 unkbce[0x3E];
-    u8 unkc0c[0x41];
-    s8 unkc49;
-    u8 unkc4a[0x1A];
-    u8 unkc64[0x7C4];
-    u8 unk140c[0x90];
-    s8 unk1498;
-    u8 unk1499[0x3];
-    u8 unk149c[0x41];
-    s8 unk14d9;
-    u8 unk14da[0x16];
-    u8 unk14f0[0x41];
-    s8 unk152d;
-    u8 unk152e[0x3E];
-    u8 unk156c[0x41];
-    s8 unk15a9;
-};
-
 struct Battle22AE80Object
 {
     u8 unk00[0x41];
@@ -855,21 +819,21 @@ struct Battle22AE80Object3
  * @param windows Menu windows that own it.
  * @return One on success, else zero.
  */
-s32 init_tactical_window(Battle22AE80Object4* self, void* windows)
+s32 init_tactical_window(BattleTacticalSkillWindow* self, void* windows)
 {
     bool is_skill_frame_ready;
     bool is_option_frame_ready;
-    self->unkf0 = (s32)windows;
+    self->windows = (BattleMenuWindows*)((s32)windows);
     lib_container_init((LibContainer*)self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
-    self->unk8c = 0x7FF3;
+    self->type_id = 0x7FF3;
 
-    if (lib_panel_init_rectangle((LibPanel*)self->unk89c, 0, 8.0f, 8.0f, 312.0f, 0.0f, 88.0f) == 0)
+    if (lib_panel_init_rectangle((LibPanel*)&self->skill_frame, 0, 8.0f, 8.0f, 312.0f, 0.0f, 88.0f) == 0)
     {
         is_skill_frame_ready = 0;
     }
     else
     {
-        self->unk928 = 0;
+        self->skill_frame.draws_itself = 0;
         is_skill_frame_ready = 1;
     }
 
@@ -878,16 +842,16 @@ s32 init_tactical_window(Battle22AE80Object4* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk89c);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->skill_frame);
 
-    if (lib_image_widget_init((LibImageWidget*)self->unk92c, 51, 0, 0, 0, 0, 232.0f, 0.0f) == 0)
+    if (lib_image_widget_init((LibImageWidget*)&self->hint_image, 51, 0, 0, 0, 0, 232.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->unk969 = 0;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk92c);
-    Battle22AE80Object* skill_row = (Battle22AE80Object*)self->unkf4;
+    self->hint_image.enabled = 0;
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->hint_image);
+    Battle22AE80Object* skill_row = (Battle22AE80Object*)self->skill_rows;
     s32 skill_index = 0;
 
     do
@@ -903,7 +867,7 @@ s32 init_tactical_window(Battle22AE80Object4* self, void* windows)
         skill_row++;
     } while (skill_index < 7);
 
-    Battle22AE80Object2* arrow = (Battle22AE80Object2*)self->unk9f8;
+    Battle22AE80Object2* arrow = (Battle22AE80Object2*)self->option_arrows;
     s32 arrow_index = 0;
 
     do
@@ -919,29 +883,29 @@ s32 init_tactical_window(Battle22AE80Object4* self, void* windows)
         arrow++;
     } while (arrow_index < 2);
 
-    if (lib_moving_widget_init_position((LibMovingWidget*)self->unkb90, 0.0f, 0.0f) == 0)
+    if (lib_moving_widget_init_position((LibMovingWidget*)&self->skill_cursor, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->unkbcd = 0;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkb90);
+    self->skill_cursor.enabled = 0;
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->skill_cursor);
 
-    if (lib_marker_init_rectangle((LibMarker*)self->unkc0c, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle((LibMarker*)&self->skill_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    self->unkc49 = 0;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkc0c);
+    self->skill_underline.enabled = 0;
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->skill_underline);
 
-    if (lib_panel_init_rectangle((LibPanel*)self->unk140c, 0, 312.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
+    if (lib_panel_init_rectangle((LibPanel*)&self->option_frame, 0, 312.0f, 0.0f, 0.0f, 0.0f, 88.0f) == 0)
     {
         is_option_frame_ready = 0;
     }
     else
     {
-        self->unk1498 = 0;
+        self->option_frame.draws_itself = 0;
         is_option_frame_ready = 1;
     }
 
@@ -950,16 +914,16 @@ s32 init_tactical_window(Battle22AE80Object4* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk140c);
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->option_frame);
 
-    if (lib_selection_box_init((LibSelectionBox*)self->unk149c, 344.0f, 0.0f, 0.0f, 27.0f) == 0)
+    if (lib_selection_box_init((LibSelectionBox*)&self->option_box, 344.0f, 0.0f, 0.0f, 27.0f) == 0)
     {
         return 0;
     }
 
-    self->unk14d9 = 0;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk149c);
-    Battle22AE80Object3* option_row = (Battle22AE80Object3*)self->unkc64;
+    self->option_box.enabled = 0;
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->option_box);
+    Battle22AE80Object3* option_row = (Battle22AE80Object3*)self->option_rows;
     s32 option_index = 0;
 
     do
@@ -975,21 +939,21 @@ s32 init_tactical_window(Battle22AE80Object4* self, void* windows)
         option_row++;
     } while (option_index < 7);
 
-    if (lib_moving_widget_init_position((LibMovingWidget*)self->unk14f0, 0.0f, 0.0f) == 0)
+    if (lib_moving_widget_init_position((LibMovingWidget*)&self->option_cursor, 0.0f, 0.0f) == 0)
     {
         return 0;
     }
 
-    self->unk152d = 0;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk14f0);
+    self->option_cursor.enabled = 0;
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->option_cursor);
 
-    if (lib_marker_init_rectangle((LibMarker*)self->unk156c, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle((LibMarker*)&self->option_underline, 0.0f, 0.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    self->unk15a9 = 0;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk156c);
-    self->unkcb = 0;
+    self->option_underline.enabled = 0;
+    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->option_underline);
+    self->visible = 0;
     return 1;
 }

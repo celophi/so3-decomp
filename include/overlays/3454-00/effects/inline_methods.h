@@ -6,7 +6,7 @@
 
 struct Battle3CA1E0Object4;
 struct Battle3CA3C0Object;
-struct Battle3CA3C0Object3;
+class BattleClass170350;
 struct Battle3CBEB0Object4;
 struct Battle3CCF20Grid;
 struct Battle3CD610Object2;
@@ -43,7 +43,7 @@ void set_burst_particle_sizes(BattleClass170350* self, float first_size, float s
  * @param self Effect to work on.
  * @param burst Burst to add.
  */
-void add_burst(Battle3CA3C0Object3* self, Battle3CA3C0Object* burst);
+void add_burst(BattleClass170350* self, Battle3CA3C0Object* burst);
 
 /**
  * @brief Advance the tile animation of one spark.

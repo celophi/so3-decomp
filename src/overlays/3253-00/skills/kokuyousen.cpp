@@ -110,26 +110,13 @@ void BattleKokuyousenEffect::update()
         previous_direction = self->unk2b0;
         func_003C40E0((Battle3C8B30Object4*)self);
 
-        if (g_battle->status->phase <= 6)
-        {
-            if (self->unk39d != 0)
-            {
-                goto block_8;
-            }
-
-            goto block_11;
-        }
-
-    block_8:
-
-        if (self->unk36f <= 2)
+        if ((g_battle->status->phase > 6 || self->unk39d != 0) && self->unk36f <= 2)
         {
             finish_flight((Battle3C8A10Object6*)self);
             self->unk36f = 3;
             return;
         }
 
-    block_11:
         u8 step = self->unk36f;
 
         switch (step)
@@ -366,7 +353,7 @@ void update_kokuyousen_skill(BattleNelActor* self)
                 blade->position = start_position;
                 FieldVec4A goal = target->position;
                 goal.y -= 0.5f * target->height;
-                turn_direction_by_yaw_pitch(&start_position, &goal, (Battle3AE190Object*)&direction, 0.0f, 0.20943952f);
+                turn_direction_by_yaw_pitch(&start_position, &goal, (FieldVec4A*)&direction, 0.0f, 0.20943952f);
                 blade->direction = direction;
                 blade->takes_rotation_direction = 0;
                 FieldVec4A angles;
@@ -392,9 +379,9 @@ void update_kokuyousen_skill(BattleNelActor* self)
                         blade->hit_mode = 2;
                         blade->unk290 = 2;
                         blade->unk294 = slot;
-                        self->kokuyousen_effect_pool = 2;
-                        self->kokuyousen_effect_slot = slot;
-                        self->kokuyousen_effect_serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
+                        self->kokuyousen_effect.pool = 2;
+                        self->kokuyousen_effect.slot = slot;
+                        self->kokuyousen_effect.serial = battle_get_effect_serial((Battle243E00Object2*)manager, 2, slot);
                     }
                 }
 
@@ -407,7 +394,7 @@ void update_kokuyousen_skill(BattleNelActor* self)
                 }
             }
 
-            self->kokuyousen_effect = blade;
+            self->kokuyousen_effect.object = blade;
 
             if (blade == 0)
             {

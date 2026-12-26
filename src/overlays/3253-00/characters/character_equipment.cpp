@@ -11,11 +11,6 @@
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/magic/item_effect_list.h"
 
-struct Battle2ABE30ObjectItem
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Checks whether an item ID is in the item table.
  *
@@ -35,7 +30,7 @@ static inline bool is_item(s32 item_id)
  * @param item_id Item ID.
  * @return The record, or 0 for an invalid ID.
  */
-static inline Battle2ABE30ObjectItem* item_record(Battle2ABE30ObjectItem* items, s32 item_id)
+static inline ItemCreationAllocationRecord* item_record(ItemCreationAllocationRecord* items, s32 item_id)
 {
     if (is_item(item_id))
     {
@@ -84,7 +79,7 @@ void wear_equipment(BattleActor* self, s32 accessories)
 
         if (item_id)
         {
-            Battle2ABE30ObjectItem* item = item_record((Battle2ABE30ObjectItem*)D_1B6578, item_id);
+            ItemCreationAllocationRecord* item = item_record((ItemCreationAllocationRecord*)D_1B6578, item_id);
 
             if (item != 0)
             {
@@ -94,7 +89,7 @@ void wear_equipment(BattleActor* self, s32 accessories)
                 {
                     func_0042EFB0(D_1B6578, item_id);
                     set_equipment_item_id(equipment, first_slot + slot, 0);
-                    show_item_found((Battle37B590Object2*)g_battle->app->item_effects, self);
+                    show_item_found((BattleMagicScript*)g_battle->app->item_effects, self);
                     add_word_popup((s32)g_battle->app->word_popups, self, 3);
                     broken = true;
                 }
@@ -125,28 +120,6 @@ struct Battle2AC310ObjectCodes
 };
 
 extern const Battle2AC310ObjectCodes D_3DD1E0;
-
-struct Battle2AC310ObjectItem
-{
-    u8 unk00[0x10];
-};
-
-/**
- * @brief Finds the record of an item.
- *
- * @param items Item table.
- * @param item_id Item ID.
- * @return The record, or 0 for an invalid ID.
- */
-static inline Battle2AC310ObjectItem* item_record(Battle2AC310ObjectItem* items, s32 item_id)
-{
-    if (is_item(item_id))
-    {
-        return &items[item_id - 1];
-    }
-
-    return 0;
-}
 
 /**
  * @brief Break the equipped item that has a certain factor, by the chance of that factor.
@@ -186,7 +159,7 @@ bool try_break_factor_item(BattleActor* self, s32 factor, u8 always)
 
         if (item_id)
         {
-            Battle2AC310ObjectItem* item = item_record((Battle2AC310ObjectItem*)D_1B6578, item_id);
+            ItemCreationAllocationRecord* item = item_record((ItemCreationAllocationRecord*)D_1B6578, item_id);
 
             if (item != 0)
             {
@@ -198,7 +171,7 @@ bool try_break_factor_item(BattleActor* self, s32 factor, u8 always)
                         {
                             func_0042EFB0(D_1B6578, item_id);
                             set_equipment_item_id(equipment, slot + 2, 0);
-                            show_item_found((Battle37B590Object2*)g_battle->app->item_effects, self);
+                            show_item_found((BattleMagicScript*)g_battle->app->item_effects, self);
                             add_word_popup((s32)g_battle->app->word_popups, self, 3);
                             self->refresh_equipment();
                             return true;

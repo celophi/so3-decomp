@@ -88,7 +88,7 @@ void BattleMagneticFieldEffect::update()
                     *(float*)&new_sphere->half_size = 55.0f;
                     new_sphere->color = 0x20000000;
                     new_sphere->height = 7.0f;
-                    set_shared_texture((Battle39B040Object2*)new_sphere, 20, -1);
+                    set_shared_texture((BattleBufferedModel*)new_sphere, 20, -1);
                     bool is_added = 0;
 
                     if (new_sphere->owner_slot08() != 0)
@@ -126,7 +126,7 @@ void BattleMagneticFieldEffect::update()
 
                     if (allocate_waves((Battle3A16D0Object3*)new_waves, 2) != 0)
                     {
-                        set_shared_texture((Battle39B040Object2*)new_waves, 0x2C, 1);
+                        set_shared_texture((BattleBufferedModel*)new_waves, 0x2C, 1);
                         center.y = -15.0f;
                         new_waves->set_translation_vector((const LibVector4*)&center);
                         new_waves->unk298 = 0;
@@ -165,7 +165,7 @@ void BattleMagneticFieldEffect::update()
 
                 if (rings != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)rings, 0x1C, 11);
+                    set_shared_texture((BattleBufferedModel*)rings, 0x1C, 11);
                     center.y -= 30.0f;
                     rings->set_translation_vector((const LibVector4*)&center);
                     set_skill_ring_shape(rings, 0x80606060, 0x80606060, 120.0f, 20.0f, 0.0f);

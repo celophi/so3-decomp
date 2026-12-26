@@ -199,20 +199,12 @@ void BattleStagBeetleActor::update_skill_2()
 
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-        {
-            grab_effect_slot = -1;
-            grab_effect_serial = -1;
-            grab_effect_pool = -1;
-            this->grab_effect = 0;
-        }
-
-        BattleEffect* target = this->grab_effect;
+        BattleEffect* target = this->grab_effect.get();
 
         if (is_other_object(target, 0) != 0)
         {
             target->release();
-            this->grab_effect = 0;
+            this->grab_effect.object = 0;
         }
 
         action_step = 100;
@@ -245,18 +237,10 @@ void BattleStagBeetleActor::update_skill_2()
             float distance = vector_distance(&move_end, &move_start.x);
             move_duration = 60.0f - battle_get_part_frame((BattlePartSet*)part_set.parts);
             move_progress = 0.0f;
-            this->grab_effect =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E58C8, 0, 0, 0, (Battle27BD10Object6*)&grab_effect_slot, -1.0f);
+            this->grab_effect.object =
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E58C8, 0, 0, 0, (Battle27BD10Object6*)&this->grab_effect.slot, -1.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-            {
-                grab_effect_slot = -1;
-                grab_effect_serial = -1;
-                grab_effect_pool = -1;
-                this->grab_effect = 0;
-            }
-
-            BattleEffect* target3 = this->grab_effect;
+            BattleEffect* target3 = this->grab_effect.get();
 
             if (is_other_object(target3, 0) != 0)
             {
@@ -284,21 +268,13 @@ void BattleStagBeetleActor::update_skill_2()
             move_progress = 0.0f;
             move_end = func_004DA6F0(sound_emitter);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-            {
-                grab_effect_slot = -1;
-                grab_effect_serial = -1;
-                grab_effect_pool = -1;
-                this->grab_effect = 0;
-            }
-
-            BattleEffect* grab_effect = this->grab_effect;
+            BattleEffect* grab_effect = this->grab_effect.get();
 
             if (is_other_object(grab_effect, 0) != 0)
             {
                 grab_effect->is_fading = 1;
                 grab_effect->fade_rate = 0.035714287f;
-                this->grab_effect = 0;
+                this->grab_effect.object = 0;
             }
         }
         else
@@ -415,8 +391,8 @@ void BattleStagBeetleActor::update_skill_1()
     case 0:
         void* rotation = self->unk90;
         void* position = self->unk60;
-        self->unk2fdc = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E58B8, (Battle27BD10Object4*)position,
-                                                       (Battle27BD10Object5*)rotation, self->unk50, (Battle27BD10Object6*)self->unk2fd0, 0.0f);
+        self->unk2fdc = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E58B8, (FieldVec4A*)position,
+                                                       (FieldVec4A*)rotation, self->unk50, (Battle27BD10Object6*)self->unk2fd0, 0.0f);
         self->unk570++;
         break;
     case 1:
@@ -697,21 +673,13 @@ void set_stag_beetle_motion(BattleStagBeetleActor* self, s32 motion, float blend
  */
 void BattleStagBeetleActor::on_state_change(u8 new_state, u8 previous_state)
 {
-    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, grab_effect_pool, grab_effect_slot, grab_effect_serial) == 0)
-    {
-        grab_effect_slot = -1;
-        grab_effect_serial = -1;
-        grab_effect_pool = -1;
-        this->grab_effect = 0;
-    }
-
-    BattleEffect* grab_effect = this->grab_effect;
+    BattleEffect* grab_effect = this->grab_effect.get();
 
     if (is_other_object(grab_effect, 0) != 0)
     {
         grab_effect->is_fading = 1;
         grab_effect->fade_rate = 0.035714287f;
-        this->grab_effect = 0;
+        this->grab_effect.object = 0;
     }
 
     s32 hp = character_hp(record);

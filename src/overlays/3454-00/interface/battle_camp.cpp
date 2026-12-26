@@ -97,7 +97,6 @@ class Battle224B50Object4;
 class Battle224B50Object5;
 class Battle224B50Object6;
 struct Battle226C00Object;
-struct Battle226F00Object5;
 struct Battle226F00Object6;
 struct Battle227340Object;
 struct Battle2273A0Object;
@@ -115,7 +114,6 @@ struct Battle227D40Object3;
 struct Battle228640Object3;
 struct Battle228780Object3;
 struct Battle228B60Object2;
-struct Battle229210Object2;
 struct Battle229380Object;
 struct Battle229380Object11;
 struct Battle229380Object6;
@@ -126,7 +124,6 @@ struct Battle22A030Object2;
 struct Battle22A9D0Object5;
 struct Battle22AC90Object5;
 struct Battle22AE30Object2;
-struct Battle22AE80Object4;
 struct Battle230570Object3;
 struct Battle263ED0Object14;
 class Battle263ED0Object15;
@@ -2097,17 +2094,11 @@ void update_strategy_page(Battle222F80Object6* self)
     case 1:
         Battle222F80Object5* list = self->unk133c;
 
-        if (list->unk3fc < 0)
+        if (list->unk3fc < 0 && self->unk13a3 == 0)
         {
-            if (self->unk13a3 != 0)
-            {
-                goto block_10;
-            }
-
             return;
         }
 
-    block_10:
         list->unk41d = 0;
         list->unk17cc = 4;
         ((Battle222F80Object2*)g_battle)->unk68->unk07_bits.bit7 = 0;
@@ -3547,22 +3538,15 @@ void get_item_factor_texts(Battle2241D0Object4* self, Battle2241D0Object* texts,
             {
                 s32 text = -1;
                 Battle223F20Object4* range = D_3DF780;
-                s32 range_index = 0;
-            loop_13:
-                u16 first_factor = range->unk00;
 
-                if (factor >= first_factor)
+                for (s32 range_index = 0; range_index < 0x15; range_index++, range--)
                 {
-                    text = range->unk02 + (factor - first_factor);
-                }
-                else
-                {
-                    range_index++;
-                    range--;
+                    u16 first_factor = range->unk00;
 
-                    if (range_index < 0x15)
+                    if (factor >= first_factor)
                     {
-                        goto loop_13;
+                        text = range->unk02 + (factor - first_factor);
+                        break;
                     }
                 }
 
@@ -4392,7 +4376,7 @@ BattleCommandList::~BattleCommandList()
 struct BattleMenuWindows;
 #pragma pop
 
-s32 init_factor_tooltip(Battle229210Object2* self, void* object);
+s32 init_factor_tooltip(BattleFactorTooltip* self, void* object);
 
 #pragma push
 // TODO: this one only matches with bottom-up inlining; I haven't worked out what the original did.
@@ -4458,7 +4442,7 @@ s32 init_menu_windows(BattleMenuWindows* self, s32 text_slot, u32 base, s32 clea
         return 0;
     }
 
-    if (init_tactical_window((Battle22AE80Object4*)self->tactical_window, self) == 0)
+    if (init_tactical_window(self->tactical_window, self) == 0)
     {
         return 0;
     }
@@ -4500,7 +4484,7 @@ s32 init_menu_windows(BattleMenuWindows* self, s32 text_slot, u32 base, s32 clea
         return 0;
     }
 
-    if (init_factor_tooltip((Battle229210Object2*)self->factor_tooltip, self) == 0)
+    if (init_factor_tooltip(self->factor_tooltip, self) == 0)
     {
         return 0;
     }

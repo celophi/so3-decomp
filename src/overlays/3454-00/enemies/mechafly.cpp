@@ -16,11 +16,6 @@
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/effect_global.h"
 
-struct Battle334570Object5
-{
-    FieldVec4A unk00;
-};
-
 struct Battle334570Object4
 {
     u8 unk00[0x561];
@@ -68,12 +63,12 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_mechafly_point(Battle334570Object4* self, Battle334570Object5* center, float radius)
+void hit_actors_near_mechafly_point(Battle334570Object4* self, FieldVec4A* center, float radius)
 {
     FieldVec4A center_position;
     FieldVec4A direction;
     FieldVec4A other_position;
-    center_position = center->unk00;
+    center_position = (*center);
     float hit_delay = (float)(s32)self->unkbf8[self->unk561]->unk50;
 
     if (hit_delay == 0.0f)
@@ -95,7 +90,7 @@ void hit_actors_near_mechafly_point(Battle334570Object4* self, Battle334570Objec
 
             if (hit_delay2 <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (Battle3ACC50Object2*)member, radius))
+                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
                 {
                     other_position = member->unk60;
                     other_position.y -= 0.5f * member->get_unk698();
@@ -218,15 +213,7 @@ void BattleMechaflyActor::update_attack()
 
     if (g_battle->status->phase >= 5)
     {
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, flame_effect.pool, flame_effect.slot, flame_effect.serial) == 0)
-        {
-            flame_effect.slot = -1;
-            flame_effect.serial = -1;
-            flame_effect.pool = -1;
-            flame_effect.object = 0;
-        }
-
-        BattleEffect* target = flame_effect.object;
+        BattleEffect* target = flame_effect.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -247,85 +234,69 @@ void BattleMechaflyActor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame)
+            {
+                break;
+            }
+
+            action_step++;
+            flame_effect.object =
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2530, 0, 0, 0, (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
+            this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, sound_emitter, 0, 0, 100, 0x7D0);
+            memset(hit_delays, 0, 0x2C);
+        case 1:
+            BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
+
+            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
             {
                 action_step++;
-                flame_effect.object =
-                    (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2530, 0, 0, 0, (Battle27BD10Object6*)&flame_effect.slot, -1.0f);
-                this->sound_handle = resident_sound_play_at(g_sound, 0x1AA, sound_emitter, 0, 0, 100, 0x7D0);
-                memset(hit_delays, 0, 0x2C);
-            case_0:
-                BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-                if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+                BattleEffect* target2 = flame_effect.get();
+
+                if (is_other_object(target2, 0) != 0)
                 {
-                    action_step++;
-
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, flame_effect.pool, flame_effect.slot, flame_effect.serial) == 0)
-                    {
-                        flame_effect.slot = -1;
-                        flame_effect.serial = -1;
-                        flame_effect.pool = -1;
-                        flame_effect.object = 0;
-                    }
-
-                    BattleEffect* target2 = flame_effect.object;
-
-                    if (is_other_object(target2, 0) != 0)
-                    {
-                        target2->is_fading = 1;
-                        target2->fade_rate = 0.33333334f;
-                        flame_effect.object = 0;
-                    }
-
-                    s32 sound_handle = this->sound_handle;
-
-                    if (sound_handle >= 0)
-                    {
-                        resident_sound_stop(g_sound, sound_handle, 0);
-                        this->sound_handle = -1;
-                    }
+                    target2->is_fading = 1;
+                    target2->fade_rate = 0.33333334f;
+                    flame_effect.object = 0;
                 }
-                else
+
+                s32 sound_handle = this->sound_handle;
+
+                if (sound_handle >= 0)
                 {
-                    LibTransform* joint = (LibTransform*)control_joint3;
+                    resident_sound_stop(g_sound, sound_handle, 0);
+                    this->sound_handle = -1;
+                }
+            }
+            else
+            {
+                LibTransform* joint = (LibTransform*)control_joint3;
 
-                    if (!joint->matrix_ready)
-                    {
-                        joint->update_transform_matrix();
-                    }
+                if (!joint->matrix_ready)
+                {
+                    joint->update_transform_matrix();
+                }
 
-                    LibMatrix44Value* joint_matrix = &joint->transform;
-                    flame_position.x = joint_matrix->m[0][3];
-                    flame_position.y = joint_matrix->m[1][3];
-                    flame_position.z = joint->transform.m[2][3];
-                    flame_position.w = 1.0f;
-                    lib_matrix_to_quaternion((FieldVec4B*)&rotation, &joint->transform);
-                    func_004CCBE0(&rotation, &forward);
-                    vu0_move_along_xyz(&forward, &flame_position, &forward, 400.0f);
-                    hit_actors_near_mechafly_point((Battle334570Object4*)this, (Battle334570Object5*)&forward, 500.0f);
+                LibMatrix44Value* joint_matrix = &joint->transform;
+                flame_position.x = joint_matrix->m[0][3];
+                flame_position.y = joint_matrix->m[1][3];
+                flame_position.z = joint->transform.m[2][3];
+                flame_position.w = 1.0f;
+                lib_matrix_to_quaternion((FieldVec4B*)&rotation, &joint->transform);
+                func_004CCBE0(&rotation, &forward);
+                vu0_move_along_xyz(&forward, &flame_position, &forward, 400.0f);
+                hit_actors_near_mechafly_point((Battle334570Object4*)this, &forward, 500.0f);
 
-                    if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, flame_effect.pool, flame_effect.slot, flame_effect.serial) == 0)
-                    {
-                        flame_effect.slot = -1;
-                        flame_effect.serial = -1;
-                        flame_effect.pool = -1;
-                        flame_effect.object = 0;
-                    }
+                BattleEffect* effect = flame_effect.get();
 
-                    BattleEffect* effect = flame_effect.object;
-
-                    if (is_other_object(effect, 0) != 0)
-                    {
-                        effect->position = flame_position;
-                        flame_effect.object->rotation = rotation;
-                    }
+                if (is_other_object(effect, 0) != 0)
+                {
+                    effect->position = flame_position;
+                    flame_effect.object->rotation = rotation;
                 }
             }
 
             break;
-        case 1:
-            goto case_0;
         }
     }
 

@@ -17,7 +17,6 @@
 class BattleActor;
 class BattleEffect;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleEnemyActor;
 struct BattlePartSet;

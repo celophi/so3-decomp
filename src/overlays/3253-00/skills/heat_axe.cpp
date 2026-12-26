@@ -242,12 +242,6 @@ BattleHeatAxeEffect::~BattleHeatAxeEffect()
 {
 }
 
-struct Battle2C6170Object2
-{
-    u8 unk00[0x6C];
-    s16 unk6a;
-};
-
 /**
  * @brief Stop the ability. An axe that has not struck yet is hidden and fades out.
  * @param self Roger.
@@ -279,11 +273,11 @@ void stop_heat_axe(BattleRogerActor* self)
                     effect->timer = 0;
                     effect->advances_motion = 0;
                     stop_effect_emitters(&effect->unk290);
-                    Battle2C6170Object2* flame_shape = (Battle2C6170Object2*)func_004A1120(effect->model, (const char*)D_3E2D98);
+                    LibTransform* flame_shape = (LibTransform*)func_004A1120(effect->model, (const char*)D_3E2D98);
 
                     if (flame_shape != 0)
                     {
-                        flame_shape->unk6a = 1;
+                        flame_shape->draw_flags = 1;
                     }
 
                     effect->fading_shape = (LibColorModel*)func_004A1120(effect->model, (const char*)D_3E2DA0);
@@ -301,8 +295,6 @@ void stop_heat_axe(BattleRogerActor* self)
         self->ability_effect.object = 0;
     }
 }
-
-struct Battle3ADD30Object;
 
 float func_004E7600(void* object0, void* object1);
 
@@ -330,7 +322,7 @@ void update_heat_axe_skill(BattleRogerActor* self)
         if (frame <= 162.0f)
         {
             func_004E7600(&self->rotation, &direction);
-            turn_direction_toward(&start, &goal, (Battle3ADD30Object*)&direction, 0.13962634f, 0);
+            turn_direction_toward(&start, &goal, (FieldVec4A*)&direction, 0.13962634f, 0);
             clear_vector((LibVector4*)&angles);
             angles.w = 1.0f;
             func_004E9850(&angles, &direction, 0.0f);
@@ -465,12 +457,12 @@ void update_heat_axe_skill(BattleRogerActor* self)
         if (frame < 164.0f)
         {
             vu0_scale_xyz(&movement, &direction, speed);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&movement, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&movement, 0, 1);
             return;
         }
 
         clear_vector((LibVector4*)&no_movement);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&no_movement, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&no_movement, 0, 1);
         self->action_step++;
         break;
     default:

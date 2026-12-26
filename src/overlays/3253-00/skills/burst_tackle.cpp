@@ -306,7 +306,7 @@ void end_cliff_burst_tackle(BattleCliffActor* self)
 
         if (ring != 0)
         {
-            set_shared_texture((Battle39B040Object2*)ring, 0x12, 4);
+            set_shared_texture((BattleBufferedModel*)ring, 0x12, 4);
             set_skill_ring_shape(ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             FieldVec4A direction;
             func_004E7600(&self->rotation, &direction);
@@ -371,7 +371,7 @@ u8 hit_actors_with_cliff_burst_tackle(BattleCliffActor* self, FieldVec4A* point)
             BattleActor* actor = characters->actors[index];
 
             if (actor != 0 && side == get_side(actor) && !battle_actor_is_down(actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (Battle3ACC50Object2*)actor, 120.0f) != 0)
+                battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, 120.0f) != 0)
             {
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -512,7 +512,7 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
             velocity.x *= 125.0f;
             velocity.y = 0.0f;
             velocity.z *= 125.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
             self->rush_turn_angle = 0.08726646f;
             self->rush_time = 0.0f;
             set_motion_repeat(&self->part_set, 1);
@@ -572,12 +572,12 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
         self->rush_turn_angle = turn_angle;
         FieldVec4A rush_direction;
         func_004E7600(&self->rotation, &rush_direction);
-        turn_direction_by_yaw_pitch(&self->position, &self->target->position, (Battle3AE190Object*)&rush_direction, turn_angle, 0.0f);
+        turn_direction_by_yaw_pitch(&self->position, &self->target->position, (FieldVec4A*)&rush_direction, turn_angle, 0.0f);
         FieldVec4A velocity = rush_direction;
         velocity.x *= 125.0f;
         velocity.y = 0.0f;
         velocity.z *= 125.0f;
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
         func_004E9850(&angles, &rush_direction, 0.0f);
@@ -606,7 +606,7 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
         {
             FieldVec4A stop;
             clear_vector((LibVector4*)&stop);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&stop, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&stop, 0, 1);
         }
 
         if (has_hit || is_blocked)
@@ -642,7 +642,7 @@ void update_cliff_burst_tackle(BattleCliffActor* self)
             end_velocity.x *= 25.0f;
             end_velocity.y = 0.0f;
             end_velocity.z *= 25.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&end_velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&end_velocity, 0, 1);
         }
 
         break;

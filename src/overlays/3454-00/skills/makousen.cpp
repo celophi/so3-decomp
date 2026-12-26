@@ -18,8 +18,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2E5FF0Object2;
-struct Battle2E5FF0Object8;
-
 struct Battle2E5FF0Object5
 {
     u8 unk00[0x8];
@@ -204,7 +202,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2E5FF0Object8* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -233,12 +231,6 @@ public:
     u8 unk470[0x58];
     s32 unk4c8;
     s32 unk4cc;
-};
-
-struct Battle2E5FF0Object8
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -304,7 +296,7 @@ void update_albel_makousen(Battle2E5FF0Object4* self)
             s32 ability = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = ability;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk458 = 0;
             FieldVec4A position = self->unk60;
             effect->unk60 = position;

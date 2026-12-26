@@ -19,11 +19,16 @@ void BattleImageLabel::update_widget()
     {
         Battle22F1F0Object* glyph = (Battle22F1F0Object*)D_3DC980[content];
         LibImageAnimation* image = animations;
-    loop_2:
-        u16 chunk = glyph->unk04;
 
-        if (chunk != 0)
+        while (true)
         {
+            u16 chunk = glyph->unk04;
+
+            if (chunk == 0)
+            {
+                break;
+            }
+
             image->set_display_chunk(chunk);
             u16 y_offset = glyph->unk02;
             float label_scale = this->scale;
@@ -35,7 +40,6 @@ void BattleImageLabel::update_widget()
             glyph++;
             image->in_front = 1;
             image++;
-            goto loop_2;
         }
 
         needs_redraw = 1;

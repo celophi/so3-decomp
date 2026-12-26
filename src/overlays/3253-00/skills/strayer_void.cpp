@@ -181,7 +181,7 @@ void BattleStrayerVoidEffect::update()
     }
 }
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Stop the ability, fade its effect out and make Fayt visible again.
@@ -207,7 +207,7 @@ void stop_strayer_void(BattleFaytActor* self)
         self->ability_effect.object = 0;
     }
 
-    set_model_render_mode((Battle270480Object4*)self, 0);
+    set_model_render_mode((BattleModelObject*)self, 0);
     FieldVec4A color = self->scale;
     color.w = 1.0f;
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
@@ -220,9 +220,7 @@ struct BattleIndexedData;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle270480Object4;
 class Battle2B6A60Object3;
-struct Battle2B6A60Object6;
 class Battle2B6A60Object7;
 
 float func_004E7600(void* object0, void* object1);
@@ -350,7 +348,7 @@ class Battle2B6A60Object8
         float unk758;
         u8 unk75c[0x2D0];
         u8 unka30[344];
-        Battle2B6A60Object6* unkb88;
+        BattleActor* unkb88;
         u8 unkb8c[0x2C];
         BattleSequencer* unkbb8;
         u8 unkbbc[0x125];
@@ -427,7 +425,7 @@ class Battle2B6A60Object3
         u8 unk298[0x10];
         s32 unk2a8;
         u8 unk2ac[0x88];
-        Battle2B6A60Object6* unk334;
+        BattleActor* unk334;
         Battle2B6A60Object8* unk338;
         s32 unk33c;
         u8 unk340[0x10];
@@ -448,16 +446,6 @@ class Battle2B6A60Object3
         u8 unk610[0x4];
         s8 unk614;
         u8 unk609_old[0x17];
-};
-
-struct Battle2B6A60Object6
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[508];
-    Battle2B2050Object* unk28c;
-    u8 unk290[0x290];
-    float unk520;
 };
 
 class Battle2B6A60Object7
@@ -527,16 +515,6 @@ class Battle2B6A60Object7
 static inline float attack_range(const Battle2B6A60Object8* actor)
 {
     return actor->unk758;
-}
-
-/**
- * @brief Get the radius of an actor's body.
- * @param actor Actor to read.
- * @return Radius.
- */
-static inline float body_radius(const Battle2B6A60Object6* actor)
-{
-    return actor->unk520;
 }
 
 /**
@@ -697,8 +675,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
             if (effect2 != 0)
             {
-                bool alive = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->ability_effect.pool, self->ability_effect.slot,
-                                                     self->ability_effect.serial);
+                bool alive = self->ability_effect.is_registered();
 
                 if (alive)
                 {
@@ -735,7 +712,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
         if (!(frame < 146.0f))
         {
-            set_model_render_mode((Battle270480Object4*)self, 2);
+            set_model_render_mode((BattleModelObject*)self, 2);
             color = self->scale;
             float frames_left = 151.0f - frame;
             frames_left = ee_max(frames_left, 0.0f);
@@ -752,8 +729,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
             if (effect3 != 0)
             {
-                bool alive = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->ability_effect.pool, self->ability_effect.slot,
-                                                     self->ability_effect.serial);
+                bool alive = self->ability_effect.is_registered();
 
                 if (alive)
                 {
@@ -864,7 +840,7 @@ void update_strayer_void_skill(BattleFaytActor* self)
 
         if (!(timer2 < 5.0f))
         {
-            set_model_render_mode((Battle270480Object4*)self, 0);
+            set_model_render_mode((BattleModelObject*)self, 0);
             timer2 = 5.0f;
             self->action_step++;
         }

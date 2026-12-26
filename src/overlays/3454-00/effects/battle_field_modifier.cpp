@@ -583,24 +583,6 @@ struct Battle3B06B0Mesh
     s32 unk1c;
 };
 
-struct Battle3B06B0Disc
-{
-    u8 unk00[0xC];
-    Battle3B06B0Mesh* unk0c;
-    FieldVec4A unk10;
-    float unk20;
-    float unk24;
-    u8 unk28[0x8];
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3c;
-    float* unk40;
-    float** unk44;
-    u8 unk48[0xC];
-    u8 unk54;
-};
-
 class Battle3B06B0Ground
 {
 public:
@@ -695,17 +677,17 @@ static inline void read_rect(const s32* rect, float& x, float& z, float& width, 
  */
 void BattleFieldModifier::func_slot0C(void* mesh)
 {
-    Battle3B06B0Disc* self = (Battle3B06B0Disc*)this;
-    self->unk0c = (Battle3B06B0Mesh*)mesh;
+    BattleFieldModifier* self = this;
+    self->unk0c = (s32*)((Battle3B06B0Mesh*)mesh);
     FieldVec4A center = self->unk10;
     center.y = 0.0f;
     float radius = self->unk20;
     float inverse = inverse_or_large(radius);
     s32 pieces = ((Battle3B06B0Mesh*)mesh)->unk1c;
     u8 mode = self->unk54;
-    self->unk44 = (float**)func_00100B00(pieces * 4, 0);
+    self->unk44 = (void**)((float**)func_00100B00(pieces * 4, 0));
 
-    if (self->unk44 != 0)
+    if ((float**)self->unk44 != 0)
     {
         for (s32 i = 0; i < pieces; i++)
         {
@@ -713,7 +695,7 @@ void BattleFieldModifier::func_slot0C(void* mesh)
             Battle3B06B0Point* points = piece->unk34;
             s32 count = piece->unk3c;
             float* weights = (float*)func_00100B00(count * 4, 0);
-            self->unk44[i] = weights;
+            ((float**)self->unk44)[i] = weights;
 
             if (weights != 0)
             {
@@ -846,8 +828,8 @@ void BattleFieldModifier::func_slot0C(void* mesh)
 
                 if (!lit)
                 {
-                    func_00100BE0(self->unk44[i]);
-                    self->unk44[i] = 0;
+                    func_00100BE0(((float**)self->unk44)[i]);
+                    ((float**)self->unk44)[i] = 0;
                     func_00121FE0(0);
                 }
             }
@@ -1352,168 +1334,171 @@ void update_field_modifiers(Battle3B15E0Object14* self)
             self->unk34 = (Battle3B15E0Object*)0x70000000;
             self->unk38 = (Battle3B15E0Object2*)((u8*)0x70000000 + row_count);
             uses_scratchpad = 1;
-            goto block_12;
         }
-
-        self->unk34 = (Battle3B15E0Object*)func_00100B00(row_count + column_count, 0);
-        Battle3B15E0Object* new_flags = self->unk34;
-
-        if (new_flags != 0)
+        else
         {
-            uses_scratchpad = 0;
-            self->unk38 = (Battle3B15E0Object2*)((s32)new_flags + row_count);
-        block_12:
-            Battle3B15E0Object* changed_row = self->unk34;
-            Battle3B15E0Object2* changed_columns = self->unk38;
-            memset(changed_row, 0, row_count + column_count);
-            Battle3B15E0Object3* modifier = self->unk14;
-            s32 modifier_count = 0;
+            self->unk34 = (Battle3B15E0Object*)func_00100B00(row_count + column_count, 0);
+            Battle3B15E0Object* new_flags = self->unk34;
 
-            while (modifier != 0)
+            if (new_flags == 0)
             {
-                Battle3B15E0Object3* next = modifier->unk08;
-                modifier->func_slot10();
-
-                if (modifier->unk56 != 0)
-                {
-                    Battle3B15E0Object4* previous = modifier->unk04;
-
-                    if (previous != 0)
-                    {
-                        previous->unk08 = next;
-                    }
-                    else
-                    {
-                        self->unk14 = next;
-                    }
-
-                    if (next != 0)
-                    {
-                        next->unk04 = previous;
-                    }
-
-                    if (modifier != 0)
-                    {
-                        modifier->func_slot08(1);
-                    }
-
-                    func_00121FE0(0);
-                }
-
-                modifier = next;
-                modifier_count++;
+                return;
             }
 
-            if (modifier_count != 0)
+            uses_scratchpad = 0;
+            self->unk38 = (Battle3B15E0Object2*)((s32)new_flags + row_count);
+        }
+
+        Battle3B15E0Object* changed_row = self->unk34;
+        Battle3B15E0Object2* changed_columns = self->unk38;
+        memset(changed_row, 0, row_count + column_count);
+        Battle3B15E0Object3* modifier = self->unk14;
+        s32 modifier_count = 0;
+
+        while (modifier != 0)
+        {
+            Battle3B15E0Object3* next = modifier->unk08;
+            modifier->func_slot10();
+
+            if (modifier->unk56 != 0)
             {
-                BattleState* root = g_battle;
-                Battle3B15E0Object8* field = (Battle3B15E0Object8*)root->app->stage_holder->stage;
-                float min_height = root->ground_y;
-                float max_height = root->ground_max_y;
-                Battle3B15E0Object5* height_change = self->unk28;
-                Battle3B15E0Object6* base_height = self->unk24;
-                Battle3B15E0Object9* ground_height = (Battle3B15E0Object9*)((s32)field->unk194->grid + 0x20);
+                Battle3B15E0Object4* previous = modifier->unk04;
 
-                s32 skipped = 0;
-                s32 row = 0;
-
-                while (row < row_count)
+                if (previous != 0)
                 {
-                    if (changed_row->unk00 != 0)
-                    {
-                        Battle3B15E0Object2* changed_column = changed_columns;
-                        s32 column = 0;
-
-                        while (column < column_count)
-                        {
-                            if (changed_column->unk00 != 0)
-                            {
-                                base_height += skipped;
-                                height_change += skipped;
-                                ground_height += skipped;
-                                float height = base_height->unk00 + height_change->unk00;
-                                min_height = ee_min(min_height, height);
-                                max_height = ee_max(max_height, height);
-                                skipped = 1;
-                                ground_height->unk00 = height;
-                            }
-                            else
-                            {
-                                skipped++;
-                            }
-
-                            changed_column++;
-                            column++;
-                        }
-                    }
-                    else
-                    {
-                        skipped += column_count;
-                    }
-
-                    changed_row++;
-                    row++;
-                }
-
-                BattleState* root2 = g_battle;
-                root2->ground_y = min_height;
-                root2->ground_max_y = max_height;
-                s32 object_count = field->unk1a8;
-                Battle3B15E0Object10* objects = (Battle3B15E0Object10*)field->unk118;
-                Battle3B15E0Object11* position;
-
-                if (uses_scratchpad)
-                {
-                    position = (Battle3B15E0Object11*)0x70000000;
+                    previous->unk08 = next;
                 }
                 else
                 {
-                    position = (Battle3B15E0Object11*)func_00142F10(func_00100B00(object_count * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, object_count);
+                    self->unk14 = next;
                 }
 
-                Battle3B15E0Object11* positions = position;
-
-                for (s32 k = 0; k < object_count; k++)
+                if (next != 0)
                 {
-                    Battle3B15E0Object12* object_slot = (Battle3B15E0Object12*)&objects->unk00[k];
-                    position->unk00 = object_slot->unk00->unk20;
-                    position++;
+                    next->unk04 = previous;
                 }
 
-                position = positions;
-                FieldVec4A origin;
-                clear_vector((LibVector4*)&origin);
-                set_points_on_ground(&origin, (LibVector4*)position, object_count, 0);
-                Battle3B15E0Object13* height_above_ground = self->unk20;
-                s32 object_index = 0;
-
-                while (object_index < object_count)
+                if (modifier != 0)
                 {
-                    Battle3B15E0Object18* actor = objects->unk00[object_index];
-                    position->unk00.y += height_above_ground->unk00;
-                    actor->func_slot20((s32)position);
-                    height_above_ground++;
-                    position++;
-                    object_index++;
+                    modifier->func_slot08(1);
                 }
 
-                if (!uses_scratchpad)
+                func_00121FE0(0);
+            }
+
+            modifier = next;
+            modifier_count++;
+        }
+
+        if (modifier_count != 0)
+        {
+            BattleState* root = g_battle;
+            Battle3B15E0Object8* field = (Battle3B15E0Object8*)root->app->stage_holder->stage;
+            float min_height = root->ground_y;
+            float max_height = root->ground_max_y;
+            Battle3B15E0Object5* height_change = self->unk28;
+            Battle3B15E0Object6* base_height = self->unk24;
+            Battle3B15E0Object9* ground_height = (Battle3B15E0Object9*)((s32)field->unk194->grid + 0x20);
+
+            s32 skipped = 0;
+            s32 row = 0;
+
+            while (row < row_count)
+            {
+                if (changed_row->unk00 != 0)
                 {
-                    if (position != 0)
+                    Battle3B15E0Object2* changed_column = changed_columns;
+                    s32 column = 0;
+
+                    while (column < column_count)
                     {
-                        func_00100BE0((void*)((s32)position - 0x10));
-                    }
+                        if (changed_column->unk00 != 0)
+                        {
+                            base_height += skipped;
+                            height_change += skipped;
+                            ground_height += skipped;
+                            float height = base_height->unk00 + height_change->unk00;
+                            min_height = ee_min(min_height, height);
+                            max_height = ee_max(max_height, height);
+                            skipped = 1;
+                            ground_height->unk00 = height;
+                        }
+                        else
+                        {
+                            skipped++;
+                        }
 
-                    func_00121FE0(0);
+                        changed_column++;
+                        column++;
+                    }
                 }
+                else
+                {
+                    skipped += column_count;
+                }
+
+                changed_row++;
+                row++;
+            }
+
+            BattleState* root2 = g_battle;
+            root2->ground_y = min_height;
+            root2->ground_max_y = max_height;
+            s32 object_count = field->unk1a8;
+            Battle3B15E0Object10* objects = (Battle3B15E0Object10*)field->unk118;
+            Battle3B15E0Object11* position;
+
+            if (uses_scratchpad)
+            {
+                position = (Battle3B15E0Object11*)0x70000000;
+            }
+            else
+            {
+                position = (Battle3B15E0Object11*)func_00142F10(func_00100B00(object_count * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, object_count);
+            }
+
+            Battle3B15E0Object11* positions = position;
+
+            for (s32 k = 0; k < object_count; k++)
+            {
+                Battle3B15E0Object12* object_slot = (Battle3B15E0Object12*)&objects->unk00[k];
+                position->unk00 = object_slot->unk00->unk20;
+                position++;
+            }
+
+            position = positions;
+            FieldVec4A origin;
+            clear_vector((LibVector4*)&origin);
+            set_points_on_ground(&origin, (LibVector4*)position, object_count, 0);
+            Battle3B15E0Object13* height_above_ground = self->unk20;
+            s32 object_index = 0;
+
+            while (object_index < object_count)
+            {
+                Battle3B15E0Object18* actor = objects->unk00[object_index];
+                position->unk00.y += height_above_ground->unk00;
+                actor->func_slot20((s32)position);
+                height_above_ground++;
+                position++;
+                object_index++;
             }
 
             if (!uses_scratchpad)
             {
-                func_00100BE0(self->unk34);
-                self->unk34 = 0;
+                if (position != 0)
+                {
+                    func_00100BE0((void*)((s32)position - 0x10));
+                }
+
                 func_00121FE0(0);
             }
+        }
+
+        if (!uses_scratchpad)
+        {
+            func_00100BE0(self->unk34);
+            self->unk34 = 0;
+            func_00121FE0(0);
         }
     }
 }

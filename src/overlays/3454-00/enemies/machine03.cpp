@@ -15,7 +15,7 @@
 struct Battle358D20Object;
 class BattleEffect;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -293,9 +293,9 @@ void shoot_machine03_bullet(BattleMachine03Actor* self)
         func_004CEE30(&local_vector, &direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&local_vector);
 
-        if (shoot_enemy_projectile(self, 0x1B, (Battle27B1F0Object3*)D_3E1770, &start, (Battle27B1F0Object4*)&rotation, 0x11, 0) != 0)
+        if (shoot_enemy_projectile(self, 0x1B, (Battle27B1F0Object3*)D_3E1770, &start, (FieldVec4A*)&rotation, 0x11, 0) != 0)
         {
-            resident_sound_play_at(g_sound, 0x1A7, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0x3E8);
+            resident_sound_play_at(g_sound, 0x1A7, (LibTransform*)node, 0, 0, 0x7F, 0x3E8);
         }
     }
 }
@@ -315,7 +315,6 @@ void BattleMachine03Actor::update_skill_3()
         {
             action_timer = 0.0f;
             action_step++;
-        block_15:;
         }
 
         break;
@@ -341,7 +340,6 @@ void BattleMachine03Actor::update_skill_3()
         if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 230.0f))
         {
             action_step++;
-            goto block_15;
         }
 
         break;
@@ -521,15 +519,7 @@ void handle_machine03_state_change(BattleMachine03Actor* self, s32 new_state, u8
 {
     if (previous_state == 5)
     {
-        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->effect.pool, self->effect.slot, self->effect.serial) & 0xFF))
-        {
-            self->effect.slot = -1;
-            self->effect.serial = -1;
-            self->effect.pool = -1;
-            self->effect.object = 0;
-        }
-
-        BattleEffect* effect = self->effect.object;
+        BattleEffect* effect = self->effect.get();
 
         if (is_other_object(effect, 0) != 0)
         {
@@ -540,15 +530,7 @@ void handle_machine03_state_change(BattleMachine03Actor* self, s32 new_state, u8
     }
     else if (previous_state == 0xC)
     {
-        if (!(battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack.pool, self->attack.slot, self->attack.serial) & 0xFF))
-        {
-            self->attack.slot = -1;
-            self->attack.serial = -1;
-            self->attack.pool = -1;
-            self->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = self->attack.object;
+        BattleGeneralAttack* attack = self->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {

@@ -42,10 +42,7 @@ struct Battle22F460Object2;
 struct Battle22F460Object3;
 struct Battle22F460Object4;
 struct Battle22F9C0Object;
-struct Battle2301D0Object;
 struct Battle230440Object4;
-struct Battle230540Object;
-
 extern void* D_3DC980[];
 extern u16 D_3DF6AE[];
 extern Battle22BA60Object4 D_3DF790[];
@@ -1381,36 +1378,36 @@ void update_result_dialogs(Battle22E810Object7* self)
             self->unk144 = 0;
         }
 
-        if (self->unk13c == 0 && self->unk140 == 0 && self->unk144 == 0)
+        if (self->unk13c != 0 || self->unk140 != 0 || self->unk144 != 0)
         {
-            self->unk174++;
-        case_0:
-            s32 message = self->unk16c;
-
-            if (message != 0)
-            {
-                self->unk13c = (Battle22E810Object*)open_result_message((Battle22ECB0Object*)self, message);
-                self->unk16c = 0;
-            }
-
-            if (self->unk170 == 1)
-            {
-                self->unk140 = (Battle22E810Object2*)create_yes_no_window((Battle22EB00Object3*)self);
-                self->unk170 = 0;
-            }
-
-            if (self->unk170 == 2)
-            {
-                self->unk144 = (Battle22E810Object3*)create_card_slot_window((Battle22E9E0Object2*)self);
-                self->unk170 = 0;
-            }
-
-            self->unk174 = 0;
+            break;
         }
 
-        break;
+        self->unk174++;
     case 3:
-        goto case_0;
+        s32 message = self->unk16c;
+
+        if (message != 0)
+        {
+            self->unk13c = (Battle22E810Object*)open_result_message((Battle22ECB0Object*)self, message);
+            self->unk16c = 0;
+        }
+
+        if (self->unk170 == 1)
+        {
+            self->unk140 = (Battle22E810Object2*)create_yes_no_window((Battle22EB00Object3*)self);
+            self->unk170 = 0;
+        }
+
+        if (self->unk170 == 2)
+        {
+            self->unk144 = (Battle22E810Object3*)create_card_slot_window((Battle22E9E0Object2*)self);
+            self->unk170 = 0;
+        }
+
+        self->unk174 = 0;
+
+        break;
     }
 }
 

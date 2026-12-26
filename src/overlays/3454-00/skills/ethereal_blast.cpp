@@ -189,10 +189,7 @@ void stop_ethereal_blast(BattleFaytActor* self)
                 effect->unk368 = 0;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

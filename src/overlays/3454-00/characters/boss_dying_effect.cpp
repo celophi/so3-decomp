@@ -38,11 +38,6 @@ struct Battle26E1D0Object5
     FieldVec4A unk70;
 };
 
-struct Battle26E1D0Object3
-{
-    FieldVec4A unk00;
-};
-
 class Battle26E1D0Object
 {
 public:
@@ -264,7 +259,7 @@ static inline void multiply_xyz(FieldVec4A* v, const FieldVec4A* s)
  * @param self Lists of the model's emitters and eyes.
  * @param model_scale New scale.
  */
-void scale_dying_model(Battle26E1D0Object2* self, Battle26E1D0Object3* model_scale)
+void scale_dying_model(Battle26E1D0Object2* self, FieldVec4A* model_scale)
 {
     float width;
     float emitter_width;
@@ -279,14 +274,14 @@ void scale_dying_model(Battle26E1D0Object2* self, Battle26E1D0Object3* model_sca
     FieldVec4A scale_copy;
     FieldVec4A scale_copy2;
     FieldVec4A squared_scale;
-    self->unk00->unk70 = model_scale->unk00;
+    self->unk00->unk70 = (*model_scale);
     model = self->unk00->get_unk50();
     part = (Battle26E1D0Object*)func_00473940((void*)model, 0);
 
     while (part != 0)
     {
         color = part->unk570;
-        width = model_scale->unk00.x;
+        width = (*model_scale).x;
         color.w = width * width;
         part->unk570 = color;
         part->func_slot8C();
@@ -297,14 +292,14 @@ void scale_dying_model(Battle26E1D0Object2* self, Battle26E1D0Object3* model_sca
     {
         emitter_model = self->unk04->unk00[j]->unk3e4;
         emitter_color = emitter_model->unk570;
-        emitter_width = model_scale->unk00.x;
+        emitter_width = (*model_scale).x;
         emitter_color.w = emitter_width * emitter_width;
         emitter_model->unk570 = emitter_color;
         emitter_model->func_slot8C();
     }
 
-    squared_scale = model_scale->unk00;
-    multiply_xyz(&squared_scale, &model_scale->unk00);
+    squared_scale = (*model_scale);
+    multiply_xyz(&squared_scale, model_scale);
     scale_copy2 = squared_scale;
     eye_scale = squared_scale;
     scale_copy = squared_scale;
@@ -352,22 +347,18 @@ s32 collect_model_emitters(Battle26E380Object2* self)
     void* emitter = ((LibScene*)model)->func_00473040(0);
     s32 count = 0;
 
-    if (emitter != 0)
+    while (emitter != 0)
     {
-    loop_4:
         count++;
 
-        if (count < 0xD)
+        if (count >= 0xD)
         {
-            self->unk04->unk00[self->unk08] = (s32)emitter;
-            self->unk08++;
-            emitter = ((LibScene*)model)->func_00472DA0(emitter);
-
-            if (emitter != 0)
-            {
-                goto loop_4;
-            }
+            break;
         }
+
+        self->unk04->unk00[self->unk08] = (s32)emitter;
+        self->unk08++;
+        emitter = ((LibScene*)model)->func_00472DA0(emitter);
     }
 
     return 1;
@@ -375,40 +366,10 @@ s32 collect_model_emitters(Battle26E380Object2* self)
 
 struct Battle26E450Object6
 {
-    Battle26E450Object5* unk00;
+    BattleActor* unk00;
     u8 unk04[0x8];
     Battle26E450Object4* unk0c;
     s32 unk10;
-};
-
-struct Battle26E450Object5
-{
-    u8 unk00[0x50];
-    Battle26E450Object* unk50;
-    u8 unk54[0xB30];
-    Battle26E450Object7* unkb84;
-};
-
-struct Battle26E450Object
-{
-    u8 unk00[0x18];
-    Battle26E450Object2* unk18;
-    u8 unk1c[0x4];
-    Battle26E450Object8* unk20;
-};
-
-struct Battle26E450Object8
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
-struct Battle26E450Object2
-{
-    u8 unk00;
-    u8 unk01[0x7];
-    Battle26E450Object3* unk08;
-    u8 unk0c[4];
 };
 
 struct Battle26E450Object3
@@ -422,11 +383,6 @@ struct Battle26E450Object4
     s32 unk00[1];
 };
 
-struct Battle26E450Object7
-{
-    s16 unk00;
-};
-
 s32 func_00473940(void* object0, const char* name);
 
 /**
@@ -435,23 +391,23 @@ s32 func_00473940(void* object0, const char* name);
  * @param actor Dying boss.
  * @return 1 on success, 0 without memory.
  */
-s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor)
+s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
 {
     bool is_ready;
     self->unk00 = actor;
-    Battle26E450Object* model = actor->unk50;
-    s32 entry_count = model->unk20->unk04;
+    BattleScene* model = actor->model;
+    s32 entry_count = model->header->count;
     s32 index = 0;
 
     if (0 < entry_count)
     {
         do
         {
-            Battle26E450Object2* entry = &model->unk18[index];
+            LibManagedEntry* entry = &model->entries[index];
 
             if (entry->unk00 == 0)
             {
-                Battle26E450Object3* part = entry->unk08;
+                Battle26E450Object3* part = (Battle26E450Object3*)entry->handle;
                 u16 flags = part->unk20c;
 
                 if (!(flags & 0x1C0))
@@ -478,8 +434,8 @@ s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor)
     else
     {
         self->unk10 = 0;
-        Battle26E450Object5* boss = self->unk00;
-        s16 enemy_kind = boss->unkb84->unk00;
+        BattleActor* boss = self->unk00;
+        s16 enemy_kind = boss->record->character_id;
 
         switch (enemy_kind)
         {
@@ -488,7 +444,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, Battle26E450Object5* actor)
         case 0x1DF:
         case 480:
         case 0x1E1:
-            self->unk0c->unk00[self->unk10] = func_00473940(boss->unk50, (const char*)D_3DFEA0);
+            self->unk0c->unk00[self->unk10] = func_00473940(boss->model, (const char*)D_3DFEA0);
             s32 eye_count = self->unk10;
 
             if (self->unk0c->unk00[eye_count] != 0)
@@ -643,7 +599,7 @@ public:
     virtual float func_slot0C(s32 value0);
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 void* func_00100AC0(s32 value0, s32 value1);
 
@@ -741,7 +697,7 @@ void BattleBossDyingEffect::update()
             }
 
             self->unk4a1 = 1;
-            set_model_render_mode((Battle270480Object4*)self->unk480, 2);
+            set_model_render_mode((BattleModelObject*)self->unk480, 2);
 
             if (get_dying_effect_kind(self->unk480) == 4)
             {
@@ -811,7 +767,7 @@ void BattleBossDyingEffect::update()
                 shrink_scale.x = shrink_scale.z = width;
                 shrink_scale.y = 1.0f + 0.5f * (1.0f - width);
                 shrink_scale.w = 1.0f;
-                scale_dying_model((Battle26E1D0Object2*)self->unk484, (Battle26E1D0Object3*)&shrink_scale);
+                scale_dying_model((Battle26E1D0Object2*)self->unk484, (FieldVec4A*)&shrink_scale);
                 return;
             }
 
@@ -819,40 +775,12 @@ void BattleBossDyingEffect::update()
             normal_scale.y = 1.0f;
             normal_scale.z = 1.0f;
             normal_scale.w = 1.0f;
-            scale_dying_model((Battle26E1D0Object2*)self->unk484, (Battle26E1D0Object3*)&normal_scale);
-            set_model_render_mode((Battle270480Object4*)self->unk480, 0);
+            scale_dying_model((Battle26E1D0Object2*)self->unk484, (FieldVec4A*)&normal_scale);
+            set_model_render_mode((BattleModelObject*)self->unk480, 0);
             battle_effect_body_set_visible(self->unk480, 0);
         }
     }
 }
-
-struct Battle26E960Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x7C];
-    s8 unkec;
-    u8 unked[0x2B8];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-    u8 unk3a8[0xD0];
-    s8 unk478;
-    s8 unk479;
-    u8 unk47a[0x6];
-    Battle26E960Object3* unk480;
-    u8 unk484[20];
-    s32 unk498;
-    Battle26E960Object* unk49c;
-    u8 unk4a0[0xC];
-    s32 unk4ac;
-};
-
-struct Battle26E960Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-};
 
 class Battle26E960Object
 {
@@ -992,14 +920,14 @@ struct Battle26E960ObjectLayoutMade : Battle26E960ObjectLayoutInit
  * @return 1 on success, otherwise 0.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* boss, void* file)
+s32 set_up_boss_dying_effect(BattleBossDyingEffect* self, BattleActor* boss, void* file)
 {
     void* model;
     s32 motion;
-    self->unk480 = boss;
-    self->unk498 = (s32)file;
-    self->unk478 = 0;
-    self->unk479 = 0;
+    self->boss = boss;
+    self->file = (s32)file;
+    self->scales_to_actor = 0;
+    self->has_light = 0;
     void* archive = operator new(8, 0);
 
     if (!!archive)
@@ -1017,52 +945,52 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
     s32 noise_file = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
     operator delete(archive);
 
-    if (start_item_effect_on_actor((Battle377190Object*)self, model, motion, (Battle377190Object2*)boss) == 0)
+    if (start_item_effect_on_actor((Battle377190Object*)self, model, motion, boss) == 0)
     {
         return 0;
     }
 
-    if (prepare_dying_model((Battle26E450Object6*)self->unk484, (Battle26E450Object5*)boss) == 0)
+    if (prepare_dying_model((Battle26E450Object6*)&self->model_owner, boss) == 0)
     {
         return 0;
     }
 
-    FieldVec4A position = boss->unk60;
+    FieldVec4A position = boss->position;
     position.y = get_ground_height(&position);
-    self->unk60 = position;
-    self->unk3a5 = 0;
-    self->unk3a6 = 0;
-    self->unk3a7 = 0;
+    self->position = position;
+    self->follows_owner_position = 0;
+    self->follows_owner_rotation = 0;
+    self->follows_owner_direction = 0;
     archive = g_battle->status->common_models;
 
-    if (get_dying_effect_kind((BattleActor*)self->unk480) == 4)
+    if (get_dying_effect_kind((BattleActor*)self->boss) == 4)
     {
         Battle26E960Object* new_filter = (Battle26E960Object*)new (0) Battle26E960ObjectLayoutMade;
 
-        self->unk49c = new_filter;
-        Battle26E960Object* filter = self->unk49c;
+        self->noise = new_filter;
+        Battle26E960Object* filter = (Battle26E960Object*)self->noise;
 
         if (filter != 0 && filter->func_slotA0((s32)g_battle->app->display, noise_file) == 0)
         {
-            Battle26E960Object* failed_filter = self->unk49c;
+            Battle26E960Object* failed_filter = (Battle26E960Object*)self->noise;
 
             if (failed_filter != 0)
             {
                 failed_filter->func_slot08(1);
             }
 
-            self->unk49c = 0;
+            self->noise = 0;
         }
 
-        self->unk4ac = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
+        self->sequencer_data = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
     }
     else
     {
-        self->unk4ac = battle_get_indexed_entry((BattleIndexedData*)archive, 1);
+        self->sequencer_data = battle_get_indexed_entry((BattleIndexedData*)archive, 1);
     }
 
     loop_motion_section((BattleActor*)self, 0x270F, 1, 1, 0);
-    self->unkec = 1;
+    self->loops_endlessly = 1;
     return 1;
 }
 

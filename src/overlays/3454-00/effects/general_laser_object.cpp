@@ -22,7 +22,6 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle270480Object4;
 struct Battle3C6240Object2;
 struct Battle3C6240Object3;
 struct Battle3C64F0Object2;
@@ -478,7 +477,7 @@ void* func_003C6640(Battle3C6640Object* self)
  */
 void func_003C66D0(BattleGeneralLaser* self)
 {
-    set_model_render_mode((Battle270480Object4*)self, 2);
+    set_model_render_mode((BattleModelObject*)self, 2);
     self->state = 2;
 }
 
@@ -499,10 +498,6 @@ struct Battle3C6770Settings
     float unk30;
     float unk34;
     u8 unk38[8];
-};
-struct Battle3C6770Object9
-{
-    FieldVec4A unk00;
 };
 class Battle3C6770Object
 {
@@ -740,7 +735,7 @@ static inline bool is_near(const FieldVec4A* point, const FieldVec4A* center, fl
  * @param self Laser.
  * @param point Place on the ground.
  */
-void explode_laser_on_ground(BattleGeneralLaser* self, Battle3C6770Object9* point)
+void explode_laser_on_ground(BattleGeneralLaser* self, FieldVec4A* point)
 {
     u32 color;
 
@@ -749,7 +744,7 @@ void explode_laser_on_ground(BattleGeneralLaser* self, Battle3C6770Object9* poin
         return;
     }
 
-    FieldVec4A center = point->unk00;
+    FieldVec4A center = (*point);
     center.y -= 40.0f;
 
     switch (self->hit_flash_kind & 0xF)
@@ -782,7 +777,7 @@ void explode_laser_on_ground(BattleGeneralLaser* self, Battle3C6770Object9* poin
     if (model != 0)
     {
         model->unk96c = 0x24;
-        FieldVec4A model_position = point->unk00;
+        FieldVec4A model_position = (*point);
         model_position.y -= 50.0f;
         model->func_slot20(&model_position);
         model->unk950 = 200.0f;
@@ -1634,7 +1629,7 @@ void BattleGeneralLaser::update()
                     if (self->unkd8 == 0)
                     {
                         show_hit_flash((Battle3B3DF0Object*)self->unkd0, &position);
-                        explode_laser_on_ground((BattleGeneralLaser*)self, (Battle3C6770Object9*)&position);
+                        explode_laser_on_ground((BattleGeneralLaser*)self, (FieldVec4A*)&position);
                         stopped = true;
                         self->phase = 3;
                     }
@@ -1642,7 +1637,7 @@ void BattleGeneralLaser::update()
                     {
                         self->phase = 1;
                         time = 0.0f;
-                        set_model_render_mode((Battle270480Object4*)self, (u8)2);
+                        set_model_render_mode((BattleModelObject*)self, (u8)2);
                     }
                 }
                 else if (g_battle->ground_y <= next.y)
@@ -1654,7 +1649,7 @@ void BattleGeneralLaser::update()
                         self->unk230 = next;
                         self->unk230.y = ground;
                         show_hit_flash((Battle3B3DF0Object*)self->unkd0, &self->unk230);
-                        explode_laser_on_ground((BattleGeneralLaser*)self, (Battle3C6770Object9*)&self->unk230);
+                        explode_laser_on_ground((BattleGeneralLaser*)self, (FieldVec4A*)&self->unk230);
 
                         if (follows)
                         {

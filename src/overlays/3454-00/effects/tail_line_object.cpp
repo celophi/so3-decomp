@@ -8,7 +8,6 @@
 class BattleActor;
 class LibImageModel;
 
-class Battle3BD880Object2;
 struct Battle3BDC80Object2;
 class Battle3BDC80Object3;
 struct Battle3BDC80Object5;
@@ -464,7 +463,7 @@ BattleTailLineModel::~BattleTailLineModel()
 struct Battle3BD880Object3
 {
     s32 unk00;
-    Battle3BD880Object2* unk04;
+    LibListSentinel* unk04;
     u8 unk08[0x4];
     s32 unk0c;
 };
@@ -480,12 +479,6 @@ public:
     virtual void func_slot08();
 
     virtual void func_slot0C();
-};
-
-class Battle3BD880Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
 };
 
 /**
@@ -508,12 +501,9 @@ void* func_003BD880(Battle3BD880Object3* self, s16 delete_flag)
             ((Battle3BD880Object*)(self->unk00 + 0xAF0))->func_slot0C();
         }
 
-        Battle3BD880Object2* grid = self->unk04;
+        LibListSentinel* grid = self->unk04;
 
-        if (grid != 0)
-        {
-            grid->func_slot08(1);
-        }
+        delete grid;
 
         self->unk04 = 0;
         FlushCache(0);
@@ -1282,31 +1272,18 @@ s32 add_tail_line(Battle3BE670Object* pool, Battle3BE670Object2* line)
     return index;
 }
 
-struct Battle3BE760Object
-{
-    u8 unk00[0x6C];
-    s16 unk6c;
-    u8 unk6e[0xA36];
-    float unkaa4;
-    u8 unkaa8[0x14];
-    s32 unkabc;
-    u8 unkac0[0x1F];
-    s8 unkadf;
-    s8 unkae0;
-};
-
 /**
  * @brief Set the blending, the primitive and the image of the tail line model.
  * @param self Tail line model.
  */
-void setup_tail_line_model(Battle3BE760Object* self)
+void setup_tail_line_model(LibImageModel* self)
 {
-    self->unk6c = 0x5106;
-    ((LibImageModel*)self)->set_primitive(4, 0, 1, 0.5f);
-    self->unkadf = 0;
-    self->unkabc = 0;
-    self->unkae0 = 1;
-    self->unkaa4 = 50.0f;
-    ((LibImageModel*)self)
+    self->type_id = 0x5106;
+    self->set_primitive(4, 0, 1, 0.5f);
+    self->pauses_when_culled = 0;
+    self->culled_grace_time = 0.0f;
+    self->blend_bucket = 1;
+    self->bounds_padding = 50.0f;
+    self
         ->set_image((LibResourceChunkHeader*)((void*)*(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220), 0x25);
 }

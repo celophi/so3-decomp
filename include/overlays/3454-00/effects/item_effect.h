@@ -15,7 +15,7 @@ struct Battle3BFB60Object17;
 struct Battle3C0670Object11;
 struct Battle3C0670Object12;
 struct Battle3C0FB0Object;
-struct Battle3C1200Object10;
+class BattleClass16FEE0;
 struct Battle3C1200Object11;
 struct Battle3C1B60Object11;
 struct Battle3C1B60Object12;
@@ -28,16 +28,15 @@ struct Battle3C3900Object;
 struct Battle3C3FC0Object7;
 struct Battle3C3FC0Object8;
 struct Battle3C46C0Object;
-struct Battle3C4E70Object3;
+class BattleClass170000;
 struct Battle3C4E70Object4;
-struct Battle3C58C0Object3;
+class BattleClass170060;
 struct Battle3C58C0Object4;
-struct Battle3C5BB0Object3;
+class FieldVec4A;
 struct Battle3C5BB0Object;
-struct Battle3C5C50Object4;
-struct Battle3C5C50Object5;
-struct Battle3C5D60Object3;
-
+class FieldVec4A;
+class FieldVec4A;
+class FieldVec4A;
 /** Battle object with vtable D_16FE80 in main data. */
 class BattleClass16FE80 : public BattleClass15EDC0
 {
@@ -193,7 +192,7 @@ void hit_actors_in_cylinder(BattleClass16FEE0* self, void* center, float radius,
  * @param shot The shot.
  * @param index Index of the shot.
  */
-void update_added_scatter_shot(Battle3C1200Object10* self, Battle3C1200Object11* shot, u32 index);
+void update_added_scatter_shot(BattleClass16FEE0* self, Battle3C1200Object11* shot, u32 index);
 
 /**
  * @brief Start five shots that fly from the place of the hit in random arcs.
@@ -253,7 +252,7 @@ void* func_003C46C0(Battle3C46C0Object* self);
  * @param params Target, owner, start position and damage.
  * @return One if the effect was started.
  */
-s32 start_added_diving_shot(Battle3C4E70Object3* self, Battle3C4E70Object4* params);
+s32 start_added_diving_shot(BattleClass170000* self, Battle3C4E70Object4* params);
 
 /**
  * @brief Start a shot that is thrown up from the place of the hit.
@@ -261,7 +260,7 @@ s32 start_added_diving_shot(Battle3C4E70Object3* self, Battle3C4E70Object4* para
  * @param params Target, owner, start position and damage.
  * @return One if the effect was started.
  */
-s32 start_added_rolling_shot(Battle3C58C0Object3* self, Battle3C58C0Object4* params);
+s32 start_added_rolling_shot(BattleClass170060* self, Battle3C58C0Object4* params);
 
 /**
  * @brief Find an actor of one side near a point and remember it together with the place of the hit.
@@ -280,7 +279,7 @@ u8 find_shot_hit(BattleClass15EDC0* self, void* point, u8 side, float distance);
  * @param output Place on the surface.
  * @param point The point.
  */
-void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, Battle3C5BB0Object3* point);
+void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, FieldVec4A* point);
 
 /**
  * @brief Turn the flight direction toward the target, unless the target is down.
@@ -289,7 +288,7 @@ void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60O
  * @param position Position of the shot, or null for the effect's own.
  * @param direction Current direction, or null for the effect's own.
  */
-void turn_shot_toward_target(BattleClass15EDC0* self, float turn_speed, Battle3C5C50Object4* position, Battle3C5C50Object5* direction);
+void turn_shot_toward_target(BattleClass15EDC0* self, float turn_speed, FieldVec4A* position, FieldVec4A* direction);
 
 /**
  * @brief Set the flight direction from where the target is.
@@ -301,6 +300,6 @@ void turn_shot_toward_target(BattleClass15EDC0* self, float turn_speed, Battle3C
  * @param mode Mode, 1 to 6. Others mean straight away from the target.
  * @param position Position of the shot, or null for the effect's own.
  */
-void set_shot_direction(BattleClass15EDC0* self, u32 mode, Battle3C5D60Object3* position);
+void set_shot_direction(BattleClass15EDC0* self, u32 mode, FieldVec4A* position);
 
 #endif

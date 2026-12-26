@@ -154,10 +154,7 @@ void stop_mirage_blazing_cannon(BattleMirageActor* self)
                 particles->unk1dd = 1;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else
@@ -167,28 +164,24 @@ void stop_mirage_blazing_cannon(BattleMirageActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* attack = self->combo_attack;
+        BattleEffect* attack = self->combo_attack.object;
 
         if (attack != 0)
         {
-            bool is_attack_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->combo_attack_pool, self->combo_attack_slot,
-                                                            self->combo_attack_serial);
+            bool is_attack_loaded = self->combo_attack.is_registered();
 
             if (is_attack_loaded != 0)
             {
-                attack->unk3a9 = 1;
-                attack->unk360 = 0x3D124925;
+                attack->is_fading = 1;
+                attack->fade_rate = 0.035714287f;
             }
 
-            self->combo_attack = 0;
-            self->combo_attack_pool = -1;
-            self->combo_attack_slot = -1;
-            self->combo_attack_serial = -1;
+            self->combo_attack.clear();
         }
     }
     else
     {
-        self->combo_attack = 0;
+        self->combo_attack.object = 0;
     }
 }
 
@@ -969,7 +962,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                     homing.unk0c = 0;
                     shot_velocity.y = 0.0f;
                     shot_velocity.w = 0.0f;
-                    set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)2, (Battle3C9A30Object2*)&homing, (float)30.0f);
+                    set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)2, (FieldVec4A*)&homing, (float)30.0f);
                     shot->unk460 = shot_velocity;
                     shot->unk298 = 1;
                     shot->unk29c = 500.0f;

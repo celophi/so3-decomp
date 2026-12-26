@@ -8,8 +8,8 @@
 
 struct Battle32F6D0Object5;
 struct Battle32F6D0Object6;
-struct Battle32F6D0Object7;
-struct Battle32F6D0Object8;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle32F6D0Object9;
 class BattleBreathObject;
 
@@ -65,6 +65,6 @@ public:
  * @param direction Direction of the fall.
  * @param velocity Velocity.
  */
-void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files, Battle32F6D0Object7* position, Battle32F6D0Object8* direction, Battle32F6D0Object9* velocity);
+void drop_cockatrice_rock(Battle32F6D0Object5* self, Battle32F6D0Object6* files, FieldVec4A* position, FieldVec4A* direction, Battle32F6D0Object9* velocity);
 
 #endif

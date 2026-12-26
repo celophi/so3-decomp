@@ -10,8 +10,6 @@
 class BattleActor;
 
 struct Battle25B420Object;
-struct Battle290E00Object;
-
 extern u8 D_1B6068[8];
 extern u32 D_3DCC30[][2];
 extern u32 D_3DCC48[];
@@ -320,15 +318,6 @@ void update_arrow_colors(Battle25B420Object* self)
     }
 }
 
-struct Battle25B640Status
-{
-    u8 unk00;
-    u8 unk01;
-    u8 unk02[0x52];
-    u16 unk56;
-    u16 unk58;
-};
-
 struct Battle25B640Actor
 {
     u8 unk00[0x60];
@@ -482,9 +471,9 @@ void BattleDirectionArrows::update()
         hidden = true;
     }
 
-    Battle25B640Actor* leader = group->unk78[((Battle25B640Status*)g_battle->status)->unk00];
+    Battle25B640Actor* leader = group->unk78[((BattleStatus*)g_battle->status)->controlled_member];
 
-    if (((Battle25B640Status*)g_battle->status)->unk01 != 4 || leader == 0)
+    if (((BattleStatus*)g_battle->status)->phase != 4 || leader == 0)
     {
         self->unkbe = 0;
         return;
@@ -495,9 +484,9 @@ void BattleDirectionArrows::update()
     packet->unk0c = packet->unk08;
     packet->unk15 = 1;
     func_001225D0(packet, g_normal_blend_alpha[0]);
-    Battle25B640Status* status = (Battle25B640Status*)g_battle->status;
-    u16 texture = status->unk56;
-    u16 palette = status->unk58;
+    BattleStatus* status = (BattleStatus*)g_battle->status;
+    u16 texture = status->image_address;
+    u16 palette = status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(packet), palette);
     func_001222F0(packet, (s64)texture | 0x626C20000LL | (s64)palette << 37);
     update_arrow_colors((Battle25B420Object*)self);
@@ -536,7 +525,7 @@ void BattleDirectionArrows::update()
                     Battle25B640Actor* actor = group->unk78[j];
 
                     if (actor != 0 && ((BattleActor*)actor)->is_enemy == 0 && leader != actor && !battle_actor_is_down((BattleActor*)actor) &&
-                        is_hp_low((Battle290E00Object*)actor))
+                        is_hp_low((BattleActor*)actor))
                     {
                         first = j + 1;
 

@@ -359,16 +359,8 @@ s32 set_up_screen_fade(Battle24FE90Object* self, void* object, s32 value, u16 va
     self->unk126_bits.bit3 = 0;
     self->unk124 = value2;
 
-    if (state != 2)
+    if (state == 2 || state == 3)
     {
-        if (state == 3)
-        {
-            goto block_6;
-        }
-    }
-    else
-    {
-    block_6:
         self->unk125 = 9;
     }
 

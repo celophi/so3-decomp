@@ -719,7 +719,7 @@ void* func_003980B0(Battle3980B0Object* self)
 struct Battle398170Object3
 {
     s32 unk00;
-    Battle398170Object2* unk04;
+    LibListSentinel* unk04;
     u8 unk08[0x4];
     s32 unk0c;
 };
@@ -735,12 +735,6 @@ public:
     virtual void func_slot08();
 
     virtual void func_slot0C();
-};
-
-class Battle398170Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
 };
 
 /**
@@ -763,12 +757,9 @@ void* func_00398170(Battle398170Object3* self, s16 flags)
             ((Battle398170Object*)(self->unk00 + 0xAF0))->func_slot0C();
         }
 
-        Battle398170Object2* grid = self->unk04;
+        LibListSentinel* grid = self->unk04;
 
-        if (grid != 0)
-        {
-            grid->func_slot08(1);
-        }
+        delete grid;
 
         self->unk04 = 0;
         FlushCache(0);

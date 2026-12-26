@@ -27,7 +27,7 @@
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattleIndexedDataBlock;
 class BattlePlayerActor;
@@ -51,7 +51,6 @@ struct Battle2763F0Object3;
 struct Battle276750Object2;
 struct Battle2773B0Object4;
 struct Battle2775F0Object;
-struct Battle277AB0Object3;
 class Battle277C90Object4;
 struct Battle277C90Object5;
 class Battle278710Object4;
@@ -275,7 +274,7 @@ void try_random_stumble(BattlePlayerActor* self)
         battle_actor_set_state((Battle2A0720Object4*)self, 6);
         knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 1, 1);
         play_damage_voice(self, 0);
-        play_emitter_sound((ResidentSoundEmitter*)(s32)self->sound_emitter, 0x14D, 0x7F, -0x866);
+        play_emitter_sound((LibTransform*)(s32)self->sound_emitter, 0x14D, 0x7F, -0x866);
     }
 }
 
@@ -649,18 +648,6 @@ void update_item_use(Battle2743D0Object5* self)
     }
 }
 
-struct Battle274730Object5
-{
-    u8 unk00[0xCEB];
-    s8 unkceb;
-    u8 unkcec[0x4];
-    s16 unkcf0;
-    u16 unkcf2[8];
-    u8 unkd02[0x2E];
-    s32 unkd30;
-    s32 unkd34;
-};
-
 struct Battle274730Object6
 {
     u32 unk00;
@@ -692,20 +679,20 @@ static inline Battle274730Object6* get_definition(Battle274730Object4* table, u1
  * @param item_id Allocation number of the item.
  * @return 1 if it was stored, 0 if another item is still working.
  */
-s32 prepare_item_use(Battle274730Object5* self, s16 item_id)
+s32 prepare_item_use(BattlePlayerActor* self, s16 item_id)
 {
-    if (self->unkceb >= 8)
+    if (self->item_effect_index >= 8)
     {
-        self->unkcf0 = item_id;
+        self->used_item_id = item_id;
         ItemCreationAllocationRecord* record = get_allocation(D_1B64F8, item_id);
 
         for (s32 i = 0; i < 8; i++)
         {
-            self->unkcf2[i] = func_0040D930(record, i);
+            self->item_effects[i] = func_0040D930(record, i);
         }
 
-        self->unkd30 = get_definition((Battle274730Object4*)D_1B64F0, get_definition_index(record))->unk04 & 0x3FFF;
-        self->unkd34 = get_definition((Battle274730Object4*)D_1B64F0, get_definition_index(record))->unk0c & 0x3FFF;
+        self->used_item_flags = get_definition((Battle274730Object4*)D_1B64F0, get_definition_index(record))->unk04 & 0x3FFF;
+        self->used_item_flags2 = get_definition((Battle274730Object4*)D_1B64F0, get_definition_index(record))->unk0c & 0x3FFF;
         return 1;
     }
 
@@ -1014,12 +1001,12 @@ struct Battle275000Object
  */
 void release_dash_effect(BattlePlayerActor* self)
 {
-    Battle275000Object* target = (Battle275000Object*)self->dash_effect;
+    Battle275000Object* target = (Battle275000Object*)self->dash_effect.object;
 
     if (target != 0)
     {
         bool result =
-            battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->dash_effect_list, self->dash_effect_slot, self->dash_effect_resource);
+            self->dash_effect.is_registered();
 
         if (result != 0)
         {
@@ -1028,10 +1015,7 @@ void release_dash_effect(BattlePlayerActor* self)
             target->unk476 = 1;
         }
 
-        self->dash_effect = 0;
-        self->dash_effect_list = -1;
-        self->dash_effect_slot = -1;
-        self->dash_effect_resource = -1;
+        self->dash_effect.clear();
     }
 }
 
@@ -1156,11 +1140,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle275090Object5
-{
-    FieldVec4A unk00;
-};
-
 struct Battle275090Object6
 {
     u8 unk00[0x8];
@@ -1173,7 +1152,7 @@ void* func_00100AC0(s32 value0, s32 value1);
  * @param self Character that rushes.
  * @param offset Offset from the character, or null for the usual one.
  */
-void create_dash_effect(Battle275090Object4* self, Battle275090Object5* offset)
+void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset)
 {
     Battle275090Object6 data;
     FieldVec4A vector;
@@ -1203,7 +1182,7 @@ void create_dash_effect(Battle275090Object4* self, Battle275090Object5* offset)
         }
         else
         {
-            vector2 = offset->unk00;
+            vector2 = (*offset);
         }
 
         func_004CCBE0(&self->unk90, &vector3);
@@ -1369,21 +1348,8 @@ void update_dash_attack_loop(BattlePlayerActor* self, float run_frame, float end
         float result2 = ee_abs(self->velocity.x);
         float result3 = ee_abs(self->velocity.z);
 
-        if (result2 < 10.0f && result3 < 10.0f)
+        if ((result2 < 10.0f && result3 < 10.0f && self->is_on_ground != 0) || self->is_blocked != 0 || !(self->action_timer < 6.0f))
         {
-            if (self->is_on_ground == 0)
-            {
-                goto block_31;
-            }
-
-            goto block_33;
-        }
-
-    block_31:
-
-        if (self->is_blocked != 0 || !(self->action_timer < 6.0f))
-        {
-        block_33:
             BattleBodyPart* motion8 = self->part_set.parts[self->part_set.index];
 
             if (motion8 != 0)
@@ -1405,12 +1371,11 @@ void update_dash_attack_loop(BattlePlayerActor* self, float run_frame, float end
                 motion10->repeats_section = 0;
             }
 
-            Battle275000Object* target4 = (Battle275000Object*)self->dash_effect;
+            Battle275000Object* target4 = (Battle275000Object*)self->dash_effect.object;
 
             if (target4 != 0)
             {
-                bool result = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->dash_effect_list, self->dash_effect_slot,
-                                                      self->dash_effect_resource);
+                bool result = self->dash_effect.is_registered();
 
                 if (result)
                 {
@@ -1419,10 +1384,7 @@ void update_dash_attack_loop(BattlePlayerActor* self, float run_frame, float end
                     target4->unk476 = 1;
                 }
 
-                self->dash_effect = 0;
-                self->dash_effect_list = -1;
-                self->dash_effect_slot = -1;
-                self->dash_effect_resource = -1;
+                self->dash_effect.clear();
             }
 
             self->action_step++;
@@ -1528,21 +1490,8 @@ void update_dash_attack(BattlePlayerActor* self, float end_frame)
         float result2 = ee_abs(self->velocity.x);
         float result3 = ee_abs(self->velocity.z);
 
-        if (result2 < 10.0f && result3 < 10.0f)
+        if ((result2 < 10.0f && result3 < 10.0f && self->is_on_ground != 0) || self->is_blocked != 0 || !(self->action_timer < 6.0f))
         {
-            if (self->is_on_ground == 0)
-            {
-                goto block_22;
-            }
-
-            goto block_24;
-        }
-
-    block_22:
-
-        if (self->is_blocked != 0 || !(self->action_timer < 6.0f))
-        {
-        block_24:
             BattleBodyPart* motion3 = self->part_set.parts[self->part_set.index];
 
             if (motion3 != 0)
@@ -1571,12 +1520,11 @@ void update_dash_attack(BattlePlayerActor* self, float end_frame)
                 motion6->is_held = 0;
             }
 
-            Battle275000Object* target2 = (Battle275000Object*)self->dash_effect;
+            Battle275000Object* target2 = (Battle275000Object*)self->dash_effect.object;
 
             if (target2 != 0)
             {
-                bool result = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->dash_effect_list, self->dash_effect_slot,
-                                                      self->dash_effect_resource);
+                bool result = self->dash_effect.is_registered();
 
                 if (result)
                 {
@@ -1585,10 +1533,7 @@ void update_dash_attack(BattlePlayerActor* self, float end_frame)
                     target2->unk476 = 1;
                 }
 
-                self->dash_effect = 0;
-                self->dash_effect_list = -1;
-                self->dash_effect_slot = -1;
-                self->dash_effect_resource = -1;
+                self->dash_effect.clear();
             }
 
             self->action_step++;
@@ -2570,7 +2515,6 @@ static inline float get_gap(Battle276AF0Object2* self, BattleActor* other)
  */
 void press_player_buttons(Battle276AF0Object2* self, s32 buttons)
 {
-
     if (buttons != 0)
     {
         s32 combined = self->unkce3 | buttons;
@@ -3317,38 +3261,23 @@ s32 BattlePlayerActor::get_tactical_skill_state(s32 number)
     return skill_state;
 }
 
-struct Battle277AB0Object
-{
-    u8 unk00[0xB84];
-    Battle277AB0Object3* unkb84;
-    u8 unkb88[0x1D0];
-    LibCharacterEquipment* unkd58;
-    u8 unkd5c[0x30];
-    s32 unkd8c[1];
-};
-
-struct Battle277AB0Object3
-{
-    s16 unk00;
-};
-
 /**
  * @brief Give a character its equipment and read the abilities of its slots.
  * @param self Character.
  * @param equipment Equipment of the character.
  */
-void set_player_equipment(Battle277AB0Object* self, LibCharacterEquipment* equipment)
+void set_player_equipment(BattlePlayerActor* self, LibCharacterEquipment* equipment)
 {
     s32 ability;
-    self->unkd58 = equipment;
+    self->equipment = equipment;
 
     for (s32 i = 0; i < 6; i++)
     {
         s32 entry = battle_skill_index(equipment, i) - 1;
 
-        if (entry >= 0 && lib_resolve_detail_entry(equipment, self->unkb84->unk00, entry, &ability, 0, 0, 0) != 0)
+        if (entry >= 0 && lib_resolve_detail_entry(equipment, self->record->character_id, entry, &ability, 0, 0, 0) != 0)
         {
-            self->unkd8c[i] = ability;
+            self->slot_abilities[i] = ability;
         }
     }
 }

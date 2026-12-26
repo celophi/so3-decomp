@@ -25,7 +25,6 @@ class BattlePlayerActor;
 
 class Battle278C40Object2;
 class Battle2A0720Object4;
-struct Battle2B17D0Object2;
 struct Battle2B2C30Object;
 struct Battle3AC5F0Object5;
 class Battle3B2750Object11;
@@ -156,10 +155,7 @@ void stop_sidestep_attack(BattleFaytActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else
@@ -312,7 +308,7 @@ public:
     u8 unkce6[0xBE];
     Battle2B17D0Object9 unkda4[1059];
     u8 unk2ebc[0x4];
-    Battle2B17D0Object2* unk2ec0;
+    BattleEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
@@ -344,18 +340,6 @@ struct Battle2B17D0Object7
     s16 unk38;
     s16 unk3a;
     s32 unk3c;
-};
-
-struct Battle2B17D0Object2
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x2E8];
-    s32 unk33c;
-    u8 unk340[0x54];
-    float unk394;
-    u8 unk398[0x12];
-    s8 unk3aa;
 };
 
 struct Battle2B17D0Object4
@@ -508,13 +492,13 @@ void update_sidestep_attack(Battle2B17D0Object3* self)
             settings.unk2c = 2;
             settings.unk30 = self->unkcdf;
             settings.unk34 = 8.0f;
-            Battle2B17D0Object2* attack = (Battle2B17D0Object2*)create_attack_from_settings((Battle3AC5F0Object5*)((void*)&settings));
+            BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)((void*)&settings));
 
             if (attack != 0)
             {
-                attack->unk394 = from_sixteenths(self->func_slotC8());
-                attack->unk3aa = 1;
-                attack->unk33c = func_00473390(attack->unk50, D_3E05D0);
+                attack->power_rate = from_sixteenths(self->func_slotC8());
+                attack->shape_follows_node = 1;
+                attack->shape_node = (void*)func_00473390(attack->model, D_3E05D0);
                 add_attack_window((Battle3C8390Object2*)((void*)attack), (s32)4, (float)26.0f, (float)45.0f);
                 self->unk2ec6 = settings.unk3a;
                 self->unk2ec4 = settings.unk38;
@@ -574,10 +558,7 @@ void func_002B1CE0(BattleFaytActor* self)
                 effect->fade_rate = 0.035714287f;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else
@@ -886,19 +867,6 @@ struct Battle2B2050Object5
     u8 unk38[0x8];
 };
 
-struct Battle2B2050Object3
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x2E8];
-    s32 unk33c;
-    u8 unk340[0x50];
-    s32 unk390;
-    float unk394;
-    u8 unk398[0x12];
-    s8 unk3aa;
-};
-
 /**
  * @brief Create the hit effect of one of the three strikes.
  * @param self Fayt.
@@ -971,20 +939,20 @@ void create_blade_reactor_attack(Battle2B2050Object4* self, s32 strike)
     settings.unk2c = 2;
     settings.unk30 = self->unkcdf;
     settings.unk34 = radius;
-    Battle2B2050Object3* attack = (Battle2B2050Object3*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+    BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
     if (attack != 0)
     {
-        attack->unk394 = from_sixteenths(self->func_slotC8());
+        attack->power_rate = from_sixteenths(self->func_slotC8());
 
         if (strike != 0)
         {
-            attack->unk3aa = 1;
-            attack->unk33c = (s32)lib_find_named_entry(attack->unk50, (char*)D_3E05E8);
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E05E8));
         }
 
         add_attack_window((Battle3C8390Object2*)attack, (s8)4, start_frame, end_frame);
-        attack->unk390 = life;
+        attack->power = life;
     }
 }
 

@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle2E5640Object3;
+class BattleMakousenEffect;
 class Battle2E5E60Object;
 class BattleAlbelActor;
 
@@ -58,7 +58,7 @@ struct BattlePoint
  * @brief Create the particle emitter of the effect. It also shows what is drained from the victims.
  * @param self Effect to work on.
  */
-void create_makousen_particles(Battle2E5640Object3* self);
+void create_makousen_particles(BattleMakousenEffect* self);
 
 /**
  * @brief Stop Makousen early and fade out its effect.

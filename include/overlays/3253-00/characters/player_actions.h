@@ -4,7 +4,7 @@
 #include "types.h"
 
 class Battle277C90Object4;
-struct Battle277C90Object5;
+class BattleActor;
 class Battle278710Object4;
 class Battle278C40Object2;
 class BattleActor;
@@ -17,7 +17,7 @@ class BattlePlayerActor;
  * @param action Skill; 0xC, 0xD and everything from 0x12 use the ability of the current slot.
  * @return Nonzero if the skill or the walk was started.
  */
-s32 func_0027F830(Battle277C90Object4* self, Battle277C90Object5* target, s32 action);
+s32 func_0027F830(Battle277C90Object4* self, BattleActor* target, s32 action);
 
 /**
  * @brief Test the hits of the current action until its motion ends, then start the next state.

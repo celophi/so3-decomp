@@ -10,12 +10,12 @@ struct Battle3AC3F0Object5;
 struct Battle3AC5F0Object5;
 struct Battle3ACB90Object2;
 struct Battle3ACC50Object;
-struct Battle3ACC50Object2;
-class Battle3ACD10Object2;
+class BattleActor;
+class LibTransform;
 struct Battle3AD110Object2;
 struct Battle3AD460Object;
 struct Battle3AD460Object2;
-struct Battle3AE190Object;
+class FieldVec4A;
 class BattleActor;
 class BattleEnemyActor;
 class BattleSequencer;
@@ -160,7 +160,7 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
  * @param yaw_step Largest sideways turn.
  * @param pitch_step Largest turn up or down.
  */
-void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* direction, float yaw_step, float pitch_step);
+void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, float yaw_step, float pitch_step);
 
 /**
  * @brief Start a sequence at a transform.
@@ -169,7 +169,7 @@ void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* dir
  * @param owns_transform Nonzero to delete the transform with the sequence.
  * @return The sequencer, or null if it could not start.
  */
-BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data, s32 owns_transform);
+BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 owns_transform);
 
 /**
  * @brief Start a sequence at an actor.
@@ -285,6 +285,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, Battle3ACC50Object2* actor, float distance);
+u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance);
 
 #endif

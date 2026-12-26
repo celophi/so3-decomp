@@ -133,14 +133,6 @@ public:
     u8 unkda0;
 };
 
-struct Battle2301D0Object
-{
-    u8 unk00[0xCB];
-    s8 unkcb;
-    u8 unkcc[0x944];
-    s32 unk9ec;
-};
-
 class Battle2301D0Object2
 {
 public:
@@ -177,16 +169,16 @@ void BattleEquipmentList::update_state()
     switch (step)
     {
     case 1:
-        Battle2301D0Object* empty_tooltip = (Battle2301D0Object*)self->unk420->factor_tooltip;
-        empty_tooltip->unk9ec = 0;
-        empty_tooltip->unkcb = 0;
+        BattleFactorTooltip* empty_tooltip = (BattleFactorTooltip*)self->unk420->factor_tooltip;
+        empty_tooltip->position_z = 0.0f;
+        empty_tooltip->visible = 0;
         self->unk178 = 1;
         self->unkda0++;
         break;
     case 2:
         if (is_equal(self->unk178, 0))
         {
-            set_equipment_list_visible((Battle230540Object*)self, 1);
+            set_equipment_list_visible((BattleEquipmentList*)self, 1);
             func_00419550(self->unkf0, 0, 0, self->unk3e8);
             self->unkda0++;
         }
@@ -217,24 +209,24 @@ void BattleEquipmentList::update_state()
             if (((Battle2301D0Object2*)self->unkf0)->func_slot14() == 0)
             {
                 get_equipped_factor_texts((Battle223F20Object5*)self->unk420, &factors, self->unk3f8 - 1);
-                show_factor_tooltip((BattleFactorTooltip*)(Battle2301D0Object*)self->unk420->factor_tooltip, (Battle226F00Object8*)&factors, 36.0f,
+                show_factor_tooltip((BattleFactorTooltip*)(BattleFactorTooltip*)self->unk420->factor_tooltip, (Battle226F00Object8*)&factors, 36.0f,
                                     179.0f + 41.0f * self->unk402, 18.0f);
             }
             else
             {
-                Battle2301D0Object* closed_tooltip = (Battle2301D0Object*)self->unk420->factor_tooltip;
-                closed_tooltip->unk9ec = 0;
-                closed_tooltip->unkcb = 0;
+                BattleFactorTooltip* closed_tooltip = (BattleFactorTooltip*)self->unk420->factor_tooltip;
+                closed_tooltip->position_z = 0.0f;
+                closed_tooltip->visible = 0;
             }
         }
 
         func_004193C0(self->unkf0);
         break;
     case 4:
-        set_equipment_list_visible((Battle230540Object*)self, 0);
-        Battle2301D0Object* tooltip = (Battle2301D0Object*)self->unk420->factor_tooltip;
-        tooltip->unk9ec = 0;
-        tooltip->unkcb = 0;
+        set_equipment_list_visible((BattleEquipmentList*)self, 0);
+        BattleFactorTooltip* tooltip = (BattleFactorTooltip*)self->unk420->factor_tooltip;
+        tooltip->position_z = 0.0f;
+        tooltip->visible = 0;
         self->unk178 = 5;
         self->unkda0++;
         break;
@@ -257,18 +249,6 @@ float BattleEquipmentList::get_selected_width()
 {
     return item_names[cursor_cell].width;
 }
-
-struct Battle230440Object
-{
-    u8 unk00[0x40];
-    s8 unk3c;
-    u8 unk3d[0x43];
-    float unk80;
-    u8 unk84[0x6C];
-    float unkf0;
-    u8 unkf4[0x20];
-    float unk114;
-};
 
 struct Battle230440Object5
 {
@@ -301,7 +281,7 @@ static inline void set_message_number(FieldRuntime* runtime, u32 index, s16 valu
 void BattleEquipmentList::refresh_rows(s32 index)
 {
     s32 texts = ((Battle230440Object4*)windows)->unk1378;
-    Battle230440Object* name = (Battle230440Object*)item_names;
+    BattleText178720Entry* name = (BattleText178720Entry*)item_names;
 
     for (s32 i = 0; i < 4; i++, index++, name++)
     {
@@ -319,63 +299,37 @@ void BattleEquipmentList::refresh_rows(s32 index)
         }
 
         func_004C67C0(name, texts, text);
-        float scale = name->unkf0;
+        float scale = name->text.extent.width;
 
         if (!(scale <= 304.0f))
         {
-            name->unk80 = 304.0f / scale;
+            name->text.draw_scale = 304.0f / scale;
             scale = 304.0f;
-            name->unk3c = 1;
+            name->text.needs_redraw = 1;
         }
 
-        name->unk114 = scale;
+        name->width = scale;
     }
 }
-
-struct Battle230540Object
-{
-    u8 unk00[0x2D1];
-    s8 unk2bd;
-    u8 unk2be[0xD7];
-    s8 unk38d;
-    u8 unk38e[0xDB];
-    s8 unk461;
-    u8 unk462[0x117];
-    s8 unk575;
-    u8 unk576[0x117];
-    s8 unk689;
-    u8 unk68a[0x117];
-    s8 unk79d;
-    u8 unk79e[0x117];
-    s8 unk8b1;
-    u8 unk8b2[0x11B];
-    s8 unk9c9;
-    u8 unk9ca[0x11B];
-    s8 unkae1;
-    u8 unkae2[0x11B];
-    s8 unkbf9;
-    u8 unkbfa[0x11B];
-    s8 unkd11;
-};
 
 /**
  * @brief Show or hide the equipment list with all of its labels, names and images.
  * @param self Equipment list.
  * @param is_visible Nonzero to show the list.
  */
-void set_equipment_list_visible(Battle230540Object* self, s8 is_visible)
+void set_equipment_list_visible(BattleEquipmentList* self, s8 is_visible)
 {
-    self->unkd11 = is_visible;
-    self->unk8b1 = is_visible;
-    self->unk9c9 = is_visible;
-    self->unkae1 = is_visible;
-    self->unkbf9 = is_visible;
-    self->unk38d = is_visible;
-    self->unk461 = is_visible;
-    self->unk575 = is_visible;
-    self->unk689 = is_visible;
-    self->unk79d = is_visible;
-    self->unk2bd = is_visible;
+    self->image.enabled = is_visible;
+    self->item_names[0].text.enabled = is_visible;
+    self->item_names[1].text.enabled = is_visible;
+    self->item_names[2].text.enabled = is_visible;
+    self->item_names[3].text.enabled = is_visible;
+    self->selection_underline.enabled = is_visible;
+    self->slot_labels[0].enabled = is_visible;
+    self->slot_labels[1].enabled = is_visible;
+    self->slot_labels[2].enabled = is_visible;
+    self->slot_labels[3].enabled = is_visible;
+    self->list_cursor.enabled = is_visible;
 }
 
 struct Battle230570Object3
@@ -510,7 +464,7 @@ s32 init_equipment_list(Battle230570Object3* self, BattleMenuWindows* owner)
     }
 
     lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk280);
-    set_equipment_list_visible((Battle230540Object*)self, 0);
+    set_equipment_list_visible((BattleEquipmentList*)self, 0);
     ((LibWidgetAggregate*)self->unkf0)->configure_layout(4, 1, 4, 316.0f, 41.0f, 3.0f);
     self->unkda0 = 0;
     self->unkcb = 0;

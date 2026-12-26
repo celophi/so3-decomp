@@ -252,7 +252,7 @@ void BattleThievingScumbagActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((Battle291410Object2*)this))
+                    if (update_escape((BattleActor*)this))
                     {
                         LibCharacterRecord* leaving_record = this->record;
 

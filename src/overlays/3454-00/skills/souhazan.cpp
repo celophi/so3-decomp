@@ -121,8 +121,7 @@ void update_albel_souhazan(void* actor)
 
             if (running_attack != 0)
             {
-                bool is_attack_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, (s32)self->skill_effect.pool,
-                                                                (s32)self->skill_effect.slot, self->skill_effect.serial);
+                bool is_attack_loaded = self->skill_effect.is_registered();
 
                 if (is_attack_loaded)
                 {

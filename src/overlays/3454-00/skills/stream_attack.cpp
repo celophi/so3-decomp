@@ -19,14 +19,12 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 class Battle2B5570Object;
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle2C9920Object19;
 class Battle2C9920Object5;
 struct Battle3ADD30Object;
 
@@ -39,7 +37,7 @@ struct Battle2C9920Object17
 
 struct Battle2C9920Object18
 {
-    Battle2BF720Object2* unk00;
+    BattleEffect* unk00;
     s16 unk04;
     s16 unk06;
     s32 unk08;
@@ -230,7 +228,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2C9920Object19* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -272,12 +270,6 @@ public:
     s32 unk468;
     s32 unk46c;
     s32 unk470;
-};
-
-struct Battle2C9920Object19
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 struct Battle2C9920Object14
@@ -386,7 +378,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -394,8 +386,8 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
 
                 if (is_live)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;
@@ -430,7 +422,7 @@ void update_stream_attack_skill(Battle2C9920Object11* self)
             effect->unk338 = self;
             ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
             set_origin(effect, 2, self->unkcdf);
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk3a5 = 1;
             effect->unk3a6 = 1;
             effect->unk3a7 = 0;

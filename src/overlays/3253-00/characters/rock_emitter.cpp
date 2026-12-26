@@ -899,7 +899,6 @@ static inline s32 find_targets(void* list, FieldVec4A& vector, Battle268550Objec
  */
 void hit_touched_actors(Battle268550Object4* self)
 {
-
     FieldVec4A position;
     Battle268550Object5 targets;
 

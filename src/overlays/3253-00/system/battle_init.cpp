@@ -21,11 +21,8 @@ struct Battle1E1320Object;
 struct Battle1E1320Object3;
 struct Battle1E1450Object6;
 struct Battle1E1870Object11;
-struct Battle1E1870Object14;
 struct Battle1E1870Object17;
 struct Battle1E2240Object;
-struct Battle1E2240Object4;
-struct Battle1E2240Object5;
 struct Battle1E2330Object6;
 struct Battle1E5920Object;
 struct Battle242570Object5;
@@ -501,7 +498,7 @@ struct Battle1E1870Object9
     u8 unk50[0x30];
     s16 enemy_kinds[10];
     u8 unk94[0x24];
-    Battle1E1870Object14* app;
+    BattleData_18* app;
     u8 unkbc[0x14];
     Battle1E1870Object11* formation;
     u8 unkd4[0x33C];
@@ -522,15 +519,6 @@ struct Battle1E1870Object3
 {
     u8 unk00[0x10310];
     u8 unk10310;
-};
-
-struct Battle1E1870Object14
-{
-    u8 unk00[0x34];
-    LibCharacterRecord* unk34[15];
-    void* unk70;
-    u8 unk74[0x4];
-    Battle1E1870Object17* unk78;
 };
 
 struct Battle1E1870Object17
@@ -637,7 +625,7 @@ void create_enemies(Battle1E1870Object9* self)
         is_timed_guard = true;
     }
 
-    void* characters = self->app->unk70;
+    void* characters = self->app->characters;
     bool has_boss = false;
 
     const u16* enemy_ids = formation->unk0c;
@@ -652,7 +640,7 @@ void create_enemies(Battle1E1870Object9* self)
             continue;
         }
 
-        LibCharacterRecord* record = self->app->unk34[enemy_count];
+        LibCharacterRecord* record = self->app->enemy_records[enemy_count];
         bool is_boss = false;
         bool is_introduced = false;
 
@@ -696,7 +684,7 @@ void create_enemies(Battle1E1870Object9* self)
 
         if (is_introduced)
         {
-            self->app->unk78->set_unit(enemy);
+            ((Battle1E1870Object17*)self->app->camera)->set_unit(enemy);
             self->unk49_bits.bit6 = 1;
         }
 
@@ -822,7 +810,7 @@ struct Battle1E2240Object3
     s16 enemy_kinds[10];
     s32 enemy_kind_count;
     u8 unk98[0x28];
-    Battle1E2240Object4* unkd8;
+    LibBattleSetup* unkd8;
     u8 unkdc[0xC];
     Battle1E2240Object* unke8;
 };
@@ -835,18 +823,6 @@ struct Battle1E2240Object
     u16 unk0a;
     u16 unk0c;
     u16 unk0e;
-};
-
-struct Battle1E2240Object4
-{
-    u8 unk00[0x780];
-    Battle1E2240Object5* unk790;
-};
-
-struct Battle1E2240Object5
-{
-    u8 unk00[0xD4];
-    s32 unkd4;
 };
 
 struct Battle1E2240Object2
@@ -872,7 +848,7 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
 
     while (formation_index < formation_count)
     {
-        if (*(u8*)&encounter->unk00 == self->unkd8->unk790->unkd4)
+        if (*(u8*)&encounter->unk00 == self->unkd8->buffer->unk0D4)
         {
             break;
         }
@@ -971,12 +947,6 @@ struct Battle1E2330Object3
     s32 unkb0;
 };
 
-struct Battle1E2330Object4
-{
-    u8 unk00[0xB8];
-    Battle1E2330Object6* unkd0;
-};
-
 struct Battle1E2330Object6
 {
     u8 unk00[0x34];
@@ -988,7 +958,7 @@ struct Battle1E2330Object6
  *        zero.
  * @param self Battle setup.
  */
-void create_enemy_records(Battle1E2330Object4* self)
+void create_enemy_records(BattleSetup* self)
 {
     s32 order[8];
     s32 index;
@@ -1072,7 +1042,7 @@ void create_enemy_records(Battle1E2330Object4* self)
         func_001E9AF0(record, 0);
         record->unk00 = 0;
         record->unk02 = 1;
-        self->unkd0->unk34[slot_order[index]] = record;
+        ((Battle1E2330Object6*)self->app)->unk34[slot_order[index]] = record;
     }
 
     FlushCache(0);

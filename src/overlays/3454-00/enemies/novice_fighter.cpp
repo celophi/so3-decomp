@@ -62,15 +62,7 @@ void BattleNoviceFighterActor::update_skill_1()
                 (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E24F0, 4, (Battle27BF90Object7*)&position,
                                                                  (Battle27BF90Object8*)&rotation, (s32)model, (Battle27BF90Object9*)&attack.slot, 20.0f);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, attack.pool, attack.slot, attack.serial) == 0)
-            {
-                attack.slot = -1;
-                attack.serial = -1;
-                attack.pool = -1;
-                attack.object = 0;
-            }
-
-            if (is_other_object((void*)attack.object, 0) != 0)
+            if (is_other_object((void*)attack.get(), 0) != 0)
             {
                 BattleActionTiming* range = (BattleActionTiming*)&timing->timings[1].shape_mask;
                 set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack.object,

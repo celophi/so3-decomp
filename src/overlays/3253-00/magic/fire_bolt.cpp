@@ -17,36 +17,6 @@ class BattleEffect;
 
 float func_004E7600(void* object0, void* object1);
 
-struct Battle38D680Object2Bitsd6
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle38D680Object2
-{
-    s16 unk00;
-    u8 unk02[0x12];
-    s8 unk14;
-    s8 unk15;
-    u8 unk16[0x32];
-    s32 unk48;
-    u8 unk4c[0x8];
-    BattleActor* unk54;
-    u8 unk58_old[0x4];
-    void* unk58;
-    u8 unk5c[0x76];
-    union
-    {
-        u8 unkd6;
-        Battle38D680Object2Bitsd6 unkd6_bits;
-    };
-    u8 unkd7[0x1];
-    u8 unkd8[8];
-    BattleMagicScriptEffect unke0[4];
-};
-
 class Battle38D680Object
 {
 public:
@@ -396,7 +366,7 @@ void update_fire_bolt_spell(BattleMagicScript* self)
 
                 if (wave != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)wave, 0x12, -1);
+                    set_shared_texture((BattleBufferedModel*)wave, 0x12, -1);
                     func_004E7600(&((Battle38D680Object7*)self->caster->sound_emitter)->unk30, &direction);
                     wave->facing = direction;
                     Battle38DB70Object4* hand = (Battle38DB70Object4*)self->caster->control_joint2;

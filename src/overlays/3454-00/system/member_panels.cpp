@@ -7,8 +7,6 @@
 
 class BattleActor;
 
-struct Battle1FF2D0Object8;
-struct Battle203B70Object2;
 struct Battle204CA0Object8;
 struct Battle204FA0Object3;
 struct Battle204FA0Object4;
@@ -183,15 +181,6 @@ void shake_member_panel(BattleStatusPanel* self, void* actor)
     }
 }
 
-struct Battle1FF2D0Object8
-{
-    u8 unk00[0x56];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x32];
-    BattleData_68_8c* unk8c;
-};
-
 struct Battle1FF2D0Uv
 {
     float s;
@@ -240,9 +229,9 @@ static inline void set_color(u32* out, u32 color, float alpha)
 void draw_member_player_icon(BattleStatusPanel* self, s32 member, s32 buffer, BattleActor* actor)
 {
     s32 offset = self->unk110 * member;
-    Battle1FF2D0Object8* battle = (Battle1FF2D0Object8*)g_battle->status;
-    u16 image_page = battle->unk56;
-    u16 palette_block = battle->unk58;
+    BattleStatus* battle = g_battle->status;
+    u16 image_page = battle->image_address;
+    u16 palette_block = battle->palette_address;
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)palette_block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
     resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)image_page | 0x626C20000ULL | (u64)palette_block << 37 | 0x600000000000000ULL);
     Battle1FF2D0Object2* packet = (Battle1FF2D0Object2*)resident_packet_reserve((ResidentPacket*)buffer, 3);
@@ -268,16 +257,6 @@ void draw_member_player_icon(BattleStatusPanel* self, s32 member, s32 buffer, Ba
                     (s64)0xFFF3ED << 32;
     resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)(s32)packet->unk40);
 }
-
-struct Battle1FF940Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x628];
-    float unk698;
-    u8 unk69c[0x280C];
-    u8 unk2ea8;
-};
 
 /**
  * @brief Project a point with the battle camera's matrix.
@@ -317,9 +296,9 @@ void draw_strategy_sign(BattleStatusPanel* self, s32 index, s32 buffer)
 
     if (state != last)
     {
-        Battle1FF940Object2* unit = (Battle1FF940Object2*)self->unkf0[index];
-        unit->unk2ea8 = state;
-        apply_ally_tactics((Battle28A6E0Object*)unit);
+        BattlePlayerActor* unit = (BattlePlayerActor*)self->unkf0[index];
+        unit->strategy = state;
+        apply_ally_tactics(unit);
         bool changed = false;
 
         if (state != 5 && last == 5)
@@ -413,10 +392,10 @@ void draw_strategy_sign(BattleStatusPanel* self, s32 index, s32 buffer)
     }
 
     BattleState* root = g_battle;
-    Battle1FF940Object2* unit = (Battle1FF940Object2*)self->unkf0[index];
-    FieldVec4A position = unit->unk60;
+    BattlePlayerActor* unit = (BattlePlayerActor*)self->unkf0[index];
+    FieldVec4A position = unit->position;
     FieldVec4A screen;
-    float size = ((Battle1FF940Object2*)self->unkf0[index])->unk698;
+    float size = ((BattlePlayerActor*)self->unkf0[index])->height;
     position.y -= 0.4f * size;
     project_point(&screen, &position, root);
     float offset_x = screen.x - 2048.0f;
@@ -1279,20 +1258,9 @@ struct Battle203B70Object
     };
     u8 unk2d[0x37];
     s32 unk64;
-    Battle203B70Object2* unk68;
+    BattleStatus* unk68;
     u8 unk6c[0x4];
     s32 unk70;
-};
-
-struct Battle203B70Object2
-{
-    u8 unk00[0x2];
-    u8 unk02;
-    u8 unk03[0x5];
-    u8 unk08;
-    u8 unk09[0x51];
-    u16 unk5a;
-    u16 unk5c;
 };
 
 struct Battle203B70Object3
@@ -1361,9 +1329,9 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     s32 offset = self->unk110 * member;
     s32 fallen = character_flags(record);
     fallen &= 1;
-    Battle203B70Object2* battle = ((Battle203B70Object*)g_battle)->unk68;
-    u16 page = battle->unk5a;
-    u16 row = battle->unk5c;
+    BattleStatus* battle = ((Battle203B70Object*)g_battle)->unk68;
+    u16 page = battle->face_image_address;
+    u16 row = battle->face_palette_address;
 
     if (fallen != 0)
     {
@@ -1380,7 +1348,7 @@ void draw_member_portrait(BattleStatusPanel* self, s32 member, s32 buffer, LibCh
     s32 shake_x = 0;
     s32 shake_y = 0;
 
-    if (self->unk228[member] > 0 && !(((Battle203B70Object*)g_battle)->unk68->unk02 & 0x29))
+    if (self->unk228[member] > 0 && !(((Battle203B70Object*)g_battle)->unk68->pause_flags & 0x29))
     {
         s32 range = self->unk228[member] * 8 / 30;
         shake_x = func_0010CC40(-range, range);

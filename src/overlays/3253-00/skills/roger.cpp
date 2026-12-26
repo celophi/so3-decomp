@@ -32,7 +32,6 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 class BattleActor;
 class BattleEffect;
 class LibTransform;
@@ -45,7 +44,6 @@ class Battle2C80E0Object5;
 class Battle2C86F0Object3;
 class Battle2C9920Object11;
 class Battle2CA9D0Object4;
-struct Battle3ADD30Object;
 struct Battle3B5870Object;
 
 extern u8 D_15B980[];
@@ -113,17 +111,8 @@ void record_roger_damage_dealt(BattleRogerActor* self, void* target, s32 unused,
 {
     if (self->action == 8 && is_ignored == 0)
     {
-        if (hp_damage <= 0)
+        if (!(hp_damage <= 0) || mp_damage > 0)
         {
-            if (mp_damage > 0)
-            {
-                goto block_5;
-            }
-        }
-        else
-        {
-        block_5:
-
             if (!battle_actor_is_down((BattleActor*)target) && !get_actor_disable_flags((BattleActor*)target) &&
                 !(battle_get_angle_to((Battle3AD460Object*)target, (Battle3AD460Object2*)self) < 2.3561945f) &&
                 !get_actor_disable_flags((BattleActor*)target) && g_battle->status->phase < 5)
@@ -133,7 +122,7 @@ void record_roger_damage_dealt(BattleRogerActor* self, void* target, s32 unused,
         }
     }
 
-    record_failed_player_hit(self, (Battle286650Object*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_failed_player_hit(self, (BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /**
@@ -174,7 +163,7 @@ void update_roger_long_heavy_attack(BattleRogerActor* self)
         target_position.y = 0.0f;
         position.y = 0.0f;
         func_004E7600(&self->rotation, &forward);
-        turn_direction_toward(&position, &target_position, (Battle3ADD30Object*)&forward, 0.08726646f, 0);
+        turn_direction_toward(&position, &target_position, (FieldVec4A*)&forward, 0.08726646f, 0);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
         func_004E9850(&angles, &forward, 0.0f);
@@ -183,7 +172,7 @@ void update_roger_long_heavy_attack(BattleRogerActor* self)
         speed /= self->rush_timer;
         speed = ee_min(speed, 50.0f);
         vu0_scale_xyz(&velocity, &forward, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
         float timer = self->rush_timer - g_frame_ticks;
         self->rush_timer = timer;
 
@@ -196,7 +185,7 @@ void update_roger_long_heavy_attack(BattleRogerActor* self)
         break;
     case 3:
         clear_vector((LibVector4*)&zero);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero, 0, 1);
         self->action_step++;
         break;
     }
@@ -345,7 +334,7 @@ s32 update_roger_light_chain(BattleRogerActor* self)
             self->action_counter4 = 0;
             self->action = next_action;
 
-            if (func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, next_action & 0xFF) != 0)
+            if (func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, next_action & 0xFF) != 0)
             {
                 battle_actor_turn_to_actor(self, self->target, (float)0.1f);
 
@@ -417,17 +406,8 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
     {
         s32 state = new_state & 0xFF;
 
-        if ((u32)(state - 6) > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
-
             switch (self->ability)
             {
             case 0x55:
@@ -455,7 +435,7 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
                     self->sequencer = 0;
                 }
 
-                Battle2BF720Object2* effect = (Battle2BF720Object2*)self->ability_effect.object;
+                BattleEffect* effect = (BattleEffect*)self->ability_effect.object;
 
                 if (effect != 0)
                 {
@@ -463,8 +443,8 @@ void change_roger_state(BattleRogerActor* self, u8 new_state, s32 previous_state
 
                     if (is_loaded)
                     {
-                        effect->unk3a9 = 1;
-                        effect->unk360 = 0x3D124925;
+                        effect->is_fading = 1;
+                        effect->fade_rate = 0.035714287f;
                     }
 
                     self->ability_effect.object = 0;

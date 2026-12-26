@@ -5,9 +5,10 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+extern float D_3E0540[];
+
 class BattleFairyArtsEffect;
 class BattlePeppitaActor;
-struct Battle2BCCD0Object;
 struct Battle2BD950Object;
 
 /** Battle object with vtable D_15FF60 in main data. */
@@ -19,6 +20,25 @@ public:
         state = 0;
         ground_ring = 0;
         is_canceled = 0;
+    }
+
+    /** @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed. */
+    void cancel()
+    {
+        is_canceled = 1;
+
+        for (s32 i = 0; i < 3; i++)
+        {
+            s32 row = i * 2;
+
+            if (!!(timer <= D_3E0540[row]))
+            {
+                unk36d = i;
+                return;
+            }
+        }
+
+        unk36d = 100;
     }
 
     virtual ~BattleFairyArtsEffect();
@@ -41,7 +61,7 @@ public:
  * @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed.
  * @param self Fairy effect.
  */
-void cancel_fairy_arts(Battle2BCCD0Object* self);
+void cancel_fairy_arts(BattleFairyArtsEffect* self);
 
 /**
  * @brief Create the effect on the ground below the fairy.

@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_effect.h"
 
 class Battle2D9570Object5;
@@ -15,7 +16,7 @@ class BattleGravityBulletEffect : public BattleEffect
 public:
     BattleGravityBulletEffect()
     {
-        ground_effect = 0;
+        ground_effect.object = 0;
         speed = 2.413793f;
         has_ground_effect = 1;
     }
@@ -31,10 +32,7 @@ public:
     virtual void on_hit_actor();
 
     float speed;
-    Battle2D8E10Object* ground_effect;
-    s16 ground_effect_slot;
-    s16 ground_effect_pool;
-    s32 ground_effect_serial;
+    BattleEffectHandle<Battle2D8E10Object> ground_effect;
     u8 ground_effect_data[0x8];
     u8 has_ground_effect;
     u8 unk479[0x7];

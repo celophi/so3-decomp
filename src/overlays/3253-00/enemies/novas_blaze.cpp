@@ -19,7 +19,7 @@
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -272,7 +272,7 @@ s32 create_novas_blaze_shot(BattleNovasBlazeActor* self, Battle33EAB0Object4* ha
                 shot2->unk510 = self;
                 shot2->unk4f8 = 0;
                 has_failed = 0;
-                resident_sound_play_at(g_sound, 352, (ResidentSoundEmitter*)body_joint, 0, 0, 0x7F, -0x3E8);
+                resident_sound_play_at(g_sound, 352, (LibTransform*)body_joint, 0, 0, 0x7F, -0x3E8);
             }
         }
     }
@@ -362,7 +362,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
     if (g_battle->status->phase >= 5)
     {
-        this->shot = 0;
+        this->shot.object = 0;
         action_step = 100;
     }
 
@@ -373,7 +373,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
         {
-            this->shot = (Battle33F000Object2*)create_novas_blaze_shot(this, (Battle33EAB0Object4*)&shot_slot);
+            this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot(this, (Battle33EAB0Object4*)&this->shot.slot);
             action_step++;
         }
 
@@ -385,53 +385,37 @@ void BattleNovasBlazeActor::update_skill_1()
 
         if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame + 12.0f * (action_step - 1)))
         {
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
-            {
-                shot_slot = -1;
-                shot_serial = -1;
-                shot_pool = -1;
-                this->shot = 0;
-            }
-
-            Battle33F000Object2* target = this->shot;
+            Battle33F000Object2* target = this->shot.get();
 
             if (is_other_object(target, 0) != 0)
             {
                 target->unk460 = D_3E5C10[0];
-                (this->shot)->unk4f8 = 1;
+                (this->shot.object)->unk4f8 = 1;
             }
 
             if (action_step != 3)
             {
-                this->shot = (Battle33F000Object2*)create_novas_blaze_shot(this, (Battle33EAB0Object4*)&shot_slot);
+                this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot(this, (Battle33EAB0Object4*)&this->shot.slot);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
-                {
-                    shot_slot = -1;
-                    shot_serial = -1;
-                    shot_pool = -1;
-                    this->shot = 0;
-                }
-
-                if (is_other_object(this->shot, 0) != 0)
+                if (is_other_object(this->shot.get(), 0) != 0)
                 {
                     full_scale.x = 1.5f;
                     full_scale.y = 1.5f;
                     full_scale.z = 1.5f;
                     full_scale.w = 1.0f;
-                    (this->shot)->unk70 = full_scale;
+                    (this->shot.object)->unk70 = full_scale;
                 }
             }
             else
             {
-                this->shot = 0;
+                this->shot.object = 0;
             }
 
             action_step++;
         }
         else
         {
-            ResidentSoundEmitter* node = body_joint;
+            LibTransform* node = body_joint;
 
             if (node == 0)
             {
@@ -440,15 +424,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
             get_direction_between_nodes(this, (Battle27C5C0Object*)node, (Battle27C5C0Object2*)this->target->sound_emitter, &direction);
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, shot_pool, shot_slot, shot_serial) == 0)
-            {
-                shot_slot = -1;
-                shot_serial = -1;
-                shot_pool = -1;
-                this->shot = 0;
-            }
-
-            Battle33F000Object2* shot = this->shot;
+            Battle33F000Object2* shot = this->shot.get();
 
             if (is_other_object(shot, 0) != 0)
             {
@@ -464,7 +440,7 @@ void BattleNovasBlazeActor::update_skill_1()
                     shot_scale.x = size;
                     shot_scale.y = size;
                     shot_scale.z = size;
-                    (this->shot)->unk70 = shot_scale;
+                    (this->shot.object)->unk70 = shot_scale;
                 }
             }
 
@@ -559,7 +535,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
 
                 if (target4 != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)target4, (void*)battle_get_indexed_entry(records, 0x20));
+                    start_breath_sequencer((BattleBreathObject*)target4, (void*)battle_get_indexed_entry(records, 0x20));
                 }
 
                 (&this->breath)[i] = target4;
@@ -661,7 +637,7 @@ void BattleNovasBlazeActor::update_attack()
 
                 if (target3 != 0)
                 {
-                    start_breath_sequencer((Battle3B6630Object*)target3, (void*)battle_get_indexed_entry(records, 0x20));
+                    start_breath_sequencer((BattleBreathObject*)target3, (void*)battle_get_indexed_entry(records, 0x20));
                 }
 
                 this->breath = target3;

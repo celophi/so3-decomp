@@ -9,10 +9,8 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 
-struct ResidentSoundEmitter;
-struct Battle33FAA0Object3;
+class LibTransform;
 struct Battle33FAA0Object4;
-struct Battle33FAA0Object9;
 struct Obj27E060;
 
 extern u8 D_3E5C00[];
@@ -25,28 +23,6 @@ struct Battle33FAA0Object
     float unkac;
     u8 unkb0[0xC];
     float unkbc;
-};
-
-struct Battle33FAA0Object8
-{
-    u8 unk00[0x78];
-    Battle33FAA0Object3* unk78[1];
-};
-
-struct Battle33FAA0Object3
-{
-    u8 unk00[0x5C];
-    Battle33FAA0Object4* unk58;
-    u8 unk5c[0x4C0];
-    float unk520;
-    u8 unk524[0x660];
-    Battle33FAA0Object9* unkb84;
-};
-
-struct Battle33FAA0Object9
-{
-    u8 unk00[0x2];
-    s16 unk02;
 };
 
 struct Battle33FAA0Object4
@@ -67,7 +43,7 @@ struct Battle33FAA0Object4
  */
 s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind)
 {
-    Battle33FAA0Object8* characters = (Battle33FAA0Object8*)g_battle->app->characters;
+    BattleCharacterManager* characters = (BattleCharacterManager*)g_battle->app->characters;
     float range;
 
     if (search_kind == 0)
@@ -88,13 +64,13 @@ s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind)
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        Battle33FAA0Object3* member = characters->unk78[i];
+        BattleActor* member = characters->actors[i];
 
         if (member != 0 && (void*)member != (void*)self)
         {
-            if ((search_kind == 0 && member->unkb84->unk02 == 1) || (search_kind == 1 && member->unkb84->unk02 == 0))
+            if ((search_kind == 0 && member->record->stat_limit_type == 1) || (search_kind == 1 && member->record->stat_limit_type == 0))
             {
-                Battle33FAA0Object4* transform = member->unk58;
+                Battle33FAA0Object4* transform = (Battle33FAA0Object4*)member->sound_emitter;
                 FieldVec4A delta;
                 delta.x = transform->unk9c;
                 delta.y = transform->unkac;
@@ -102,7 +78,7 @@ s32 find_actor_near_puppet_golem(BattlePuppetGolemActor* self, s32 search_kind)
                 delta.w = 1.0f;
                 subtract_xz(&delta, &delta, &origin);
 
-                float radius = member->unk520;
+                float radius = member->radius;
 
                 if (vector_length(&delta) < range + radius)
                 {
@@ -142,8 +118,8 @@ void BattlePuppetGolemActor::update_skill_1()
 
             if (is_other_object(attack, 0) != 0)
             {
-                resident_sound_play_at(g_sound, 462, (ResidentSoundEmitter*)(s32)attack->sound_emitter, 0, 0, 100, 0);
-                resident_sound_play_at(g_sound, 0x1D4, (ResidentSoundEmitter*)(s32)(this->attack.object)->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 462, (LibTransform*)(s32)attack->sound_emitter, 0, 0, 100, 0);
+                resident_sound_play_at(g_sound, 0x1D4, (LibTransform*)(s32)(this->attack.object)->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             action_step++;

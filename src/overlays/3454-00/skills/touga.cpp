@@ -440,7 +440,7 @@ void update_touga_skill(Battle2D1E70Object6* self)
                     s32 ability = self->unkcdf;
                     kunai->unk198 = 2;
                     kunai->unk19c = ability;
-                    set_flight_homing((Battle3C9A30Object*)&kunai->unk220, (s32)0, (Battle3C9A30Object2*)0, (float)0.0f);
+                    set_flight_homing((Battle3C9A30Object*)&kunai->unk220, (s32)0, (FieldVec4A*)0, (float)0.0f);
                     kunai->unk2b5 = 1;
                     kunai->unkd8 = 1;
                     kunai->unkdc = 800.0f;

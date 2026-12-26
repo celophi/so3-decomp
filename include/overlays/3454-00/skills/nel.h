@@ -3,10 +3,11 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-struct Battle2CBCA0Object;
+class BattleEffect;
 struct Battle2CD5C0Object;
 struct Battle2CD5C0Object2;
 struct Battle2CD730Object8;
@@ -34,22 +35,10 @@ public:
     BattleEffectHandle<BattleEffect> ability_effect;
     s32 strike_target;
     u8 unk2ed0[0x20];
-    Battle2CD5C0Object* raikouha_effect;
-    s16 raikouha_effect_slot;
-    s16 raikouha_effect_pool;
-    s32 raikouha_effect_serial;
-    Battle2CD5C0Object2* fujin_effect;
-    s16 fujin_effect_slot;
-    s16 fujin_effect_pool;
-    s32 fujin_effect_serial;
-    void* kokuyousen_effect;
-    s16 kokuyousen_effect_slot;
-    s16 kokuyousen_effect_pool;
-    s32 kokuyousen_effect_serial;
-    Battle2CBCA0Object* attack_effect;
-    s16 attack_effect_slot;
-    s16 attack_effect_pool;
-    s32 attack_effect_serial;
+    BattleEffectHandle<Battle2CD5C0Object> raikouha_effect;
+    BattleEffectHandle<Battle2CD5C0Object2> fujin_effect;
+    BattleEffectHandle<void> kokuyousen_effect;
+    BattleEffectHandle<BattleEffect> attack_effect;
     u8 unk2f20[0x10];
     FieldVec4A previous_run_position;
     float unk2f40;

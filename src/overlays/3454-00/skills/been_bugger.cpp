@@ -135,7 +135,7 @@ void stop_cliff_been_bugger(BattleCliffActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -143,14 +143,11 @@ void stop_cliff_been_bugger(BattleCliffActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else
@@ -160,14 +157,12 @@ void stop_cliff_been_bugger(BattleCliffActor* self)
 }
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle2E0CF0Object10;
 class Battle2E0CF0Object2;
 
 extern float D_3E03B0[];
@@ -366,7 +361,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2E0CF0Object10* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -400,12 +395,6 @@ public:
     Battle2E0CF0Object11 unk486[9];
     u8 unk5ee[0xA];
     s8 unk5f8;
-};
-
-struct Battle2E0CF0Object10
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 /**
@@ -464,7 +453,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
             effect->unk338 = self;
             ((Battle2B2F50Object2*)&effect->unk290)->func_slot2C();
             set_origin(effect, 2, self->unkcdf);
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             start_position = self->unk60;
             effect->unk60 = start_position;
             start_rotation = self->unk90;
@@ -497,7 +486,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)170.0f, (float)176.0f);
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)222.0f, (float)226.0f);
                         add_attack_window((Battle3C8390Object2*)effect, (s8)4, (float)238.0f, (float)242.0f);
-                        set_attack_windows_enabled((Battle3C8350Object*)effect, (s8)0);
+                        set_attack_windows_enabled((BattleGeneralAttack*)effect, (s8)0);
                         effect->unk486[0].unk00 = 1;
                         self->unk2ec6 = 4;
                         self->unk2ec4 = slot;
@@ -625,7 +614,7 @@ void update_cliff_been_bugger(Battle2E0CF0Object5* self)
                         if (is_still_loaded)
                         {
                             battle_set_part_frame((BattlePartSet*)chained_effect->unk1f0, section_frame);
-                            set_attack_windows_enabled((Battle3C8350Object*)chained_effect, (s8)0);
+                            set_attack_windows_enabled((BattleGeneralAttack*)chained_effect, (s8)0);
                             chained_effect->unk486[section].unk00 = 1;
 
                             if (section == 3)

@@ -25,7 +25,6 @@ struct Battle3C7E70Object3;
 class Battle35A620Object11;
 struct Battle35A620Object3;
 struct Battle35A620Object4;
-struct Battle3C8640Object;
 extern u8 D_3E7D48[];
 
 struct Battle35A430Object
@@ -277,7 +276,6 @@ void BattleAquaRegiaAttack::update()
 
         if (held_actor != 0)
         {
-
             if (battle_actor_is_down((BattleActor*)held_actor) || is_out_of_battle((const BattleObjectB84*)self->unk604) || g_battle->status->phase >= 5)
             {
                 self->unk604 = 0;
@@ -349,7 +347,7 @@ void BattleAquaRegiaAttack::update()
  */
 s32 load_aqua_regia_attack(BattleAquaRegiaAttack* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    s32 is_loaded = load_general_attack((Battle3C8640Object*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
+    s32 is_loaded = load_general_attack((BattleGeneralAttack*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
 
     if (is_loaded != 0)
     {
@@ -369,8 +367,6 @@ struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle35AB20Object3;
 struct Battle35AB20Object5;
-struct Battle35B060Object;
-
 extern u8 D_3E51B0[];
 
 class Battle35AB20Object
@@ -739,21 +735,11 @@ public:
     virtual float func_slot38(void* object0, s32 value1);
 };
 
-struct Battle35B060Object
-{
-    u8 unk00[0x5BE];
-    u8 unk5f6;
-    u8 unk5f7[0x11];
-    s8 unk600;
-    u8 unk601[0x3];
-    Battle2AAA10Object* unk604;
-};
-
 /** @brief Run skill 1: create the holding attack in front of the enemy and wait until it caught someone. */
 void BattleAquaRegiaActor::update_skill_1()
 {
     FieldVec4A position;
-    Battle35B060Object* attack;
+    BattleAquaRegiaAttack* attack;
     void* held_actor;
     bool has_caught;
 
@@ -776,17 +762,17 @@ void BattleAquaRegiaActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        attack = (Battle35B060Object*)this->attack.get();
+        attack = (BattleAquaRegiaAttack*)this->attack.get();
 
-        if (is_other_object(attack, 0) != 0 && attack->unk5f6 != 0)
+        if (is_other_object(attack, 0) != 0 && attack->has_hit != 0)
         {
-            held_actor = attack->unk604;
+            held_actor = (Battle2AAA10Object*)attack->held_actor;
 
             if (held_actor != 0 && !get_actor_disable_flags((BattleActor*)held_actor))
             {
-                func_002AFF00(attack->unk604);
+                func_002AFF00((Battle2AAA10Object*)attack->held_actor);
                 has_caught = 1;
-                attack->unk600 = 1;
+                attack->holds_actor = 1;
             }
             else
             {

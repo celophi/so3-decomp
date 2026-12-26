@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle226F00Object8;
-struct Battle229210Object2;
+class BattleFactorTooltip;
 class BattleFactorTooltip;
 
 /**
@@ -23,6 +23,6 @@ void show_factor_tooltip(BattleFactorTooltip* self, Battle226F00Object8* texts, 
  * @param windows Menu windows that own the tooltip.
  * @return One on success, else zero.
  */
-s32 init_factor_tooltip(Battle229210Object2* self, void* windows);
+s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows);
 
 #endif

@@ -36,7 +36,6 @@ struct Battle2C7F70Object;
 class Battle2FD460Object;
 class Battle2FDB80Object;
 struct Battle2FDB80Object5;
-struct Battle2FE010Object14;
 class Battle2FE010Object2;
 class Battle3ACD10Object2;
 struct Battle3ADD30Object;
@@ -543,7 +542,6 @@ s32 func_00100AC0(u32 value0, s32 value1);
 /** @brief Run Shield Cannon: create the cannon effect with all its files and wait for the motion to end. */
 void BattleEnemyRogerActor::update_skill_3()
 {
-
     switch (action_step)
     {
     case 0:
@@ -762,7 +760,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2FE010Object14* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -826,12 +824,6 @@ public:
     virtual void func_slot28();
 
     virtual void func_slot2C();
-};
-
-struct Battle2FE010Object14
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 struct Battle2FE010Object11
@@ -925,13 +917,13 @@ void BattleEnemyRogerActor::update_skill_1()
             ((Battle2FE010Object3*)&effect2->unk290)->func_slot2C();
             s32 index;
             s32 owner;
-            Battle2FE010Object14* handle;
+            BattleScene* handle;
             index = action;
             effect2->unk358 = 1;
             effect2->unk35c = index;
             owner = (s32)model;
             handle = effect2->unk50;
-            handle->unk7c = owner;
+            handle->linked = (LibEntryManager*)owner;
             effect2->unk3a5 = 1;
             effect2->unk3a6 = 1;
             effect2->unk3a7 = 0;
@@ -1547,10 +1539,7 @@ BattleEnemyRogerActor::BattleEnemyRogerActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
     moai_sequencer = 0;
     ufo_sequencer = 0;
     attack_effect.object = 0;

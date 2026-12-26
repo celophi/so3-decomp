@@ -15,7 +15,7 @@
 #include "overlays/3454-00/battle_object_ref.h"
 
 struct Battle272160Object;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 /**
  * @brief Free storage from the default heap.
@@ -101,7 +101,7 @@ public:
 #else
     u8 unk57[0x1];
 #endif
-    ResidentSoundEmitter* sound_emitter;
+    LibTransform* sound_emitter;
 #ifndef SO3_BATTLE_3253
     u8 unk5c[0x4];
 #endif

@@ -679,7 +679,7 @@ void test_particle_hits(Battle3B4460Object8* self)
                                     {
                                         vu0_apply_matrix(grid->unk60, (void*)(grid->func_slot1C(particle_index) + 0x10), &particle_position);
 
-                                        if (battle_point_near_actor((Battle3ACC50Object*)&particle_position, (Battle3ACC50Object2*)actor, self->unke4))
+                                        if (battle_point_near_actor((Battle3ACC50Object*)&particle_position, (BattleActor*)actor, self->unke4))
                                         {
                                             self->func_slot18(0, &particle_position, actor);
                                             hit_timer->unk00 = self->unkc0;

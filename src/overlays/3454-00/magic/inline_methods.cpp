@@ -75,7 +75,6 @@ void update_acid_rain_spell(Battle394A00Object3* self)
 {
     if (g_battle->status->pause_flags == 0)
     {
-
         switch (self->unk14)
         {
         case 0:

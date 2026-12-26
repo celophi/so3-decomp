@@ -186,8 +186,8 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
             effect_files = D_3E2510;
         }
 
-        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)effect_files, (Battle27BD10Object4*)self->unk60,
-                                                       (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2f94, 0.0f);
+        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)effect_files, (FieldVec4A*)self->unk60,
+                                                       (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2f94, 0.0f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
         {
@@ -227,7 +227,6 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
                 }
                 else
                 {
-
                     stored1 = lib_character_limit_hp(record1, old_hp);
 
                     if (stored1 > decoded_max_hp(record1))
@@ -259,7 +258,6 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
                 }
                 else
                 {
-
                     stored2 = lib_character_limit_hp(record2, own_hp);
 
                     if (stored2 > decoded_max_hp(record2))
@@ -297,7 +295,6 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
                 }
                 else
                 {
-
                     stored3 = lib_character_limit_mp(record3, old_mp);
 
                     if (stored3 > decoded_max_mp(record3))
@@ -329,7 +326,6 @@ void drain_unholy_terror_target(Battle335240Object2* self, s32 kind)
                 }
                 else
                 {
-
                     stored4 = lib_character_limit_mp(record4, own_mp);
 
                     if (stored4 > decoded_max_mp(record4))
@@ -469,7 +465,7 @@ struct Battle335A80Object6
     u8 unk00[0x10];
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 float func_004CE4C0(void* object0, const void* object1);
 
@@ -501,7 +497,7 @@ void teleport_unholy_terror(Battle335A80Object5* self, s32 turns_around)
     case 0:
         if (!(frame < (float)(u32)timing->unk02 - self->unk2fa4))
         {
-            set_model_render_mode((Battle270480Object4*)self, 2);
+            set_model_render_mode((BattleModelObject*)self, 2);
             self->unk570++;
         }
 
@@ -596,7 +592,7 @@ void teleport_unholy_terror(Battle335A80Object5* self, s32 turns_around)
 
         if (!(frame < (float)(u32)timing->unk02 - (self->unk2fac - self->unk2fb0)))
         {
-            set_model_render_mode((Battle270480Object4*)self, 0);
+            set_model_render_mode((BattleModelObject*)self, 0);
             color.w = 1.0f;
             self->unk570++;
         }
@@ -719,7 +715,7 @@ void BattleUnholyTerrorActor::update()
     }
 }
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Make the enemy visible again and fade out the effect.
@@ -732,7 +728,7 @@ void BattleUnholyTerrorActor::on_state_change(u8 new_state, u8 previous_state)
 
     if (old_state == 5 || old_state == 0xD)
     {
-        set_model_render_mode((Battle270480Object4*)this, 0);
+        set_model_render_mode((BattleModelObject*)this, 0);
         FieldVec4A color = scale;
         color.w = 1.0f;
         battle_effect_body_set_color((Battle270810Object6*)this, &color);

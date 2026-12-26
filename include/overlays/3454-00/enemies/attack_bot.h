@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle333280Object4;
-struct Battle333280Object5;
+class FieldVec4A;
 class Battle3343C0Object;
 class BattleEffect;
 
@@ -48,7 +48,7 @@ public:
  * @param center Center of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_attack_bot_point(Battle333280Object4* self, Battle333280Object5* center, float radius);
+void hit_actors_near_attack_bot_point(Battle333280Object4* self, FieldVec4A* center, float radius);
 
 /**
  * @brief Keep both flames at their joints.

@@ -87,16 +87,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
     return 0;
 }
 
-struct Battle3ACC50Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-};
-
 struct Battle3ACC50Object
 {
     float unk00;
@@ -117,17 +107,17 @@ struct Battle3ACC50Object
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, Battle3ACC50Object2* actor, float distance)
+u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance)
 {
-    FieldVec4A offset = actor->unk60;
+    FieldVec4A offset = actor->position;
     offset.x -= point->unk00;
     offset.z -= point->unk08;
     float gap = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-    gap -= actor->unk520;
+    gap -= actor->radius;
 
     if (gap <= distance)
     {
-        float height = actor->unk698;
+        float height = actor->height;
 
         if ((!(offset.y < point->unk04) && offset.y - height <= point->unk04 + distance) ||
             (!(point->unk04 <= offset.y) && point->unk04 - distance <= offset.y))
@@ -143,16 +133,6 @@ u8 func_0046F370(void* object0, void* object1, void* object2);
 
 float func_004E7600(void* object0, void* object1);
 
-class Battle3ACD10Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
-
 /**
  * @brief Start a sequence at a transform.
  * @param self Transform the sequence follows, or null.
@@ -160,13 +140,13 @@ public:
  * @param owns_transform Nonzero to delete the transform with the sequence.
  * @return The sequencer, or null if it could not start.
  */
-BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data, s32 owns_transform)
+BattleSequencer* start_transform_sequencer(LibTransform* self, void* data, s32 owns_transform)
 {
     if (data == 0)
     {
         if (owns_transform != 0)
         {
-            self->func_slot10();
+            self->destroy();
         }
 
         FlushCache(0);
@@ -207,7 +187,7 @@ BattleSequencer* start_transform_sequencer(Battle3ACD10Object2* self, void* data
     {
         if (owns_transform != 0)
         {
-            self->func_slot10();
+            self->destroy();
         }
 
         FlushCache(0);
@@ -848,11 +828,6 @@ void set_points_on_ground(void* self, LibVector4* points, s32 count, u8 mode)
     }
 }
 
-struct Battle3ADD30Object
-{
-    FieldVec4A unk00;
-};
-
 struct Battle3ADD30Object2
 {
     u8 unk00[0x10];
@@ -866,7 +841,7 @@ struct Battle3ADD30Object2
  * @param max_angle Largest turn.
  * @param always_turns Nonzero to turn by the full angle even past the goal.
  */
-void turn_direction_toward(void* self, void* goal, Battle3ADD30Object* direction, float max_angle, s32 always_turns)
+void turn_direction_toward(void* self, void* goal, FieldVec4A* direction, float max_angle, s32 always_turns)
 {
     FieldVec4A old_direction;
     FieldVec4A goal_direction;
@@ -876,7 +851,7 @@ void turn_direction_toward(void* self, void* goal, Battle3ADD30Object* direction
     float angle;
     vu0_particle_load_radius_acceleration(goal);
     vu0_particle_load_angle_velocity(self);
-    old_direction = direction->unk00;
+    old_direction = (*direction);
     vu0_store_difference_vf12_vf13(&goal_direction);
     func_004EA000(&goal_direction);
 
@@ -884,23 +859,24 @@ void turn_direction_toward(void* self, void* goal, Battle3ADD30Object* direction
     {
         angle = func_004CD010(old_direction.x * goal_direction.x + old_direction.y * goal_direction.y + old_direction.z * goal_direction.z);
 
-        if (angle != 0.0f)
+        if (angle == 0.0f)
         {
-            angle = -ee_min(angle, max_angle);
-            goto block_4;
+            return;
         }
+
+        angle = -ee_min(angle, max_angle);
     }
     else
     {
         angle = -max_angle;
-    block_4:
-        func_004E6CF0(angle, &sine_cosine);
-        vu0_cross_xyz_unit_w(&axis, &old_direction, &goal_direction);
-        vu0_cross_xyz_unit_w(&side, &old_direction, &axis);
-        vu0_turn_about_axis_vf12(&side, &old_direction, &axis, axis.z * old_direction.z + (axis.x * old_direction.x + axis.y * old_direction.y));
-        vu0_store_vf12(direction);
-        func_004EA000(direction);
     }
+
+    func_004E6CF0(angle, &sine_cosine);
+    vu0_cross_xyz_unit_w(&axis, &old_direction, &goal_direction);
+    vu0_cross_xyz_unit_w(&side, &old_direction, &axis);
+    vu0_turn_about_axis_vf12(&side, &old_direction, &axis, axis.z * old_direction.z + (axis.x * old_direction.x + axis.y * old_direction.y));
+    vu0_store_vf12(direction);
+    func_004EA000(direction);
 }
 
 /**
@@ -1017,11 +993,6 @@ void turn_yaw_toward(void* start, void* goal, FieldVec4A* direction, float max_a
     direction->z = sine_and_cosine.w;
 }
 
-struct Battle3AE190Object
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Turn a direction toward a goal with separate limits for sideways and up.
  * @param self Position to start from.
@@ -1030,11 +1001,11 @@ struct Battle3AE190Object
  * @param yaw_step Largest sideways turn.
  * @param pitch_step Largest turn up or down.
  */
-void turn_direction_by_yaw_pitch(void* self, void* goal, Battle3AE190Object* direction, float yaw_step, float pitch_step)
+void turn_direction_by_yaw_pitch(void* self, void* goal, FieldVec4A* direction, float yaw_step, float pitch_step)
 {
-    FieldVec4A new_direction = direction->unk00;
+    FieldVec4A new_direction = (*direction);
     turn_yaw_toward(self, goal, &new_direction, yaw_step);
     new_direction.y = turn_pitch_toward(self, goal, direction, pitch_step);
     func_004EA000(&new_direction);
-    direction->unk00 = new_direction;
+    (*direction) = new_direction;
 }

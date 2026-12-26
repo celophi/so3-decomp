@@ -117,11 +117,11 @@ u8 create_battle_model(Battle270B40Object4* self, void* object, void* object2, L
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 /**
  * @brief Once the old model is gone, build the actor's model again from the file with the new weapon.
@@ -143,7 +143,7 @@ void BattleClass15EF30::update()
     if (self->unk28 != 0)
     {
         actor = self->unk1c;
-        release_motion_set((Battle2AF540Object3*)actor->unk1f0);
+        release_motion_set((BattlePartSet*)actor->unk1f0);
         free_tint_palettes((Battle2817A0Object2*)actor);
         resident_decode_resource_block(g_resident_resource_decoder, self->unk20, (void*)self->unk24, 0);
         Battle263530Object* joint = (Battle263530Object*)actor->unk214;
@@ -208,7 +208,7 @@ void BattleClass15EF30::update()
         battle_effect_body_set_visible((BattleEffectBody*)actor, 1);
         color.w = 0.001f;
         set_model_color_factor((Battle2705C0Object6*)actor, (const FieldVec4A*)&color, 1);
-        set_model_render_mode((Battle270480Object4*)actor, 2);
+        set_model_render_mode((BattleModelObject*)actor, 2);
         actor->unk0f &= ~1;
         self->unk28 = 0;
     }
@@ -240,13 +240,6 @@ struct Battle2639A0ObjectBitsf
 {
     u8 bit0 : 1;
     u8 bit1 : 7;
-};
-
-struct Battle2639A0ObjectBits542
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
 };
 
 class Battle2639A0Object
@@ -394,7 +387,7 @@ public:
     union
     {
         u8 unk542;
-        Battle2639A0ObjectBits542 unk542_bits;
+        BattleFlagBits unk542_bits;
     };
     u8 unk543[0x641];
     LibCharacterRecord* unkb84;
@@ -433,7 +426,7 @@ public:
     s8 unk28;
 };
 
-void set_model_render_mode(Battle270480Object4* self, u8 value);
+void set_model_render_mode(BattleModelObject* self, u8 value);
 
 void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
@@ -463,7 +456,7 @@ void update_equipment_change(Battle2639A0Object4* self)
     switch (self->unk28)
     {
     case 0:
-        set_model_render_mode((Battle270480Object4*)self->unk14, 2);
+        set_model_render_mode((BattleModelObject*)self->unk14, 2);
         self->unk28++;
         break;
     case 1:
@@ -567,7 +560,7 @@ void update_equipment_change(Battle2639A0Object4* self)
     case 5:
         if (self->unk2b != 0)
         {
-            poison_actor((Battle292EA0Object2*)self->unk14, 1);
+            poison_actor((BattleActor*)self->unk14, 1);
         }
 
         self->unk28++;
@@ -590,7 +583,7 @@ void update_equipment_change(Battle2639A0Object4* self)
 
         if (!(appear_color.w < 1.0f))
         {
-            set_model_render_mode((Battle270480Object4*)appearing_actor, 0);
+            set_model_render_mode((BattleModelObject*)appearing_actor, 0);
             self->unk28++;
         }
 
@@ -600,7 +593,7 @@ void update_equipment_change(Battle2639A0Object4* self)
         self->unk1c->func_slot10();
         g_battle->status->unk08_bits.is_changing_equipment = 0;
         self->unk14->func_slot100();
-        self->unk14->unk542_bits.bit5 = 0;
+        self->unk14->unk542_bits.is_countered = 0;
         lib_object_detach_owner(self);
         self->func_slot10();
         return;
@@ -648,18 +641,6 @@ void func_0026A8F0(BattlePlayerActor* self)
 void func_0026A970(BattlePlayerActor* self)
 {
 }
-
-struct Battle263ED0Object16
-{
-    s16 unk00;
-};
-
-struct Battle263ED0Object15Bits542
-{
-    u8 bit0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 2;
-};
 
 class Battle263ED0Object15
 {
@@ -766,10 +747,10 @@ public:
     union
     {
         u8 unk542;
-        Battle263ED0Object15Bits542 unk542_bits;
+        BattleFlagBits unk542_bits;
     };
     u8 unk543[0x641];
-    Battle263ED0Object16* unkb84;
+    LibCharacterRecord* unkb84;
     u8 unkb88[0x171];
     s8 unkcf9;
     u8 unkcfa[0x6];
@@ -984,7 +965,7 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
         return 0;
     }
 
-    s16 type = actor->unkb84->unk00;
+    s16 type = actor->unkb84->character_id;
 
     if (type == 1 && g_battle->status->unk09_bits.bit4)
     {
@@ -1006,12 +987,12 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
     g_update_list->append_node(self->unk1c, -1);
     self->unk14 = actor;
     actor->unkcf9 = kind;
-    actor->unk542_bits.bit5 = 1;
+    actor->unk542_bits.is_countered = 1;
     g_battle->status->unk08_bits.is_changing_equipment = 1;
     self->unk20 = g_battle->app->menu->texture_buffer;
     start(self->unk1c, actor, self->unk20);
 
-    self->unk2c = kind + D_3DDC90[actor->unkb84->unk00 - 1];
+    self->unk2c = kind + D_3DDC90[actor->unkb84->character_id - 1];
 
     if (type == 1 && g_battle->status->unk09_bits.has_shown_final_hit)
     {

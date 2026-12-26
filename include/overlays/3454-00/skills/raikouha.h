@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 
-struct Battle2CC190Object5;
+class BattleRaikouhaEffect;
 class BattleNelActor;
 
 /** Battle object with vtable D_1606C0 in main data. */
@@ -24,7 +24,7 @@ public:
  * @brief Let the lightning look for its next target: a random other opponent within 750 units, or else the nearest one.
  * @param self Lightning effect.
  */
-void find_next_raikouha_target(Battle2CC190Object5* self);
+void find_next_raikouha_target(BattleRaikouhaEffect* self);
 
 /**
  * @brief Stop Raikouha if Nel is interrupted before the lightning has left her.

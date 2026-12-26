@@ -1111,28 +1111,22 @@ s32 FieldMapObject::collect_heights(const FieldVec4A* point, float* heights, s16
     {
         if (cell_masks)
         {
-            if (point->x < cell_bounds.min_x || !(point->x < cell_bounds.max_x))
+            if (point->x >= cell_bounds.min_x && point->x < cell_bounds.max_x &&
+                point->z >= cell_bounds.min_z && point->z < cell_bounds.max_z)
             {
-                goto shapes;
-            }
+                u32 mask = cell_masks[field_cell_index(cell_columns, point->x - cell_bounds.min_x,
+                                                               point->z - cell_bounds.min_z)];
 
-            if (point->z < cell_bounds.min_z || !(point->z < cell_bounds.max_z))
-            {
-                goto shapes;
-            }
-
-            u32 mask = cell_masks[field_cell_index(cell_columns, point->x - cell_bounds.min_x,
-                                                           point->z - cell_bounds.min_z)];
-
-            if (mask)
-            {
-                for (s32 i = 0; i < 32 && count < 8; i++)
+                if (mask)
                 {
-                    if (mask & (1 << i))
+                    for (s32 i = 0; i < 32 && count < 8; i++)
                     {
-                        if (height_entries[i].query_height(point, &height, range))
+                        if (mask & (1 << i))
                         {
-                            heights[count++] = height;
+                            if (height_entries[i].query_height(point, &height, range))
+                            {
+                                heights[count++] = height;
+                            }
                         }
                     }
                 }
@@ -1152,7 +1146,6 @@ s32 FieldMapObject::collect_heights(const FieldVec4A* point, float* heights, s16
         }
     }
 
-shapes:
     if (shape_heights && shape_channel && use_shapes)
     {
         FieldHeightRay ray;
@@ -1338,7 +1331,6 @@ void FieldMapObject::load_scene_and_heights()
 
     for (s32 i = 0; i < count; i++)
     {
-
         if (scene->entries[i].metadata->kind == 8)
         {
             LibModel* model = static_cast<LibModel*>(scene->entries[i].handle);

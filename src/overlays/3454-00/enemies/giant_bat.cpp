@@ -62,7 +62,6 @@ void BattleSoundWave::update()
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 struct Battle340FF0Object5;
 
@@ -123,7 +122,7 @@ public:
     virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     FieldVec4A unk70;
@@ -196,11 +195,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle340FF0Object7
-{
-    FieldVec4A unk00;
-};
-
 struct Battle340FF0Object8
 {
     FieldVec4A unk00;
@@ -222,10 +216,9 @@ s32 func_00100AC0(u32 value0, s32 value1);
  * @param direction Direction of the wave.
  * @param duration Life time in ticks.
  */
-void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, Battle340FF0Object7* position, Battle340FF0Object8* direction,
+void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
                                 float duration)
 {
-
     FieldVec4A start_scale;
     FieldVec4A end_scale;
     Battle340FF0Object* wave = (Battle340FF0Object*)new (0) BattleSoundWave;
@@ -245,7 +238,7 @@ void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* 
         wave2->unkd8 = 1;
         wave2->unkdc = duration;
         set_flight_homing((Battle3C9A30Object*)&wave2->unk220, 0, 0, 0.0f);
-        wave2->unk60 = position->unk00;
+        wave2->unk60 = (*position);
         void* records = self->unkcc0;
         wave2->unkf0 = direction->unk00;
         wave2->unk1e2 = 0;
@@ -349,7 +342,7 @@ void BattleGiantBatActor::update_skill_1()
             joint_position.w = 1.0f;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)((s32)sound_emitter + 0x90));
             func_004CCBE0(&rotation, &forward);
-            shoot_giant_bat_sound_wave((Battle340FF0Object5*)this, (Battle340FF0Object6*)D_3E1F70, (Battle340FF0Object7*)&joint_position, &forward, 500.0f);
+            shoot_giant_bat_sound_wave((Battle340FF0Object5*)this, (Battle340FF0Object6*)D_3E1F70, &joint_position, &forward, 500.0f);
         }
 
         break;
@@ -575,15 +568,12 @@ void BattleGiantBatActor::update_special_attack_1()
     {
         store_model_direction(this);
         this->action_counter2++;
-        goto block_8;
     }
-
-    if (action_counter2 == 1 && battle_part_is_finished(&part_set))
+    else if (action_counter2 == 1 && battle_part_is_finished(&part_set))
     {
         unk545_bits.silent_hit = 1;
         unk545_bits.has_experience_bonus = 1;
         this->action_counter2++;
-    block_8:;
     }
 
     update_giant_bat_dive(this, (Battle3414C0Object4*)D_3E2010, 1);

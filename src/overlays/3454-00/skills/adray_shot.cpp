@@ -55,7 +55,7 @@ void end_adray_shot(Battle2F13A0Object* self)
 struct Battle2F1420Object2
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x180];

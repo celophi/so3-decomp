@@ -292,14 +292,6 @@ void BattleHeatAxeEffect::update()
     }
 }
 
-struct Battle2C6080Object
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x414];
-    s32 unk468;
-};
-
 /**
  * @brief Load the effect and find the point of the axe that hits.
  * @param self Axe effect.
@@ -309,14 +301,14 @@ struct Battle2C6080Object
  * @param owns_shape_data Nonzero to free the shape file with the effect.
  * @return Whether loading worked.
  */
-s32 load_heat_axe(Battle2C6080Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
+s32 load_heat_axe(BattleHeatAxeEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     if (!(load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
 
-    self->unk468 = (s32)lib_find_named_entry(self->unk50, (char*)D_3E0878);
+    self->hit_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0878));
     return 1;
 }
 
@@ -388,10 +380,7 @@ void stop_heat_axe(BattleRogerActor* self)
                 }
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else
@@ -400,14 +389,12 @@ void stop_heat_axe(BattleRogerActor* self)
     }
 }
 
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle2C6290Object11;
 class Battle2C6290Object4;
 struct Battle3ADD30Object;
 
@@ -592,7 +579,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2C6290Object11* unk50;
+    BattleScene* unk50;
     u8 unk54[0x23C];
     s32 unk290;
     s32 unk294;
@@ -619,12 +606,6 @@ public:
     u8 unk468[0x8];
     s8 unk470;
     s8 unk471;
-};
-
-struct Battle2C6290Object11
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
 };
 
 static inline bool is_attack_live(const Battle2BF720Object9* attack)
@@ -690,7 +671,7 @@ void update_heat_axe_skill(void* actor)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -698,8 +679,8 @@ void update_heat_axe_skill(void* actor)
 
                 if (result5)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;
@@ -735,7 +716,7 @@ void update_heat_axe_skill(void* actor)
             s32 ability = self->unkcdf;
             effect->unk358 = 2;
             effect->unk35c = ability;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk464 = self;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)1);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)2) - shape_source);

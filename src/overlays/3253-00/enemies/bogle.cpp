@@ -193,7 +193,6 @@ void BattleBogleActor::update_attack()
  */
 void set_bogle_motion(BattleBogleActor* self, s32 motion, bool blend_frames, s32 is_looping, float keeps_time)
 {
-
     switch (motion)
     {
     case 0:
@@ -289,7 +288,7 @@ void BattleBogleActor::update()
 
                     break;
                 case 0xF:
-                    if (update_escape((Battle291410Object2*)this))
+                    if (update_escape((BattleActor*)this))
                     {
                         LibCharacterRecord* record = this->record;
 

@@ -8,8 +8,6 @@
 
 class BattleActor;
 
-struct Battle2ABD90Object2;
-
 extern u8 D_1B6018[8];
 extern u32 D_1B6020[2];
 
@@ -177,7 +175,7 @@ void update_distance_state(BattleClass15C630* self)
         return;
     }
 
-    if (!(get_gap_between_actors(actor, (Battle2ABD90Object2*)target) < 500.0f))
+    if (!(get_gap_between_actors(actor, (BattleActor*)target) < 500.0f))
     {
         self->distance_state = 1;
         return;

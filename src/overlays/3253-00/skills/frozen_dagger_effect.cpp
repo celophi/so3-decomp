@@ -10,7 +10,7 @@
 class Battle2B8150Object6;
 class Battle2B8480Object3;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct Battle2440D0Object3;
 struct Battle2B8150Object;
@@ -243,7 +243,7 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
                             if (sound_place != 0)
                             {
                                 sound_place->func_slot20(&dagger->unk470);
-                                self->unk7c[i] = resident_sound_play_at(g_sound, 0x1A8, (ResidentSoundEmitter*)sound_place, 0, 0, 0x7F, 0);
+                                self->unk7c[i] = resident_sound_play_at(g_sound, 0x1A8, (LibTransform*)sound_place, 0, 0, 0x7F, 0);
                                 self->unk6c[i] = sound_place;
                             }
                         }
@@ -273,7 +273,7 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
             if (sound_place2 != 0)
             {
                 sound_place2->func_slot20(&position);
-                self->unk7c[silent_index] = resident_sound_play_at(g_sound, 0x1A8, (ResidentSoundEmitter*)sound_place2, 0, 0, 0x7F, 0);
+                self->unk7c[silent_index] = resident_sound_play_at(g_sound, 0x1A8, (LibTransform*)sound_place2, 0, 0, 0x7F, 0);
                 self->unk6c[silent_index] = sound_place2;
             }
         }

@@ -20,7 +20,7 @@ struct Battle3B5A00Object;
 struct Battle3B5AC0Object2;
 struct Battle3B5BE0Object3;
 struct Battle3B5CC0Object7;
-struct Battle3B5EA0Object;
+class BattleEffectOwner;
 struct Battle3B5F70Object;
 struct BattleModelSettingsData;
 class FieldVec4A;
@@ -216,7 +216,7 @@ static inline void set_effect_hit_timer(Battle3B5E50Object* self, void* actor, f
  * @brief Stop the sequencer and all sounds of an effect.
  * @param self Effect to silence.
  */
-void stop_effect_sounds(Battle3B5EA0Object* self);
+void stop_effect_sounds(BattleEffectOwner* self);
 
 void* func_003B0E50(Battle3B5F70Object* self, s16 flags);
 

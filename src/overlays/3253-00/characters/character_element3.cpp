@@ -18,9 +18,7 @@ struct Battle3C3900Object;
 struct Battle3C3FC0Object7;
 struct Battle3C3FC0Object8;
 struct Battle3C46C0Object;
-struct Battle3C4E70Object3;
 struct Battle3C4E70Object4;
-struct Battle3C58C0Object3;
 struct Battle3C58C0Object4;
 
 struct Battle28F1D0Object4
@@ -225,7 +223,7 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                         request.unk10 = mp_damage;
                         BattleClass170060* effect_179 = new (132, D_3E1B20) BattleClass170060;
 
-                        if (effect_179 != 0 && start_added_rolling_shot((Battle3C58C0Object3*)effect_179, (Battle3C58C0Object4*)&request) == 0)
+                        if (effect_179 != 0 && start_added_rolling_shot((BattleClass170060*)effect_179, (Battle3C58C0Object4*)&request) == 0)
                         {
                             effect_179->destroy();
                             func_0013DAA0(0);
@@ -256,7 +254,7 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
                         request.unk10 = mp_damage;
                         BattleClass170000* effect_17b = new (154, D_3E1B20) BattleClass170000;
 
-                        if (effect_17b != 0 && start_added_diving_shot((Battle3C4E70Object3*)effect_17b, (Battle3C4E70Object4*)&request) == 0)
+                        if (effect_17b != 0 && start_added_diving_shot((BattleClass170000*)effect_17b, (Battle3C4E70Object4*)&request) == 0)
                         {
                             effect_17b->destroy();
                             func_0013DAA0(0);
@@ -451,12 +449,6 @@ void start_added_attack(BattleActor* self, void* target, s32 position, s32 hit_k
     }
 }
 
-struct Battle28FD00Object
-{
-    u8 unk00[0x57D];
-    u8 unk574[1];
-};
-
 /**
  * @brief Return the damage rate of elements against a target.
  * @param self Attacker.
@@ -464,7 +456,7 @@ struct Battle28FD00Object
  * @param elements Elements of the hit.
  * @return Factor for the damage; 10 for a deadly weakness.
  */
-float get_element_damage_rate(void* self, Battle28FD00Object* target, u32 elements)
+float get_element_damage_rate(void* self, BattleActor* target, u32 elements)
 {
     u32 state3 = elements;
     u8 value574 = 0;
@@ -476,19 +468,9 @@ float get_element_damage_rate(void* self, Battle28FD00Object* target, u32 elemen
         {
             s32 state = value574 & 0xFF;
 
-            switch (state)
+            if (state == 0 || target->elemental_responses[state2] < state)
             {
-            default:
-                if (target->unk574[state2] < state)
-                {
-                    goto block_5;
-                }
-
-                break;
-            case 0:
-            block_5:
-                value574 = target->unk574[state2];
-                break;
+                value574 = target->elemental_responses[state2];
             }
         }
 

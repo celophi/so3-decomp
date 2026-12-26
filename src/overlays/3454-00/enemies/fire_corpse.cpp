@@ -110,14 +110,6 @@ struct Battle34C0A0Object2
     Battle34C0A0Object5 unk00[1];
 };
 
-struct Battle34C0A0Object3
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x2D8];
-    s32 unk334;
-};
-
 /**
  * @brief Hit the ground: make an explosion there and end the missile.
  * @param self Missile that landed.
@@ -136,14 +128,14 @@ void hit_ground_with_fire_corpse_missile(Battle34C0A0Object4* self, s32 origin, 
         {
             s32 old_action = owner->unk561;
             owner->unk561 = 0x12;
-            Battle34C0A0Object3* attack = (Battle34C0A0Object3*)battle_enemy_create_attack(
+            BattleGeneralAttack* attack = (BattleGeneralAttack*)battle_enemy_create_attack(
                 (BattleEnemyActor*)owner, (Battle27BF90Object6*)((void*)((s32)((Battle34C0A0Object2*)D_3E1C60) + owner->unk2f90 * 0x10)), 4,
                 (Battle27BF90Object7*)position, (Battle27BF90Object8*)owner->unk90, 0, 0, 0.0f);
 
             if (attack != 0)
             {
-                attack->unk334 = opponent;
-                resident_sound_play_at(g_sound, 440, attack->unk58, 0, 0, 0x7F, 0);
+                attack->target = (void*)opponent;
+                resident_sound_play_at(g_sound, 440, attack->sound_emitter, 0, 0, 0x7F, 0);
             }
 
             owner->unk561 = old_action;
@@ -155,7 +147,7 @@ void hit_ground_with_fire_corpse_missile(Battle34C0A0Object4* self, s32 origin, 
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 class BattleFireCorpseActor;
@@ -213,7 +205,7 @@ public:
     virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];

@@ -63,16 +63,8 @@ void BattleSphereModelEntry::func_slot10(LibEntryOutput* output, s32 index)
     Battle39A370Object* position = (Battle39A370Object*)batch->vectors;
     Battle39A370Object2* color = (Battle39A370Object2*)batch->colors;
 
-    if (position == 0)
+    if (position != 0 || color != 0)
     {
-        if (color != 0)
-        {
-            goto block_3;
-        }
-    }
-    else
-    {
-    block_3:
         s32 count = batch->count;
         float radius = self->radius;
         s32 vertex_color = self->color;
@@ -613,17 +605,6 @@ BattleSphereModel::BattleSphereModel()
     is_bursting = 0;
 }
 
-struct Battle39B040Object2
-{
-    u8 unk00[0x924];
-    s32 unk924;
-    u8 unk928[0x14];
-    s32 unk93c;
-    s32 unk940;
-    u8 unk944[0x2];
-    u8 unk946;
-};
-
 struct Battle39B040Object4
 {
     u8 unk00[0x4];
@@ -649,16 +630,16 @@ struct Battle39B040Object3
  * @param region Part of the texture.
  * @param texture_setting Setting drawn with the texture, or minus one for the one stored with the part.
  */
-void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setting)
+void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setting)
 {
     Battle39B040Object3 file;
     Battle39B040Object4 regions;
-    self->unk924 = *(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220;
+    self->texture = (void*)(*(s32*)&((BattleData_18_e4_0*)*(s32*)&(g_battle->app->clut_changer)->unk00)->unk220);
     set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
     ((LibChunkData*)&regions)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file, 3));
     Battle39B040Object* entry = (Battle39B040Object*)(regions.unk04 + region * 0x10);
-    self->unk93c = entry->unk00;
-    self->unk940 = entry->unk04;
+    self->uv_start = entry->unk00;
+    self->uv_end = entry->unk04;
 
     if ((s16)texture_setting >= 0)
     {

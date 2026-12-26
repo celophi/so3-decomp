@@ -9,8 +9,8 @@
 class BattleEffect;
 class BattleLarvaCrabActor;
 struct Battle320AB0Object4;
-struct Battle320AB0Object5;
-struct Battle320AB0Object6;
+class FieldVec4A;
+class FieldVec4A;
 struct Battle320AB0Object7;
 struct Battle320AB0Object8;
 
@@ -64,6 +64,6 @@ public:
     u8 unk2fbc[0x4];
 };
 
-void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* files, Battle320AB0Object5* position, Battle320AB0Object6* rotation, Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration);
+void* shoot_larva_crab_shot(BattleLarvaCrabActor* self, Battle320AB0Object4* files, FieldVec4A* position, FieldVec4A* rotation, Battle320AB0Object7* velocity, Battle320AB0Object8* handle, float duration);
 
 #endif

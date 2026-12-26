@@ -334,17 +334,17 @@ bool FieldEmitterSound::start_playback()
                 return 0;
             }
 
-            handle = resident_sound_play_at(g_sound, number, static_cast<ResidentSoundEmitter*>(emitter),
+            handle = resident_sound_play_at(g_sound, number, static_cast<LibTransform*>(emitter),
                                             SOUND_UPLOAD_SELECTOR, play_value, volume, play_low);
         }
         else
         {
-            handle = resident_sound_play_data_at(g_sound, data, static_cast<ResidentSoundEmitter*>(emitter), play_value, volume, play_low, 0);
+            handle = resident_sound_play_data_at(g_sound, data, static_cast<LibTransform*>(emitter), play_value, volume, play_low, 0);
         }
     }
     else
     {
-        handle = resident_sound_play_at(g_sound, sound, static_cast<ResidentSoundEmitter*>(emitter), 0, play_value, volume, play_low);
+        handle = resident_sound_play_at(g_sound, sound, static_cast<LibTransform*>(emitter), 0, play_value, volume, play_low);
     }
 
     return 1;
@@ -355,7 +355,7 @@ void FieldEmitterSound::stop_or_suspend()
 {
     if (emitter != 0)
     {
-        resident_sound_iclear_target(g_sound, reinterpret_cast<ResidentSoundEmitter*>(emitter));
+        resident_sound_iclear_target(g_sound, reinterpret_cast<LibTransform*>(emitter));
         emitter = 0;
     }
 
@@ -1443,7 +1443,7 @@ void FieldSoundList::update()
                     if (request->positional && request->emitter)
                     {
                         request->voice = resident_sound_play_voice_at(
-                            g_sound, request->voice_number, (ResidentSoundEmitter*)request->emitter, 0, volume, 0);
+                            g_sound, request->voice_number, (LibTransform*)request->emitter, 0, volume, 0);
                     }
                     else
                     {

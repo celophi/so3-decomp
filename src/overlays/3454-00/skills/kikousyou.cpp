@@ -24,9 +24,7 @@ struct BattlePartSet;
 class BattlePlayerActor;
 
 struct Battle2492C0Object6;
-struct Battle275090Object5;
 struct Battle2E38C0Object7;
-struct Battle2E41D0Object2;
 class Battle2E5FF0Object4;
 class Battle2E6C20Object5;
 class Battle2E71A0Object4;

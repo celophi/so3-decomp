@@ -289,8 +289,8 @@ segments:
         linker_section: .rodata.003E1A20
         rodata_anchors:
           - {function: start_ally_plan__FP20Battle287720Object11, offset: 0x0, size: 0x3C}
-          - {function: apply_ally_tactics__FP18Battle28A6E0Object, offset: 0x40, size: 0x2C, table: 1}
-          - {function: apply_ally_tactics__FP18Battle28A6E0Object, offset: 0x70, size: 0x2C, table: 0}
+          - {function: apply_ally_tactics__FP17BattlePlayerActor, offset: 0x40, size: 0x2C, table: 1}
+          - {function: apply_ally_tactics__FP17BattlePlayerActor, offset: 0x70, size: 0x2C, table: 0}
           - {function: plan_enemy_support_spell__FP19Battle28AE20Object2, offset: 0xA0, size: 0x20}
           - {function: start_enemy_plan__FP20Battle28D2C0Object10, offset: 0xC0, size: 0x34}
         linker_section_order: .rodata
@@ -741,7 +741,7 @@ segments:
         name: battle_effects
         linker_section: .rodata.003EA7A0
         rodata_anchors:
-          - {function: set_shot_direction__FP17BattleClass15EDC0UiP19Battle3C5D60Object3, offset: 0x0, size: 0x1C}
+          - {function: set_shot_direction__FP17BattleClass15EDC0UiP10FieldVec4A, offset: 0x0, size: 0x1C}
         linker_section_order: .rodata
       - [0x207CBC, rodatabin, rodata_3EA7BC]
       - start: 0x207E90

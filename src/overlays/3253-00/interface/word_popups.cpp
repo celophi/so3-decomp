@@ -2,8 +2,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/system/packet_helpers.h"
 
-struct Battle23F670Object2;
-
 struct Battle23E7B0Image
 {
     u32 unk00;
@@ -11,29 +9,6 @@ struct Battle23E7B0Image
     u16 unk08;
     u16 unk0a;
     u8 unk0c;
-};
-
-struct Battle23E7B0Sheet
-{
-    u8 unk00[0x4];
-    Battle23E7B0Image* unk04;
-};
-
-struct Battle23E7B0Status
-{
-    u8 unk00[0x54];
-    u16 unk56;
-    u16 unk58;
-    u8 unk5a[0x2C];
-    Battle23E7B0Sheet* unk8c;
-};
-
-struct Battle23E7B0Manager
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x4C];
-    Battle23E7B0Status* unk68;
 };
 
 struct Battle23E7B0Buffer
@@ -108,9 +83,9 @@ static inline u32 scale_alpha_23E7B0(u32 color, float factor)
  * @param index Image index.
  * @return Image record.
  */
-static inline Battle23E7B0Image* get_image_23E7B0(Battle23E7B0Manager* manager, s32 index)
+static inline Battle23E7B0Image* get_image_23E7B0(BattleState* manager, s32 index)
 {
-    return &manager->unk68->unk8c->unk04[index];
+    return &((Battle23E7B0Image*)manager->status->image_table->unk04)[index];
 }
 
 /**
@@ -125,12 +100,12 @@ void draw_word_popups(Battle23E7B0Drawer* self)
     buffer->unk0c = buffer->unk08;
     buffer->unk15 = 1;
     func_001225D0(buffer, g_normal_blend_alpha[0]);
-    Battle23E7B0Status* status = ((Battle23E7B0Manager*)g_battle)->unk68;
-    u16 texture_address = status->unk56;
-    u16 palette_address = status->unk58;
+    BattleStatus* status = ((BattleState*)g_battle)->status;
+    u16 texture_address = status->image_address;
+    u16 palette_address = status->palette_address;
     load_battle_palette(reinterpret_cast<ResidentPacket*>(buffer), palette_address);
     func_001222F0(buffer, (u64)texture_address | 0x626C20000ULL | (u64)palette_address << 37);
-    vu0_load_matrix((void*)(((Battle23E7B0Manager*)g_battle)->unk18 + 0x120));
+    vu0_load_matrix((void*)((s32)((BattleState*)g_battle)->app + 0x120));
 
     Battle23E7B0Entry* entry = self->unkf0;
 
@@ -166,7 +141,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
         *packet++ = 0x256;
         u32* color = (u32*)packet++;
         set_color(color, scale_color_23E7B0(scale_alpha_23E7B0(entry->unk08, alpha), 0.95f + 0.14f * func_004E70B0(entry->unk1c)));
-        Battle23E7B0Image* image = get_image_23E7B0(((Battle23E7B0Manager*)g_battle), entry->unk04);
+        Battle23E7B0Image* image = get_image_23E7B0(((BattleState*)g_battle), entry->unk04);
         width = 1.2f * ((float)(u32)image->unk08 * self->unka8);
         height = 1.1f * (0.5f * (float)(u32)image->unk0a * self->unkac);
         x = screen.x;
@@ -183,13 +158,6 @@ void draw_word_popups(Battle23E7B0Drawer* self)
 
     self->unkbc[self->unkbf] = 1;
 }
-
-struct Battle23F670Object2
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02;
-};
 
 struct Battle23F670Object4
 {
@@ -230,9 +198,9 @@ void BattleClass15E690::update()
 {
     Battle23F670Object3* self = (Battle23F670Object3*)this;
     float ticks = g_battle->frame_ticks;
-    Battle23F670Object2* status = (Battle23F670Object2*)g_battle->status;
+    BattleStatus* status = (BattleStatus*)g_battle->status;
 
-    if (status->unk01 >= 8)
+    if (status->phase >= 8)
     {
         self->unkbe = 0;
         func_004D7EB0(self);
@@ -240,7 +208,7 @@ void BattleClass15E690::update()
         return;
     }
 
-    if (!(status->unk02 & 0x29))
+    if (!(status->pause_flags & 0x29))
     {
         Battle23F670Object4* entry = self->unkf0;
 

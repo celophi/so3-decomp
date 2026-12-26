@@ -89,7 +89,7 @@ u8 update_cliff_attack_chain(BattleCliffActor* self)
             self->action_counter3 = 0;
             self->action = next_action;
 
-            if (func_0027F830((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, next_action & 0xFF) != 0)
+            if (func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->target, next_action & 0xFF) != 0)
             {
                 battle_actor_turn_to_actor(self, self->target, 0.1f);
                 return 1;
@@ -181,7 +181,7 @@ void BattleCliffActor::update_attack()
             if (!(position.y - target_position.y < 150.0f))
             {
                 this->action = 3;
-                func_0027F830((Battle277C90Object4*)this, (Battle277C90Object5*)this->target, 3);
+                func_0027F830((Battle277C90Object4*)this, (BattleActor*)this->target, 3);
             }
             else
             {
@@ -203,7 +203,6 @@ void BattleCliffActor::update_attack()
 }
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 struct Battle2DEF80Object;
 class BattleActor;
 class BattleEffect;
@@ -286,16 +285,8 @@ void change_cliff_state(BattleCliffActor* self, u8 new_state, s32 old_state)
     {
         u32 state = new_state & 0xFF;
 
-        if (state - 6 > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
             u8 ability = self->ability;
 
             switch (ability)

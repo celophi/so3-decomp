@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle29F7F0Object2;
-struct Battle29F7F0Object4;
+class FieldVec4A;
 struct Battle29FB00Object;
 class Battle2A0720Object4;
 class Battle2A0C90Object5;
@@ -35,7 +35,7 @@ u8 update_hit_reaction(BattleActor* actor);
  * @param movement Movement of the motion in this frame.
  * @param position_out Receives the destination.
  */
-void follow_path(Battle29F7F0Object2* self, FieldVec4A* movement, Battle29F7F0Object4* position_out);
+void follow_path(Battle29F7F0Object2* self, FieldVec4A* movement, FieldVec4A* position_out);
 
 /**
  * @brief Start the path to an actor's destination.

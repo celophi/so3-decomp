@@ -4,7 +4,7 @@
 #include "types.h"
 
 struct Battle377190Object;
-struct Battle377190Object2;
+class BattleActor;
 struct Battle3772A0Object;
 struct Battle3772A0Object2;
 struct Battle377550Object3;
@@ -29,7 +29,7 @@ void update_item_effect(BattleItemEffect* self);
  * @param actor Actor that receives the effect.
  * @return One if the effect started, zero otherwise.
  */
-u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, Battle377190Object2* actor);
+u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 animation_data, BattleActor* actor);
 
 /**
  * @brief Load an item effect that has no animation file and let it follow an actor.

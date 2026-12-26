@@ -10,16 +10,16 @@ struct Battle28AE20Object2;
 struct Battle28B4F0Object3;
 struct Battle28BBD0Object2;
 struct Battle28BEC0Object18;
-struct Battle28BEC0Object19;
+class BattleActor;
 class Battle28C440Object4;
-struct Battle28C440Object5;
+class BattleActor;
 class Battle28C690Object10;
-struct Battle28C690Object11;
+class BattleActor;
 class Battle28CC60Object10;
-struct Battle28CC60Object11;
+class BattleActor;
 class Battle28D2C0Object10;
 struct Battle28DAA0Actor;
-struct Battle28EC90Object2;
+class BattleEnemyActor;
 struct Battle28F080Object2;
 class BattleActor;
 
@@ -73,7 +73,7 @@ bool is_behind_in_reach(Battle28BBD0Object2* self, BattleActor* target);
  * @param mp_damage MP damage.
  * @param unused3 Unused.
  */
-void record_enemy_damage(Battle28BEC0Object18* self, Battle28BEC0Object19* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3);
+void record_enemy_damage(Battle28BEC0Object18* self, BattleActor* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3);
 
 /**
  * @brief Start a random special attack that reaches a target.
@@ -81,7 +81,7 @@ void record_enemy_damage(Battle28BEC0Object18* self, Battle28BEC0Object19* attac
  * @param target Opponent.
  * @return 1 if an attack started.
  */
-s32 start_planned_special_attack(Battle28C440Object4* self, Battle28C440Object5* target);
+s32 start_planned_special_attack(Battle28C440Object4* self, BattleActor* target);
 
 /**
  * @brief Start an attack that connects before the target can act, or walk up to the target first.
@@ -91,7 +91,7 @@ s32 start_planned_special_attack(Battle28C440Object4* self, Battle28C440Object5*
  * @param target_fury Fury of the target.
  * @return 1 if something started.
  */
-s32 start_fast_enemy_attack(Battle28C690Object10* self, s32 attack_kind, Battle28C690Object11* target, float target_fury);
+s32 start_fast_enemy_attack(Battle28C690Object10* self, s32 attack_kind, BattleActor* target, float target_fury);
 
 /**
  * @brief Start a spell or attack on a target, or walk up to the target first.
@@ -104,7 +104,7 @@ s32 start_fast_enemy_attack(Battle28C690Object10* self, s32 attack_kind, Battle2
  * @param must_be_fast Nonzero if it has to connect before the attack of the target.
  * @return 1 if something started.
  */
-s32 start_planned_enemy_attack(Battle28CC60Object10* self, s32 attack_kind, Battle28CC60Object11* target, s32 must_be_fast);
+s32 start_planned_enemy_attack(Battle28CC60Object10* self, s32 attack_kind, BattleActor* target, s32 must_be_fast);
 
 /**
  * @brief Start what an enemy has planned.
@@ -129,7 +129,7 @@ void plan_enemy_action(Battle28DAA0Actor* self);
  * @brief Change the chances of an enemy for the chosen difficulty.
  * @param self Enemy.
  */
-void apply_enemy_difficulty(Battle28EC90Object2* self);
+void apply_enemy_difficulty(BattleEnemyActor* self);
 
 /**
  * @brief Clear everything an enemy has planned and learned.

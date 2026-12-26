@@ -17,23 +17,13 @@
 #include "overlays/3454-00/magic/item_effects_sub.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle26A770Object
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x494];
-    float unk4f0;
-    u8 unk4f4[0x4];
-    s32 unk4f8;
-};
-
 /**
  * @brief Play the sound of an item ball that hits another ball, and award a trophy after five hits on falling rocks.
  * @param self Item ball.
  * @param where Position of the item ball.
  * @param ball_kind Kind of the other ball: 1 for a rock, 2 for an item ball.
  */
-void on_item_ball_hit_ball(Battle26A770Object* self, void* where, s32 ball_kind)
+void on_item_ball_hit_ball(BattleItemBall* self, void* where, s32 ball_kind)
 {
     if (ball_kind == 1)
     {
@@ -52,7 +42,7 @@ void on_item_ball_hit_ball(Battle26A770Object* self, void* where, s32 ball_kind)
 
     if (self->unk4f0 <= 0.0f)
     {
-        resident_sound_play_at(g_sound, 0x255, self->unk58, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x255, self->sound_emitter, 0, 0, 0x7F, 0);
         self->unk4f0 = 6.0f;
     }
 }
@@ -78,31 +68,21 @@ void on_item_ball_hit_obstacle(Battle26A810Object* self)
     if (!(speed.x <= 200.0f) && self->unk4f4 < 0.0f)
     {
         s32 emitter = self->unk58;
-        resident_sound_play_at(g_sound, 0x256, (ResidentSoundEmitter*)emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x256, (LibTransform*)emitter, 0, 0, 0x7F, 0);
         self->unk4f4 = 6.0f;
     }
 }
-
-struct Battle26A8C0Object
-{
-    u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0x468];
-    float unk4c4;
-    u8 unk4c8[0x2C];
-    float unk4f4;
-};
 
 /**
  * @brief Play the bounce sound of an item ball that lands hard enough.
  * @param self Item ball.
  */
-void on_item_ball_hit_ground(Battle26A8C0Object* self)
+void on_item_ball_hit_ground(BattleItemBall* self)
 {
-    if (self->unk4c4 <= -200.0f && self->unk4f4 < 0.0f)
+    if (self->unk4c0.y <= -200.0f && self->bounce_sound_delay < 0.0f)
     {
-        resident_sound_play_at(g_sound, 0x256, self->unk58, 0, 0, 0x7F, 0);
-        self->unk4f4 = 6.0f;
+        resident_sound_play_at(g_sound, 0x256, self->sound_emitter, 0, 0, 0x7F, 0);
+        self->bounce_sound_delay = 6.0f;
     }
 }
 
@@ -143,7 +123,7 @@ struct Battle26A940Object2
  */
 static inline void play_sound(s32 sound, s32 owner)
 {
-    play_emitter_sound((ResidentSoundEmitter*)owner, sound, 0x7F, 0);
+    play_emitter_sound((LibTransform*)owner, sound, 0x7F, 0);
 }
 
 /**
@@ -608,7 +588,6 @@ void bounce_off_other_ball(Battle26B270Object2* self, FieldVec4A* where)
 
     while (left > 0)
     {
-
         if (*entry != 0)
         {
             left--;
@@ -1443,7 +1422,6 @@ static inline bool attach_effect(Battle26CB40Object2* self, void* object, s32 va
  */
 s32 set_up_attack_ball(Battle26CB40Object2* self, void* model, s32 motion, s32 shape, s32 extra)
 {
-
     if (self->unk490_bits.bit5 != 0)
     {
         return 0;

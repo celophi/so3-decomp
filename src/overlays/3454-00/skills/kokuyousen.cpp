@@ -108,26 +108,13 @@ void BattleKokuyousenEffect::update()
         previous_direction = self->unk2b0;
         func_003C8B30((Battle3C8B30Object4*)self);
 
-        if (g_battle->status->phase <= 6)
-        {
-            if (self->unk39d != 0)
-            {
-                goto block_8;
-            }
-
-            goto block_11;
-        }
-
-    block_8:
-
-        if (self->unk36f <= 2)
+        if ((g_battle->status->phase > 6 || self->unk39d != 0) && self->unk36f <= 2)
         {
             finish_flight((Battle3C8A10Object6*)self);
             self->unk36f = 3;
             return;
         }
 
-    block_11:
         u8 step = self->unk36f;
 
         switch (step)
@@ -256,7 +243,7 @@ void BattleKokuyousenEffect::update()
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;

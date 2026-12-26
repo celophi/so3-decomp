@@ -20,7 +20,7 @@
 struct Battle2D30A0Object6
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x220];
@@ -490,76 +490,75 @@ void BattleRadiationDeviceBit::update()
                     goal.z += 250.0f - 400.0f * battle_random_unit();
                     self->unk460 = goal;
                 }
-
-                goto block_67;
             }
-
-            if (!(self->unk480 < self->unk47c))
+            else
             {
-                speed = 0.0f;
-
-                if (self->unk48d == 0)
+                if (!(self->unk480 < self->unk47c))
                 {
-                    opponent_count = 0;
-                    self->unk48d = 1;
-                    shot_position = self->unk460;
-                    self->unk60 = shot_position;
-                    Battle2D3390Object2* caster = self->unk338;
-                    side = battle_get_side((BattleActor*)caster, caster) & 0xFF;
-                    characters = self->unk338->unk10;
-                    index = 0;
+                    speed = 0.0f;
 
-                    while (index < 0xB)
+                    if (self->unk48d == 0)
                     {
-                        actor = characters->unk78[index];
+                        opponent_count = 0;
+                        self->unk48d = 1;
+                        shot_position = self->unk460;
+                        self->unk60 = shot_position;
+                        Battle2D3390Object2* caster = self->unk338;
+                        side = battle_get_side((BattleActor*)caster, caster) & 0xFF;
+                        characters = self->unk338->unk10;
+                        index = 0;
 
-                        if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, self->unk338) & 0xFF) && !battle_actor_is_down(actor) &&
-                            !is_out_of_battle((const BattleObjectB84*)actor))
+                        while (index < 0xB)
                         {
-                            opponents[opponent_count] = index;
-                            opponent_count++;
+                            actor = characters->unk78[index];
+
+                            if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, self->unk338) & 0xFF) && !battle_actor_is_down(actor) &&
+                                !is_out_of_battle((const BattleObjectB84*)actor))
+                            {
+                                opponents[opponent_count] = index;
+                                opponent_count++;
+                            }
+
+                            index++;
                         }
 
-                        index++;
-                    }
-
-                    if (opponent_count > 0)
-                    {
-                        float random = battle_random_unit();
-                        s32 choice = opponent_count * random;
-
-                        if (choice >= opponent_count)
+                        if (opponent_count > 0)
                         {
-                            choice = opponent_count - 1;
-                        }
+                            float random = battle_random_unit();
+                            s32 choice = opponent_count * random;
 
-                        chosen_actor = characters->unk78[opponents[choice]];
-                        const FieldVec4A* actor_position = &chosen_actor->position;
-                        actor_center = *actor_position;
-                        actor_center.y -= 0.5f * get_height(chosen_actor);
-                        vu0_difference_xyz_vf1(&shot_direction, &shot_position, &actor_center);
-                        func_004CF5E0(&shot_direction);
-                        self->unk2b0 = shot_direction;
-                        clear_vector((LibVector4*)&shot_angles);
-                        func_004CEE30(&shot_angles, &shot_direction, 0.0f);
-                        func_004CE4C0(self->unk90, &shot_angles);
-                        shoot_radiation_bit_laser(self, (s32)chosen_actor);
+                            if (choice >= opponent_count)
+                            {
+                                choice = opponent_count - 1;
+                            }
+
+                            chosen_actor = characters->unk78[opponents[choice]];
+                            const FieldVec4A* actor_position = &chosen_actor->position;
+                            actor_center = *actor_position;
+                            actor_center.y -= 0.5f * get_height(chosen_actor);
+                            vu0_difference_xyz_vf1(&shot_direction, &shot_position, &actor_center);
+                            func_004CF5E0(&shot_direction);
+                            self->unk2b0 = shot_direction;
+                            clear_vector((LibVector4*)&shot_angles);
+                            func_004CEE30(&shot_angles, &shot_direction, 0.0f);
+                            func_004CE4C0(self->unk90, &shot_angles);
+                            shoot_radiation_bit_laser(self, (s32)chosen_actor);
+                        }
+                    }
+
+                    if (!(self->unk480 < 14.0f + self->unk47c))
+                    {
+                        self->unk48e = 1;
+                        return;
                     }
                 }
-
-                if (!(self->unk480 < 14.0f + self->unk47c))
+                else
                 {
-                    self->unk48e = 1;
-                    return;
+                    speed = 25.0f * D_1B6688;
                 }
 
-                goto block_66;
+                self->unk480 += D_1B6688;
             }
-
-            speed = 25.0f * D_1B6688;
-        block_66:
-            self->unk480 += D_1B6688;
-        block_67:
 
             if (self->unk48d == 0 || self->unk48e != 0)
             {

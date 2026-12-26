@@ -209,12 +209,12 @@ void update_stream_attack_skill(BattleRogerActor* self)
             clear_vector((LibVector4*)&zero);
             random_point.x = 1.0f - 2.0f * battle_random_fraction();
             random_point.z = 1.0f - 2.0f * battle_random_fraction();
-            turn_direction_toward((void*)&zero, (void*)&random_point, (Battle3ADD30Object*)&direction, (float)1.0471976f, 0);
+            turn_direction_toward((void*)&zero, (void*)&random_point, (FieldVec4A*)&direction, (float)1.0471976f, 0);
             clear_vector((LibVector4*)&angles);
             func_004E9850(&angles, &direction, 0.0f);
             func_004E8EE0(&self->rotation, &angles);
             vu0_scale_xyz(&movement, &direction, 15.0f);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&movement, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&movement, 0, 1);
             self->unk2fb0 = self->position;
             return;
         }
@@ -237,12 +237,12 @@ void update_stream_attack_skill(BattleRogerActor* self)
         turn_rate = ee_min(turn_rate, 0.43633232f);
         self->unk2fc4 = turn_rate;
         func_004E7600(&self->rotation, &run_direction);
-        turn_direction_by_yaw_pitch(&self->position, &self->target->position, (Battle3AE190Object*)&run_direction, turn_rate, (float)0.0f);
+        turn_direction_by_yaw_pitch(&self->position, &self->target->position, (FieldVec4A*)&run_direction, turn_rate, (float)0.0f);
         clear_vector((LibVector4*)&run_angles);
         func_004E9850(&run_angles, &run_direction, 0.0f);
         func_004E8EE0(&self->rotation, &run_angles);
         vu0_scale_xyz(&run_movement, &run_direction, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&run_movement, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&run_movement, 0, 1);
         BattleStreamAttackEffect* attack_effect = (BattleStreamAttackEffect*)self->ability_effect.object;
         bool is_loaded = self->ability_effect.is_registered();
 
@@ -291,7 +291,7 @@ void update_stream_attack_skill(BattleRogerActor* self)
             if (vector_distance(&current_position, &previous_position) < 5.0f || vector_distance(&current_position, &goal) < 50.0f || is_time_up)
             {
                 clear_vector((LibVector4*)&no_movement);
-                knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&no_movement, 0, 1);
+                knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&no_movement, 0, 1);
                 search_center = current_position;
                 current_position.x += 80.0f * run_direction.x;
                 current_position.z += 80.0f * run_direction.z;

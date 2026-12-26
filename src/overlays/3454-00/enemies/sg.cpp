@@ -20,7 +20,7 @@
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -349,7 +349,7 @@ void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
             func_004CF5E0(&direction);
             bullet->unkf0 = direction;
             bullet->unk1e2 = 0;
-            resident_sound_play_at(g_sound, 0x1A9, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0x5DC);
+            resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
             void* records = self->unkcc0;
 
             switch (kind)
@@ -381,7 +381,7 @@ void shoot_sg_bullet(Battle350EB0Object9* self, s32 kind)
                     clear_vector((LibVector4*)&flash_position);
                     clear_vector((LibVector4*)&flash_rotation);
                     BattleEffectBody* flash = (BattleEffectBody*)(s32)create_enemy_model_effect(
-                        (BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E1950, (Battle27BD10Object4*)&flash_position, (Battle27BD10Object5*)&flash_rotation,
+                        (BattleEnemyActor*)self, (Battle27BD10Object3*)D_3E1950, &flash_position, &flash_rotation,
                         self->unk50, (Battle27BD10Object6*)0, (float)D_3E18B0[0]);
 
                     if (flash != 0)
@@ -825,7 +825,7 @@ void BattleSgActor::update_skill_1()
                     func_004CF5E0(&direction2);
                     flight->unk2b0 = direction2;
                     flight->unk3a2 = 0;
-                    resident_sound_play_at(g_sound, 0x1A9, (ResidentSoundEmitter*)node, 0, 0, 0x7F, 0x5DC);
+                    resident_sound_play_at(g_sound, 0x1A9, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
                     void* records = &effect_records;
                     flight->unk460 = D_3E18A0[0];
                     s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, D_3E1948[0]);
@@ -861,7 +861,7 @@ void BattleSgActor::update_skill_1()
                                         clear_vector((LibVector4*)&flash_position);
                                         clear_vector((LibVector4*)&flash_rotation);
                                         BattleEffectBody* flash = (BattleEffectBody*)create_enemy_model_effect(
-                                            this, (Battle27BD10Object3*)D_3E1950, (Battle27BD10Object4*)&flash_position, (Battle27BD10Object5*)&flash_rotation,
+                                            this, (Battle27BD10Object3*)D_3E1950, &flash_position, &flash_rotation,
                                             (s32)model, 0, D_3E18B0[0]);
 
                                         if (flash != 0)

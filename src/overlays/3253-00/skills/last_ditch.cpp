@@ -49,7 +49,6 @@ void hit_actor_with_last_ditch(Battle2BF390Object* self, void* origin, Battle2BF
 }
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
@@ -109,7 +108,7 @@ struct ConstantByteSetterOwnertext_002BF510
  */
 s32 load_last_ditch(BattleLastDitchEffect* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_general_attack((Battle3C8640Object*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(load_general_attack((BattleGeneralAttack*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
@@ -165,7 +164,7 @@ u8 is_last_ditch_target_held(BattleRogerActor* self, u8 uses_body)
             }
 
             vu0_move_along_xyz(&position, &position, &forward, 40.0f);
-            return battle_point_near_actor((Battle3ACC50Object*)&position, (Battle3ACC50Object2*)hit_actor, 40.0f);
+            return battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)hit_actor, 40.0f);
         }
 
         self->ability_effect.object = 0;
@@ -173,14 +172,6 @@ u8 is_last_ditch_target_held(BattleRogerActor* self, u8 uses_body)
 
     return 0;
 }
-
-struct Battle2BF720Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x38];
-    s8 unk3a9;
-};
 
 /**
  * @brief Let go of the target: go on at the last part of the motion and forget the hit effect.
@@ -282,7 +273,6 @@ void update_last_ditch_skill(BattleRogerActor* self)
 
             if (copy != 0)
             {
-
                 if (effect->load((void*)battle_get_indexed_entry(record, 0), battle_get_indexed_entry(record, 2), copy, 1) & 0xFF)
                 {
                     s32 slot;
@@ -329,7 +319,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
             velocity.y = 0.0f;
             velocity.x *= 75.0f;
             velocity.z *= 75.0f;
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&velocity, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&velocity, 0, 1);
             return;
         }
     default:
@@ -351,7 +341,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
                     self->action_step = 3;
                     self->action_counter2 = 0;
                     clear_vector((LibVector4*)&zero);
-                    knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero, 0, 1);
+                    knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero, 0, 1);
                     battle_set_part_frame(&effect2->part_set, 65.0f);
                     battle_actor_turn_to_actor(self, (BattleActor*)effect2->hit_actor, 0.0f);
                     BattleEffect* hit_effect = new (178, D_3E29C8) BattleEffect;
@@ -422,7 +412,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
             self->action_step = 5;
             self->action_counter2 = 0;
             clear_vector((LibVector4*)&zero2);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero2, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&zero2, 0, 1);
 
             if (effect2 != 0)
             {
@@ -509,7 +499,7 @@ void update_last_ditch_skill(BattleRogerActor* self)
                     throw_velocity.y = -15.0f;
                     throw_velocity.z *= 18.0f;
                     battle_actor_set_state((Battle2A0720Object4*)hit_actor2, 6);
-                    knock_back_actor((Battle2928D0Object2*)hit_actor2, (Battle2928D0Object3*)&throw_velocity, 1, 1);
+                    knock_back_actor((Battle2928D0Object2*)hit_actor2, (FieldVec4A*)&throw_velocity, 1, 1);
                 }
             }
             else

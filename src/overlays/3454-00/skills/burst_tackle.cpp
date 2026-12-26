@@ -274,20 +274,12 @@ struct Battle2DF310Object7
     u8 unk00[0x90];
     u8 unk90[352];
     u8 unk1f0[11472];
-    Battle2DF310Object* unk2ec0;
+    BattleEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
     u8 unk2ecc[0x24];
     u8 unk2ef0[1];
-};
-
-struct Battle2DF310Object
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x104];
-    u8 unk1f0[1];
 };
 
 class Battle2DF310Object3
@@ -446,7 +438,7 @@ void end_cliff_burst_tackle(Battle2DF310Object7* self)
     set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
     skip_motion_movement((BattlePartSet*)self->unk1f0);
     battle_set_part_frame((BattlePartSet*)self->unk1f0, 27.0f);
-    Battle2DF310Object* effect = self->unk2ec0;
+    BattleEffect* effect = self->unk2ec0;
 
     if (effect != 0)
     {
@@ -454,9 +446,9 @@ void end_cliff_burst_tackle(Battle2DF310Object7* self)
 
         if (is_loaded)
         {
-            effect->unkeb = 1;
-            skip_motion_movement((BattlePartSet*)effect->unk1f0);
-            battle_set_part_frame((BattlePartSet*)effect->unk1f0, 27.0f);
+            effect->advances_motion = 1;
+            skip_motion_movement(&effect->part_set);
+            battle_set_part_frame(&effect->part_set, 27.0f);
         }
 
         self->unk2ec0 = 0;
@@ -561,7 +553,7 @@ u8 hit_actors_with_cliff_burst_tackle(BattleCliffActor* self, FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, self) & 0xFF) && !battle_actor_is_down((BattleActor*)actor) &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (Battle3ACC50Object2*)actor, 120.0f) != 0)
+                battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, 120.0f) != 0)
             {
                 position = actor->unk60;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -923,7 +915,6 @@ void update_cliff_burst_tackle(Battle2DF7D0Object4* self)
         }
         else
         {
-
             clear_vector((LibVector4*)&zero_velocity);
             knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&zero_velocity, 0, 1);
         }

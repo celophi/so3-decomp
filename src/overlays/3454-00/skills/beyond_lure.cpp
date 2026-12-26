@@ -326,7 +326,7 @@ void stop_beyond_lure(Battle2BADB0Object7* self)
 
         if (is_loaded)
         {
-            set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
+            set_attack_windows_enabled((BattleGeneralAttack*)effect, 0);
             stop_effect_emitters(effect->unk290);
             effect->unkeb = 0;
             effect->unk39d = 1;
@@ -345,13 +345,6 @@ void stop_beyond_lure(Battle2BADB0Object7* self)
     self->func_slot20(motion, 0.0f, 0, 0);
 }
 
-struct Battle2BAFF0Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[1048];
-    s8 unk608;
-};
-
 /**
  * @brief Give up on the caught actor and start to pull the cord back.
  * @param self Peppita.
@@ -363,7 +356,7 @@ void retract_beyond_lure(BattlePeppitaActor* self)
     self->action_step = 6;
     self->step_timer = 0;
     self->lure_target = 0;
-    Battle2BAFF0Object* effect = (Battle2BAFF0Object*)self->ability_effect.object;
+    BattleBeyondLureEffect* effect = (BattleBeyondLureEffect*)self->ability_effect.object;
 
     if (effect != 0)
     {
@@ -371,10 +364,10 @@ void retract_beyond_lure(BattlePeppitaActor* self)
 
         if (is_loaded != 0)
         {
-            set_attack_windows_enabled((Battle3C8350Object*)effect, 0);
-            resume_motion((BattlePartSet*)effect->unk1f0);
-            battle_set_part_frame((BattlePartSet*)effect->unk1f0, 200.0f);
-            effect->unk608 = 1;
+            set_attack_windows_enabled(effect, 0);
+            resume_motion(&effect->part_set);
+            battle_set_part_frame(&effect->part_set, 200.0f);
+            effect->is_ending = 1;
         }
 
         self->ability_effect.object = 0;
@@ -402,7 +395,7 @@ s32 is_lure_target_caught(BattlePeppitaActor* self)
     tip_position.w = 1.0f;
     vu0_move_along_xyz(&tip_position, &tip_position, (u8*)&self->lure_direction, 80.0f);
 
-    if (!(battle_point_near_actor((Battle3ACC50Object*)&tip_position, (Battle3ACC50Object2*)self->lure_target, 80.0f) & 0xFF) ||
+    if (!(battle_point_near_actor((Battle3ACC50Object*)&tip_position, (BattleActor*)self->lure_target, 80.0f) & 0xFF) ||
         is_actor_invincible((BattleActor*)self->lure_target) != 0 || battle_actor_is_down((BattleActor*)self->lure_target) ||
         is_out_of_battle((const BattleObjectB84*)self->lure_target))
     {
@@ -843,7 +836,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
 
                 if (registered)
                 {
-                    set_attack_windows_enabled((Battle3C8350Object*)launched, 0);
+                    set_attack_windows_enabled(launched, 0);
                     resume_motion(&launched->part_set);
                     battle_set_part_frame(&launched->part_set, 187.0f);
                     launched->is_ending = 1;
@@ -927,7 +920,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
             end.w = 1.0f;
             vu0_move_along_xyz(&end, &end, &direction, 80.0f);
 
-            if (!(battle_point_near_actor((Battle3ACC50Object*)&end, (Battle3ACC50Object2*)target, 80.0f) & 0xFF))
+            if (!(battle_point_near_actor((Battle3ACC50Object*)&end, (BattleActor*)target, 80.0f) & 0xFF))
             {
                 visible = false;
             }
@@ -1065,7 +1058,7 @@ void update_beyond_lure_skill(BattlePeppitaActor* self)
 
                     float radius = self->radius;
 
-                    if (battle_point_near_actor((Battle3ACC50Object*)&place, (Battle3ACC50Object2*)target, 2.0f * radius) & 0xFF)
+                    if (battle_point_near_actor((Battle3ACC50Object*)&place, target, 2.0f * radius) & 0xFF)
                     {
                         FieldVec4A point;
                         self->action_counter4 = 1;
@@ -1209,7 +1202,7 @@ BattleBeyondLureEffect::~BattleBeyondLureEffect()
  */
 void end_beyond_lure_on_ground(BattleGeneralAttack* self)
 {
-    set_attack_windows_enabled((Battle3C8350Object*)self, 0);
+    set_attack_windows_enabled(self, 0);
     self->has_hit = 1;
 }
 
@@ -1219,25 +1212,9 @@ void end_beyond_lure_on_ground(BattleGeneralAttack* self)
  */
 void end_beyond_lure_on_object(BattleGeneralAttack* self)
 {
-    set_attack_windows_enabled((Battle3C8350Object*)self, 0);
+    set_attack_windows_enabled(self, 0);
     self->has_hit = 1;
 }
-
-struct Battle2BCAB0Object
-{
-    u8 unk00[0x338];
-    void* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x30];
-    s32 unk390;
-    float unk394;
-    u8 unk398[0x25E];
-    s8 unk5f6;
-    u8 unk5f7[0xD];
-    s32 unk604;
-};
 
 /**
  * @brief Hit an actor with the cord and remember that it was caught.
@@ -1246,12 +1223,12 @@ struct Battle2BCAB0Object
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_beyond_lure(Battle2BCAB0Object* self, void* origin, void* point, void* hit_actor)
+void hit_actor_with_beyond_lure(BattleBeyondLureEffect* self, void* origin, void* point, void* hit_actor)
 {
-    set_attack_windows_enabled((Battle3C8350Object*)self, 0);
-    self->unk604 = (s32)hit_actor;
-    self->unk5f6 = 1;
-    battle_apply_attack_hit(self->unk338, hit_actor, point, self->unk358, self->unk35c, origin, self->unk394 * self->unk390, 0, 0);
+    set_attack_windows_enabled(self, 0);
+    self->hit_actor = (BattleActor*)((s32)hit_actor);
+    self->has_hit = 1;
+    battle_apply_attack_hit(self->unk338, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power_rate * self->power, 0, 0);
 }
 
 struct Battle2BCB50Object
@@ -1290,16 +1267,8 @@ void BattleBeyondLureEffect::update()
 
             if (is_ending != 0)
             {
-                if (is_motion_held((BattlePartSet*)part_set.parts) == 0)
+                if (!(is_motion_held((BattlePartSet*)part_set.parts) == 0) || battle_part_is_finished((BattlePartSet*)part_set.parts))
                 {
-                    if (battle_part_is_finished((BattlePartSet*)part_set.parts))
-                    {
-                        goto block_10;
-                    }
-                }
-                else
-                {
-                block_10:
                     is_finished = 1;
                     stop_effect_emitters(&unk290);
                     advances_motion = 0;

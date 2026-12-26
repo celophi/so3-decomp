@@ -193,8 +193,7 @@ void update_uraouka_sakkou_skill(BattleNelActor* self)
 
             if (waiting_effect != 0)
             {
-                bool is_waiting_effect_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->ability_effect.pool,
-                                                                        self->ability_effect.slot, self->ability_effect.serial);
+                bool is_waiting_effect_loaded = self->ability_effect.is_registered();
 
                 if (is_waiting_effect_loaded)
                 {
@@ -321,7 +320,7 @@ void update_uraouka_sakkou_skill(BattleNelActor* self)
             self->action_step++;
             func_004E7600(&self->rotation, &run_direction);
             vu0_scale_xyz(&movement, &run_direction, 30.0f);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&movement, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&movement, 0, 1);
             self->previous_run_position = self->position;
         }
 
@@ -336,16 +335,15 @@ void update_uraouka_sakkou_skill(BattleNelActor* self)
         turn_rate = ee_min(turn_rate, 0.43633232f);
         self->unk2f44 = turn_rate;
         func_004E7600(&self->rotation, &direction);
-        turn_direction_by_yaw_pitch(&self->position, &self->target->position, (Battle3AE190Object*)&direction, turn_rate, 0.0f);
+        turn_direction_by_yaw_pitch(&self->position, &self->target->position, (FieldVec4A*)&direction, turn_rate, 0.0f);
         clear_vector((LibVector4*)&angles);
         func_004E9850(&angles, &direction, 0.0f);
         func_004E8EE0(&self->rotation, &angles);
         vu0_scale_xyz(&run_movement, &direction, speed);
-        knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&run_movement, 0, 1);
+        knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&run_movement, 0, 1);
         func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->unkf0), (Battle3BCBE0Object3*)&self->position, 2, self->radius);
         BattleUraoukaSakkouEffect* run_effect = (BattleUraoukaSakkouEffect*)self->ability_effect.object;
-        bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->ability_effect.pool, self->ability_effect.slot,
-                                                 self->ability_effect.serial);
+        bool is_loaded = self->ability_effect.is_registered();
 
         if (!is_loaded)
         {
@@ -408,7 +406,7 @@ void update_uraouka_sakkou_skill(BattleNelActor* self)
         if (has_run_ended)
         {
             clear_vector((LibVector4*)&no_movement);
-            knock_back_actor((Battle2928D0Object2*)self, (Battle2928D0Object3*)&no_movement, 0, 1);
+            knock_back_actor((Battle2928D0Object2*)self, (FieldVec4A*)&no_movement, 0, 1);
             skip_motion_movement(&self->part_set);
             set_motion_repeat(&self->part_set, (u8)0);
 

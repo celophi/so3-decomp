@@ -11,12 +11,12 @@ struct Battle2488C0Object;
 struct Battle248AA0Object;
 struct Battle249180Object;
 struct Battle2492C0Object6;
-struct Battle249480Object2;
-struct Battle249480Object3;
+class FieldVec4A;
+class FieldVec4A;
 class Battle249560Object;
 struct Battle249620Object;
 struct Battle249640Object;
-struct Battle2497F0Object2;
+class FieldVec4A;
 struct Battle249820Object2;
 struct Battle249AD0Object;
 struct Battle249C70Object3;
@@ -82,7 +82,7 @@ void set_camera_mode(Battle2492C0Object6* self, s32 value, s32 value2);
  * @brief Shake the battle camera, unless a longer shake is running.
  * @param self Battle camera.
  */
-void start_battle_camera_shake(BattleCamera* self, Battle249480Object2* object, Battle249480Object3* object2, float amount, float amount2);
+void start_battle_camera_shake(BattleCamera* self, FieldVec4A* object, FieldVec4A* object2, float amount, float amount2);
 
 /**
  * @brief Shake the battle camera from the place of a node.
@@ -120,7 +120,7 @@ void set_camera_framing(BattleCamera* self, s32 uses_focus_position, s32 framed_
  * @param radius Radius of the place.
  * @param height Height of the cylinder.
  */
-void set_camera_focus(BattleCamera* self, Battle2497F0Object2* position, s8 shape, float radius, float height);
+void set_camera_focus(BattleCamera* self, FieldVec4A* position, s8 shape, float radius, float height);
 
 /**
  * @brief Measure the area the standing actors cover: its center, width, depth, top and bottom.

@@ -42,7 +42,6 @@ struct Battle1E96B0Object17;
 struct Battle1E96B0Object18;
 struct Battle1E96B0Object19;
 struct Battle1E96B0Object3;
-class Battle1E96B0Object4;
 struct Battle1E96B0Object8;
 struct Battle1E9F30Object;
 struct Battle1E9F30Object2;
@@ -69,11 +68,9 @@ struct Battle1EBBB0Object26;
 struct Battle1EBBB0Object3;
 struct Battle1EBBB0Object4;
 struct Battle1EBBB0Object8;
-struct Battle1EC700Object10;
 struct Battle1EC700Object2;
 struct Battle1EC700Object4;
 struct Battle1EC700Object7;
-struct Battle1EC700Object8;
 struct Battle1EC700Object9;
 struct Battle1ECB40Object;
 struct Battle1ECB40Object10;
@@ -87,7 +84,6 @@ struct Battle1ED230Object3;
 struct Battle1ED3E0Object13;
 struct Battle1ED3E0Object2;
 struct Battle1ED3E0Object3;
-struct Battle1ED3E0Object4;
 struct Battle1ED3E0Object5;
 struct Battle1ED3E0Object6;
 struct Battle1ED3E0Object9;
@@ -105,8 +101,6 @@ class Battle265BD0Object6;
 struct Battle3779E0Object;
 struct Battle3A6210Object10;
 struct Battle3AF3F0Object2;
-struct Battle3BD070Object2;
-struct Battle3BD070Object3;
 class Battle3BD940Object;
 struct ObjAAAA0;
 
@@ -326,7 +320,7 @@ struct Battle1E96B0Object8
     Battle1E96B0Object14* unkd0;
     u8 unkd4[0xA0];
     s32 unk174[34];
-    Battle1E96B0Object4* unk1fc[129];
+    BattleActor* unk1fc[129];
     FieldVec4A unk400[3];
 };
 
@@ -421,78 +415,7 @@ struct Battle1E96B0Object19
 struct Battle1E96B0Object3
 {
     u8 unk00[0x78];
-    Battle1E96B0Object4* unk78[11];
-};
-
-class Battle1E96B0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0xB14];
-    LibCharacterRecord* unkb84;
+    BattleActor* unk78[11];
 };
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -591,12 +514,12 @@ void set_up_next_enemy(Battle1E96B0Object8* self)
 
             for (s32 index = 0; index < 11; index++)
             {
-                Battle1E96B0Object4* actor = characters->unk78[index];
+                BattleActor* actor = characters->unk78[index];
 
-                if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 1)
+                if (actor != 0 && battle_get_side(actor, 0) == 1)
                 {
-                    actor->func_slot80();
-                    self->unk9c += lib_character_level(actor->unkb84);
+                    actor->start_downed();
+                    self->unk9c += lib_character_level(actor->record);
                 }
             }
 
@@ -654,15 +577,15 @@ void set_up_next_enemy(Battle1E96B0Object8* self)
 
             for (s32 index2 = 0; index2 < 11; index2++)
             {
-                Battle1E96B0Object4* actor = characters->unk78[index2];
+                BattleActor* actor = characters->unk78[index2];
 
-                if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 0)
+                if (actor != 0 && battle_get_side(actor, 0) == 0)
                 {
-                    actor->unk60 = self->unk400[party_index];
+                    actor->position = self->unk400[party_index];
                     party_index++;
-                    self->unk98 += lib_character_level(actor->unkb84);
+                    self->unk98 += lib_character_level(actor->record);
 
-                    if (!battle_actor_is_down((BattleActor*)actor))
+                    if (!battle_actor_is_down(actor))
                     {
                         speakers[speaker_count++] = index2;
                     }
@@ -903,7 +826,7 @@ void set_up_stage(Battle1E9F30Object5* self)
         BattleGroundDust* ground_effect = new (0) BattleGroundDust;
 
         self->unkd0->unkf0 = ground_effect;
-        start_ground_dust((Battle3BD070Object2*)self->unkd0->unkf0, (Battle3BD070Object3*)&light_values);
+        start_ground_dust(self->unkd0->unkf0, &light_values);
         self->unk18++;
     }
 }
@@ -2624,7 +2547,7 @@ struct Battle1EC700Object4
     u8 unkd4[0xC];
     Battle1EC700Object2* unke0;
     u8 unke4[0x118];
-    Battle1EC700Object8* unk1fc[2];
+    BattleActor* unk1fc[2];
     s32 unk204[125];
     s32 unk3f8[1];
 };
@@ -2645,17 +2568,6 @@ struct Battle1EC700Object5
     u8 unk02[0x2];
 };
 
-struct Battle1EC700Object8
-{
-    u8 unk00[0xB84];
-    Battle1EC700Object10* unkb84;
-};
-
-struct Battle1EC700Object10
-{
-    s16 unk00;
-};
-
 struct Battle1EC700Object2
 {
     s32 unk00;
@@ -2666,7 +2578,7 @@ struct Battle1EC700Object2
     float unk24;
     s32 unk28[4];
     s32 unk38[4];
-    Battle1EC700Object8* unk48[12];
+    BattleActor* unk48[12];
     s32 unk78[1];
     u8 unk7c[0x10];
 };
@@ -2684,7 +2596,7 @@ struct Battle1EC700Object9
  * @param data The file's data.
  * @param owner Owner to store with it.
  */
-static inline void add_entry(Battle1EC700Object2* target, s32 file, s32 data, Battle1EC700Object8* owner)
+static inline void add_entry(Battle1EC700Object2* target, s32 file, s32 data, BattleActor* owner)
 {
     if (target->unk14 <= 3)
     {
@@ -2747,8 +2659,7 @@ void load_start_voices(Battle1EC700Object4* self)
 
             for (s32 speaker = 0; speaker < self->unk4e; speaker++)
             {
-
-                s32 file_id = func_0042F420(self->unk1fc[speaker]->unkb84->unk00, self->unk98, self->unk9c, speaker, !!is_enabled(self));
+                s32 file_id = func_0042F420(self->unk1fc[speaker]->record->character_id, self->unk98, self->unk9c, speaker, !!is_enabled(self));
                 s32 buffer = self->unkd0->unk54[speaker];
 
                 if (buffer != 0)
@@ -3137,13 +3048,11 @@ void load_battle_sound_bank(Battle1ED0E0Object2* self)
             if (self->unk298 == 4 && resident_sound_upload_file(g_sound, (void*)(((LibBattleSetup*)self->unkd8)->get_file_buffer(0x18)), 7, 0) != 0)
             {
                 self->unk46++;
-                goto block_15;
             }
         }
         else
         {
             self->unk46 = 2;
-        block_15:;
         }
 
         break;
@@ -3167,7 +3076,6 @@ void load_battle_sound_bank(Battle1ED0E0Object2* self)
 
             g_battle->unk2f = self->unkd8->unk790->unk66f;
             self->unk46++;
-            goto block_15;
         }
 
         break;
@@ -3446,38 +3354,7 @@ struct Battle1ED3E0Object3
 struct Battle1ED3E0Object9
 {
     u8 unk00[0x78];
-    Battle1ED3E0Object4* unk78[1];
-};
-
-struct Battle1ED3E0Object4Bits540
-{
-    u8 bit0 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 4;
-};
-
-struct Battle1ED3E0Object4Bits544
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle1ED3E0Object4
-{
-    u8 unk00[0x540];
-    union
-    {
-    u8 unk540;
-    Battle1ED3E0Object4Bits540 unk540_bits;
-    };
-    u8 unk541[0x3];
-    union
-    {
-    u8 unk544;
-    Battle1ED3E0Object4Bits544 unk544_bits;
-    };
-    u8 unk545[0x63F];
-    LibCharacterRecord* unkb84;
+    BattleActor* unk78[1];
 };
 
 struct Battle1ED3E0Object6
@@ -3652,9 +3529,9 @@ void update_battle_setup(Battle1ED3E0Object12* self)
 
         for (s32 index = 0; index < 0xB; index++)
         {
-            Battle1ED3E0Object4* actor = characters->unk78[index];
+            BattleActor* actor = characters->unk78[index];
 
-            if (actor != 0 && actor->unk540_bits.bit3 != 0)
+            if (actor != 0 && actor->unk540_bits.has_experience_bonus != 0)
             {
                 ready_count++;
             }
@@ -3678,7 +3555,7 @@ void update_battle_setup(Battle1ED3E0Object12* self)
             g_battle->status->phase = 3;
             Battle1ED3E0Object5* app = self->unkd0;
             Battle1ED3E0Object6* camera = app->unk78;
-            follow_actor_with_camera((Battle249640Object*)camera, (BattleActor*)app->unk70->unk78[g_battle->status->controlled_member]);
+            follow_actor_with_camera((Battle249640Object*)camera, app->unk70->unk78[g_battle->status->controlled_member]);
             camera->unk1d4 = clamp_distance(500.0f + 1.8f * self->unk8c, 1000.0f, 2200.0f);
             probe_block(0x6000);
             BattleClass15C5A0* radar = new (0) BattleClass15C5A0;
@@ -3772,11 +3649,11 @@ void update_battle_setup(Battle1ED3E0Object12* self)
 
             for (s32 index = 0; index < 0xB; index++)
             {
-                Battle1ED3E0Object4* actor = characters->unk78[index];
+                BattleActor* actor = characters->unk78[index];
 
-                if (actor != 0 && battle_get_side((BattleActor*)actor, 0) == 1)
+                if (actor != 0 && battle_get_side(actor, 0) == 1)
                 {
-                    actor->unk544_bits.bit7 = 0;
+                    actor->unk544_bits.ignores_gravity = 0;
                 }
             }
         }
@@ -3785,21 +3662,21 @@ void update_battle_setup(Battle1ED3E0Object12* self)
 
         for (s32 index = 0; index < 0xB; index++)
         {
-            Battle1ED3E0Object4* actor = characters2->unk78[index];
+            BattleActor* actor = characters2->unk78[index];
 
             if (actor != 0)
             {
-                if (battle_get_side((BattleActor*)actor, 0) == 0)
+                if (battle_get_side(actor, 0) == 0)
                 {
                     if (g_battle->status->encounter_kind != 0)
                     {
-                        store_fury(actor->unkb84, 0.0f);
+                        store_fury(actor->record, 0.0f);
                         delay_fury_recovery((ObjAAAA0*)actor, 60.0f);
                     }
                 }
                 else
                 {
-                    LibCharacterRecord* enemy_record = actor->unkb84;
+                    LibCharacterRecord* enemy_record = actor->record;
 
                     if (g_battle->status->party_effects & 0x200)
                     {
@@ -4313,12 +4190,6 @@ struct Battle1EE5A0Save
     u16 unka6;
 };
 
-struct Battle1EE5A0Actor
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
-};
-
 /**
  * @brief Store the base HP; a failed checksum sets the down flag.
  * @param record Record to change.
@@ -4782,9 +4653,9 @@ static inline u8 read_difficulty(const Battle1EE5A0Save* options)
  * @param self Battle setup; unused.
  * @param enemy Enemy.
  */
-void scale_enemy_for_difficulty(void* self, Battle1EE5A0Actor* enemy)
+void scale_enemy_for_difficulty(void* self, BattleActor* enemy)
 {
-    LibCharacterRecord* record = enemy->unkb84;
+    LibCharacterRecord* record = enemy->record;
     s32 stat;
 
     switch (read_difficulty((Battle1EE5A0Save*)g_battle->settings))

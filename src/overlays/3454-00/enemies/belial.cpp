@@ -26,7 +26,7 @@
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -680,12 +680,12 @@ void shoot_belial_flight(Battle32D070Object8* self, s32 muzzle_index, s32 durati
         if (turns_faster == 0)
         {
             set_flight_homing((Battle3C9A30Object*)&rotation->unk480, (s32)3,
-                              (Battle3C9A30Object2*)&(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 3.0f, 0.0f)), (float)60.0f);
+                              (FieldVec4A*)&(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 3.0f, 0.0f)), (float)60.0f);
         }
         else
         {
             set_flight_homing((Battle3C9A30Object*)&rotation->unk480, (s32)3,
-                              (Battle3C9A30Object2*)&(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 1.1f, 0.0f)), (float)30.0f);
+                              (FieldVec4A*)&(const FieldVec4A&)(FieldVec4A(0.10471976f, 0.17453292f, 1.1f, 0.0f)), (float)30.0f);
         }
 
         s32 shape_data;
@@ -798,15 +798,7 @@ void BattleBelialActor::update_skill_2()
     {
         action_step = 100;
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* target = this->attack.object;
+        BattleGeneralAttack* target = this->attack.get();
 
         if (is_other_object(target, 0) != 0)
         {
@@ -822,15 +814,7 @@ void BattleBelialActor::update_skill_2()
         this->attack.object = (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E2740, 4, 0, 0, (s32)model,
                                                                                (Battle27BF90Object9*)&this->attack.slot, 20.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = this->attack.object;
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -861,15 +845,7 @@ void BattleBelialActor::update_skill_2()
         {
             action_step++;
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-            {
-                this->attack.slot = -1;
-                this->attack.serial = -1;
-                this->attack.pool = -1;
-                this->attack.object = 0;
-            }
-
-            BattleGeneralAttack* target5 = this->attack.object;
+            BattleGeneralAttack* target5 = this->attack.get();
 
             if (is_other_object(target5, 0) != 0)
             {
@@ -893,15 +869,7 @@ void BattleBelialActor::update_skill_2()
             has_arrived = 1;
         }
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack3 = this->attack.object;
+        BattleGeneralAttack* attack3 = this->attack.get();
 
         if (is_other_object(attack3, 0) != 0 && attack3->has_hit != 0)
         {
@@ -926,22 +894,14 @@ void BattleBelialActor::update_skill_2()
         {
             action_step++;
 
-            if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-            {
-                this->attack.slot = -1;
-                this->attack.serial = -1;
-                this->attack.pool = -1;
-                this->attack.object = 0;
-            }
-
-            BattleGeneralAttack* attack2 = this->attack.object;
+            BattleGeneralAttack* attack2 = this->attack.get();
 
             if (is_other_object(attack2, 0) != 0)
             {
                 set_motion_repeat((BattlePartSet*)attack2->part_set.parts, 0);
                 this->attack.object->loops_endlessly = 0;
                 BattleGeneralAttack* attack4 = this->attack.object;
-                set_attack_windows_enabled((Battle3C8350Object*)attack4, 0);
+                set_attack_windows_enabled(attack4, 0);
                 attack4->window_count = 0;
                 this->attack.object = 0;
             }
@@ -960,7 +920,7 @@ struct Battle32DDE0Object3
     u8 unk00[0x60];
     u8 unk60[400];
     u8 unk1f0[120];
-    ResidentSoundEmitter* unk268;
+    LibTransform* unk268;
     u8 unk26c[0x2F5];
     u8 unk561;
     u8 unk562[0xE];

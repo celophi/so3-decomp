@@ -24,7 +24,6 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 class BattleCrystalStatueActor;
 class BattleEnemyActor;
@@ -33,7 +32,6 @@ struct IndexedRecordTableOwnertext_003C1A40;
 struct Obj27E060;
 
 struct Battle28BEC0Object18;
-struct Battle28BEC0Object19;
 struct Battle338E20Object6;
 class Battle339620Object2;
 struct Battle339B00Object10;
@@ -41,8 +39,6 @@ struct Battle339B00Object2;
 struct Battle339B00Object3;
 struct Battle33A8E0Object2;
 struct Battle33B250Object18;
-struct Battle33B250Object3;
-
 extern u8 D_3E22A0[];
 extern u8 D_3E22B0[];
 extern u8 D_3E22C0[];
@@ -114,7 +110,7 @@ public:
     virtual u8 func_slot50(s32 value0, s32 value1, bool value2);
 
     u8 unk04[0x54];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     FieldVec4A unk70;
@@ -202,16 +198,6 @@ struct Battle338E20Object4
 
 extern Battle338E20Object4 D_3E2430[];
 
-struct Battle338E20Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle338E20Object8
-{
-    FieldVec4A unk00;
-};
-
 struct Battle338E20Object5
 {
     s32 unk00;
@@ -229,7 +215,7 @@ s32 func_00100AC0(u32 value0, s32 value1);
  * @param position Start of the wave.
  * @param rotation Rotation of the wave.
  */
-void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, Battle338E20Object7* position, Battle338E20Object8* rotation)
+void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, FieldVec4A* position, FieldVec4A* rotation)
 {
     bool owns_shape_data;
     s32 shape_entry;
@@ -269,8 +255,8 @@ void shoot_current_fish_wave(Battle338E20Object6* self, s32 wave_kind, Battle338
             wave->unk70 = wave->unk2e0;
             set_xyz(&start_scale, entry->unk1c, 0.0f, entry->unk20);
             wave->unk220 = start_scale;
-            wave->unk60 = position->unk00;
-            wave->unk90 = rotation->unk00;
+            wave->unk60 = (*position);
+            wave->unk90 = (*rotation);
 
             if (!(wave_kind & 0x100))
             {
@@ -668,7 +654,7 @@ void BattleCurrentFishActor::update_attack()
                     wave_rotation = rotation;
                 }
 
-                shoot_current_fish_wave((Battle338E20Object6*)this, 1, (Battle338E20Object7*)&wave_position.x, (Battle338E20Object8*)&wave_rotation);
+                shoot_current_fish_wave((Battle338E20Object6*)this, 1, (FieldVec4A*)&wave_position.x, &wave_rotation);
                 action_step++;
             }
 
@@ -721,10 +707,9 @@ void BattleCurrentFishActor::update_special_attack_1()
             trail_settings.unk04 = 0;
             trail_settings.unk08 = 0;
             lib_quaternion_from_euler((FieldVec4B*)&wave_rotation, (float*)&trail_settings);
-            shoot_current_fish_wave((Battle338E20Object6*)this, 0, (Battle338E20Object7*)&wave_position.x, (Battle338E20Object8*)&wave_rotation);
+            shoot_current_fish_wave((Battle338E20Object6*)this, 0, (FieldVec4A*)&wave_position.x, &wave_rotation);
             action_timer = 0.0f;
             action_step++;
-        block_15:;
         }
 
         break;
@@ -735,10 +720,9 @@ void BattleCurrentFishActor::update_special_attack_1()
 
         if (!(ticks < 8.0f))
         {
-            shoot_current_fish_wave((Battle338E20Object6*)this, 0x100, (Battle338E20Object7*)&wave_position.x, (Battle338E20Object8*)&wave_rotation);
+            shoot_current_fish_wave((Battle338E20Object6*)this, 0x100, (FieldVec4A*)&wave_position.x, &wave_rotation);
             action_timer = 0.0f;
             action_step++;
-            goto block_15;
         }
 
         break;

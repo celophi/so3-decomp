@@ -21,11 +21,6 @@ void* func_003976C0(Battle3976C0Object2* self, s16 value);
 
 float func_004CCBE0(void* object0, void* object1);
 
-struct Battle386250Object7
-{
-    FieldVec4A unk00;
-};
-
 class Battle386250Object2
 {
 public:
@@ -315,7 +310,7 @@ struct Battle386250Object3LayoutMade : Battle386250Object3LayoutBase
  * @param direction Direction the rings face, or null for the direction of the caster.
  * @param delay Time before the rings appear.
  */
-void create_magic_start_rings(BattleMagicScript* self, Battle386250Object7* direction, float delay)
+void create_magic_start_rings(BattleMagicScript* self, FieldVec4A* direction, float delay)
 {
     FieldVec4A facing;
     FieldVec4A position;
@@ -327,7 +322,7 @@ void create_magic_start_rings(BattleMagicScript* self, Battle386250Object7* dire
     }
     else
     {
-        facing = direction->unk00;
+        facing = (*direction);
     }
 
     Battle386250Object2* bone = (Battle386250Object2*)owner->control_joint2;

@@ -16,13 +16,11 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
-struct Battle2CBCA0Object;
 class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 struct BattlePartSet;
 class BattlePlayerActor;

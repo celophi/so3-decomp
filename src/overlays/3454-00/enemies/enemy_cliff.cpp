@@ -40,8 +40,6 @@ struct IndexedRecordTableOwnertext_003C1A40;
 class Battle302DA0Object2;
 class Battle302FD0Object3;
 class Battle303450Object2;
-struct Battle303450Object6;
-struct Battle3037D0Object;
 struct Battle303A80Object2;
 struct Battle303A80Object6;
 class Battle303C60Object;
@@ -621,7 +619,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle303450Object6* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -676,12 +674,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle303450Object6
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
 s32 func_00100AC0(u32 value0, s32 value1);
 
 /** @brief Run Fists of Fury: create its effect and wait for the motion to end. */
@@ -708,7 +700,7 @@ void BattleEnemyCliffActor::update_skill_4()
             s32 action = this->action;
             effect2->unk358 = 1;
             effect2->unk35c = action;
-            effect2->unk50->unk7c = (s32)model;
+            effect2->unk50->linked = (LibEntryManager*)((s32)model);
             effect2->unk399 = 6;
             effect2->unk60 = position = this->position;
             effect2->unk90 = rotation = this->rotation;
@@ -793,20 +785,12 @@ struct Battle3037D0Object5
     u8 unk00[0x90];
     u8 unk90[352];
     u8 unk1f0[11680];
-    Battle3037D0Object* unk2f90;
+    BattleEffect* unk2f90;
     s16 unk2f94;
     s16 unk2f96;
     s32 unk2f98;
     u8 unk2f9c[0x24];
     u8 unk2fc0[1];
-};
-
-struct Battle3037D0Object
-{
-    u8 unk00[0xEB];
-    s8 unkeb;
-    u8 unkec[0x104];
-    u8 unk1f0[1];
 };
 
 class Battle3037D0Object3
@@ -981,7 +965,7 @@ void end_enemy_cliff_tackle(Battle3037D0Object5* self)
     set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
     skip_motion_movement((BattlePartSet*)self->unk1f0);
     battle_set_part_frame((BattlePartSet*)self->unk1f0, 27.0f);
-    Battle3037D0Object* skill_effect = self->unk2f90;
+    BattleEffect* skill_effect = self->unk2f90;
 
     if (skill_effect != 0)
     {
@@ -989,9 +973,9 @@ void end_enemy_cliff_tackle(Battle3037D0Object5* self)
 
         if (is_loaded)
         {
-            skill_effect->unkeb = 1;
-            skip_motion_movement((BattlePartSet*)skill_effect->unk1f0);
-            battle_set_part_frame((BattlePartSet*)skill_effect->unk1f0, 27.0f);
+            skill_effect->advances_motion = 1;
+            skip_motion_movement(&skill_effect->part_set);
+            battle_set_part_frame(&skill_effect->part_set, 27.0f);
         }
 
         self->unk2f90 = 0;
@@ -1104,7 +1088,7 @@ u8 hit_enemies_near_enemy_cliff(BattleEnemyCliffActor* self, FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side(actor, 0) & 0xFF) && !battle_actor_is_down(actor) &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (Battle3ACC50Object2*)actor, 120.0f) != 0)
+                battle_point_near_actor((Battle3ACC50Object*)point, actor, 120.0f) != 0)
             {
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -1424,7 +1408,6 @@ void BattleEnemyCliffActor::update_skill_3()
         }
         else
         {
-
             clear_vector((LibVector4*)&velocity2);
             knock_back_actor((Battle2928D0Object2*)this, (Battle2928D0Object3*)&velocity2, 0, 1);
         }
@@ -2004,11 +1987,8 @@ u8 try_enemy_cliff_follow_up_attack(Battle304EF0Object* self)
 
                 can_follow_up = 1;
             }
-
-            goto block_17;
         }
-
-        if (action == 6)
+        else if (action == 6)
         {
             position = self->unk60;
             position2 = self->unkb88->position;
@@ -2039,8 +2019,6 @@ u8 try_enemy_cliff_follow_up_attack(Battle304EF0Object* self)
             }
         }
     }
-
-block_17:
 
     if (can_follow_up)
     {
@@ -2360,10 +2338,7 @@ BattleEnemyCliffActor::BattleEnemyCliffActor()
     unk2fa8.slot = -1;
     unk2fa8.pool = -1;
     unk2fa8.serial = -1;
-    unk2fb4.object = 0;
-    unk2fb4.slot = -1;
-    unk2fb4.pool = -1;
-    unk2fb4.serial = -1;
+    unk2fb4.reset();
     stand_blend_frames = 10.0f;
     walk_speed = 0.75f;
     has_hit_target = 0;

@@ -16,15 +16,13 @@
 
 class BattleEffect;
 class BattleGeneralAttack;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
 struct Battle27BD10Object3;
-struct Battle27BD10Object4;
-struct Battle27BD10Object5;
 struct Battle27BD10Object6;
 struct Battle27BF90Object6;
 struct Battle27BF90Object7;
@@ -33,7 +31,6 @@ struct Battle27BF90Object9;
 class Battle2928D0Object2;
 struct Battle2928D0Object3;
 struct Battle3AE190Object;
-struct Battle3C8350Object;
 struct Battle3C8390Object2;
 struct IndexedRecordTableOwnertext_003C1A40;
 
@@ -114,8 +111,8 @@ void BattleSculptureLordActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3840, (Battle27BD10Object4*)&position,
-                                                                 (Battle27BD10Object5*)&rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
+        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3840, &position,
+                                                                 &rotation, 0, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:
@@ -173,15 +170,7 @@ void BattleSculptureLordActor::update_skill_1()
             (BattleGeneralAttack*)battle_enemy_create_attack(this, (Battle27BF90Object6*)D_3E3830, 4, (Battle27BF90Object7*)position,
                                                              (Battle27BF90Object8*)direction, (s32)model, (Battle27BF90Object9*)&this->attack.slot, 25.0f);
 
-        if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-        {
-            this->attack.slot = -1;
-            this->attack.serial = -1;
-            this->attack.pool = -1;
-            this->attack.object = 0;
-        }
-
-        BattleGeneralAttack* attack = this->attack.object;
+        BattleGeneralAttack* attack = this->attack.get();
 
         if (is_other_object(attack, 0) != 0)
         {
@@ -197,7 +186,7 @@ void BattleSculptureLordActor::update_skill_1()
             set_motion_hold((BattlePartSet*)part_set.parts, 1);
             action_step++;
             dash_goal = this->target->position;
-            skill_sounds[1] = resident_sound_play_at(g_sound, 0x202, (ResidentSoundEmitter*)((u32)sound_emitter), 0, 0, 0x7F, 0);
+            skill_sounds[1] = resident_sound_play_at(g_sound, 0x202, (LibTransform*)((u32)sound_emitter), 0, 0, 0x7F, 0);
             action_timer = 0.0f;
         }
 
@@ -212,7 +201,7 @@ void BattleSculptureLordActor::update_skill_1()
 
             if (!(time < 25.0f))
             {
-                skill_sounds[2] = resident_sound_play_at(g_sound, 0x1BC, (ResidentSoundEmitter*)((u32)sound_emitter), 0, 0, 0x7F, 0);
+                skill_sounds[2] = resident_sound_play_at(g_sound, 0x1BC, (LibTransform*)((u32)sound_emitter), 0, 0, 0x7F, 0);
             }
         }
 
@@ -232,20 +221,12 @@ void BattleSculptureLordActor::update_skill_1()
             {
                 battle_set_part_frame((BattlePartSet*)part_set.parts, 29.0f);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, this->attack.pool, this->attack.slot, this->attack.serial) == 0)
-                {
-                    this->attack.slot = -1;
-                    this->attack.serial = -1;
-                    this->attack.pool = -1;
-                    this->attack.object = 0;
-                }
-
-                BattleGeneralAttack* attack2 = this->attack.object;
+                BattleGeneralAttack* attack2 = this->attack.get();
 
                 if (is_other_object(attack2, 0) != 0)
                 {
                     battle_set_part_frame(&attack2->part_set, 29.0f);
-                    set_attack_windows_enabled((Battle3C8350Object*)this->attack.object, 1);
+                    set_attack_windows_enabled(this->attack.object, 1);
                 }
 
                 BattleStage* field = g_battle->app->stage_holder->stage;

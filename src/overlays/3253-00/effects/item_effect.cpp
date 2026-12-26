@@ -56,7 +56,6 @@ class Battle3C45D0Object2;
 class Battle3C4760Object17;
 class BattleActor;
 class LibTransform;
-struct Battle3ADD30Object;
 struct Battle3BFB60Object10;
 struct Battle3BFB60Object11;
 struct Battle3BFB60Object18;
@@ -66,8 +65,6 @@ struct Battle3BFB60Object9;
 struct Battle3C0670Object2;
 struct Battle3C0670Object4;
 struct Battle3C0670Object9;
-struct Battle3C1200Object10;
-struct Battle3C1200Object11;
 struct Battle3C1200Object12;
 struct Battle3C1200Object2;
 struct Battle3C1200Object4;
@@ -103,17 +100,13 @@ struct Battle3C5190Object9;
 struct Battle3C58C0Object2;
 struct Battle3C58C0Object6;
 struct Battle3C5AB0Object2;
-struct Battle3C5BB0Object3;
 struct Battle3C5BB0Object;
-struct Battle3C5C50Object4;
 struct Battle3C5C50Object5;
-struct Battle3C5D60Object3;
 struct Battle3C5F40Object2;
 struct Battle3C5F40Object4;
 struct Battle3C5F40Object6;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
-struct ResidentSoundEmitter;
 
 extern FieldVec4A D_3E9410[];
 extern FieldVec4A D_3E9420[];
@@ -130,19 +123,6 @@ s32 func_0010D570(s32 value0);
 u32 func_0010DA50();
 
 void func_0043AF80(void* object0, void* object1, float value2);
-
-struct Battle3BFB60Object16
-{
-    u8 unk00[0x10];
-    FieldVec4A unk10;
-    Battle3BFB60Object* unk20;
-    Battle3BFB60Object9* unk24;
-    Battle3BFB60Object6* unk28;
-    float unk2c;
-    float unk30;
-    u8 unk34;
-    s8 unk35;
-};
 
 struct Battle3BFB60Object9
 {
@@ -462,7 +442,7 @@ struct Battle3BFB60Object17
  * @param shot The shot.
  * @param index Index of the shot.
  */
-void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot, u32 index)
+void update_added_blast_shot(BattleClass16FE80* self, BattleBlastShot* shot, u32 index)
 {
     FieldVec4A drift_position;
     FieldVec4A drift_direction;
@@ -485,14 +465,14 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
     {
     case 0:
         trail_mode = 1;
-        drift_position = shot->unk24->unk10;
+        drift_position = ((Battle3BFB60Object9*)shot->cell)->unk10;
         drift_direction = shot->unk10;
-        turn_direction_toward(&drift_position, shot, (Battle3ADD30Object*)&drift_direction, 0.08726646f * D_1B66B4, 0);
+        turn_direction_toward(&drift_position, shot, (FieldVec4A*)&drift_direction, 0.08726646f * D_1B66B4, 0);
         shot->unk10 = drift_direction;
         const void* operand775_1 = &drift_position;
         vu0_move_along_xyz(&drift_position, operand775_1, &drift_direction, 20.0f * D_1B66B4);
-        shot->unk24->unk10 = drift_position;
-        Battle3BFB60Object* drift_light = shot->unk20;
+        ((Battle3BFB60Object9*)shot->cell)->unk10 = drift_position;
+        Battle3BFB60Object* drift_light = (Battle3BFB60Object*)shot->light;
 
         if (drift_light != 0)
         {
@@ -530,7 +510,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
             {
                 shot->unk30 = 0.0f;
                 shot->unk34++;
-                shot->unk28 = (Battle3BFB60Object6*)targets[func_0010D570(target_count)];
+                shot->target = (void*)((Battle3BFB60Object6*)targets[func_0010D570(target_count)]);
             }
         }
 
@@ -538,7 +518,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
     case 1:
         trail_mode = 1;
         BattleState* battle = g_battle;
-        shot_position = shot->unk24->unk10;
+        shot_position = ((Battle3BFB60Object9*)shot->cell)->unk10;
         shot_direction = shot->unk10;
         u8 has_hit = 0;
 
@@ -549,7 +529,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
 
         if (!has_hit)
         {
-            Battle3BFB60Object6* target = shot->unk28;
+            Battle3BFB60Object6* target = (Battle3BFB60Object6*)shot->target;
 
             if (!battle_actor_is_down((BattleActor*)target) && !is_out_of_battle((const BattleObjectB84*)target))
             {
@@ -564,7 +544,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
                 target_position.y = target_node->unkac;
                 target_position.z = target_node->unkbc;
                 target_position.w = 1.0f;
-                turn_direction_toward(&shot_position, &target_position, (Battle3ADD30Object*)&shot_direction, 0.1308997f * D_1B66B4, 0);
+                turn_direction_toward(&shot_position, &target_position, (FieldVec4A*)&shot_direction, 0.1308997f * D_1B66B4, 0);
                 shot->unk10 = shot_direction;
             }
 
@@ -587,8 +567,8 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
                 }
             }
 
-            shot->unk24->unk10 = shot_position;
-            Battle3BFB60Object* homing_light = shot->unk20;
+            ((Battle3BFB60Object9*)shot->cell)->unk10 = shot_position;
+            Battle3BFB60Object* homing_light = (Battle3BFB60Object*)shot->light;
 
             if (homing_light != 0)
             {
@@ -609,7 +589,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
             shot->unk30 = 0.0f;
             trail_mode = 2;
             shot->unk34++;
-            Battle3BFB60Object* blast_light = shot->unk20;
+            Battle3BFB60Object* blast_light = (Battle3BFB60Object*)shot->light;
             emits_smoke = 1;
 
             if (blast_light != 0)
@@ -622,7 +602,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
             if (sound_index >= 0)
             {
                 s32 owner = (s32)self->sound_emitter;
-                s32 sound = resident_sound_play_at(g_sound, 0x1A8, (ResidentSoundEmitter*)owner, 0, 0, 0x7F, 0x1F40);
+                s32 sound = resident_sound_play_at(g_sound, 0x1A8, (LibTransform*)owner, 0, 0, 0x7F, 0x1F40);
                 set_effect_sound((Battle3BFB60Object8*)self->sounds, self->sound_count, sound_index, sound);
             }
         }
@@ -631,7 +611,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
     case 2:
         trail_mode = 2;
         emits_smoke = 1;
-        blast_center = shot->unk24->unk10;
+        blast_center = ((Battle3BFB60Object9*)shot->cell)->unk10;
         BattleState* blast_battle = g_battle;
         float* timer = self->hit_timers;
         u8 blast_side = get_actor_side((BattleActor*)self->target);
@@ -644,9 +624,9 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
 
             if (blast_actor != 0 && blast_side == (get_actor_side((BattleActor*)blast_actor) & 0xFF) && *timer <= 0.0f &&
                 !battle_actor_is_down((BattleActor*)blast_actor) && !is_out_of_battle((const BattleObjectB84*)blast_actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)&blast_center, (Battle3ACC50Object2*)blast_actor, 200.0f) != 0)
+                battle_point_near_actor((Battle3ACC50Object*)&blast_center, (BattleActor*)blast_actor, 200.0f) != 0)
             {
-                get_near_side_of_actor(self, (Battle3C5BB0Object*)blast_actor, &hit_position, (Battle3C5BB0Object3*)&blast_center);
+                get_near_side_of_actor(self, (Battle3C5BB0Object*)blast_actor, &hit_position, (FieldVec4A*)&blast_center);
 
                 s32 hp_damage;
                 s32 mp_damage;
@@ -688,7 +668,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
 
         break;
     default:
-        Battle3BFB60Object* fading_light = shot->unk20;
+        Battle3BFB60Object* fading_light = (Battle3BFB60Object*)shot->light;
         trail_mode = 0;
         bool is_light_gone = 0;
 
@@ -704,7 +684,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
             {
                 fading_light->unk22c = 0.0f;
                 fading_light->func_slot10();
-                shot->unk20 = 0;
+                shot->light = 0;
                 is_light_gone = 1;
             }
         }
@@ -713,7 +693,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
             is_light_gone = 1;
         }
 
-        Battle3BFB60Object9* fading_cell = shot->unk24;
+        Battle3BFB60Object9* fading_cell = (Battle3BFB60Object9*)shot->cell;
         bool is_cell_gone = 0;
 
         if (fading_cell != 0)
@@ -742,7 +722,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
                     Battle3BFB60Object12* grid = fading_emitter->unk3e4->unka80;
                     clear_slot_used((BattleSlotMask*)grid->func_slot30(), index);
 
-                    shot->unk24 = 0;
+                    shot->cell = 0;
                 }
             }
 
@@ -762,7 +742,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
         break;
     }
 
-    if (shot->unk24 != 0)
+    if ((Battle3BFB60Object9*)shot->cell != 0)
     {
         if ((trail_mode & 0xFF) != 0)
         {
@@ -784,7 +764,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
                 {
                     trail_color = D_3E9450[0];
                     func_0043AF60(trail_emitter, &trail_color, 0.0f);
-                    FieldVec4A* position = &shot->unk24->unk10;
+                    FieldVec4A* position = &((Battle3BFB60Object9*)shot->cell)->unk10;
                     trail_emitter->func_slot90(1, position, 0, 0, 0, 0, 0, 0, 0, 0, 0);
                 }
                 else
@@ -792,7 +772,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
                     s32 blast_particle_count = 5.0f * D_1B66B4;
                     blast_color = D_3E9460[0];
                     func_0043AF80(trail_emitter, &blast_color, 0.0f);
-                    FieldVec4A* position = &shot->unk24->unk10;
+                    FieldVec4A* position = &((Battle3BFB60Object9*)shot->cell)->unk10;
                     trail_emitter->func_slot90(blast_particle_count, position, 0, 0, 0, 0, 0, 0, 0, 0, 0);
                 }
             }
@@ -814,7 +794,7 @@ void update_added_blast_shot(BattleClass16FE80* self, Battle3BFB60Object16* shot
 
             if (smoke_emitter != 0)
             {
-                FieldVec4A* position = &shot->unk24->unk10;
+                FieldVec4A* position = &((Battle3BFB60Object9*)shot->cell)->unk10;
                 smoke_emitter->func_slot90((s32)(7.5f * D_1B66B4), position, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             }
         }
@@ -861,7 +841,7 @@ void BattleClass16FE80::update()
                 }
 
                 all_finished = 0;
-                update_added_blast_shot(this, (Battle3BFB60Object16*)shot, i);
+                update_added_blast_shot(this, (BattleBlastShot*)shot, i);
             }
         }
 
@@ -1434,7 +1414,7 @@ s32 start_added_blast_shots(Battle3C0670Object11* self, Battle3C0670Object12* pa
 
         if (sound_index >= 0)
         {
-            s32 sound = play_emitter_sound((ResidentSoundEmitter*)self->unk58, 0x1A9, 0x7F, 0);
+            s32 sound = play_emitter_sound((LibTransform*)self->unk58, 0x1A9, 0x7F, 0);
             set_effect_sound(self->unk184, self->unk188, sound_index, sound);
         }
     }
@@ -1523,7 +1503,7 @@ void hit_actors_in_cylinder(BattleClass16FEE0* self, void* center, float radius,
             !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor) &&
             is_actor_in_cylinder((FieldVec4A*)center, (Battle3ACB90Object2*)actor, radius, height) != 0)
         {
-            get_near_side_of_actor(self, (Battle3C5BB0Object*)actor, &hit_position, (Battle3C5BB0Object3*)center);
+            get_near_side_of_actor(self, (Battle3C5BB0Object*)actor, &hit_position, (FieldVec4A*)center);
 
             if (self->hp_damage > 0)
             {
@@ -1545,33 +1525,6 @@ void hit_actors_in_cylinder(BattleClass16FEE0* self, void* center, float radius,
     } while (index < 0xB);
 }
 
-struct Battle3C1200Object11
-{
-    FieldVec4A unk00;
-    FieldVec4A unk10;
-    Battle3C1200Object4* unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    u8 unk34;
-    u8 unk35;
-    s8 unk36;
-};
-struct Battle3C1200Object10
-{
-    u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
-    u8 unk5c[0xC4];
-    Battle3C1200Object5* unk124;
-    u8 unk128[0x58];
-    s32 unk180;
-    Battle3C1200Object2* unk184;
-    s32 unk188;
-    s32 unk18c;
-    u8 unk190[0x1E0];
-    Battle3C1200Object3* unk380;
-};
 struct Battle3C1200Object2
 {
     s32 unk00[1];
@@ -1802,27 +1755,27 @@ public:
  * @brief Stop the effect and the sounds of an object and free its sound list.
  * @param self The object.
  */
-static inline void stop_effects(Battle3C1200Object10* self)
+static inline void stop_effects(BattleClass16FEE0* self)
 {
-    if (self->unk180 != 0)
+    if ((s32)self->sequencer != 0)
     {
-        schedule_sequencer_release(g_battle->app->sequencers, (void*)self->unk180, 0);
-        self->unk180 = 0;
+        schedule_sequencer_release(g_battle->app->sequencers, (void*)(s32)self->sequencer, 0);
+        self->sequencer = 0;
     }
 
-    if (self->unk184 != 0)
+    if ((Battle3C1200Object2*)self->sounds != 0)
     {
-        for (s32 i = 0; i < self->unk188; i++)
+        for (s32 i = 0; i < self->sound_count; i++)
         {
-            if (self->unk184->unk00[i] >= 0)
+            if (((Battle3C1200Object2*)self->sounds)->unk00[i] >= 0)
             {
-                func_001114E0(D_1B6624, self->unk184->unk00[i], self->unk18c);
-                self->unk184->unk00[i] = -1;
+                func_001114E0(D_1B6624, ((Battle3C1200Object2*)self->sounds)->unk00[i], self->sound_fade_time);
+                ((Battle3C1200Object2*)self->sounds)->unk00[i] = -1;
             }
         }
 
-        func_00100CB0(self->unk184);
-        self->unk184 = 0;
+        func_00100CB0((Battle3C1200Object2*)self->sounds);
+        self->sounds = 0;
     }
 }
 
@@ -1832,14 +1785,14 @@ static inline void stop_effects(Battle3C1200Object10* self)
  * @param sound Sound number.
  * @param delay Delay.
  */
-static inline void start_sound(Battle3C1200Object10* self, s32 sound, s32 delay)
+static inline void start_sound(BattleClass16FEE0* self, s32 sound, s32 delay)
 {
-    s32 index = find_free_sound(self->unk184, self->unk188);
+    s32 index = find_free_sound((Battle3C1200Object2*)self->sounds, self->sound_count);
 
     if (index >= 0)
     {
-        s32 handle = resident_sound_play_at(g_sound, sound, self->unk58, 0, 0, 0x7F, delay);
-        set_effect_sound(self->unk184, self->unk188, index, handle);
+        s32 handle = resident_sound_play_at(g_sound, sound, self->sound_emitter, 0, 0, 0x7F, delay);
+        set_effect_sound((Battle3C1200Object2*)self->sounds, self->sound_count, index, handle);
     }
 }
 
@@ -1848,9 +1801,9 @@ static inline void start_sound(Battle3C1200Object10* self, s32 sound, s32 delay)
  * @param self The object.
  * @return The part, or null.
  */
-static inline Battle3C1200Object12* get_target(Battle3C1200Object10* self)
+static inline Battle3C1200Object12* get_target(BattleClass16FEE0* self)
 {
-    return self->unk124 != 0 ? self->unk124->unk00 : 0;
+    return (Battle3C1200Object5*)self->emitters != 0 ? ((Battle3C1200Object5*)self->emitters)->unk00 : 0;
 }
 
 /**
@@ -1858,9 +1811,9 @@ static inline Battle3C1200Object12* get_target(Battle3C1200Object10* self)
  * @param self The object.
  * @return The part, or null.
  */
-static inline Battle3C1200Object8* get_trail(Battle3C1200Object10* self)
+static inline Battle3C1200Object8* get_trail(BattleClass16FEE0* self)
 {
-    return self->unk124 != 0 ? self->unk124->unk04 : 0;
+    return (Battle3C1200Object5*)self->emitters != 0 ? ((Battle3C1200Object5*)self->emitters)->unk04 : 0;
 }
 
 /**
@@ -1868,9 +1821,9 @@ static inline Battle3C1200Object8* get_trail(Battle3C1200Object10* self)
  * @param self The object.
  * @return The part, or null.
  */
-static inline Battle3C1200Object9* get_smoke(Battle3C1200Object10* self)
+static inline Battle3C1200Object9* get_smoke(BattleClass16FEE0* self)
 {
-    return self->unk124 != 0 ? self->unk124->unk08 : 0;
+    return (Battle3C1200Object5*)self->emitters != 0 ? ((Battle3C1200Object5*)self->emitters)->unk08 : 0;
 }
 
 /**
@@ -1879,13 +1832,13 @@ static inline Battle3C1200Object9* get_smoke(Battle3C1200Object10* self)
  * @param index Number of the model; only 0 has one.
  * @return Whether it is gone.
  */
-static inline bool fade_model(Battle3C1200Object10* self, u32 index)
+static inline bool fade_model(BattleClass16FEE0* self, u32 index)
 {
     bool finished = 1;
 
     if (index == 0)
     {
-        Battle3C1200Object3* model = self->unk380;
+        Battle3C1200Object3* model = (Battle3C1200Object3*)self->light;
 
         if (model != 0)
         {
@@ -1900,7 +1853,7 @@ static inline bool fade_model(Battle3C1200Object10* self, u32 index)
             {
                 model->unk22c = 0.0f;
                 model->func_slot10();
-                self->unk380 = 0;
+                self->light = 0;
             }
         }
     }
@@ -1917,7 +1870,7 @@ static inline bool fade_model(Battle3C1200Object10* self, u32 index)
  * @param shot The shot.
  * @param index Index of the shot.
  */
-void update_added_scatter_shot(Battle3C1200Object10* self, Battle3C1200Object11* shot, u32 index)
+void update_added_scatter_shot(BattleClass16FEE0* self, BattleScatterShot* shot, u32 index)
 {
     bool is_cell_gone;
     FieldVec4A shot_position;
@@ -1980,11 +1933,11 @@ void update_added_scatter_shot(Battle3C1200Object10* self, Battle3C1200Object11*
         }
 
         shot->unk00 = shot_position;
-        shot->unk20->unk10 = shot_position;
+        ((Battle3C1200Object4*)shot->cell)->unk10 = shot_position;
 
         if (index == 0)
         {
-            Battle3C1200Object3* light = self->unk380;
+            Battle3C1200Object3* light = (Battle3C1200Object3*)self->light;
 
             if (light != 0)
             {
@@ -1997,7 +1950,7 @@ void update_added_scatter_shot(Battle3C1200Object10* self, Battle3C1200Object11*
         emits_smoke = 1;
         break;
     case 1:
-        Battle3C1200Object4* landing_cell = shot->unk20;
+        Battle3C1200Object4* landing_cell = (Battle3C1200Object4*)shot->cell;
 
         if (landing_cell != 0)
         {
@@ -2016,7 +1969,7 @@ void update_added_scatter_shot(Battle3C1200Object10* self, Battle3C1200Object11*
                     Battle3C1200Object7* landing_grid = landing_emitter->unk3e4->unka80;
                     clear_slot_used(landing_grid->func_slot30(), index);
 
-                    shot->unk20 = 0;
+                    shot->cell = 0;
                 }
             }
 
@@ -2048,7 +2001,7 @@ void update_added_scatter_shot(Battle3C1200Object10* self, Battle3C1200Object11*
     default:
         emits_trail = 0;
         bool is_light_gone = fade_model(self, index);
-        Battle3C1200Object4* fading_cell = shot->unk20;
+        Battle3C1200Object4* fading_cell = (Battle3C1200Object4*)shot->cell;
         is_cell_gone = 0;
 
         if (fading_cell != 0)
@@ -2068,7 +2021,7 @@ void update_added_scatter_shot(Battle3C1200Object10* self, Battle3C1200Object11*
                     Battle3C1200Object7* fading_grid = fading_emitter->unk3e4->unka80;
                     clear_slot_used(fading_grid->func_slot30(), index);
 
-                    shot->unk20 = 0;
+                    shot->cell = 0;
                 }
             }
 
@@ -2206,7 +2159,7 @@ void BattleClass16FEE0::update()
                 }
 
                 all_finished = 0;
-                update_added_scatter_shot((Battle3C1200Object10*)this, (Battle3C1200Object11*)shot, i);
+                update_added_scatter_shot((BattleClass16FEE0*)this, (BattleScatterShot*)shot, i);
             }
         }
 
@@ -2607,7 +2560,7 @@ s32 start_added_scatter_shots(Battle3C1B60Object11* self, Battle3C1B60Object12* 
 
         do
         {
-            set_shot_direction((BattleClass15EDC0*)self, 6, (Battle3C5D60Object3*)&start_position);
+            set_shot_direction((BattleClass15EDC0*)self, 6, (FieldVec4A*)&start_position);
             velocity = self->unkf0;
             velocity.x *= 2.0f + 12.0f * func_0010D3B0();
             velocity.y = -14.0f + 8.0f * func_0010D3B0();
@@ -2715,7 +2668,7 @@ s32 start_added_scatter_shots(Battle3C1B60Object11* self, Battle3C1B60Object12* 
 
         if (sound_index >= 0)
         {
-            s32 sound = resident_sound_play_at(g_sound, 0x1CD, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x7F, 0x9C4);
+            s32 sound = resident_sound_play_at(g_sound, 0x1CD, (LibTransform*)self->unk58, 0, 0, 0x7F, 0x9C4);
             set_effect_sound(self->unk184, self->unk188, sound_index, sound);
         }
     }
@@ -2758,18 +2711,6 @@ BattleClass16FEE0::BattleClass16FEE0()
 
     light = 0;
 }
-
-struct Battle3C2310Object10
-{
-    u8 unk00[0x10];
-    Battle3C2310Object7* unk10;
-    Battle3C2310Object8* unk14;
-    float unk18;
-    u8 unk1c[0x4];
-    s32 unk20;
-    u8 unk24;
-    s8 unk25;
-};
 
 struct Battle3C2310Object8
 {
@@ -2841,7 +2782,7 @@ public:
  * @param shot The shot.
  * @param index Index of the shot.
  */
-void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* shot, u32 index)
+void update_counter_ring_shot(BattleClass16FF40* self, BattleRingShot* shot, u32 index)
 {
     FieldVec4A shot_position;
     FieldVec4A fading_color;
@@ -2854,7 +2795,7 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
     {
     case 0:
         s32 has_hit;
-        Battle3C2310Object8* cell = shot->unk14;
+        Battle3C2310Object8* cell = (Battle3C2310Object8*)shot->trail;
         BattleState* battle = g_battle;
         shot_position = cell->unk10;
         has_hit = 0;
@@ -2889,7 +2830,7 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
             }
 
             apply_effect_hit((BattleActor*)self->unk338, self->hit_actor, hp_damage, mp_damage, &shot_position, self->unk220, 0);
-            resident_sound_play_at(g_sound, 0x153, (ResidentSoundEmitter*)(s32)(self->hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x153, (LibTransform*)(s32)(self->hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
             shot->unk18 = 0.0f;
             shot->unk24++;
             Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)self->emitters;
@@ -2908,10 +2849,10 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
                 Battle3C2310Object4* grid = emitter->unk3e4->unka80;
                 clear_slot_used(grid->func_slot30(), index);
 
-                shot->unk14 = 0;
+                shot->trail = 0;
             }
 
-            s32 tail_index = shot->unk20;
+            s32 tail_index = shot->grid_index;
 
             if (tail_index >= 0)
             {
@@ -2919,7 +2860,7 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
                 tail->unk04 = 1;
                 tail->unk00 = 0;
 
-                shot->unk20 = -1;
+                shot->grid_index = -1;
             }
         }
         else
@@ -2936,7 +2877,7 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
 
         break;
     default:
-        Battle3C2310Object7* light = shot->unk10;
+        Battle3C2310Object7* light = (Battle3C2310Object7*)shot->cell;
         bool is_light_gone = 0;
 
         if (light != 0)
@@ -2951,7 +2892,7 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
             {
                 light->unk22c = 0.0f;
                 light->func_slot10((s32)shot, index);
-                shot->unk10 = 0;
+                shot->cell = 0;
                 is_light_gone = 1;
             }
         }
@@ -2960,7 +2901,7 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
             is_light_gone = 1;
         }
 
-        Battle3C2310Object8* fading_cell = shot->unk14;
+        Battle3C2310Object8* fading_cell = (Battle3C2310Object8*)shot->trail;
         bool is_cell_gone = 0;
 
         if (fading_cell != 0)
@@ -2990,7 +2931,7 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
                     Battle3C2310Object4* fading_grid = fading_emitter->unk3e4->unka80;
                     clear_slot_used(fading_grid->func_slot30(), index);
 
-                    shot->unk14 = 0;
+                    shot->trail = 0;
                 }
             }
 
@@ -3010,26 +2951,14 @@ void update_counter_ring_shot(BattleClass16FF40* self, Battle3C2310Object10* sho
         break;
     }
 
-    Battle3C2310Object8* moving_cell = shot->unk14;
+    Battle3C2310Object8* moving_cell = (Battle3C2310Object8*)shot->trail;
 
     if (moving_cell != 0)
     {
         vu0_begin_move_along_xyz(&moving_cell->unk10, shot, 24.0f * D_1B66B4);
-        vu0_end_move_along_xyz(&shot->unk14->unk10);
+        vu0_end_move_along_xyz(&((Battle3C2310Object8*)shot->trail)->unk10);
     }
 }
-
-struct Battle3C2740Object12
-{
-    FieldVec4A unk00;
-    Battle3C2740Object4* unk10;
-    Battle3C2740Object13* unk14;
-    float unk18;
-    float unk1c;
-    s32 unk20;
-    u8 unk24;
-    s8 unk25;
-};
 
 struct Battle3C2740Object13
 {
@@ -3100,7 +3029,7 @@ struct Battle3C2740Object9
  * @param shot The shot.
  * @param index Index of the shot.
  */
-void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot, u32 index)
+void update_added_ring_shot(BattleClass16FF40* self, BattleRingShot* shot, u32 index)
 {
     FieldVec4A shot_position;
     FieldVec4A fading_color;
@@ -3112,10 +3041,10 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
     switch (state)
     {
     case 0:
-        Battle3C2740Object13* cell = shot->unk14;
+        Battle3C2740Object13* cell = (Battle3C2740Object13*)shot->trail;
         float step = 12.0f * D_1B66B4;
         vu0_begin_move_along_xyz(&cell->unk10, shot, step);
-        vu0_end_move_along_xyz(&shot->unk14->unk10);
+        vu0_end_move_along_xyz(&((Battle3C2740Object13*)shot->trail)->unk10);
         shot->unk18 += D_1B66B4;
 
         if (!(shot->unk18 < 36.0f))
@@ -3134,13 +3063,13 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
         {
             shot->unk18 = 0.0f;
             shot->unk24++;
-            set_shot_direction(self, 3, (Battle3C5D60Object3*)&shot->unk14->unk10);
+            set_shot_direction(self, 3, (FieldVec4A*)&((Battle3C2740Object13*)shot->trail)->unk10);
             shot->unk00 = self->direction;
             BattleCellTailSource* tail_source = new (1618, D_3EA700) BattleCellTailSource;
 
             if (tail_source != 0)
             {
-                tail_source->cell = shot->unk14;
+                tail_source->cell = (Battle3C2740Object13*)shot->trail;
                 Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)self->emitters;
 
                 if (emitters == 0)
@@ -3168,7 +3097,7 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
                 tail_source->start_width = 5.0f;
                 tail_source->end_width = 2.0f;
                 tail_source->point_count = 7;
-                shot->unk20 = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)((s32)tail_source));
+                shot->grid_index = add_tail_line(g_battle->app->tail_lines->unk00, (Battle3BE670Object2*)((s32)tail_source));
                 return;
             }
         }
@@ -3177,7 +3106,7 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
     case 2:
         BattleState* battle = g_battle;
         bool has_ended = 0;
-        shot_position = shot->unk14->unk10;
+        shot_position = ((Battle3C2740Object13*)shot->trail)->unk10;
         u8 has_hit = 0;
 
         if (battle->status->phase <= 4)
@@ -3209,7 +3138,7 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
                 }
 
                 apply_effect_hit((BattleActor*)((s32)self->unk338), (BattleActor*)((s32)self->hit_actor), hp_damage, mp_damage, &shot_position, self->unk220, 0);
-                resident_sound_play_at(g_sound, 0x153, (ResidentSoundEmitter*)(s32)(self->hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x153, (LibTransform*)(s32)(self->hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
                 has_ended = 1;
             }
 
@@ -3224,7 +3153,7 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
 
         if (!has_ended)
         {
-            turn_shot_toward_target(self, 0.05235988f, (Battle3C5C50Object4*)&shot_position, (Battle3C5C50Object5*)shot);
+            turn_shot_toward_target(self, 0.05235988f, (FieldVec4A*)&shot_position, (Battle3C5C50Object5*)shot);
             shot->unk00 = self->direction;
             const void* operand4172_1 = &shot_position;
             vu0_move_along_xyz(&shot_position, operand4172_1, shot, 50.0f * D_1B66B4);
@@ -3245,8 +3174,8 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
                 }
             }
 
-            shot->unk14->unk10 = shot_position;
-            Battle3C2740Object4* homing_light = shot->unk10;
+            ((Battle3C2740Object13*)shot->trail)->unk10 = shot_position;
+            Battle3C2740Object4* homing_light = (Battle3C2740Object4*)shot->cell;
 
             if (homing_light != 0)
             {
@@ -3277,25 +3206,25 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
                     Battle3C2740Object6* hit_grid = (Battle3C2740Object6*)hit_emitter->unk3e4->unka80;
                     clear_slot_used((BattleSlotMask*)hit_grid->func_slot30(), index);
 
-                    shot->unk14 = 0;
+                    shot->trail = 0;
                 }
             }
 
-            s32 tail_index = shot->unk20;
+            s32 tail_index = shot->grid_index;
 
             if (tail_index >= 0)
             {
                 Battle3C2740Object9* tail = (Battle3C2740Object9*)(g_battle->app->tail_lines->unk04->unk14 + (tail_index << 7) + 120);
                 tail->unk04 = 1;
                 tail->unk00 = 0;
-                shot->unk20 = -1;
+                shot->grid_index = -1;
                 return;
             }
         }
 
         break;
     default:
-        Battle3C2740Object4* light = shot->unk10;
+        Battle3C2740Object4* light = (Battle3C2740Object4*)shot->cell;
         bool is_light_gone = 0;
 
         if (light != 0)
@@ -3310,7 +3239,7 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
             {
                 light->unk22c = 0.0f;
                 light->func_slot10();
-                shot->unk10 = 0;
+                shot->cell = 0;
                 is_light_gone = 1;
             }
         }
@@ -3319,7 +3248,7 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
             is_light_gone = 1;
         }
 
-        Battle3C2740Object13* fading_cell = shot->unk14;
+        Battle3C2740Object13* fading_cell = (Battle3C2740Object13*)shot->trail;
         bool is_cell_gone = 0;
 
         if (fading_cell != 0)
@@ -3348,7 +3277,7 @@ void update_added_ring_shot(BattleClass16FF40* self, Battle3C2740Object12* shot,
                     Battle3C2740Object6* fading_grid = (Battle3C2740Object6*)fading_emitter->unk3e4->unka80;
                     clear_slot_used((BattleSlotMask*)fading_grid->func_slot30(), index);
 
-                    shot->unk14 = 0;
+                    shot->trail = 0;
                 }
             }
 
@@ -3430,11 +3359,11 @@ void BattleClass16FF40::update()
 
                 if (is_counter == 0)
                 {
-                    update_added_ring_shot(this, (Battle3C2740Object12*)shot, i);
+                    update_added_ring_shot(this, (BattleRingShot*)shot, i);
                 }
                 else
                 {
-                    update_counter_ring_shot(this, (Battle3C2310Object10*)shot, i);
+                    update_counter_ring_shot(this, (BattleRingShot*)shot, i);
                 }
             }
         }
@@ -4059,7 +3988,7 @@ s32 start_added_ring_shots(Battle3C3010Object10* self, Battle3C3010Object11* par
 
         if (sound_index >= 0)
         {
-            s32 sound = play_emitter_sound((ResidentSoundEmitter*)self->unk58, 0x1D3, 0x7F, 0);
+            s32 sound = play_emitter_sound((LibTransform*)self->unk58, 0x1D3, 0x7F, 0);
             set_effect_sound(self->unk184, self->unk188, sound_index, sound);
         }
     }
@@ -4450,7 +4379,7 @@ void BattleClass16FFA0::update()
                     {
                         float turn_speed = shot->unk28 + 0.008726646f * D_1B66B4;
                         turn_speed = ee_min(turn_speed, shot->unk2c);
-                        turn_shot_toward_target((BattleClass15EDC0*)self, turn_speed, (Battle3C5C50Object4*)shot, (Battle3C5C50Object5*)&shot->unk10);
+                        turn_shot_toward_target((BattleClass15EDC0*)self, turn_speed, (FieldVec4A*)shot, (Battle3C5C50Object5*)&shot->unk10);
                         shot->unk10 = self->unkf0;
                         shot->unk28 = turn_speed;
                     }
@@ -4703,7 +4632,7 @@ s32 start_added_homing_shots(Battle3C3FC0Object7* self, Battle3C3FC0Object8* par
     for (shot_index = 0; shot_index < shot_count; shot_index++)
     {
         s32 direction_mode = shot_index > 0 ? 6 : 5;
-        set_shot_direction((BattleClass15EDC0*)self, direction_mode, (Battle3C5D60Object3*)params->unk08);
+        set_shot_direction((BattleClass15EDC0*)self, direction_mode, (FieldVec4A*)params->unk08);
         shots->unk00[shot_index].unk10 = self->unkf0;
         shots->unk00[shot_index].unk00 = params->unk08->unk00;
         shots->unk00[shot_index].unk20 = candidates.unk00[func_0010DA50() % candidate_count];
@@ -4798,7 +4727,7 @@ s32 start_added_homing_shots(Battle3C3FC0Object7* self, Battle3C3FC0Object8* par
 
     if (sound_index >= 0)
     {
-        s32 sound = resident_sound_play_at(g_sound, 0x19F, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x7F, 0);
+        s32 sound = resident_sound_play_at(g_sound, 0x19F, (LibTransform*)self->unk58, 0, 0, 0x7F, 0);
         set_effect_sound(self->unk184, self->unk188, sound_index, sound);
     }
 
@@ -5032,7 +4961,7 @@ void BattleClass170000::update()
         {
         case 0:
             flight_direction = self->unkf0;
-            turn_direction_toward(&self->unk60, self->unk240, (Battle3ADD30Object*)&flight_direction, 0.08726646f, 0);
+            turn_direction_toward(&self->unk60, self->unk240, (FieldVec4A*)&flight_direction, 0.08726646f, 0);
             self->unkf0 = flight_direction;
             const void* operand766_1 = &self->unk60;
             vu0_move_along_xyz(&new_position, operand766_1, &flight_direction, 16.0f * D_1B66B4);
@@ -5074,7 +5003,6 @@ void BattleClass170000::update()
             {
                 if (find_shot_hit((BattleClass15EDC0*)self, &dive_position, get_actor_side(self->unk174) & 0xFF, 20.0f) != 0)
                 {
-
                     s32 hp_damage;
                     s32 mp_damage;
 
@@ -5147,27 +5075,6 @@ void BattleClass170000::update()
     }
 }
 
-struct Battle3C4E70Object3
-{
-    u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
-    FieldVec4A unk60;
-    u8 unk70[0x60];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x9C];
-    Battle3C4E70Object6* unk174;
-    s32 unk178;
-    u8 unk17c[0x8];
-    Battle3C4E70Object2* unk184;
-    s32 unk188;
-    u8 unk18c[0x98];
-    s32 unk234;
-    s32 unk238;
-    u8 unk23c[0x4];
-    FieldVec4A unk240;
-};
-
 struct Battle3C4E70Object4
 {
     s32 unk00;
@@ -5210,14 +5117,14 @@ struct Battle3C4E70Object5
  * @param params Target, owner, start position and damage.
  * @return One if the effect was started.
  */
-s32 start_added_diving_shot(Battle3C4E70Object3* self, Battle3C4E70Object4* params)
+s32 start_added_diving_shot(BattleClass170000* self, Battle3C4E70Object4* params)
 {
     Battle3C4E70Object5 resources;
-    self->unk174 = params->unk04;
-    self->unk178 = params->unk00;
-    self->unk60 = params->unk08->unk00;
-    self->unk234 = params->unk0c;
-    self->unk238 = params->unk10;
+    self->target = (void*)params->unk04;
+    self->unk338 = (void*)params->unk00;
+    self->position = params->unk08->unk00;
+    self->hp_damage = params->unk0c;
+    self->mp_damage = params->unk10;
     set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
     if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x37), 0, 0) == 0)
@@ -5229,8 +5136,8 @@ s32 start_added_diving_shot(Battle3C4E70Object3* self, Battle3C4E70Object4* para
 
     if (slot >= 0)
     {
-        self->unkd0 = 2;
-        self->unkd4 = slot;
+        self->unk290 = 2;
+        self->unk294 = slot;
     }
     else
     {
@@ -5238,25 +5145,25 @@ s32 start_added_diving_shot(Battle3C4E70Object3* self, Battle3C4E70Object4* para
     }
 
     set_shot_direction((BattleClass15EDC0*)self, 4, 0);
-    self->unk240 = self->unk174->unk60;
-    self->unk240.x += 200.0f - battle_random_below(400.0f);
-    self->unk240.y -= self->unk174->unk698 + 400.0f;
-    self->unk240.z += 200.0f - battle_random_below(400.0f);
-    self->unk184 = (Battle3C4E70Object2*)func_00100E10(8, 299, D_3EA490);
+    self->dive_start = ((Battle3C4E70Object6*)self->target)->unk60;
+    self->dive_start.x += 200.0f - battle_random_below(400.0f);
+    self->dive_start.y -= ((Battle3C4E70Object6*)self->target)->unk698 + 400.0f;
+    self->dive_start.z += 200.0f - battle_random_below(400.0f);
+    self->sounds = (void*)((Battle3C4E70Object2*)func_00100E10(8, 299, D_3EA490));
 
-    if (self->unk184 != 0)
+    if ((Battle3C4E70Object2*)self->sounds != 0)
     {
-        self->unk184->unk00[0] = -1;
-        self->unk184->unk00[1] = -1;
-        self->unk188 = 2;
+        ((Battle3C4E70Object2*)self->sounds)->unk00[0] = -1;
+        ((Battle3C4E70Object2*)self->sounds)->unk00[1] = -1;
+        self->sound_count = 2;
     }
 
-    s32 sound_index = find_free_sound(self->unk184, self->unk188);
+    s32 sound_index = find_free_sound((Battle3C4E70Object2*)self->sounds, self->sound_count);
 
     if (sound_index >= 0)
     {
-        s32 sound = resident_sound_play_at(g_sound, 0x1D3, self->unk58, 0, 0, 0x7F, 0);
-        set_effect_sound(self->unk184, self->unk188, sound_index, sound);
+        s32 sound = resident_sound_play_at(g_sound, 0x1D3, self->sound_emitter, 0, 0, 0x7F, 0);
+        set_effect_sound((Battle3C4E70Object2*)self->sounds, self->sound_count, sound_index, sound);
     }
 
     return 1;
@@ -5490,7 +5397,6 @@ void BattleClass170060::update()
             {
                 if (find_shot_hit((BattleClass15EDC0*)self, &roll_position, get_actor_side(self->unk174) & 0xFF, 20.0f) != 0)
                 {
-
                     s32 hp_damage;
                     s32 mp_damage;
 
@@ -5601,27 +5507,6 @@ void BattleClass170060::update()
     }
 }
 
-struct Battle3C58C0Object3
-{
-    u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
-    FieldVec4A unk60;
-    u8 unk70[0x60];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0x9C];
-    s32 unk174;
-    s32 unk178;
-    u8 unk17c[0x8];
-    Battle3C58C0Object2* unk184;
-    s32 unk188;
-    u8 unk18c[0x98];
-    s32 unk234;
-    s32 unk238;
-    u8 unk23c[0x4];
-    s32 unk240;
-};
-
 struct Battle3C58C0Object4
 {
     s32 unk00;
@@ -5652,15 +5537,15 @@ struct Battle3C58C0Object5
  * @param params Target, owner, start position and damage.
  * @return One if the effect was started.
  */
-s32 start_added_rolling_shot(Battle3C58C0Object3* self, Battle3C58C0Object4* params)
+s32 start_added_rolling_shot(BattleClass170060* self, Battle3C58C0Object4* params)
 {
     Battle3C58C0Object5 resources;
-    self->unk174 = params->unk04;
-    self->unk178 = params->unk00;
-    self->unk60 = params->unk08->unk00;
-    self->unk234 = params->unk0c;
-    self->unk238 = params->unk10;
-    self->unk240 = 0;
+    self->target = (void*)params->unk04;
+    self->unk338 = (void*)params->unk00;
+    self->position = params->unk08->unk00;
+    self->hp_damage = params->unk0c;
+    self->mp_damage = params->unk10;
+    self->spin_node = 0;
     set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
     if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x35), 0, 0) == 0)
@@ -5672,8 +5557,8 @@ s32 start_added_rolling_shot(Battle3C58C0Object3* self, Battle3C58C0Object4* par
 
     if (slot >= 0)
     {
-        self->unkd0 = 2;
-        self->unkd4 = slot;
+        self->unk290 = 2;
+        self->unk294 = slot;
     }
     else
     {
@@ -5681,21 +5566,21 @@ s32 start_added_rolling_shot(Battle3C58C0Object3* self, Battle3C58C0Object4* par
     }
 
     set_shot_direction((BattleClass15EDC0*)self, 1, 0);
-    self->unk184 = (Battle3C58C0Object2*)func_00100E10(8, 299, D_3EA490);
+    self->sounds = (void*)((Battle3C58C0Object2*)func_00100E10(8, 299, D_3EA490));
 
-    if (self->unk184 != 0)
+    if ((Battle3C58C0Object2*)self->sounds != 0)
     {
-        self->unk184->unk00[0] = -1;
-        self->unk184->unk00[1] = -1;
-        self->unk188 = 2;
+        ((Battle3C58C0Object2*)self->sounds)->unk00[0] = -1;
+        ((Battle3C58C0Object2*)self->sounds)->unk00[1] = -1;
+        self->sound_count = 2;
     }
 
-    s32 sound_index = find_free_sound(self->unk184, self->unk188);
+    s32 sound_index = find_free_sound((Battle3C58C0Object2*)self->sounds, self->sound_count);
 
     if (sound_index >= 0)
     {
-        s32 sound = resident_sound_play_at(g_sound, 0x18F, self->unk58, 0, 0, 0x7F, 0);
-        set_effect_sound(self->unk184, self->unk188, sound_index, sound);
+        s32 sound = resident_sound_play_at(g_sound, 0x18F, self->sound_emitter, 0, 0, 0x7F, 0);
+        set_effect_sound((Battle3C58C0Object2*)self->sounds, self->sound_count, sound_index, sound);
     }
 
     return 1;
@@ -5731,11 +5616,11 @@ u8 find_shot_hit(BattleClass15EDC0* self, void* point, u8 side, float distance)
 
             if (side == result && !battle_actor_is_down((BattleActor*)actor) && !is_out_of_battle((const BattleObjectB84*)actor))
             {
-                result = battle_point_near_actor((Battle3ACC50Object*)point, (Battle3ACC50Object2*)actor, distance);
+                result = battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, distance);
 
                 if (result != 0)
                 {
-                    get_near_side_of_actor(self, (Battle3C5BB0Object*)actor, (Battle3BFB60Object17*)self->unk220, (Battle3C5BB0Object3*)point);
+                    get_near_side_of_actor(self, (Battle3C5BB0Object*)actor, (Battle3BFB60Object17*)self->unk220, (FieldVec4A*)point);
                     self->hit_actor = (BattleActor*)actor;
                     return 1;
                 }
@@ -5745,11 +5630,6 @@ u8 find_shot_hit(BattleClass15EDC0* self, void* point, u8 side, float distance)
 
     return 0;
 }
-
-struct Battle3C5BB0Object3
-{
-    FieldVec4A unk00;
-};
 
 struct Battle3C5BB0Object
 {
@@ -5773,11 +5653,11 @@ struct Battle3C5BB0Object
  * @param output Place on the surface.
  * @param point The point.
  */
-void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, Battle3C5BB0Object3* point)
+void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60Object17* output, FieldVec4A* point)
 {
     FieldVec4A from;
     FieldVec4A surface_position;
-    from = point->unk00;
+    from = (*point);
     surface_position = actor->unk60;
     surface_position.y -= 0.5f * actor->get_unk698();
     float offset_x = from.x - surface_position.x;
@@ -5791,11 +5671,6 @@ void get_near_side_of_actor(void* self, Battle3C5BB0Object* actor, Battle3BFB60O
     output->unk0 = surface_position;
 }
 
-struct Battle3C5C50Object4
-{
-    FieldVec4A unk00;
-};
-
 struct Battle3C5C50Object5
 {
     FieldVec4A unk00;
@@ -5808,7 +5683,7 @@ struct Battle3C5C50Object5
  * @param position Position of the shot, or null for the effect's own.
  * @param direction Current direction, or null for the effect's own.
  */
-void turn_shot_toward_target(BattleClass15EDC0* self, float turn_speed, Battle3C5C50Object4* position, Battle3C5C50Object5* direction)
+void turn_shot_toward_target(BattleClass15EDC0* self, float turn_speed, FieldVec4A* position, Battle3C5C50Object5* direction)
 {
     FieldVec4A target_position;
     FieldVec4A start;
@@ -5831,7 +5706,7 @@ void turn_shot_toward_target(BattleClass15EDC0* self, float turn_speed, Battle3C
 
         if (position != 0)
         {
-            start = position->unk00;
+            start = (*position);
         }
         else
         {
@@ -5847,15 +5722,10 @@ void turn_shot_toward_target(BattleClass15EDC0* self, float turn_speed, Battle3C
             new_direction = self->direction;
         }
 
-        turn_direction_toward(&start, &target_position, (Battle3ADD30Object*)&new_direction, turn_speed * g_frame_ticks, 0);
+        turn_direction_toward(&start, &target_position, (FieldVec4A*)&new_direction, turn_speed * g_frame_ticks, 0);
         self->direction = new_direction;
     }
 }
-
-struct Battle3C5D60Object3
-{
-    FieldVec4A unk00;
-};
 
 /**
  * @brief Set the flight direction from where the target is.
@@ -5867,7 +5737,7 @@ struct Battle3C5D60Object3
  * @param mode Mode, 1 to 6. Others mean straight away from the target.
  * @param position Position of the shot, or null for the effect's own.
  */
-void set_shot_direction(BattleClass15EDC0* self, u32 mode, Battle3C5D60Object3* position)
+void set_shot_direction(BattleClass15EDC0* self, u32 mode, FieldVec4A* position)
 {
     FieldVec4A start;
     FieldVec4A target_position;
@@ -5875,7 +5745,7 @@ void set_shot_direction(BattleClass15EDC0* self, u32 mode, Battle3C5D60Object3* 
 
     if (position != 0)
     {
-        start = position->unk00;
+        start = (*position);
     }
     else
     {
@@ -6158,7 +6028,7 @@ void func_003C1730(Battle3C5F40Object5* self)
 
             if (sound_index >= 0)
             {
-                sound = resident_sound_play_at(g_sound, 0x1E7, (ResidentSoundEmitter*)model, 0, 0, 0x7F, 0);
+                sound = resident_sound_play_at(g_sound, 0x1E7, (LibTransform*)model, 0, 0, 0x7F, 0);
 
                 if (self->unk1c != 0)
                 {

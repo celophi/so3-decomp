@@ -128,7 +128,7 @@ void BattleHugeSpiderNet::update()
 
 class BattleActor;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -576,7 +576,7 @@ void shoot_huge_spider_net(BattleHugeSpiderActor* self, s32 plays_sound)
 
                     if (plays_sound != 0)
                     {
-                        resident_sound_play_at(g_sound, 530, (ResidentSoundEmitter*)node, 0, 0, 100, 0x1388);
+                        resident_sound_play_at(g_sound, 530, (LibTransform*)node, 0, 0, 100, 0x1388);
                     }
 
                     has_failed = 0;

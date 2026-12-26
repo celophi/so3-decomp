@@ -22,20 +22,15 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
 struct Obj27E060;
 
-struct Battle270480Object4;
-struct Battle32E520Object10;
-struct Battle32E520Target;
 struct Battle32F3B0Object2;
 struct Battle32F6D0Object5;
 struct Battle32F6D0Object6;
-struct Battle32F6D0Object7;
-struct Battle32F6D0Object8;
 struct Battle32F6D0Object9;
 struct Battle32FCC0Object2;
 class Battle32FCC0Object3;
@@ -85,18 +80,6 @@ struct Battle32E520Object2
     u16 unk02;
 };
 
-struct Battle32E520Object10
-{
-    u8 unk00[0x78];
-    Battle32E520Target* unk78[1];
-};
-
-struct Battle32E520Target
-{
-    u8 unk00[0xB84];
-    LibCharacterRecord* unkb84;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -116,15 +99,15 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
     s32 stored1;
     s32 i;
     LibCharacterRecord* record2;
-    Battle32E520Target** list;
+    BattleActor** list;
     s32 stored4;
     s32 voice_id;
-    Battle32E520Target* member;
+    BattleActor* member;
     LibCharacterRecord* record1;
-    Battle32E520Target** end;
+    BattleActor** end;
     s32 mp_amount;
     LibCharacterRecord* record4;
-    Battle32E520Target* target_list[11];
+    BattleActor* target_list[11];
     LibCharacterRecord* record3;
     void* effect_files;
     s32 sequencer_index;
@@ -157,8 +140,8 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
             sequencer_index = 30;
         }
 
-        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)effect_files, (Battle27BD10Object4*)self->unk60,
-                                                       (Battle27BD10Object5*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2f94, 0.0f);
+        self->unk2fa0 = (s32)create_enemy_model_effect((BattleEnemyActor*)self, (Battle27BD10Object3*)effect_files, (FieldVec4A*)self->unk60,
+                                                       (FieldVec4A*)self->unk90, self->unk50, (Battle27BD10Object6*)&self->unk2f94, 0.0f);
 
         if (battle_is_effect_loaded((Battle243D50Object*)(g_battle->app->effects), self->unk2f9c, self->unk2f94, self->unk2f98) == 0)
         {
@@ -186,16 +169,16 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
             total_drained = 0;
             BattleData_18* world = g_battle->app;
             s32 numbers = world->damage_numbers;
-            Battle32E520Object10* table = (Battle32E520Object10*)world->characters;
+            BattleCharacterManager* table = world->characters;
             target_count = 0;
             s32 side = (character_flags(self->unkb84) & 0x10) != 0;
             list = target_list;
 
             for (i = 0, end = list; i < 0xB; i++)
             {
-                member = table->unk78[i];
+                member = table->actors[i];
 
-                if (member != 0 && side == member->unkb84->stat_limit_type && !battle_actor_is_down((BattleActor*)member) &&
+                if (member != 0 && side == member->record->stat_limit_type && !battle_actor_is_down(member) &&
                     !is_out_of_battle((const BattleObjectB84*)member))
                 {
                     *end = member;
@@ -208,10 +191,10 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
             {
                 if (kind == 0)
                 {
-                    s32 old_hp = character_hp(list[j]->unkb84);
+                    s32 old_hp = character_hp(list[j]->record);
                     hp_amount = old_hp / 10;
                     old_hp -= hp_amount;
-                    record1 = list[j]->unkb84;
+                    record1 = list[j]->record;
                     total_drained += hp_amount;
 
                     if (record1->hp_checksum != (record1->checksum_salt ^ (record1->encoded_hp ^ (record1->encoded_base_hp + record1->encoded_max_hp))))
@@ -245,10 +228,10 @@ void drain_all_opponents(Battle32E520Object6* self, s32 kind)
                 }
                 else
                 {
-                    s32 old_mp = character_mp(list[j]->unkb84);
+                    s32 old_mp = character_mp(list[j]->record);
                     mp_amount = old_mp / 10;
                     old_mp -= mp_amount;
-                    record2 = list[j]->unkb84;
+                    record2 = list[j]->record;
                     total_drained += mp_amount;
 
                     if (record2->mp_checksum != (record2->checksum_salt ^ (record2->encoded_mp ^ (record2->encoded_base_mp + record2->encoded_max_mp))))
@@ -374,7 +357,7 @@ void BattleBelzeberActor::update_special_attack_1()
     {
     case 0:
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2660, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E2660, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         BattleEffect* effect = this->effect.get();
@@ -390,7 +373,7 @@ void BattleBelzeberActor::update_special_attack_1()
             }
         }
 
-        resident_sound_play_at(g_sound, 0x1EF, (ResidentSoundEmitter*)right_hand_joint, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)right_hand_joint, 0, 0, 0x7F, 0);
         action_step++;
         break;
     }
@@ -423,7 +406,7 @@ void BattleBelzeberActor::update_attack()
         }
 
         this->effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)effect_files, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)effect_files, &position, &rotation,
                                                      (s32)model, (Battle27BD10Object6*)&this->effect.slot, 0.0f);
 
         BattleEffect* effect = this->effect.get();
@@ -439,13 +422,13 @@ void BattleBelzeberActor::update_attack()
             }
         }
 
-        resident_sound_play_at(g_sound, 0x1EF, (ResidentSoundEmitter*)right_hand_joint, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)right_hand_joint, 0, 0, 0x7F, 0);
         action_step++;
         break;
     case 1:
         if (action == 6 && !(battle_get_part_frame(&part_set) < 62.0f))
         {
-            resident_sound_play_at(g_sound, 0x1EF, (ResidentSoundEmitter*)right_hand_joint, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)right_hand_joint, 0, 0, 0x7F, 0);
             action_step++;
         }
 

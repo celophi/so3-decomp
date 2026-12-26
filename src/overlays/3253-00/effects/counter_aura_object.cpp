@@ -15,7 +15,6 @@
 
 class Battle3BAA30Object;
 class BattleActor;
-struct Battle3ADD30Object;
 struct Battle3B9B70Object10;
 struct Battle3BA0D0Object4;
 struct Battle3BA0D0Object5;
@@ -26,7 +25,7 @@ struct Battle3C8A10Object6;
 struct Battle3C8B30Object4;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class Battle3B9B70Object7
 {
@@ -79,7 +78,7 @@ struct Battle3B9B70Object3
 struct Battle3B9B70Object10
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk5c;
+    LibTransform* unk5c;
     u8 unk60[0x4C0];
     float unk520;
 };
@@ -586,7 +585,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
         func_004EA000(&direction);
         vu0_load_direction_and_scale(&direction, hit_actor->unk520);
         vu0_end_move_along_xyz(&hit_position);
-        apply_item_hit((Battle295C00Object2*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
+        apply_item_hit((BattleActor*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
         trail = self->unk4c8;
 
         if (trail != 0 && trail->unk224 != 0)
@@ -617,7 +616,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
     else
     {
         actor_position = hit_actor->unk60;
-        apply_item_hit((Battle295C00Object2*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
+        apply_item_hit((BattleActor*)self->unk338, (BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
         burst_trail = self->unk4c8;
 
         if (burst_trail != 0 && burst_trail->unk224 != 0)
@@ -870,7 +869,7 @@ s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_
         burst_goal.z = direction_component(true);
         settings = (Battle3BA4A0Object2*)aura_settings->unk1a0;
         spread = 0.87266463f;
-        turn_direction_toward(&burst_origin, &burst_goal, (Battle3ADD30Object*)&self->unk2b0, spread, 0);
+        turn_direction_toward(&burst_origin, &burst_goal, (FieldVec4A*)&self->unk2b0, spread, 0);
         fades_color = 1;
         break;
     default:
@@ -881,7 +880,7 @@ s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_
         scatter_goal.z = direction_component(true);
         settings = (Battle3BA4A0Object2*)aura_settings->unk210;
         spread = 0.87266463f;
-        turn_direction_toward(&scatter_origin, &scatter_goal, (Battle3ADD30Object*)&self->unk2b0, spread, 0);
+        turn_direction_toward(&scatter_origin, &scatter_goal, (FieldVec4A*)&self->unk2b0, spread, 0);
         self->unk528 = 0;
         fades_color = 1;
         break;

@@ -29,7 +29,7 @@ extern s8 D_1B6494;
 struct Battle26A770Object
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x480];
     float unk4f0;
     u8 unk4f4[0x4];
@@ -82,7 +82,7 @@ void on_item_ball_hit_obstacle(Battle26A810Object* self)
     if (!(speed.x <= 200.0f) && self->unk4f4 < 0.0f)
     {
         s32 emitter = self->unk58;
-        resident_sound_play_at(g_sound, 0x21C, (ResidentSoundEmitter*)emitter, 0, 0, 0x7F, 0);
+        resident_sound_play_at(g_sound, 0x21C, (LibTransform*)emitter, 0, 0, 0x7F, 0);
         self->unk4f4 = 6.0f;
     }
 }
@@ -90,7 +90,7 @@ void on_item_ball_hit_obstacle(Battle26A810Object* self)
 struct Battle26A8C0Object
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x454];
     float unk4c4;
     u8 unk4c8[0x2C];
@@ -113,7 +113,7 @@ void on_item_ball_hit_ground(Battle26A8C0Object* self)
 struct Battle26A940Object
 {
     u8 unk00[0x5C];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     FieldVec4A unk60;
     u8 unk70[0x3E0];
     u8 unk460[0x20];
@@ -146,7 +146,7 @@ struct Battle26A940Object2
  */
 static inline void play_sound(s32 sound, s32 owner)
 {
-    play_emitter_sound((ResidentSoundEmitter*)owner, sound, 0x7F, 0);
+    play_emitter_sound((LibTransform*)owner, sound, 0x7F, 0);
 }
 
 /**
@@ -564,7 +564,6 @@ void bounce_off_other_ball(Battle26B270Object2* self, FieldVec4A* where)
 
     while (left > 0)
     {
-
         if (*entry != 0)
         {
             left--;
@@ -762,28 +761,6 @@ struct Battle26BD50Shape
     s8 unk61;
 };
 
-struct Battle26BD50Entry
-{
-    u8 unk00;
-    u8 unk01[0x7];
-    Battle26BD50Shape* unk08;
-    u8 unk0c[0x4];
-};
-
-struct Battle26BD50Counts
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
-struct Battle26BD50Shapes
-{
-    u8 unk00[0x18];
-    Battle26BD50Entry* unk18;
-    u8 unk1c[0x4];
-    Battle26BD50Counts* unk20;
-};
-
 class Battle26BD50Object
 {
 public:
@@ -844,7 +821,7 @@ public:
     virtual void func_slot74(FieldVec4B* value0);
 
     u8 unk04[0x4C];
-    Battle26BD50Shapes* unk50;
+    BattleScene* unk50;
     u8 unk54[0x8];
     Battle26BD50Listener* unk5c;
     FieldVec4A unk60;
@@ -913,17 +890,17 @@ static inline void stop(Battle26BD50Object* self, float time)
  * @brief Reset the state of all shapes.
  * @param shapes Shapes to change.
  */
-static inline void reset_shapes(Battle26BD50Shapes* shapes)
+static inline void reset_shapes(BattleScene* shapes)
 {
-    s32 count = shapes->unk20->unk04;
+    s32 count = shapes->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        Battle26BD50Entry* entry = &shapes->unk18[i];
+        LibManagedEntry* entry = &shapes->entries[i];
 
         if (entry->unk00 == 0)
         {
-            Battle26BD50Shape* shape = entry->unk08;
+            Battle26BD50Shape* shape = (Battle26BD50Shape*)entry->handle;
             shape->unk50 = 1;
             shape->unk61 = 0;
             shape->unk51 = 0;
@@ -1186,16 +1163,6 @@ struct Battle26C8D0Object2
     u8 unk49c;
 };
 
-class Battle26C8D0Object
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-};
-
 /** @brief Move an attack ball that lasts for a limited time, and let it blink before it disappears. */
 void BattleAttackBall::update()
 {
@@ -1278,7 +1245,7 @@ void BattleAttackBall::update()
 
                     if (self->unk498 <= 0.0f)
                     {
-                        ((Battle26C8D0Object*)self->unk290)->func_slot0C();
+                        ((BattleEffectOwner*)self->unk290)->release();
                     }
                 }
             }
@@ -1379,7 +1346,6 @@ static inline bool attach_effect(Battle26CB40Object2* self, void* object, s32 va
  */
 s32 set_up_attack_ball(Battle26CB40Object2* self, void* model, s32 motion, s32 shape, s32 extra)
 {
-
     if (self->unk490_bits.bit5 != 0)
     {
         return 0;

@@ -12,7 +12,7 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct Obj27E060;
@@ -306,7 +306,7 @@ void BattleTarantulaActor::update_skill_2()
 
             if (this->breath != 0)
             {
-                start_breath_sequencer((Battle3B6630Object*)this->breath, (void*)battle_get_indexed_entry(records, 0x17));
+                start_breath_sequencer(this->breath, (void*)battle_get_indexed_entry(records, 0x17));
             }
         }
 
@@ -361,7 +361,7 @@ void BattleTarantulaActor::update_skill_1()
                 angle += 0.3926991f;
             } while (i < 0x10);
 
-            resident_sound_play_at(g_sound, 530, (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3E88), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 530, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3E88), 0, 0, 90, 0x1B58);
         }
 
         break;
@@ -396,7 +396,7 @@ void BattleTarantulaActor::update_special_attack_1()
                 angle += 0.19634955f;
             } while (i < 0x20);
 
-            resident_sound_play_at(g_sound, 530, (ResidentSoundEmitter*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3E88), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 530, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3E88), 0, 0, 90, 0x1B58);
         }
 
         break;

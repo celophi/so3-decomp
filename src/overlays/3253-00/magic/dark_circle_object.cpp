@@ -12,12 +12,9 @@
 #include "overlays/3253-00/magic/item_effect_list.h"
 #include "overlays/3253-00/system/battle_setup.h"
 
-struct Battle391CC0Object;
 class BattleActor;
 
 struct Battle243E00Object2;
-struct Battle294F80Object3;
-class Battle294F80Object4;
 class Battle3915D0Object4;
 
 extern u8 D_3E9138[];
@@ -355,7 +352,7 @@ void create_dark_circle_soul(BattleDarkCircleEffect* self, Battle3915D0Object4* 
                 soul->unkd0 = 2;
                 soul->unkd4 = slot;
                 has_failed = 0;
-                self->souls[self->soul_count].soul = (Battle391CC0Object*)soul;
+                self->souls[self->soul_count].soul = (BattleGeneralFlightModel*)soul;
                 self->souls[self->soul_count].pool = 2;
                 self->souls[self->soul_count].slot = slot;
                 self->souls[self->soul_count].serial = battle_get_effect_serial((Battle243E00Object2*)effects, 2, slot);
@@ -410,7 +407,7 @@ void BattleDarkCircleEffect::update()
 
                 if (actor != 0 && target_side == ((BattleActor*)actor)->is_enemy && !battle_actor_is_down((BattleActor*)actor) &&
                     !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range(&center, (BattleActor*)actor, 1000.0f) &&
-                    (try_dark_circle_defeat((Battle294F80Object3*)actor, (Battle294F80Object4*)caster) & 0xFF) != 0)
+                    (try_dark_circle_defeat((BattleActor*)actor, (BattleActor*)caster) & 0xFF) != 0)
                 {
                     create_dark_circle_soul(this, (Battle3915D0Object4*)actor);
                     show_item_result(g_battle->app->item_effects, 0x164, (BattleActor*)actor, 0, 1, 0);

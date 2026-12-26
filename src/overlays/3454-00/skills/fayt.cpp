@@ -53,7 +53,7 @@ void record_fayt_damage_dealt(BattleFaytActor* self, void* target, s32 unused, s
         self->action_counter2++;
     }
 
-    record_failed_player_hit(self, (Battle286650Object*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_failed_player_hit(self, (BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 class Battle2B3AB0Object
@@ -835,21 +835,8 @@ u8 update_long_light_attack(Battle2B4BD0Object* self)
         float speed_x = ee_abs(self->unka0);
         float speed_z = ee_abs(self->unka8);
 
-        if (speed_x < 8.0f && speed_z < 8.0f)
+        if ((speed_x < 8.0f && speed_z < 8.0f && self->unk530 != 0) || self->unk531 != 0)
         {
-            if (self->unk530 == 0)
-            {
-                goto block_13;
-            }
-
-            goto block_15;
-        }
-
-    block_13:
-
-        if (self->unk531 != 0)
-        {
-        block_15:
             set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
             self->unk570++;
         }
@@ -1057,16 +1044,8 @@ void change_fayt_state(BattleFaytActor* self, u8 new_state, s32 previous_state)
     {
         u32 state = new_state & 0xFF;
 
-        if (state - 6 > 1 && state != 0x10)
+        if ((state == 6 || state == 7 || state == 0x10) || (self->cancel_buttons != 0 && state == 0xFF))
         {
-            if (self->cancel_buttons != 0 && state == 0xFF)
-            {
-                goto block_6;
-            }
-        }
-        else
-        {
-        block_6:
             u8 ability = self->ability;
 
             switch (ability)
@@ -1109,24 +1088,7 @@ void change_fayt_state(BattleFaytActor* self, u8 new_state, s32 previous_state)
 
     if ((previous_state & 0xFF) == 5)
     {
-        BattleGeneralAttack* effect = self->attack_effect.object;
-
-        if (effect != 0)
-        {
-            bool is_loaded = battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, self->attack_effect.pool, self->attack_effect.slot,
-                                                     self->attack_effect.serial);
-
-            if (is_loaded != 0)
-            {
-                effect->is_fading = 1;
-                effect->fade_rate = 0.035714287f;
-            }
-
-            self->attack_effect.object = 0;
-            self->attack_effect.pool = -1;
-            self->attack_effect.slot = -1;
-            self->attack_effect.serial = -1;
-        }
+        self->attack_effect.release(0.035714287f);
     }
 
     update_player_on_state_change((Battle276C80Actor*)self, new_state, previous_state);

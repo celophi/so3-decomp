@@ -361,14 +361,6 @@ public:
     u8 unk1072[0x2E];
 };
 
-struct Battle226F00Object5
-{
-    u8 unk00[0xCB];
-    s8 unkcb;
-    u8 unkcc[0x944];
-    s32 unk9ec;
-};
-
 struct Battle226F00Object
 {
     float unk00;
@@ -460,11 +452,11 @@ void BattleCampItemList::update_state()
     float offset_y;
     s32 choice;
     Battle226F00Object* origin;
-    Battle226F00Object5* hidden_tooltip;
-    Battle226F00Object5* tooltip;
+    BattleFactorTooltip* hidden_tooltip;
+    BattleFactorTooltip* tooltip;
     Battle226F00Object6* parent;
     bool is_done;
-    Battle226F00Object5* closed_tooltip;
+    BattleFactorTooltip* closed_tooltip;
     Battle226F00Object6* reopened_parent;
     Battle226F00Object7 cursor_point;
     Battle226F00Object8 factor_texts;
@@ -483,9 +475,9 @@ void BattleCampItemList::update_state()
     switch (self->unk1071)
     {
     case 1:
-        tooltip = (Battle226F00Object5*)self->unk440->factor_tooltip;
-        tooltip->unk9ec = 0;
-        tooltip->unkcb = 0;
+        tooltip = (BattleFactorTooltip*)self->unk440->factor_tooltip;
+        tooltip->position_z = 0.0f;
+        tooltip->visible = 0;
         self->unk17c = 1;
         parent = self->unk430;
 
@@ -554,14 +546,14 @@ void BattleCampItemList::update_state()
             {
                 get_item_factor_texts((Battle2241D0Object4*)self->unk440, (Battle2241D0Object*)&factor_texts, self->unk414 - 1);
                 const Point226F00* point = (const Point226F00*)&self->unk40;
-                show_factor_tooltip((BattleFactorTooltip*)(Battle226F00Object5*)self->unk440->factor_tooltip, &factor_texts, 28.0f + point->x,
+                show_factor_tooltip((BattleFactorTooltip*)(BattleFactorTooltip*)self->unk440->factor_tooltip, &factor_texts, 28.0f + point->x,
                                     45.0f + (point->y + self->unk41e * 0x1B), 4.0f);
             }
             else
             {
-                hidden_tooltip = (Battle226F00Object5*)self->unk440->factor_tooltip;
-                hidden_tooltip->unk9ec = 0;
-                hidden_tooltip->unkcb = 0;
+                hidden_tooltip = (BattleFactorTooltip*)self->unk440->factor_tooltip;
+                hidden_tooltip->position_z = 0.0f;
+                hidden_tooltip->visible = 0;
             }
         }
 
@@ -575,9 +567,9 @@ void BattleCampItemList::update_state()
         self->unk3a9 = 0;
         self->unk275 = 0;
         self->unkfdd = 0;
-        closed_tooltip = (Battle226F00Object5*)self->unk440->factor_tooltip;
-        closed_tooltip->unk9ec = 0;
-        closed_tooltip->unkcb = 0;
+        closed_tooltip = (BattleFactorTooltip*)self->unk440->factor_tooltip;
+        closed_tooltip->position_z = 0.0f;
+        closed_tooltip->visible = 0;
         self->unk17c = 5;
 
         if (self->unk430 != 0 && self->unk43d != 0)

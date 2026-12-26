@@ -48,7 +48,6 @@ void hit_actor_with_last_ditch(Battle2BF390Object* self, void* origin, Battle2BF
 }
 
 class Battle2B2050Object;
-struct Battle2BF720Object2;
 class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
@@ -56,7 +55,6 @@ class LibTransform;
 struct BattlePartSet;
 class BattlePlayerActor;
 
-struct Battle2BF560Object;
 class Battle2BF720Object3;
 
 float func_004CCBE0(void* object0, void* object1);
@@ -135,16 +133,10 @@ s32 load_last_ditch(BattleLastDitchEffect* self, void* model_data, s32 animation
 
 struct Battle2BF560Object3 : public BattlePlayerActor
 {
-    Battle2BF560Object* unk2ec0;
+    BattleLastDitchEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
-};
-
-struct Battle2BF560Object
-{
-    u8 unk00[0x610];
-    s32 unk610;
 };
 
 /**
@@ -157,7 +149,7 @@ u8 is_last_ditch_target_held(Battle2BF560Object3* self, u8 uses_body)
 {
     FieldVec4A position;
     FieldVec4A forward;
-    Battle2BF560Object* effect = self->unk2ec0;
+    BattleLastDitchEffect* effect = self->unk2ec0;
 
     if (effect != 0)
     {
@@ -165,7 +157,7 @@ u8 is_last_ditch_target_held(Battle2BF560Object3* self, u8 uses_body)
 
         if (is_loaded)
         {
-            void* hit_actor = (void*)effect->unk610;
+            void* hit_actor = (void*)(s32)effect->hit_actor;
 
             if (is_actor_invincible((BattleActor*)hit_actor) != 0 || battle_actor_is_down((BattleActor*)hit_actor) ||
                 is_out_of_battle((const BattleObjectB84*)hit_actor))
@@ -200,7 +192,7 @@ u8 is_last_ditch_target_held(Battle2BF560Object3* self, u8 uses_body)
             }
 
             vu0_move_along_xyz(&position, &position, &forward, 35.0f);
-            return battle_point_near_actor((Battle3ACC50Object*)&position, (Battle3ACC50Object2*)hit_actor, 45.0f);
+            return battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)hit_actor, 45.0f);
         }
 
         self->unk2ec0 = 0;
@@ -216,7 +208,7 @@ struct Battle2BF720Object8
 
 struct Battle2BF720Object9
 {
-    Battle2BF720Object2* unk00;
+    BattleEffect* unk00;
     s16 unk04;
     s16 unk06;
     s32 unk08;
@@ -354,14 +346,6 @@ public:
     Battle2BF720Object9 unk2ef8[1];
 };
 
-struct Battle2BF720Object2
-{
-    u8 unk00[0x360];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
 class Battle2BF720Object3
 {
 public:
@@ -489,7 +473,7 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
 
         for (s32 i = 0; i < 10; i++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[i].unk00;
+            BattleEffect* old_effect = self->unk2ef8[i].unk00;
 
             if (old_effect != 0)
             {
@@ -498,8 +482,8 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[i].unk00 = 0;
@@ -543,7 +527,6 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
 
             if (copy != 0)
             {
-
                 if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)record, (s32)0),
                                         battle_get_indexed_entry((BattleIndexedData*)record, (s32)2), copy, 1) &
                     0xFF)
@@ -643,14 +626,12 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                     self->unkbb8 = (int)battle_start_sequencer(self, (void*)battle_get_indexed_entry((BattleIndexedData*)effect_data, (s32)8));
                     return;
                 }
-
-                goto block_37;
             }
-
-            self->unk2ec0 = 0;
+            else
+            {
+                self->unk2ec0 = 0;
+            }
         }
-
-    block_37:
 
         if (is_motion_held((BattlePartSet*)self->unk1f0))
         {
@@ -721,14 +702,12 @@ void update_last_ditch_skill(Battle2BF720Object5* self)
                     self->unk570 = 4;
                     return;
                 }
-
-                goto block_57;
             }
-
-            self->unk2ec0 = 0;
+            else
+            {
+                self->unk2ec0 = 0;
+            }
         }
-
-    block_57:
 
         if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < 126.0f)
         {

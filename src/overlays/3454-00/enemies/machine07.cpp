@@ -227,7 +227,7 @@ void func_0034A1A0(void* machine, void* position, float radius)
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (Battle3ACC50Object2*)actor, radius))
+                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->unk60;
                     float height = actor->unk698;
@@ -384,12 +384,6 @@ struct Battle34A3D0Object2 : public Battle34A3D0Object2Base, public Battle34A3D0
 {
 };
 
-struct Battle34A3D0Object6
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
-};
-
 class Battle34A3D0Object7
 {
 public:
@@ -525,14 +519,14 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
             own_position = self->unk60;
             own_position.y = 0.0f;
             BattleState* world = g_battle;
-            Battle34A3D0Object6* characters = (Battle34A3D0Object6*)world->app->characters;
+            BattleCharacterManager* characters = world->app->characters;
             s32 lowest_roll = 0x3E8;
             s32 own_side = battle_get_side((BattleActor*)self, self) & 0xFF;
             s32 i = 0;
 
             while (i < 0xB)
             {
-                BattleActor* actor = characters->unk78[i];
+                BattleActor* actor = characters->actors[i];
 
                 if (actor != 0 && (own_side & 0xFF) != (battle_get_side(actor, self) & 0xFF) && !battle_actor_is_down(actor) &&
                     !is_out_of_battle((const BattleObjectB84*)actor))
@@ -565,7 +559,7 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
         homing.y = -0.0006981317f;
         homing.z = 0.0f;
         homing.w = 0.0f;
-        set_flight_homing((Battle3C9A30Object*)&missile->unk480, 2, (Battle3C9A30Object2*)&homing, 90.0f);
+        set_flight_homing((Battle3C9A30Object*)&missile->unk480, 2, &homing, 90.0f);
         void* records = self->unkcc0;
         missile->unk478 = 1;
         missile->unk80 = start;
@@ -722,7 +716,7 @@ void update_machine07_missile_salvos(Battle34AAB0Object4* self)
 
                 if (i == (used_count & 0xFF))
                 {
-                    resident_sound_play_at(g_sound, 0x20B, (ResidentSoundEmitter*)self->unk214[joint], 0, 0, 0x7F, 0);
+                    resident_sound_play_at(g_sound, 0x20B, (LibTransform*)self->unk214[joint], 0, 0, 0x7F, 0);
                     next_used->unk00 = salvo->unk01;
                     next_used++;
                     used_count = (used_count + 1) & 0xFF;
@@ -742,7 +736,7 @@ void update_machine07_missile_salvos(Battle34AAB0Object4* self)
 struct Battle34AC70Object7
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     u8 unk60[48];
     u8 unk90[1233];
@@ -1282,7 +1276,7 @@ void BattleMachine07Actor::update_attack()
                     }
 
                     get_slot(self, i)->unk0c = effect;
-                    self->unk2ff8[i] = resident_sound_play_at(g_sound, 0x1AA, (ResidentSoundEmitter*)bone, 0, 0, 30, 0);
+                    self->unk2ff8[i] = resident_sound_play_at(g_sound, 0x1AA, (LibTransform*)bone, 0, 0, 30, 0);
                 }
 
                 func_0013A678(self->unk3034, 0, 0x2C);

@@ -16,7 +16,6 @@ struct Battle3968D0Actors;
 struct Battle3968D0Object;
 class Battle397480Object;
 struct Battle3980B0Object;
-class Battle398170Object2;
 struct Battle398260Object3;
 struct Battle398260Object4;
 struct Battle398340Object4;
@@ -1478,7 +1477,7 @@ void advance_shock_wave(Battle3968D0Object* self)
                         }
                         else
                         {
-                            apply_item_hit((Battle295C00Object2*)hit_data->unk00, (BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk14,
+                            apply_item_hit((BattleActor*)hit_data->unk00, (BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk14,
                                            &position, &hits[nearest_hit]);
                         }
                     }

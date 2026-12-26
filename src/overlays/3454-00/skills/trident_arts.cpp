@@ -20,8 +20,6 @@ struct BattlePartSet;
 class BattlePlayerActor;
 struct IndexedRecordTableOwnertext_003C1A40;
 
-struct Battle2D4860Object2;
-
 extern Battle2D0EB0Object6 D_3E0400[];
 
 /**
@@ -174,7 +172,7 @@ public:
     u8 unkce0[0xC4];
     Battle2D4860Object7 unkda4[1059];
     u8 unk2ebc[0x4];
-    Battle2D4860Object2* unk2ec0;
+    BattleEffect* unk2ec0;
     s16 unk2ec4;
     s16 unk2ec6;
     s32 unk2ec8;
@@ -199,20 +197,6 @@ struct Battle2D4860Object6
     s16 unk38;
     s16 unk3a;
     s32 unk3c;
-};
-
-struct Battle2D4860Object2
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0x3C];
-    FieldVec4A unk90;
-    u8 unka0[0x29C];
-    s32 unk33c;
-    u8 unk340[0x54];
-    float unk394;
-    u8 unk398[0x12];
-    s8 unk3aa;
 };
 
 /**
@@ -259,13 +243,13 @@ void update_trident_arts_skill(Battle2D4860Object5* self)
         settings.unk2c = 2;
         settings.unk30 = self->unkcdf;
         settings.unk34 = 15.0f;
-        Battle2D4860Object2* attack = (Battle2D4860Object2*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
+        BattleEffect* attack = (BattleEffect*)create_attack_from_settings((Battle3AC5F0Object5*)&settings);
 
         if (attack != 0)
         {
-            attack->unk394 = from_sixteenths(self->func_slotC8());
-            attack->unk3aa = 1;
-            attack->unk33c = func_00473390(attack->unk50, D_3E05E8);
+            attack->power_rate = from_sixteenths(self->func_slotC8());
+            attack->shape_follows_node = 1;
+            attack->shape_node = (void*)func_00473390(attack->model, D_3E05E8);
             s32 first_window = add_attack_window((Battle3C8390Object2*)attack, 4, 14.0f, 22.0f);
             s32 second_window = add_attack_window((Battle3C8390Object2*)attack, 4, 50.0f, 59.0f);
             s32 third_window = add_attack_window((Battle3C8390Object2*)attack, 4, 83.0f, 96.0f);
@@ -302,11 +286,11 @@ void update_trident_arts_skill(Battle2D4860Object5* self)
 
         if (!(frame < follow_entry->unk08))
         {
-            Battle2D4860Object2* current_attack = self->unk2ec0;
+            BattleEffect* current_attack = self->unk2ec0;
 
             if (current_attack != 0)
             {
-                current_attack->unk90 = self->unk90;
+                current_attack->rotation = self->unk90;
             }
 
             self->unk570++;

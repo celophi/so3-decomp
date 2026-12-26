@@ -44,7 +44,7 @@ void create_biochimera_shot_explosion(BattleMudmanActor* self, void* position, s
         {
             BattleActionData* action_data = self->action_data[self->action];
             BattleActionTiming* timing = &action_data->timings[1];
-            set_attack_windows_enabled((Battle3C8350Object*)attack, 0);
+            set_attack_windows_enabled(attack, 0);
             attack->window_count = 0;
             add_attack_window((Battle3C8390Object2*)attack, 4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
             set_attack_window_sound((IndexedRecordTableOwnertext_003C1A40*)attack, 0, action_data->unk54);
@@ -278,7 +278,7 @@ void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_t
             u8 part = self->unk561;
             flight->unk198 = 1;
             flight->unk19c = part;
-            set_flight_homing((Battle3C9A30Object*)&flight->unk220, 2, (Battle3C9A30Object2*)homing_settings, homing_time);
+            set_flight_homing((Battle3C9A30Object*)&flight->unk220, 2, (FieldVec4A*)homing_settings, homing_time);
             flight->unk2b5 = 1;
             flight->unkd8 = 1;
             flight->unkdc = 0x44BB8000;
@@ -306,7 +306,7 @@ void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_t
                     u8 owner_part = self->unk561;
                     flight->unk2d0 = self;
                     flight->unk2d4 = owner_part;
-                    resident_sound_play_at(g_sound, 0x1D9, (ResidentSoundEmitter*)joint, 0, 0, 100, 0);
+                    resident_sound_play_at(g_sound, 0x1D9, (LibTransform*)joint, 0, 0, 100, 0);
                     has_failed = 0;
                 }
             }
@@ -343,7 +343,7 @@ struct Battle3169E0Object2
     u8 unk571[0x687];
     s32 unkbf8[50];
     u8 unkcc0[8916];
-    Battle3B6630Object* unk2f94;
+    BattleBreathObject* unk2f94;
 };
 
 struct Battle3169E0Object
@@ -395,7 +395,7 @@ void start_biochimera_breath(Battle3169E0Object2* self, Battle3169E0Object3* bre
         breath_settings.unk124 = self;
         breath_settings.unk128 = 1;
         breath_settings.unk12c = self->unk561;
-        self->unk2f94 = (Battle3B6630Object*)battle_create_breath(self, &breath_settings, joint, 1, 1, breath_length);
+        self->unk2f94 = battle_create_breath(self, &breath_settings, joint, 1, 1, breath_length);
 
         if (self->unk2f94 != 0)
         {
@@ -448,7 +448,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle316B20Object7* unk50;
+    BattleScene* unk50;
     u8 unk54[0xC];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -507,22 +507,6 @@ struct Battle316B20Object3
     s32 unk08;
 };
 
-struct Battle316B20Object7
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
-struct Battle316B20Object4
-{
-    FieldVec4A unk00;
-};
-
-struct Battle316B20Object5
-{
-    FieldVec4A unk00;
-};
-
 struct Battle316B20Object6
 {
     s32 unk00;
@@ -543,7 +527,7 @@ struct Battle316B20Object6
  * @return The effect, or null when it could not be created.
  * TODO: My guess is that a time of zero means until the animation ends and a negative one means no limit.
  */
-void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3* entries, Battle316B20Object4* position, Battle316B20Object5* rotation,
+void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3* entries, FieldVec4A* position, FieldVec4A* rotation,
                                s32 model, Battle316B20Object6* ref, float duration)
 {
     s32 serial;
@@ -582,7 +566,7 @@ void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3*
         else
         {
             pool = 4;
-            effect->unk50->unk7c = model;
+            effect->unk50->linked = (LibEntryManager*)model;
         }
 
         if (duration < 0.0f)
@@ -609,12 +593,12 @@ void* create_biochimera_effect(BattleBioChimeraActor* self, Battle316B20Object3*
 
         if (position != 0)
         {
-            effect->unk60 = position->unk00;
+            effect->unk60 = (*position);
         }
 
         if (rotation != 0)
         {
-            effect->unk90 = rotation->unk00;
+            effect->unk90 = (*rotation);
         }
 
         animation_index = entries->unk04;
@@ -669,7 +653,7 @@ void BattleBioChimeraActor::update_pushed()
     switch (action_step)
     {
     case 0:
-        create_biochimera_effect(this, (Battle316B20Object3*)D_3E31B0, (Battle316B20Object4*)&position, (Battle316B20Object5*)&rotation, 0, 0, 0.0f);
+        create_biochimera_effect(this, (Battle316B20Object3*)D_3E31B0, &position, &rotation, 0, 0, 0.0f);
         action_step++;
         break;
     }
@@ -690,7 +674,7 @@ void BattleBioChimeraActor::update_skill_4()
     case 0:
         set_motion(0xE8, 0.0f, 0, 0);
         skill_effect.object =
-            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E31A0, (Battle27BD10Object4*)&position, (Battle27BD10Object5*)&rotation,
+            (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E31A0, (FieldVec4A*)&position, (FieldVec4A*)&rotation,
                                                      (s32)model, (Battle27BD10Object6*)&skill_effect.slot, 0.0f);
         action_step++;
         break;
@@ -775,7 +759,7 @@ void BattleBioChimeraActor::update_skill_3()
 struct Battle317090Object2
 {
     u8 unk00[0x58];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x234];
     u8 unk290[180];
     Battle317090Object3* unk344;
@@ -854,18 +838,10 @@ void BattleBioChimeraActor::update_skill_2()
             for (s32 i = 0; i < 4; i++)
             {
                 vortices[i].object = (BattleEffect*)battle_enemy_create_flight((Battle27B490Object5*)this, (Battle27B490Object6*)D_3E3140, 2000.0f,
-                                                                               (Battle27B490Object7*)&position, (Battle27B490Object8*)&rotation,
+                                                                               &position, &rotation,
                                                                                (const FieldVec4A*)D_3E3160, (Battle27B490Object9*)&vortices[i]);
 
-                if (battle_is_effect_loaded((Battle243D50Object*)g_battle->app->effects, vortices[i].pool, vortices[i].slot, vortices[i].serial) == 0)
-                {
-                    vortices[i].slot = -1;
-                    vortices[i].serial = -1;
-                    vortices[i].pool = -1;
-                    vortices[i].object = 0;
-                }
-
-                Battle317090Object2* vortex = (Battle317090Object2*)vortices[i].object;
+                Battle317090Object2* vortex = (Battle317090Object2*)vortices[i].get();
 
                 if (is_other_object(vortex, 0) != 0)
                 {

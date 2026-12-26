@@ -26,8 +26,6 @@ struct BattlePartSet;
 struct IndexedRecordTableOwnertext_003C1A40;
 
 struct Battle33FF70Object8;
-struct Battle33FF70Object9;
-
 extern u8 D_3DE010[];
 extern s32 D_3DE014[];
 extern u8 D_3E5B10[];
@@ -191,11 +189,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle33FF70Object9
-{
-    FieldVec4A unk00;
-};
-
 struct Battle33FF70Object4
 {
     s32 unk00;
@@ -299,7 +292,7 @@ float func_004E8EE0(void* object0, const void* object1);
  * @param width Width of the seed.
  * TODO: My guess is that the lobbed object is a seed.
  */
-void lob_grape_vine_seed(Battle33FF70Object8* self, Battle33FF70Object9* position, void* angles, float width)
+void lob_grape_vine_seed(Battle33FF70Object8* self, FieldVec4A* position, void* angles, float width)
 {
     bool has_failed;
     const Battle33FF70Object4* names;
@@ -337,7 +330,7 @@ void lob_grape_vine_seed(Battle33FF70Object8* self, Battle33FF70Object9* positio
         seed_scale.z = width;
         seed_scale.w = 1.0f;
         seed->unk240 = seed_scale;
-        seed->unk80 = position->unk00;
+        seed->unk80 = (*position);
         func_004E8EE0(&rotation, angles);
         effect_records = self->unkcc0;
         seed->unkb0 = rotation;
@@ -347,11 +340,9 @@ void lob_grape_vine_seed(Battle33FF70Object8* self, Battle33FF70Object9* positio
 
         if (shape_data != 0)
         {
-
             if (((Battle33FF70Object5*)&seed->unk20)->func_slot50(battle_get_indexed_entry((BattleIndexedData*)effect_records, names->unk00), shape_data, 1) &
                 0xFF)
             {
-
                 s32 seed_effect = (s32)seed;
 
                 if (seed != 0)
@@ -501,8 +492,8 @@ void BattleGrapeVineActor::update_skill_3()
     {
     case 0:
         D_3DE014[0] = 0x1C;
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, (Battle27BD10Object4*)&position,
-                                                                 (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     case 1:
@@ -626,7 +617,7 @@ void BattleGrapeVineActor::update_skill_2()
 
             do
             {
-                lob_grape_vine_seed((Battle33FF70Object8*)this, (Battle33FF70Object9*)&joint_position, &launch_angles, 10.0f);
+                lob_grape_vine_seed((Battle33FF70Object8*)this, (FieldVec4A*)&joint_position, &launch_angles, 10.0f);
                 float next_angle = *angle;
                 next_angle += 0.7853982f;
 
@@ -785,7 +776,7 @@ void BattleGrapeVineActor::update_skill_1()
             joint_position2.y = atan2f(opponent_position->x - joint_position.x, opponent_position->z - joint_position.z);
             joint_position2.z = 0.0f;
             joint_position2.w = 0.0f;
-            lob_grape_vine_seed((Battle33FF70Object8*)this, (Battle33FF70Object9*)&joint_position, &joint_position2, 20.0f);
+            lob_grape_vine_seed((Battle33FF70Object8*)this, (FieldVec4A*)&joint_position, &joint_position2, 20.0f);
             resident_sound_play_at(g_sound, 472, sound_emitter, 0, 0, 0x7F, 0);
         }
 
@@ -807,8 +798,8 @@ void BattleGrapeVineActor::update_special_attack_1()
     {
     case 0:
         ((s32*)D_3DE014)[0] = 0x1B;
-        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, (Battle27BD10Object4*)&position,
-                                                                 (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+        effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, (FieldVec4A*)&position,
+                                                                 (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
         action_step++;
         break;
     }
@@ -832,8 +823,8 @@ void BattleGrapeVineActor::update_attack()
         {
         case 0:
             ((s32*)D_3DE014)[0] = 0x1A;
-            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, (Battle27BD10Object4*)&position,
-                                                                     (Battle27BD10Object5*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+            effect.object = (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3DE010, (FieldVec4A*)&position,
+                                                                     (FieldVec4A*)&rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         }

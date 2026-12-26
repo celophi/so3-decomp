@@ -821,11 +821,6 @@ void set_range_display_radius(Battle39EFE0Object3* self, float radius)
     }
 }
 
-struct Battle39F140Object4
-{
-    FieldVec4A unk00;
-};
-
 struct Battle39F140Object3
 {
     u8 unk00[0x30];
@@ -891,18 +886,18 @@ public:
  * @param self Range display to move.
  * @param position New position.
  */
-void move_range_display(Battle39F140Object3* self, Battle39F140Object4* position)
+void move_range_display(Battle39F140Object3* self, FieldVec4A* position)
 {
     FieldVec4A ground_position;
     FieldVec4A old_position;
     FieldVec4A distance_result;
-    ground_position = position->unk00;
+    ground_position = (*position);
     ground_position.y = 0.0f;
     old_position = self->unk30;
     old_position.y = 0.0f;
     vu0_distance_xyz(&old_position, &distance_result, &ground_position);
     float distance = distance_result.x;
-    self->unk30 = position->unk00;
+    self->unk30 = (*position);
 
     if (!(distance < 12.0f))
     {

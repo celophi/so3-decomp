@@ -16,8 +16,6 @@ class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
 
-struct Battle385070Object4;
-
 class Battle385070Object
 {
 public:
@@ -83,33 +81,6 @@ public:
     u8 unk459[0x7];
     s32 unk460;
     s32 unk464;
-};
-
-struct Battle385070Object4Bitsd6
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle385070Object4
-{
-    u8 unk00[0x48];
-    BattleSequencer* unk48;
-    u8 unk4c[0x8];
-    BattleActor* unk54;
-    s32 unk58;
-    u8 unk5c[0x7A];
-    union
-    {
-        u8 unkd6;
-        Battle385070Object4Bitsd6 unkd6_bits;
-    };
-    u8 unkd7[0x1];
-    u8 unkd8[8];
-    Battle385070Object* unke0;
-    s16 unke4;
-    s16 unke6;
 };
 
 /**
@@ -213,71 +184,6 @@ struct Battle3852B0Object6
     BattleMagicScriptEffect unke0[3];
 };
 
-class Battle3852B0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[91];
-    s8 unkeb;
-    u8 unkec[0x1BC];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    u8 unk338[0x59];
-    u8 unk39d;
-    u8 unk39e[0x4];
-    s8 unk3a2;
-    u8 unk3a3[0xD5];
-    s8 unk478;
-    s8 unk479;
-    s8 unk47a;
-    u8 unk46f_old[0x11];
-};
-
 /**
  * @brief Run the spell Press: drop the weight, send three bunnies away from where it landed and end when they are gone.
  * @param self Spell script.
@@ -296,18 +202,18 @@ void update_press_spell(Battle3852B0Object6* self)
         case 1:
         {
             BattleMagicScriptEffect* slot = &self->unke0[0];
-            Battle3852B0Object4* first = (Battle3852B0Object4*)slot->effect;
+            BattleEffect* first = (BattleEffect*)slot->effect;
 
             if (first != 0)
             {
-                if (first->unk39d != 0)
+                if (first->is_finished != 0)
                 {
                     release_slot(slot);
 
                     if (g_battle->status->phase <= 5)
                     {
                         self->unk14 = 2;
-                        FieldVec4A position = first->unk60;
+                        FieldVec4A position = first->position;
                         position.y -= 50.0f;
                         float heading = battle_random_below(3.1415927f);
 
@@ -386,7 +292,7 @@ void update_press_spell(Battle3852B0Object6* self)
 
                 if (self->unke0[index].effect != 0)
                 {
-                    if (((Battle3852B0Object4*)self->unke0[index].effect)->unk39d != 0)
+                    if (((BattleEffect*)self->unke0[index].effect)->is_finished != 0)
                     {
                         release_slot(slot);
                     }

@@ -4,7 +4,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
-struct Battle1F2D40Object7;
 class Battle1F2D40Object9;
 struct Battle1F30E0Object4;
 struct Battle1F30E0Object5;
@@ -59,20 +58,8 @@ struct Battle1F2D40Object11
 {
     u8 unk00[0x24];
     LibWidget* unk24[2];
-    Battle1F2D40Object7* unk2c[2];
+    LibTextWidget* unk2c[2];
     Battle1F2D40Object9* unk34;
-};
-
-struct Battle1F2D40Object7
-{
-    s32 unk00;
-    u8 unk04[0x34];
-    s8 unk38;
-    u8 unk39[0x3];
-    s8 unk3c;
-    u8 unk3d[0x4B];
-    s32 unk88;
-    u8 unk8c[0x88];
 };
 
 struct Battle1F2D40Object8
@@ -118,7 +105,7 @@ s32 func_0024FFF0(void* object0);
  */
 void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slot)
 {
-    Battle1F2D40Object7* text;
+    LibTextWidget* text;
     LibWidget* panel;
     Battle1F2D40Object12 fade_settings;
     float panel_x = D_3DC1D0[error_kind].unk00;
@@ -137,14 +124,14 @@ void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slo
             self->unk24[slot_index] = panel;
         }
 
-        text = (Battle1F2D40Object7*)new (0) LibTextWidget;
+        text = (LibTextWidget*)new (0) LibTextWidget;
 
         if (text != 0)
         {
             ((LibTextWidget*)text)
                 ->init_resource_rectangle(-512.0f, 13.0f + panel_y, 0.0f, 0.0f, g_battle->status->system_messages, D_3DC1D8[error_kind].unk00, 0);
-            text->unk88 = 0x3FA66666;
-            text->unk3c = 1;
+            text->unk88 = 1.3f;
+            text->needs_redraw = 1;
             func_004C6190(front_layer, text);
             self->unk2c[slot_index] = text;
         }

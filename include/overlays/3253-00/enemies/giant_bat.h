@@ -8,7 +8,7 @@
 
 struct Battle340FF0Object5;
 struct Battle340FF0Object6;
-struct Battle340FF0Object7;
+class FieldVec4A;
 struct Battle340FF0Object8;
 struct Battle3414C0Object4;
 
@@ -67,7 +67,7 @@ public:
  * @param direction Direction of the wave.
  * @param duration Life time in ticks.
  */
-void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, Battle340FF0Object7* position, Battle340FF0Object8* direction,
+void shoot_giant_bat_sound_wave(Battle340FF0Object5* self, Battle340FF0Object6* files, FieldVec4A* position, Battle340FF0Object8* direction,
                                 float duration);
 
 /**

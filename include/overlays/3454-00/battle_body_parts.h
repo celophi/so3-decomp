@@ -7,7 +7,6 @@
 class Battle29FD90Object2;
 class Battle343750Object3;
 class LibTransform;
-struct ResidentSoundEmitter;
 
 /** One 0x220-byte part of a battle effect's body. */
 class BattleBodyPart
@@ -181,13 +180,13 @@ public:
     s32 weapon_joint3;
     u8 unk24c[0x18];
     void* control_joint2;
-    ResidentSoundEmitter* control_joint3;
+    LibTransform* control_joint3;
     LibTransform* control_joint4;
     void* control_joint5;
     void* head_joint;
     Battle29FD90Object2* neck_joint;
     u8 unk27c[0x10];
-    ResidentSoundEmitter* body_joint;
+    LibTransform* body_joint;
 };
 
 #endif

@@ -372,10 +372,7 @@ void stop_adray_emotion_torrent(BattleAdrayActor* self)
                     effect->fade_rate = 0.1f;
                 }
 
-                self->emotion_torrent_effect.object = 0;
-                self->emotion_torrent_effect.pool = -1;
-                self->emotion_torrent_effect.slot = -1;
-                self->emotion_torrent_effect.serial = -1;
+                self->emotion_torrent_effect.clear();
             }
         }
 
@@ -395,10 +392,7 @@ void stop_adray_emotion_torrent(BattleAdrayActor* self)
                     element_effect->unk36f = 100;
                 }
 
-                self->element_effect.object = 0;
-                self->element_effect.pool = -1;
-                self->element_effect.slot = -1;
-                self->element_effect.serial = -1;
+                self->element_effect.clear();
             }
         }
     }

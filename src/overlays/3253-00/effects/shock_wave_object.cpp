@@ -7,7 +7,6 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/effects/effect_global.h"
 
-class Battle295C00Object2;
 class Battle397480Object;
 class Battle39B180Object2;
 class BattleActor;
@@ -1444,7 +1443,7 @@ void advance_shock_wave(Battle3968D0Object* self)
                         }
                         else
                         {
-                            apply_item_hit((Battle295C00Object2*)hit_data->unk00, (BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk10,
+                            apply_item_hit((BattleActor*)hit_data->unk00, (BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk10,
                                            &position, &hits[nearest_hit]);
                         }
                     }

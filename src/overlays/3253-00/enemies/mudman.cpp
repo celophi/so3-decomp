@@ -178,7 +178,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattleIndexedDataBlock;
@@ -189,12 +189,9 @@ struct Obj27E060;
 struct Battle27B490Object9;
 struct Battle27B870Object5;
 struct Battle27B870Object6;
-struct Battle27B870Object7;
-struct Battle27B870Object8;
 struct Battle27B870Object9;
 class Battle3146E0Object2;
 class Battle314CB0Object2;
-struct Battle3150A0Object;
 class Battle3150A0Object5;
 class Battle3150A0Object6;
 class Battle315370Object;
@@ -208,13 +205,10 @@ class Battle315DD0Object2;
 struct Battle315DD0Object5;
 struct Battle316140Object4;
 class Battle316560Object4;
-struct Battle316B20Object7;
 struct Battle317090Object2;
 struct Battle317090Object3;
 struct Battle3A4380Object;
 struct Battle3B5CC0Object7;
-struct Battle3B6630Object;
-
 extern u8 D_15DAA0[];
 extern s32 D_1B6690;
 extern s32 D_3E6BF0[];
@@ -244,7 +238,7 @@ struct Battle3146E0Object5
     u8 unk90[352];
     u8 unk1f0[36];
     Battle3146E0Object2* unk214[30];
-    ResidentSoundEmitter* unk28c;
+    LibTransform* unk28c;
     u8 unk290[0x2DA];
     u8 unk561;
     u8 unk562[0xE];
@@ -383,7 +377,7 @@ void BattleMudmanActor::update_skill_1()
             node_position.w = 1.0f;
             Battle3146E0Object4* flight = (Battle3146E0Object4*)battle_enemy_create_flight_model(
                 (Battle27B870Object5*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E6CB0) + self->unk570 * 0x10)), 9000.0f,
-                (Battle27B870Object7*)&node_position, (Battle27B870Object8*)self->unk90, (Battle27B870Object9*)D_3E6CE0, 0);
+                (FieldVec4A*)&node_position, (FieldVec4A*)self->unk90, (Battle27B870Object9*)D_3E6CE0, 0);
 
             if (flight != 0)
             {
@@ -657,12 +651,12 @@ void BattleMudmanActor::update_attack()
 
                 if (this->action == 0)
                 {
-                    resident_sound_play_at(g_sound, 0x21D, (ResidentSoundEmitter*)joint, 0, 0, 90, 0xBB8);
+                    resident_sound_play_at(g_sound, 0x21D, (LibTransform*)joint, 0, 0, 90, 0xBB8);
                     shake_size = 15;
                 }
                 else
                 {
-                    resident_sound_play_at(g_sound, 0x21D, (ResidentSoundEmitter*)joint, 0, 0, 90, 0xFA0);
+                    resident_sound_play_at(g_sound, 0x21D, (LibTransform*)joint, 0, 0, 90, 0xFA0);
                     shake_size = 10;
                 }
 
@@ -703,17 +697,6 @@ void BattleMudmanActor::update_attack()
 
     battle_enemy_update_action(this);
 }
-
-struct Battle3150A0Object
-{
-    u8 unk00[0x8];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x78];
-    s32 unk88;
-    u8 unk8c[0x1C];
-    s32 unka8;
-};
 
 struct Battle3150A0Object2
 {
@@ -835,11 +818,11 @@ void BattleMudmanActor::update()
 
         if (status->pause_flags == 0 && status->phase <= 8)
         {
-            Battle3150A0Object* character = (Battle3150A0Object*)record;
-            u32 key = character->unka8;
-            s32 stored_hp = character->unk08;
+            LibCharacterRecord* character = (LibCharacterRecord*)record;
+            u32 key = character->checksum_salt;
+            s32 stored_hp = character->encoded_flags;
 
-            if (character->unk88 != (key ^ (character->unk0c ^ (stored_hp + key))))
+            if (character->flags_experience_checksum != (key ^ (character->encoded_experience ^ (stored_hp + key))))
             {
                 hp = 5;
             }

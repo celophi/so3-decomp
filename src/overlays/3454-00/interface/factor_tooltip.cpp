@@ -179,61 +179,26 @@ void BattleFactorTooltip::update_state()
 }
 #pragma pop
 
-struct Battle229210Object2
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x3D];
-    s8 unkcb;
-    u8 unkcc[0x24];
-    s32 unkf0;
-    u8 unkf4[57];
-    s8 unk12d;
-    u8 unk12e[0x6];
-    u8 unk134[16];
-    u8 unk144[2216];
-    s32 unk9ec;
-    u8 unk9f0[0x10];
-    s8 unka00;
-};
-
-struct Battle229210Object
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x60];
-    s32 unk80;
-    s32 unk84;
-    u8 unk88[0x4];
-    s32 unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-    u8 unk98[0x61];
-    s8 unkf9;
-    u8 unkfa[0x1A];
-};
-
 /**
  * @brief Set the tooltip up with its frame and eight empty texts.
  * @param self Tooltip.
  * @param windows Menu windows that own the tooltip.
  * @return One on success, else zero.
  */
-s32 init_factor_tooltip(Battle229210Object2* self, void* windows)
+s32 init_factor_tooltip(BattleFactorTooltip* self, void* windows)
 {
     bool is_frame_ready;
-    self->unkf0 = (s32)windows;
-    lib_container_init((LibContainer*)self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
-    self->unk8c = 0x7FF2;
+    self->windows = (BattleMenuWindows*)((s32)windows);
+    lib_container_init(self, 5, 0, 0, 0.0f, 0.0f, 0.0f);
+    self->type_id = 0x7FF2;
 
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)self->unk134, 0x12) == 0)
+    if (lib_allocate_drawing_storage(&self->frame.storage, 0x12) == 0)
     {
         is_frame_ready = 0;
     }
     else
     {
-        self->unk12d = 1;
+        self->frame.active = 1;
         is_frame_ready = 1;
     }
 
@@ -242,33 +207,33 @@ s32 init_factor_tooltip(Battle229210Object2* self, void* windows)
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
-    Battle229210Object* text = (Battle229210Object*)self->unk144;
+    lib_container_attach_widget(self, &self->frame);
+    LibTextWidget* text = self->factor_texts;
     float y = 6.0f;
     s32 index = 0;
 
     do
     {
-        if (lib_text_init_resource_rectangle((LibTextWidget*)text, 0, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f) == 0)
+        if (lib_text_init_resource_rectangle(text, 0, 0, 0, 0.0f, 0.0f, 0.0f, 0.0f) == 0)
         {
             return 0;
         }
 
-        text->unk18 = 6.0f;
-        text->unk1c = y;
-        text->unk8c = 0x3FEAAAAB;
-        text->unk94 = 0;
-        text->unk84 = 0x3F6AAAAB;
-        text->unk80 = 0x3F6AAAAB;
+        text->rect.x = 6.0f;
+        text->rect.y = y;
+        text->unk8c = 1.8333334f;
+        text->tint = 0;
+        text->draw_scale_y = 0.9166667f;
+        text->draw_scale = 0.9166667f;
         text->unkf9 = 0;
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)text);
+        lib_container_attach_widget(self, text);
         text++;
         y += 23.833334f;
         index++;
     } while (index < 8);
 
-    self->unk9ec = 0;
-    self->unka00 = 0;
-    self->unkcb = 0;
+    self->position_z = 0.0f;
+    self->state = 0;
+    self->visible = 0;
     return 1;
 }

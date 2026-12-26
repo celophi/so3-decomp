@@ -306,7 +306,7 @@ void stop_mirage_skill(BattleMirageActor* self, float last_frame)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2CBCA0Object* effect = (Battle2CBCA0Object*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -316,23 +316,20 @@ void stop_mirage_skill(BattleMirageActor* self, float last_frame)
             {
                 if (!(last_frame < 0.0f))
                 {
-                    if (battle_get_part_frame((BattlePartSet*)effect->unk1f0) < last_frame)
+                    if (battle_get_part_frame(&effect->part_set) < last_frame)
                     {
-                        effect->unk3a9 = 1;
-                        effect->unk360 = 0x3D124925;
+                        effect->is_fading = 1;
+                        effect->fade_rate = 0.035714287f;
                     }
                 }
                 else
                 {
-                    effect->unk3a9 = 1;
-                    effect->unk360 = 0x3D124925;
+                    effect->is_fading = 1;
+                    effect->fade_rate = 0.035714287f;
                 }
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else

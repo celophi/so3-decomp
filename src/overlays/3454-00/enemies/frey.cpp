@@ -24,7 +24,7 @@ class BattleActor;
 class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -33,18 +33,13 @@ struct Obj27E060;
 
 struct Battle2510E0Object6;
 struct Battle27B1F0Object3;
-struct Battle27B1F0Object4;
 struct Battle27B1F0Object5;
 class Battle30BE20Object3;
 struct Battle30BE20Object7;
 struct Battle30C2E0Object;
 struct Battle30D720Object4;
-struct Battle30D720Object6;
-struct Battle30D720Object8;
 class Battle30E3C0Object2;
-struct Battle30EC50Object6;
 class Battle30F0F0Object6;
-struct Battle30F8C0Object4;
 class Battle30F8C0Object5;
 
 extern u8 D_3DDB20[];
@@ -496,11 +491,6 @@ void BattleFreyActor::update_special_attack_1()
     battle_enemy_update_action(this);
 }
 
-struct Battle30C6A0Object4
-{
-    FieldVec4A unk00;
-};
-
 /**
  * @brief Run the current attack. The close light attack fires seven shots, the others are blows that turn to the
  *        target.
@@ -524,8 +514,8 @@ void BattleFreyActor::update_attack()
         {
         case 0:
             effect.object =
-                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3530, (Battle27BD10Object4*)&position,
-                                                         (Battle27BD10Object5*)&this->rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
+                (BattleEffect*)create_enemy_model_effect(this, (Battle27BD10Object3*)D_3E3530, &position,
+                                                         &this->rotation, (s32)model, (Battle27BD10Object6*)&effect.slot, 0.0f);
             action_step++;
             break;
         case 1:
@@ -595,9 +585,9 @@ void BattleFreyActor::update_attack()
         case 2:
             if (is_other_object(this->attack.get(), 0) != 0)
             {
-                Battle30C6A0Object4* rotation = (Battle30C6A0Object4*)&this->rotation;
+                FieldVec4A* rotation = &this->rotation;
                 func_004CCBE0(rotation, &direction);
-                this->attack.object->rotation = rotation->unk00;
+                this->attack.object->rotation = (*rotation);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->direction = direction;
                 attack2->takes_rotation_direction = 0;

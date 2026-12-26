@@ -466,29 +466,7 @@ void stop_fairy_arts(BattlePeppitaActor* self)
 
             if (is_loaded)
             {
-                s32 i = 0;
-                effect->is_canceled = 1;
-                sequencer = 0;
-            loop_6:
-
-                if (!!(effect->timer <= ((float*)D_3E1ED0)[(s32)sequencer]))
-                {
-                    effect->unk36d = i;
-                }
-                else
-                {
-                    i++;
-                    sequencer = (u8*)sequencer + 2;
-
-                    if (i >= 3)
-                    {
-                        effect->unk36d = 100;
-                    }
-                    else
-                    {
-                        goto loop_6;
-                    }
-                }
+                effect->cancel();
             }
 
             self->ability_effect.object = 0;

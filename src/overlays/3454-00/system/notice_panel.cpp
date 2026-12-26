@@ -22,8 +22,6 @@ struct Battle1FA150Object3;
 struct Battle1FA150Object6;
 struct Battle1FA150Object8;
 struct Battle1FA150Object9;
-struct Battle1FA9F0Object3;
-
 extern s16 D_3DC190[];
 
 s32 func_004C69B0(void* object0);
@@ -1169,7 +1167,7 @@ struct Battle1FA9F0Object2
     s32 unk114;
     s32 unk118[60];
     s16 unk208[50];
-    Battle1FA9F0Object3* unk26c;
+    LibTextWidget* unk26c;
     u8 unk270[16];
     u8 unk280[16];
     s32 unk290;
@@ -1179,21 +1177,6 @@ struct Battle1FA9F0Object2
     s32 unk2a0;
     s32 unk2a4;
     s32 unk2a8;
-};
-
-struct Battle1FA9F0Object3
-{
-    s32 unk00;
-    u8 unk04[0x34];
-    s8 unk38;
-    u8 unk39[0x3];
-    s8 unk3c;
-    s8 unk3d;
-    u8 unk3e[0x42];
-    s32 unk80;
-    s32 unk84;
-    s32 unk88;
-    u8 unk8c[0x88];
 };
 
 /** @brief Create the packets and the text, and start with an empty ring of notices. */
@@ -1219,17 +1202,17 @@ BattleNoticePanel::BattleNoticePanel() : BattleScreenCallbackPass(1)
 
     init_shaded_quad_tag((GsGifTag*)self->unk270);
     init_sprite_tag((GsGifTag*)self->unk280);
-    Battle1FA9F0Object3* text = (Battle1FA9F0Object3*)new (0) LibTextWidget;
+    LibTextWidget* text = new (0) LibTextWidget;
 
     if (text != 0)
     {
-        ((LibTextWidget*)text)->init_resource_rectangle(-320.0f, -172.0f, 0.0f, 0.0f, g_battle->status->technique_names, 1, 1);
-        text->unk84 = 0x3F6AAAAB;
-        text->unk80 = 0x3F6AAAAB;
-        text->unk3c = 1;
-        text->unk88 = 0x3FE66666;
-        text->unk3c = 1;
-        text->unk3d = 0;
+        text->init_resource_rectangle(-320.0f, -172.0f, 0.0f, 0.0f, g_battle->status->technique_names, 1, 1);
+        text->draw_scale_y = 0.9166667f;
+        text->draw_scale = 0.9166667f;
+        text->needs_redraw = 1;
+        text->unk88 = 1.8f;
+        text->needs_redraw = 1;
+        text->enabled = 0;
         func_004C6190(g_battle->app->back_layer, text);
     }
 

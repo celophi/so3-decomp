@@ -170,10 +170,7 @@ void stop_shisentou(BattleNelActor* self)
                 effect->unkeb = 0;
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

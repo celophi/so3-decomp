@@ -16,71 +16,25 @@ class LibTransform;
 
 struct BattlePartSet;
 
-struct Battle2BCD40Object;
 struct Battle2BD0D0Object4;
 struct Battle39EEB0Object;
 struct Battle3B5870Object;
 
 extern u8 D_15FF60[];
 extern u8 D_15FF84[];
-extern float D_3E0540[];
 extern float D_3E0544[];
 extern u8 D_3E0800[];
 extern u8 D_3E0810[];
 extern u8 D_3E0820[];
 
-struct Battle2BCCD0Object
-{
-    u8 unk00[0x368];
-    float unk368;
-    u8 unk36c[0x1];
-    s8 unk36d;
-    u8 unk36e[0x102];
-    s8 unk470;
-};
-
 /**
  * @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed.
  * @param self Fairy effect.
  */
-void cancel_fairy_arts(Battle2BCCD0Object* self)
+void cancel_fairy_arts(BattleFairyArtsEffect* self)
 {
-    self->unk470 = 1;
-
-    for (s32 i = 0; i < 3; i++)
-    {
-        s32 row = i * 2;
-
-        if (!!(self->unk368 <= D_3E0540[row]))
-        {
-            self->unk36d = i;
-            return;
-        }
-    }
-
-    self->unk36d = 100;
+    self->cancel();
 }
-
-struct Battle2BCD40Object
-{
-    u8 unk00[0x541];
-    union
-    {
-    u8 unk541;
-    BattleFlagBits unk541_bits;
-    };
-    union
-    {
-    u8 unk542;
-    BattleFlagBits unk542_bits;
-    };
-    u8 unk543[0x81];
-    s32 unk5c4;
-    s32 unk5c8;
-    u8 unk5cc[0x168];
-    float unk734;
-    float unk738;
-};
 
 // TODO: this one only matches with copy propagation off; I haven't worked out what the original did.
 #pragma push
@@ -94,25 +48,25 @@ struct Battle2BCD40Object
  */
 void hit_actor_with_fairy_arts(BattleFairyArtsEffect* self, void* origin, void* point, void* hit_actor)
 {
-    Battle2BCD40Object* owner = (Battle2BCD40Object*)self->unk338;
+    BattleActor* owner = (BattleActor*)self->unk338;
     owner->unk542_bits.overrides_silent_hit = 1;
-    owner->unk5c4 = 0x20;
+    owner->knockback_resistance = (void*)0x20;
     s32 state = self->state;
 
     if (state == 0xB)
     {
         owner->unk541_bits.touches_ground = 1;
         owner->unk542_bits.silent_hit = 1;
-        owner->unk734 = 15.0f;
-        owner->unk738 = 25.0f;
+        owner->knockback_forward = 15.0f;
+        owner->knockback_up = 25.0f;
         owner->unk5c8 = 0xFF;
     }
     else if (state == 3)
     {
         owner->unk541_bits.touches_ground = 1;
         owner->unk542_bits.silent_hit = 1;
-        *(s32*)&owner->unk734 = 0;
-        owner->unk738 = 45.0f;
+        *(s32*)&owner->knockback_forward = 0;
+        owner->knockback_up = 45.0f;
         owner->unk5c8 = 0xFF;
     }
 
@@ -787,7 +741,7 @@ void stop_fairy_arts(BattlePeppitaActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BCCD0Object* effect = (Battle2BCCD0Object*)self->ability_effect.object;
+        BattleFairyArtsEffect* effect = (BattleFairyArtsEffect*)self->ability_effect.object;
 
         if (effect != 0)
         {
@@ -795,35 +749,10 @@ void stop_fairy_arts(BattlePeppitaActor* self)
 
             if (is_loaded)
             {
-                s32 i = 0;
-                effect->unk470 = 1;
-                sequencer = 0;
-            loop_6:
-
-                if (!!(effect->unk368 <= ((float*)D_3E0540)[(s32)sequencer]))
-                {
-                    effect->unk36d = i;
-                }
-                else
-                {
-                    i++;
-                    sequencer = (u8*)sequencer + 2;
-
-                    if (i >= 3)
-                    {
-                        effect->unk36d = 100;
-                    }
-                    else
-                    {
-                        goto loop_6;
-                    }
-                }
+                effect->cancel();
             }
 
-            self->ability_effect.object = 0;
-            self->ability_effect.pool = -1;
-            self->ability_effect.slot = -1;
-            self->ability_effect.serial = -1;
+            self->ability_effect.clear();
         }
     }
     else

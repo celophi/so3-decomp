@@ -6,9 +6,9 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 struct Battle35C9F0Object4;
-struct Battle35C9F0Object5;
+class FieldVec4A;
 struct Battle35CC10Object3;
-struct Battle35CC10Object4;
+class FieldVec4A;
 struct Battle35CC10Object5;
 struct Battle35CC10Object6;
 class BattleBreathObject;
@@ -64,7 +64,7 @@ public:
  * @param position Middle of the area.
  * @param radius Radius of the area.
  */
-void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, Battle35C9F0Object5* position, float radius);
+void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* position, float radius);
 
 /**
  * @brief Create an effect for the dragon and place it.
@@ -77,7 +77,7 @@ void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, Battle35C9F0Object5
  * @param duration Time it lasts, or 0 to keep it until it is released.
  * @return Effect, or null if it could not be created.
  */
-void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Object3* records, Battle35CC10Object4* position, Battle35CC10Object5* rotation, s32 parent, Battle35CC10Object6* handle, float duration);
+void* create_earth_dragon_effect(BattleEarthDragonActor* self, Battle35CC10Object3* records, FieldVec4A* position, Battle35CC10Object5* rotation, s32 parent, Battle35CC10Object6* handle, float duration);
 
 /**
  * @brief Run a breath skill of the dragon while the hit window is open.

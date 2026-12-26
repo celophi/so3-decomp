@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
+#include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_body_parts.h"
 
@@ -208,10 +209,7 @@ public:
     s32 attack_slot;
 #endif
     s32 ready_action;
-    void* dash_effect;
-    s16 dash_effect_slot;
-    s16 dash_effect_list;
-    s32 dash_effect_resource;
+    BattleEffectHandle<void> dash_effect;
     u8 input_history[0x20];
     s32 input_index;
     s32 input_count;

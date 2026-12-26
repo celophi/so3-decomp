@@ -6,7 +6,7 @@
 struct Battle3C7E70Object3;
 struct Battle3C80E0Object2;
 struct Battle3C8150Object2;
-struct Battle3C8350Object;
+class BattleGeneralAttack;
 struct Battle3C8390Object2;
 struct Battle3C8640Object;
 struct IndexedRecordTableOwnertext_003C1A40;
@@ -97,7 +97,7 @@ void make_hit_window_silent(IndexedRecordTableOwnertext_003C1A40* attack, s32 in
  * @param self Attack to work on.
  * @param enabled Nonzero to let the windows hit.
  */
-void set_attack_windows_enabled(Battle3C8350Object* self, s8 enabled);
+void set_attack_windows_enabled(BattleGeneralAttack* self, s8 enabled);
 
 /**
  * @brief Add a window of animation frames in which the attack can hit. Its power rate starts at one.

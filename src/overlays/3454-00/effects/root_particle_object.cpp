@@ -85,29 +85,6 @@ void queue_lit_particle_request(Battle39D000Object2* self, Battle39D000Object3* 
     }
 }
 
-struct Battle39D0B0Object6
-{
-    u8 unk00[0xD0];
-    u8 unkd0[20];
-    u8 unke4;
-    u8 unke5[0xF8];
-    u8 unk1dd;
-    u8 unk1de[0x42];
-    Battle39D0B0Object7* unk220;
-    Battle39D0B0Object9* unk224;
-    u8 unk228[0x4];
-    s32 unk22c;
-    float unk230;
-    u8 unk234[0xC];
-    Battle39D0B0Object3* unk240;
-    u8 unk244[0xC];
-    FieldVec4A unk250;
-    s32 unk260;
-    float unk264;
-    float unk268;
-    float unk26c;
-};
-
 struct Battle39D0B0Object3
 {
     Battle39D0B0Object2* unk00[1];
@@ -262,16 +239,16 @@ public:
  * @param self The object.
  * @return The place, or -1 when the list is full or missing.
  */
-static inline s32 find_free_index(Battle39D0B0Object6* self)
+static inline s32 find_free_index(BattleRootParticleObject* self)
 {
-    if (self->unk240 != 0)
+    if ((Battle39D0B0Object3*)self->unk240 != 0)
     {
-        s32 count = self->unk260;
+        s32 count = self->light_capacity;
         s32 i;
 
         for (i = 0; i < count; i++)
         {
-            if (self->unk240->unk00[i] == 0)
+            if (((Battle39D0B0Object3*)self->unk240)->unk00[i] == 0)
             {
                 return i;
             }
@@ -287,7 +264,7 @@ static inline s32 find_free_index(Battle39D0B0Object6* self)
  */
 void BattleRootParticleObject::update()
 {
-    Battle39D0B0Object6* self = (Battle39D0B0Object6*)this;
+    BattleRootParticleObject* self = (BattleRootParticleObject*)this;
     s32 light_capacity;
     s32 live_light_count;
     s32 request_count;
@@ -299,15 +276,15 @@ void BattleRootParticleObject::update()
     s32 free_index;
     Battle39D0B0Object7* next;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unke4))
+    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
     {
-        lights = self->unk240;
+        lights = (Battle39D0B0Object3*)self->unk240;
         live_light_count = 0;
 
         if (lights != 0)
         {
-            light_capacity = self->unk260;
-            light_fade_rate = self->unk268;
+            light_capacity = self->light_capacity;
+            light_fade_rate = self->light_fade_rate;
             Battle39D0B0Object2** light_slot = lights->unk00;
 
             for (i = 0; i < light_capacity; i++)
@@ -335,18 +312,18 @@ void BattleRootParticleObject::update()
             }
         }
 
-        if (self->unk224 != 0)
+        if ((Battle39D0B0Object9*)self->emitter != 0)
         {
-            request = self->unk220;
+            request = (Battle39D0B0Object7*)self->requests;
             request_count = 0;
 
             while (request != 0)
             {
-                self->unk224->func_slot90(request->unk20, request->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                ((Battle39D0B0Object9*)self->emitter)->func_slot90(request->unk20, request->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
                 if (request->unk21 != 0)
                 {
-                    Battle39D0B0Object3* light_list = self->unk240;
+                    Battle39D0B0Object3* light_list = (Battle39D0B0Object3*)self->unk240;
 
                     if (light_list != 0)
                     {
@@ -358,8 +335,8 @@ void BattleRootParticleObject::update()
 
                             if (light != 0)
                             {
-                                light_radius = self->unk26c;
-                                self->unk240->unk00[free_index] = light;
+                                light_radius = self->light_radius;
+                                ((Battle39D0B0Object3*)self->unk240)->unk00[free_index] = light;
                                 light->func_slot20(request->unk10);
                                 light->unk294 = 5;
                                 light->unk28b = 2;
@@ -377,8 +354,8 @@ void BattleRootParticleObject::update()
                                     break;
                                 }
 
-                                FieldVec4A light_color = light->unk220 = self->unk250;
-                                light->unk220.w = self->unk264;
+                                FieldVec4A light_color = light->unk220 = self->light_color;
+                                light->unk220.w = self->light_brightness;
                                 light->unk268 = light_radius;
 
                                 switch (light->unk28b)
@@ -434,21 +411,21 @@ void BattleRootParticleObject::update()
             if (request_count > 0)
             {
                 func_00121FE0(0);
-                self->unk220 = 0;
+                self->requests = 0;
             }
         }
 
         ((BattleModelObject*)((BattleModelObject*)self))->BattleModelObject::update();
 
-        if (self->unk1dd != 0 && live_light_count <= 0 && self->unk22c <= 0 && has_emitter_particles((Battle3AD010Object4*)self->unk224) == 0 &&
-            !has_live_particles((Battle3B5CC0Object7*)self->unkd0))
+        if (self->is_finished != 0 && live_light_count <= 0 && self->user_count <= 0 && has_emitter_particles((Battle3AD010Object4*)(Battle39D0B0Object9*)self->emitter) == 0 &&
+            !has_live_particles((Battle3B5CC0Object7*)&self->unk290))
         {
-            float idle_time = self->unk230 + D_1B6688;
-            self->unk230 = idle_time;
+            float idle_time = self->idle_time + D_1B6688;
+            self->idle_time = idle_time;
 
             if (!(idle_time < 12.0f))
             {
-                ((Battle39D0B0Object5*)self->unkd0)->func_slot0C();
+                ((Battle39D0B0Object5*)&self->unk290)->func_slot0C();
             }
         }
     }
@@ -625,13 +602,6 @@ void* func_0039D770(Battle39D770Object2* self, s32 count)
     return self;
 }
 
-struct Battle39D8F0Object2
-{
-    u8 unk00[0x220];
-    Battle39D8F0Object* unk220;
-    s32 unk224;
-};
-
 struct Battle39D8F0Object
 {
     s32 unk00;
@@ -654,9 +624,9 @@ struct Battle39D8F0Object3
  * @param count Number of particles.
  */
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void func_0039D8F0(Battle39D8F0Object2* self, Battle39D8F0Object3* position, s8 count)
+void func_0039D8F0(BattleRootParticle* self, Battle39D8F0Object3* position, s8 count)
 {
-    if (self->unk224 != 0)
+    if ((s32)self->emitter != 0)
     {
         Battle39D8F0Object* request = (Battle39D8F0Object*)operator new(0x30, 0);
 
@@ -673,27 +643,11 @@ void func_0039D8F0(Battle39D8F0Object2* self, Battle39D8F0Object3* position, s8 
         {
             request->unk10 = position->unk00;
             request->unk20 = count;
-            request->unk08 = self->unk220;
-            self->unk220 = request;
+            request->unk08 = (Battle39D8F0Object*)self->requests;
+            self->requests = request;
         }
     }
 }
-
-struct Battle39D990Object4
-{
-    Battle39D990Object7* unk00;
-    u8 unk04[0xCC];
-    u8 unkd0[20];
-    u8 unke4;
-    u8 unke5[0xF8];
-    u8 unk1dd;
-    u8 unk1de[0x42];
-    Battle39D990Object2* unk220;
-    Battle39D990Object2* unk224;
-    Battle39D990Object6* unk228;
-    s32 unk22c;
-    float unk230;
-};
 
 class Battle39D990Object6
 {
@@ -896,15 +850,15 @@ public:
  */
 void BattleRootParticle::update()
 {
-    Battle39D990Object4* self = (Battle39D990Object4*)this;
+    BattleRootParticle* self = (BattleRootParticle*)this;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unke4))
+    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
     {
         return;
     }
 
     bool has_freed = false;
-    Battle39D990Object6* repeating = self->unk228;
+    Battle39D990Object6* repeating = (Battle39D990Object6*)self->repeating_requests;
 
     while (repeating != 0)
     {
@@ -915,20 +869,20 @@ void BattleRootParticle::update()
         {
             repeating->unk44 = 0.0f;
 
-            if (self->unk224 != 0)
+            if ((Battle39D990Object2*)self->emitter != 0)
             {
-                FieldVec4A old_direction = self->unk224->unk270;
-                self->unk224->unk270 = repeating->unk20;
+                FieldVec4A old_direction = ((Battle39D990Object2*)self->emitter)->unk270;
+                ((Battle39D990Object2*)self->emitter)->unk270 = repeating->unk20;
                 float start_speed = repeating->unk38;
-                Battle39D990Object2* emitter = self->unk224;
+                Battle39D990Object2* emitter = (Battle39D990Object2*)self->emitter;
                 emitter->unk3a0 = start_speed;
                 emitter->unk3a4 = start_speed;
-                self->unk224->func_slot90(repeating->unk48, (s32)repeating->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                ((Battle39D990Object2*)self->emitter)->func_slot90(repeating->unk48, (s32)repeating->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
                 float old_speed = repeating->unk3c;
-                Battle39D990Object2* emitter2 = self->unk224;
+                Battle39D990Object2* emitter2 = (Battle39D990Object2*)self->emitter;
                 emitter2->unk3a0 = old_speed;
                 emitter2->unk3a4 = old_speed;
-                self->unk224->unk270 = old_direction;
+                ((Battle39D990Object2*)self->emitter)->unk270 = old_direction;
             }
         }
 
@@ -944,7 +898,7 @@ void BattleRootParticle::update()
             }
             else
             {
-                self->unk228 = next;
+                self->repeating_requests = (void*)next;
             }
 
             if (next != 0)
@@ -963,13 +917,13 @@ void BattleRootParticle::update()
         repeating = next;
     }
 
-    if (self->unk224 != 0)
+    if ((Battle39D990Object2*)self->emitter != 0)
     {
-        Battle39D990Object2* request = self->unk220;
+        Battle39D990Object2* request = (Battle39D990Object2*)self->requests;
 
         while (request != 0)
         {
-            self->unk224->func_slot90(request->unk20, (s32)request->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            ((Battle39D990Object2*)self->emitter)->func_slot90(request->unk20, (s32)request->unk10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             Battle39D990Object2* next = request->unk08;
 
             if (request != 0)
@@ -981,7 +935,7 @@ void BattleRootParticle::update()
             request = next;
         }
 
-        self->unk220 = 0;
+        self->requests = 0;
     }
 
     if (has_freed)
@@ -991,15 +945,15 @@ void BattleRootParticle::update()
 
     ((BattleModelObject*)((BattleModelObject*)self))->BattleModelObject::update();
 
-    if (self->unk1dd != 0 && self->unk22c <= 0 && has_emitter_particles((Battle3AD010Object4*)self->unk224) == 0 &&
-        !has_live_particles((Battle3B5CC0Object7*)self->unkd0))
+    if (self->is_finished != 0 && self->user_count <= 0 && has_emitter_particles((Battle3AD010Object4*)(Battle39D990Object2*)self->emitter) == 0 &&
+        !has_live_particles((Battle3B5CC0Object7*)&self->unk290))
     {
-        float idle_time = self->unk230 + D_1B6688;
-        self->unk230 = idle_time;
+        float idle_time = self->idle_time + D_1B6688;
+        self->idle_time = idle_time;
 
         if (!(idle_time < 12.0f))
         {
-            ((Battle39D990Object5*)self->unkd0)->func_slot0C();
+            ((Battle39D990Object5*)&self->unk290)->func_slot0C();
         }
     }
 }
@@ -1041,16 +995,6 @@ void* func_0039DC60(Battle39DC60Object* self, s16 flags)
     return self;
 }
 
-struct Battle39DCD0Object
-{
-    u8 unk00[0x50];
-    LibScene* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x1B4];
-    s32 unk224;
-};
-
 /**
  * @brief Load the model of a particle object and find its root emitter. The object itself stays at the origin.
  * @param self Particle object to load.
@@ -1059,7 +1003,7 @@ struct Battle39DCD0Object
  * @param binds_shape Passed on to the loader.
  * @return One, or zero when the model could not be loaded.
  */
-s32 load_root_particle(Battle39DCD0Object* self, void* model_data, s32 shape_data, s32 binds_shape)
+s32 load_root_particle(BattleRootParticle* self, void* model_data, s32 shape_data, s32 binds_shape)
 {
     if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, binds_shape) & 0xFF))
     {
@@ -1069,22 +1013,10 @@ s32 load_root_particle(Battle39DCD0Object* self, void* model_data, s32 shape_dat
     FieldVec4A origin;
     clear_vector((LibVector4*)&origin);
     origin.w = 1.0f;
-    self->unk60 = origin;
-    self->unk224 = (s32)(self->unk50)->func_00473040((char*)D_3E4B60);
+    self->position = origin;
+    self->emitter = (void*)((s32)((LibScene*)self->model)->func_00473040((char*)D_3E4B60));
     return 1;
 }
-
-struct Battle39DD40Object3
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    u8 unkd0[24];
-    s32 unke8;
-    u8 unkec[0x134];
-    Battle39DD40Object* unk220;
-    u8 unk224[0x4];
-    Battle39DD40Object2* unk228;
-};
 
 class Battle39DD40Object
 {
@@ -1107,10 +1039,10 @@ public:
 /** @brief Destroy the particle object with all its requests. */
 BattleRootParticle::~BattleRootParticle()
 {
-    Battle39DD40Object3* self = (Battle39DD40Object3*)this;
+    BattleRootParticle* self = this;
     bool has_freed = false;
 
-    for (Battle39DD40Object* request = self->unk220; request != 0;)
+    for (Battle39DD40Object* request = (Battle39DD40Object*)self->requests; request != 0;)
     {
         has_freed = true;
         Battle39DD40Object* next = request->unk08;
@@ -1123,9 +1055,9 @@ BattleRootParticle::~BattleRootParticle()
         request = next;
     }
 
-    self->unk220 = 0;
+    self->requests = 0;
 
-    for (Battle39DD40Object2* request = self->unk228; request != 0;)
+    for (Battle39DD40Object2* request = (Battle39DD40Object2*)self->repeating_requests; request != 0;)
     {
         has_freed = true;
         Battle39DD40Object2* next = request->unk08;
@@ -1138,7 +1070,7 @@ BattleRootParticle::~BattleRootParticle()
         request = next;
     }
 
-    self->unk228 = 0;
+    self->repeating_requests = 0;
 
     if (has_freed)
     {

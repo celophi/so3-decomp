@@ -88,20 +88,11 @@ public:
     virtual void func_slot10(Battle3923F0Object5* params);
 };
 
-struct Battle3923F0Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x3F0];
-    FieldVec4A unk460;
-    Battle3923F0Object* unk470;
-};
-
 /**
  * @brief Make the sparks that fly from the targets to a point 200 units above the effect.
  * @param self Effect to work on.
  */
-void create_blood_scylla_sparks(Battle3923F0Object3* self)
+void create_blood_scylla_sparks(BattleBloodScyllaEffect* self)
 {
     Battle3923F0Object* sparks = (Battle3923F0Object*)func_00100AC0(0x10, 0);
 
@@ -114,9 +105,9 @@ void create_blood_scylla_sparks(Battle3923F0Object3* self)
     {
         Battle3923F0Object5 settings;
         sparks->func_slot10(&settings);
-        settings.unk00 = self->unk60;
+        settings.unk00 = self->position;
         settings.unk00.y -= 200.0f;
-        self->unk460 = settings.unk00;
+        self->drain_position = settings.unk00;
         settings.unk14 = -0.5f;
         settings.unk88 = 0x40;
         settings.unk8c = 1.0f;
@@ -167,7 +158,7 @@ void create_blood_scylla_sparks(Battle3923F0Object3* self)
         }
     }
 
-    self->unk470 = sparks;
+    self->sparks = (Battle392CD0Object*)sparks;
 }
 
 struct Battle3925E0Object9
@@ -379,14 +370,6 @@ struct Battle3925E0Object8
     u8 unk31[0xF];
 };
 
-struct Battle3925E0Object6
-{
-    u8 unk00[0x3A5];
-    s8 unk3a5;
-    s8 unk3a6;
-    s8 unk3a7;
-};
-
 static inline float get_unit(float value, float length)
 {
     return value * (1.0f / length);
@@ -447,7 +430,7 @@ void BattleBloodScyllaEffect::update()
         if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 145.0f))
         {
             self->unk36c = 1;
-            create_blood_scylla_sparks((Battle3923F0Object3*)self);
+            create_blood_scylla_sparks((BattleBloodScyllaEffect*)self);
         }
 
         break;
@@ -560,13 +543,13 @@ void BattleBloodScyllaEffect::update()
                 settings.unk14 = (s32)rotation;
                 settings.unk20 = (s32)self->unk338;
                 settings.unk24 = self->unk334;
-                Battle3925E0Object6* cure_effect = (Battle3925E0Object6*)(s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
+                BattleBloodScyllaEffect* cure_effect = (BattleBloodScyllaEffect*)(s32)create_effect_from_settings((Battle3AC3F0Object5*)&settings);
 
                 if (cure_effect != 0)
                 {
-                    cure_effect->unk3a5 = 1;
-                    cure_effect->unk3a6 = 0;
-                    cure_effect->unk3a7 = 0;
+                    cure_effect->follows_owner_position = 1;
+                    cure_effect->follows_owner_rotation = 0;
+                    cure_effect->follows_owner_direction = 0;
                 }
             }
         }

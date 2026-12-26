@@ -6,7 +6,7 @@
 struct Battle250170Object;
 struct Battle250190Line;
 struct Battle250190Object;
-struct Battle250190Point;
+class FieldVec4A;
 struct Battle250DE0Object3;
 struct Battle2510E0Object6;
 class BattleLesserEyeActor;
@@ -25,7 +25,7 @@ void* clear_body_spheres(Battle250170Object* self);
  * @param line Number to draw.
  * @param position Place on the screen.
  */
-void draw_damage_number(Battle250190Object* self, void* buffer, Battle250190Line* line, Battle250190Point* position);
+void draw_damage_number(Battle250190Object* self, void* buffer, Battle250190Line* line, FieldVec4A* position);
 
 /**
  * @brief Split an amount into the digits to draw and work out how wide they are.

@@ -54,21 +54,6 @@ void stop_love_witch_attack_on_ground(Battle346690Object* self)
     self->unk534 = 0;
 }
 
-struct Battle346700Object3
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x234];
-    u8 unk2a4;
-    u8 unk2a5[0x26B];
-    Battle346700Object* unk510;
-    Battle346700Object5* unk514;
-    u8 unk518[0x8];
-    u8 unk520[16];
-    float unk530;
-    float unk534;
-};
-
 class Battle346700Object
 {
 public:
@@ -222,7 +207,7 @@ struct Battle346700Object4
 /** @brief Turn the star, keep its node free of the parent's rotation and let the attack fall. */
 void BattleLoveWitchAttack::update()
 {
-    Battle346700Object3* self = (Battle346700Object3*)this;
+    BattleLoveWitchAttack* self = (BattleLoveWitchAttack*)this;
     FieldVec4A facing_matrix[4];
     Battle346700Object4 rotation;
     FieldVec4A direction;
@@ -234,7 +219,7 @@ void BattleLoveWitchAttack::update()
     }
 
     func_003C8B30((Battle3C8B30Object4*)self);
-    Battle346700Object* facing_node = self->unk510;
+    Battle346700Object* facing_node = (Battle346700Object*)self->facing_node;
 
     if (facing_node != 0)
     {
@@ -243,7 +228,7 @@ void BattleLoveWitchAttack::update()
             facing_node->func_slot60();
         }
 
-        Battle346700Object* facing_node2 = self->unk510;
+        Battle346700Object* facing_node2 = (Battle346700Object*)self->facing_node;
         Battle346700Object2* parent = facing_node2->unk208;
 
         if (parent == 0)
@@ -269,22 +254,22 @@ void BattleLoveWitchAttack::update()
         vu0_wait_microprogram();
         vu0_store_vf1_vf4(facing_matrix);
         lib_matrix_to_quaternion((FieldVec4B*)&rotation, (LibMatrix44Value*)facing_matrix);
-        self->unk510->func_slot38((s32)&rotation);
-        self->unk510->func_slot60();
+        ((Battle346700Object*)self->facing_node)->func_slot38((s32)&rotation);
+        ((Battle346700Object*)self->facing_node)->func_slot60();
     }
 
-    if (self->unk514 != 0)
+    if ((Battle346700Object5*)self->star_node != 0)
     {
-        direction = self->unk514->unk30;
-        vu0_quaternion_multiply_assign_first_in_vf1((FieldVec4B*)&direction, (FieldVec4B*)self->unk520);
+        direction = ((Battle346700Object5*)self->star_node)->unk30;
+        vu0_quaternion_multiply_assign_first_in_vf1((FieldVec4B*)&direction, (FieldVec4B*)&self->spin_rotation);
         lib_normalize_quaternion((FieldVec4B*)&direction);
-        self->unk514->func_slot34((s32)&direction);
+        ((Battle346700Object5*)self->star_node)->func_slot34((s32)&direction);
     }
 
-    FieldVec4A position = self->unk60;
-    position.y += self->unk530;
-    self->unk60 = position;
-    self->unk530 += self->unk534 * g_frame_ticks;
+    FieldVec4A position = self->position;
+    position.y += self->vertical_speed;
+    self->position = position;
+    self->vertical_speed += self->vertical_acceleration * g_frame_ticks;
 }
 
 /** @brief Run skill 2: attack. */
@@ -339,7 +324,7 @@ void BattleLoveWitchActor::update_skill_2()
 class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-struct ResidentSoundEmitter;
+class LibTransform;
 
 class BattleEnemyActor;
 struct BattlePartSet;
@@ -741,7 +726,7 @@ void BattleLoveWitchActor::update_skill_1()
                     angles2.y = -0.004363323f;
                     angles2.z = 0.06981317f;
                     angles2.w = 1.0f;
-                    set_flight_homing((Battle3C9A30Object*)&self->unk2fa4[i].unk0c->unk460, 2, (Battle3C9A30Object2*)&angles2, 65535.0f);
+                    set_flight_homing((Battle3C9A30Object*)&self->unk2fa4[i].unk0c->unk460, 2, &angles2, 65535.0f);
                     self->unk2fa4[i].unk0c = 0;
                 }
             }
@@ -785,7 +770,6 @@ void BattleLoveWitchActor::update_skill_1()
 
                 if (is_other_object(self->unk2fa4[i].unk0c, 0) != 0)
                 {
-
                     func_004CC2D0(angle, &sine_cosine2);
                     sine_cosine2.x = sine_cosine2.w;
                     sine_cosine2.y = 0.0f;
@@ -892,7 +876,7 @@ public:
     u8 unk04[0x4C];
     void* unk50;
     u8 unk54[0x4];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x220];

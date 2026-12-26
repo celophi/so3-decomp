@@ -424,16 +424,9 @@ void resident_stream_read_iop_vector(struct ResidentSoundStream* stream, u32* x,
 }
 #endif
 
-/** Object a positional sound comes from; only its flag for an attached sound is known. */
-typedef struct ResidentSoundEmitter
-{
-    u8 unk000[0x90];
-    float unk90[3][4];
-    u8 unkc0[0x14E];
-    u8 unk20e_0_3 : 4;
-    u8 has_sound : 1;
-    u8 unk20e_5_7 : 3;
-} ResidentSoundEmitter;
+/** Scene node a positional sound comes from: the sound follows its transform matrix. */
+class LibTransform;
+typedef LibTransform ResidentSoundEmitter;
 
 /** One of the sixty sound slots: a sound effect or voice the stream plays. */
 typedef struct ResidentRequestSlot
@@ -467,7 +460,7 @@ typedef struct ResidentRequestSlot
      * Object a positional sound comes from, or null.
      * TODO: volatile is my guess; the reply callbacks reread it after every use, and nothing else I tried does that.
      */
-    struct ResidentSoundEmitter* volatile target;
+    ResidentSoundEmitter* volatile target;
 
     // TODO: volatile is my guess for buffer, unk2c, unk34 and unk38 too; the update only loads them in order with it
     u8* volatile buffer;

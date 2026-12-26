@@ -63,7 +63,7 @@ struct Battle33AC30Object
     u8 unk00[0x50];
     s32 unk50;
     u8 unk54[0x4];
-    ResidentSoundEmitter* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x20];
@@ -316,7 +316,7 @@ struct Battle33B250Object6
     s32 unk2fc8;
     s32 unk2fcc;
     s32 unk2fd0;
-    Battle33B250Object3* unk2fd4;
+    BattleGeneralAttack* unk2fd4;
     u8 unk2fd8[0x4];
     BattleActor* unk2fdc;
     s32 unk2fe0[2];
@@ -334,18 +334,6 @@ struct Battle33B250Object14
     s32 unk04;
     s32 unk08;
     float unk0c;
-};
-
-struct Battle33B250Object3
-{
-    u8 unk00[0x58];
-    Battle33B250Object18* unk58;
-    u8 unk5c[0x304];
-    s32 unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-    u8 unk3aa[0xAE];
-    s8 unk458;
 };
 
 struct Battle33B250Object12
@@ -444,7 +432,7 @@ void BattleCrystalStatueActor::update_attack()
                 homing.unk04 = 0;
                 homing.unk08 = 0;
                 func_004CE4C0(&rotation, &homing);
-                self->unk2fd4 = (Battle33B250Object3*)(s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E22A0, 4,
+                self->unk2fd4 = (BattleGeneralAttack*)(s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E22A0, 4,
                                                                                       (Battle27BF90Object7*)&angles, (Battle27BF90Object8*)&rotation,
                                                                                       self->unk50, (Battle27BF90Object9*)&self->unk2fc8, 0.0f);
 
@@ -457,15 +445,15 @@ void BattleCrystalStatueActor::update_attack()
                 }
 
                 s32 kind3;
-                Battle33B250Object3* target3 = self->unk2fd4;
+                BattleGeneralAttack* target3 = self->unk2fd4;
 
                 if (is_other_object(target3, 0) != 0)
                 {
                     kind3 = self->unk26c;
-                    target3->unk458 = 1;
-                    self->unk2fd4->unk58->unk208 = kind3;
-                    self->unk2fe0[0] = resident_sound_play_at(g_sound, 0x234, (ResidentSoundEmitter*)self->unk58, 0, 0, 120, 0x1000);
-                    self->unk2fe0[1] = resident_sound_play_at(g_sound, 0x23, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x23, 0x1000);
+                    target3->unk458[0] = 1;
+                    ((Battle33B250Object18*)self->unk2fd4->sound_emitter)->unk208 = kind3;
+                    self->unk2fe0[0] = resident_sound_play_at(g_sound, 0x234, (LibTransform*)self->unk58, 0, 0, 120, 0x1000);
+                    self->unk2fe0[1] = resident_sound_play_at(g_sound, 0x23, (LibTransform*)self->unk58, 0, 0, 0x23, 0x1000);
                 }
 
                 self->unk570++;
@@ -493,12 +481,12 @@ void BattleCrystalStatueActor::update_attack()
                     self->unk2fd4 = 0;
                 }
 
-                Battle33B250Object3* target = self->unk2fd4;
+                BattleGeneralAttack* target = self->unk2fd4;
 
                 if (is_other_object(target, 0) != 0)
                 {
-                    target->unk3a9 = 1;
-                    target->unk360 = 0x3EAAAAAB;
+                    target->is_fading = 1;
+                    target->fade_rate = 0.33333334f;
                     self->unk2fd4 = 0;
                 }
 
@@ -588,7 +576,7 @@ void BattleCrystalStatueActor::update_attack()
                 homing2.unk04 = 0xBF490FDB;
                 homing2.unk0c = 1.0f;
                 func_004CE4C0(&rotation2, &homing2);
-                self->unk2fd4 = (Battle33B250Object3*)(s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E22A0, 4,
+                self->unk2fd4 = (BattleGeneralAttack*)(s32)battle_enemy_create_attack((BattleEnemyActor*)self, (Battle27BF90Object6*)D_3E22A0, 4,
                                                                                       (Battle27BF90Object7*)&angles2, (Battle27BF90Object8*)&rotation2,
                                                                                       self->unk50, (Battle27BF90Object9*)&self->unk2fc8, 0.0f);
 
@@ -601,14 +589,14 @@ void BattleCrystalStatueActor::update_attack()
                 }
 
                 s32 kind4;
-                Battle33B250Object3* target4 = self->unk2fd4;
+                BattleGeneralAttack* target4 = self->unk2fd4;
 
                 if (is_other_object(target4, 0) != 0)
                 {
                     kind4 = self->unk26c;
-                    target4->unk458 = 1;
-                    self->unk2fd4->unk58->unk208 = kind4;
-                    self->unk2fe0[0] = resident_sound_play_at(g_sound, 0x234, (ResidentSoundEmitter*)self->unk58, 0, 0, 0x7F, 0x1000);
+                    target4->unk458[0] = 1;
+                    ((Battle33B250Object18*)self->unk2fd4->sound_emitter)->unk208 = kind4;
+                    self->unk2fe0[0] = resident_sound_play_at(g_sound, 0x234, (LibTransform*)self->unk58, 0, 0, 0x7F, 0x1000);
                 }
 
                 self->unk570++;
@@ -628,12 +616,12 @@ void BattleCrystalStatueActor::update_attack()
                     self->unk2fd4 = 0;
                 }
 
-                Battle33B250Object3* attack = self->unk2fd4;
+                BattleGeneralAttack* attack = self->unk2fd4;
 
                 if (is_other_object(attack, 0) != 0)
                 {
-                    attack->unk3a9 = 1;
-                    attack->unk360 = 0x3EAAAAAB;
+                    attack->is_fading = 1;
+                    attack->fade_rate = 0.33333334f;
                     self->unk2fd4 = 0;
                 }
 
@@ -738,7 +726,7 @@ void BattleCrystalStatueActor::record_damage_taken(void* attacker, s32 unused, s
         }
     }
 
-    record_enemy_damage((Battle28BEC0Object18*)this, (Battle28BEC0Object19*)attacker, unused, unused2, hp_damage, mp_damage, can_counter);
+    record_enemy_damage((Battle28BEC0Object18*)this, (BattleActor*)attacker, unused, unused2, hp_damage, mp_damage, can_counter);
 }
 
 /**

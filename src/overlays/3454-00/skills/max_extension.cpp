@@ -127,7 +127,7 @@ void stop_cliff_max_extension(BattleCliffActor* self)
 
     if (g_battle->status->phase <= 5)
     {
-        Battle2BF720Object2* effect = (Battle2BF720Object2*)self->skill_effect.object;
+        BattleEffect* effect = self->skill_effect.object;
 
         if (effect != 0)
         {
@@ -135,14 +135,11 @@ void stop_cliff_max_extension(BattleCliffActor* self)
 
             if (is_loaded != 0)
             {
-                effect->unk3a9 = 1;
-                effect->unk360 = 0x3D124925;
+                effect->is_fading = 1;
+                effect->fade_rate = 0.035714287f;
             }
 
-            self->skill_effect.object = 0;
-            self->skill_effect.pool = -1;
-            self->skill_effect.slot = -1;
-            self->skill_effect.serial = -1;
+            self->skill_effect.clear();
         }
     }
     else
@@ -463,7 +460,7 @@ void update_cliff_max_extension(Battle2E18D0Object4* self)
                 s32 ability = self->unkcdf;
                 shot->unk358 = 2;
                 shot->unk35c = ability;
-                set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)0, (Battle3C9A30Object2*)0, (float)0.0f);
+                set_flight_homing((Battle3C9A30Object*)&shot->unk460, (s32)0, (FieldVec4A*)0, (float)0.0f);
                 shot->unk4f5 = 1;
                 shot->unk298 = 1;
                 shot->unk29c = 0x461C4000;

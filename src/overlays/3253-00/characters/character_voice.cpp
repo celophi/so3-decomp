@@ -225,25 +225,6 @@ void play_general_reply_voice(BattleActor* self)
     }
 }
 
-struct Battle2AD5D0Object4
-{
-    u8 unk00[0x78];
-    Battle2AD5D0Object7* unk78[11];
-};
-
-struct Battle2AD5D0Object7
-{
-    u8 unk00[0x718];
-    float unk714;
-    u8 unk718[0x468];
-    Battle2AD5D0Object16* unkb84;
-};
-
-struct Battle2AD5D0Object16
-{
-    s16 unk00;
-};
-
 /** @brief Return the character number of an actor. */
 static inline s32 character_id(const BattleEnemyActor* self)
 {
@@ -273,7 +254,7 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
         }
 
         s32 affinities[2];
-        Battle2AD5D0Object7* partners[2];
+        BattleActor* partners[2];
         s32 count = 0;
         s32 id = self->record->character_id;
         BattleData_4* save = g_battle->settings;
@@ -282,16 +263,16 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
         partners[1] = 0;
         affinities[0] = 0;
         partners[0] = 0;
-        Battle2AD5D0Object4* party = (Battle2AD5D0Object4*)g_battle->app->characters;
+        BattleCharacterManager* party = (BattleCharacterManager*)g_battle->app->characters;
 
         for (s32 i = 0; i < 0xB; i++)
         {
-            Battle2AD5D0Object7* target = party->unk78[i];
+            BattleActor* target = party->actors[i];
 
             if (target != 0 && !((BattleActor*)target)->is_enemy && !battle_actor_is_down((BattleActor*)target) &&
                 !is_out_of_battle((const BattleObjectB84*)target))
             {
-                s32 other = target->unkb84->unk00;
+                s32 other = target->record->character_id;
 
                 if (other != id)
                 {
@@ -318,7 +299,7 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
 
             if (index != i)
             {
-                Battle2AD5D0Object7* partner = partners[index];
+                BattleActor* partner = partners[index];
                 partners[index] = partners[i];
                 partners[i] = partner;
                 affinities[index] = affinities[i];
@@ -333,12 +314,12 @@ s32 play_defeat_voice(BattleEnemyActor* self, s32 dry_run)
             if (affinities[i] > 10 && func_0010D570(0x1180) <= affinities[i] * 60)
             {
                 play_general_reply_voice((BattleActor*)partners[i]);
-                Battle2AD5D0Object7* partner = partners[i];
-                float duration = 1800.0f + func_0046BF80(g_battle->settings, character_id(self), partner->unkb84->unk00) * 40;
+                BattleActor* partner = partners[i];
+                float duration = 1800.0f + func_0046BF80(g_battle->settings, character_id(self), partner->record->character_id) * 40;
 
-                if (partner->unk714 <= duration)
+                if (partner->anger_timer <= duration)
                 {
-                    partner->unk714 = duration;
+                    partner->anger_timer = duration;
                 }
 
                 count_anger(g_battle->status->trophies, (BattleActor*)partner);
@@ -591,7 +572,7 @@ void play_damage_voice(BattleActor* self, s32 damage)
 
 struct Battle2AE230Object
 {
-    ResidentSoundEmitter* unk00;
+    LibTransform* unk00;
 };
 
 /**

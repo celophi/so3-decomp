@@ -9,8 +9,7 @@ class BattleEffect;
 class BattleGeneralAttack;
 class BattleGrapeVineActor;
 struct Battle33FF70Object8;
-struct Battle33FF70Object9;
-
+class FieldVec4A;
 /** Battle object with vtable D_1610B0 in main data. */
 class BattleGrapeVineActor : public BattleEnemyActor
 {
@@ -47,7 +46,7 @@ public:
  * @param width Width of the seed.
  * TODO: My guess is that the lobbed object is a seed.
  */
-void lob_grape_vine_seed(Battle33FF70Object8* self, Battle33FF70Object9* position, void* angles, float width);
+void lob_grape_vine_seed(Battle33FF70Object8* self, FieldVec4A* position, void* angles, float width);
 
 /**
  * @brief Let an attack come out of the ground under the target.

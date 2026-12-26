@@ -16,16 +16,12 @@
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle2BF720Object2;
 struct BattleIndexedData;
 
 struct BattlePartSet;
 class BattlePlayerActor;
 
 class Battle2C80E0Object3;
-struct Battle2C80E0Object9;
-struct Battle2C86F0Object2;
-
 struct Battle2C80E0Object6
 {
     u8 unk00[0x8];
@@ -202,7 +198,7 @@ public:
     virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
 
     u8 unk04[0x4C];
-    Battle2C80E0Object9* unk50;
+    BattleScene* unk50;
     u8 unk54[0x23C];
     s32 unk290;
     s32 unk294;
@@ -239,12 +235,6 @@ public:
     s32 unk494[1];
 };
 
-struct Battle2C80E0Object9
-{
-    u8 unk00[0x7C];
-    s32 unk7c;
-};
-
 static inline void set_origin(Battle2C80E0Object3* object, s32 kind, s32 index)
 {
     object->unk358 = kind;
@@ -278,7 +268,7 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
 
         for (s32 j = 0; j < 10; j++)
         {
-            Battle2BF720Object2* old_effect = self->unk2ef8[j].unk00;
+            BattleEffect* old_effect = self->unk2ef8[j].unk00;
 
             if (old_effect != 0)
             {
@@ -287,8 +277,8 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
 
                 if (is_loaded)
                 {
-                    old_effect->unk3a9 = 1;
-                    old_effect->unk360 = 0x3D124925;
+                    old_effect->is_fading = 1;
+                    old_effect->fade_rate = 0.035714287f;
                 }
 
                 self->unk2ef8[j].unk00 = 0;
@@ -324,7 +314,7 @@ void update_cannon_shield_skill(Battle2C80E0Object5* self)
             bool has_failed = 1;
             set_origin(effect, 2, self->unkcdf);
             effect->unk458 = 0;
-            effect->unk50->unk7c = self->unk50;
+            effect->unk50->linked = (LibEntryManager*)self->unk50;
             effect->unk460 = self;
 
             if (effect->func_slot54(battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
